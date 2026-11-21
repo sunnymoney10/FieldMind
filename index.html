@@ -428,19 +428,23 @@ header.top h1{letter-spacing:-.035em}
 /* ============ Domain ============ */
 const OUTCOMES = {
   optin:        {label:"Opt-in / enrolled", official:"Enrolled", tone:"good"},
-  dm_absent:    {label:"Decision-maker absent", official:"Decision-maker absent", tone:"warn"},
-  followup:     {label:"Follow-up / bad timing", official:"Bad timing / follow-up", tone:"info"},
-  unqualified:  {label:"Unqualified location", official:"Unqualified location", tone:"bad"},
-  not_interested:{label:"Not interested", official:"Not interested", tone:"bad"},
-  other:        {label:"Other", official:"Other", tone:""}
+  dm_absent:    {label:"Decision maker not available", official:"Decision maker not available", tone:"warn"},
+  followup:     {label:"Revisit / follow-up", official:"Revisit / follow-up", tone:"info"},
+  location_issue:{label:"Vacant / closed / location issue", official:"Vacant / closed / location issue", tone:"bad"},
+  not_eligible: {label:"Not eligible / residential / no AC", official:"Not eligible / residential / no AC", tone:"bad"},
+  unqualified:  {label:"Unqualified location (legacy)", official:"Unqualified location (legacy)", tone:"bad"},
+  not_interested:{label:"Declined", official:"Declined", tone:"bad"},
+  other:        {label:"Other (legacy)", official:"Other (legacy)", tone:""}
 };
 const SUBS = {
+  location_issue:{q:"What is the site issue?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", cannot_find:"Could not locate business", temp_closed:"Temporarily closed — revisit, not permanently closed"}},
+  not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"Gas heat / no eligible cooling", equipment:"Incompatible equipment", other:"Other — explain in notes"}},
   dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour"}},
-  followup:  {q:"How firm is the return?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"Vague “come back sometime”", busy:"Decision-maker busy right now"}},
+  followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"Vague “come back sometime”", busy:"Decision-maker busy right now", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours"}},
   unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
   not_interested:{q:"What was behind it?", opts:{incentive:"Incentive not worth it", comfort:"Comfort concerns", distrust:"Distrust of utility programs", landlord:"Landlord / corporate decides", no_reason:"No reason given", other:"Something else"}}
 };
-const RETURNABLE = new Set(["dm_absent","followup","temp_closed","wrong_suite","landlord","busy"]);
+const RETURNABLE = new Set(["dm_absent","followup","temp_closed","wrong_suite","cannot_find","landlord","busy"]);
 const GATES = [
   {k:"authorized", t:"Reached the authorized account holder"},
   {k:"interest", t:"Genuine interest established"},
@@ -746,7 +750,7 @@ function accountStatus(id){
   if(!v) return {k:"new", t:"Not visited", tone:""};
   if(v.result==="optin") return {k:"enrolled", t:"Enrolled", tone:"good"};
   if(n && n.ret && n.ret.date) return {k:"returning", t:"Return "+fmtDate(n.ret.date), tone:"info"};
-  if(v.result==="unqualified" || v.result==="not_interested") return {k:"closed", t:OUTCOMES[v.result].label, tone:"bad"};
+  if(v.result==="unqualified" || v.result==="not_interested" || v.result==="not_eligible" || (v.result==="location_issue" && ["perm_closed","vacant"].includes(v.sub))) return {k:"closed", t:OUTCOMES[v.result].label, tone:"bad"};
   return {k:"visited", t:OUTCOMES[v.result].label, tone:OUTCOMES[v.result].tone};
 }
 const clip=(t,n)=>{ t=String(t||""); if(t.length<=n) return t; const c=t.slice(0,n); return c.slice(0,c.lastIndexOf(" ")>60?c.lastIndexOf(" "):n).replace(/[,;:.]$/,"")+"…"; };
@@ -1520,7 +1524,7 @@ function openVisit(id, opts={}){
   const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
     let h = `<form id="vform" class="stack" onsubmit="return false">
-      <div class="field"><span class="lab">What happened?</span>${radios("result", Object.fromEntries(Object.entries(OUTCOMES).map(([k,o])=>[k,o.label])), V.result)}</div>`;
+      <div class="field"><span class="lab">What happened?</span>${radios("result", Object.fromEntries(Object.entries(OUTCOMES).filter(([k])=>!["unqualified","other"].includes(k)).map(([k,o])=>[k,o.label])), V.result)}</div>`;
     if(SUBS[V.result]) h += `<div class="field"><span class="lab">${SUBS[V.result].q}</span>${radios("sub", SUBS[V.result].opts, V.sub)}</div>`;
     if(V.result==="optin") h += `<div class="field"><span class="lab">Participation level</span>${radios("level",{"50":"50%","75":"75%"},V.level)}</div>
       <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="kw">kW (if known)</label><input id="kw" name="kw" type="number" step="0.1" inputmode="decimal" value="${esc(V.kw)}"></div><div class="field" style="flex:1"><label for="install">Install date</label><input id="install" name="install" type="date" value="${esc(V.install)}"></div></div>`;
@@ -1568,7 +1572,7 @@ function openVisit(id, opts={}){
     if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; }
     n.visits.push(v);
     if(V.retDate) n.ret = {date:V.retDate, time:V.retTime, kind:V.retKind||"vague", note:V.retNote.trim()};
-    else if(V.result==="optin" || V.result==="unqualified" || V.result==="not_interested") n.ret = null;
+    else if(V.result==="optin" || V.result==="unqualified" || V.result==="not_eligible" || V.result==="not_interested" || (V.result==="location_issue" && ["perm_closed","vacant"].includes(V.sub))) n.ret = null;
     if(V.dmName||V.dmRole||V.dmBest) n.dm = {name:V.dmName.trim(), role:V.dmRole.trim(), best:V.dmBest.trim()};
     n.today = false;
     try{ await Store.saveNote(id); }catch(e){ return; }
