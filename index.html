@@ -293,6 +293,11 @@ body{font-size:16px;line-height:1.5}
 .item{padding:16px 12px 16px 16px;gap:12px}
 .item .t{font-size:17px;font-weight:700}
 .item .s{font-size:15px;margin-top:2px}
+.stop-hours{display:block;font-weight:700;font-size:15px;margin-top:4px;overflow-wrap:anywhere}
+.stop-hours.warn{color:var(--warn)}
+.route-date{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.route-date input{width:auto;max-width:100%}
+.route-tier{margin-top:18px}
 .item .pills{margin-top:8px}
 .pill,.chip{font-size:14px;padding:4px 10px}
 .list{border-radius:16px}
@@ -646,6 +651,7 @@ function validateResearch(obj){
     if(!p.researched_at || !ISO_DATE.test(String(p.researched_at))) pe.push("researched_at must be a date");
     if(p.occupant && !OCC_STATUS.includes(p.occupant.status)) pe.push("occupant.status isn't recognised");
     if(p.occupant && (p.occupant.status==="found"||p.occupant.status==="verified") && !p.occupant.name) pe.push("occupant marked found without a name");
+    if(p.update === "hours" && !p.profile?.hours) pe.push("hours update needs profile.hours");
     if(p.decision_route && !Object.keys(ROUTES).includes(p.decision_route.route)) pe.push("decision_route.route isn't recognised");
     for(const [k,f] of Object.entries(p.profile||{})) if(!f || !PROFILE_STATUS.includes(f.status)) pe.push(`profile.${k}.status isn't recognised`);
     if(p.thermostat_estimate && p.thermostat_estimate.status!=="inferred") pe.push("thermostat_estimate must be marked inferred");
@@ -708,14 +714,18 @@ function applyResearch(v, accounts, notes){
     const at = p.researched_at;
     const claimById={}; (p.claims||[]).forEach(c=>{ if(c.id) claimById[c.id]=c; });
     const profile={}; for(const [k,f] of Object.entries(p.profile||{})){ const c=(f.evidence||[]).map(x=>claimById[x]).find(Boolean); profile[k]={...f, source:f.source||(c&&c.source&&c.source.name)||"", link:f.link||(c&&c.source&&c.source.url)||"", date:f.date||(c&&c.effective_date)||""}; }
-    const norm2 = {profile, decision:p.decision_route||null, salience:p.salience||""};
+    const hoursOnly = p.update === "hours";
+    if(hoursOnly) profile.hours.researchedAt = at;
+    const norm2 = {profile: hoursOnly ? {hours:profile.hours} : profile, decision:hoursOnly ? null : p.decision_route||null, salience:hoursOnly ? "" : p.salience||""};
     if(n.brief){
       const ch = diffBriefs(n.brief, norm2);
-      const po=n.brief.occupant, no=p.occupant; if((no&&no.name||"")!==(po&&po.name||"") || (no&&no.status)!==(po&&po.status)) ch.push({field:"occupant", from:po&&po.name?`${po.name} (${po.status})`:"Not established", to:no&&no.name?`${no.name} (${no.status})`:"Not established"});
+      const po=n.brief.occupant, no=p.occupant; if(!hoursOnly && ((no&&no.name||"")!==(po&&po.name||"") || (no&&no.status)!==(po&&po.status))) ch.push({field:"occupant", from:po&&po.name?`${po.name} (${po.status})`:"Not established", to:no&&no.name?`${no.name} (${no.status})`:"Not established"});
       if(ch.length){ n.changes=(n.changes||[]).concat(ch.map(c=>({...c, at, since:n.brief.researchedAt}))).slice(-30); res.changed++; }
       n.briefHistory=(n.briefHistory||[]).concat([{researchedAt:n.brief.researchedAt, occupant:n.brief.occupant||null, profile:n.brief.profile, decision:n.brief.decision, summary:n.brief.story?.summary||""}]).slice(-5);
     }
-    n.brief = {schemaVersion:2, convertedFrom:v.convertedFrom||null, occupant:p.occupant||{name:null,status:"unknown"}, profile, story:{summary:p.summary||"", canInfer:p.can_infer||[], cannotConclude:p.cannot_conclude||[]}, salience:p.salience||"", decision:p.decision_route||null, thermostats:p.thermostat_estimate||null, watchouts:p.watchouts||[], askFirst:p.find_out_first||"", coverage:(p.coverage||[]).map(c=>({dim:c.dimension, checked:c.checked, result:c.result})), researchedAt:at, questions:p.research_questions||[], researchMethod:p.research_method||null, researchMetrics:p.research_metrics||null};
+    if(hoursOnly && n.brief) n.brief.profile = {...n.brief.profile, hours:profile.hours};
+    else if(hoursOnly) n.postedHours = profile.hours;
+    else n.brief = {schemaVersion:2, convertedFrom:v.convertedFrom||null, occupant:p.occupant||{name:null,status:"unknown"}, profile, story:{summary:p.summary||"", canInfer:p.can_infer||[], cannotConclude:p.cannot_conclude||[]}, salience:p.salience||"", decision:p.decision_route||null, thermostats:p.thermostat_estimate||null, watchouts:p.watchouts||[], askFirst:p.find_out_first||"", coverage:(p.coverage||[]).map(c=>({dim:c.dimension, checked:c.checked, result:c.result})), researchedAt:at, questions:p.research_questions||[], researchMethod:p.research_method||null, researchMetrics:p.research_metrics||null};
     const keyOf = e => norm(e.claim)+"|"+norm(e.link||e.source);
     const have = new Set(n.evidence.map(keyOf));
     const idMap={};
@@ -733,10 +743,10 @@ function applyResearch(v, accounts, notes){
   }
   return res;
 }
-function researchRequest(ids){
+function researchRequest(ids, hoursOnly = false){
   ids = ids.filter(id=>S.accounts[id] && !S.accounts[id].suppressed);
   const lines = ids.map(id=>{ const a=S.accounts[id]; return "- "+[a.name, [a.addr,a.city,a.zip].filter(Boolean).join(", "), "ref "+refOf(id), a.bizType||""].filter(Boolean).join(" | "); });
-  return "Run FieldMind research (schema v2) on these premises and give me the import file. Copy each ref into match.ref exactly.\n\n"+lines.join("\n");
+  return "Run FieldMind research (schema v2) on these premises and give me the import file. Copy each ref into match.ref exactly. Research operating hours first: return posted weekly hours in profile.hours.value with a source link, and use profile.hours.close_by_day with sun, mon, tue, wed, thu, fri, sat keys and 24-hour HH:MM closing times. Use null for confirmed closed days, and omit unclear, overnight or variable days. Check for published after-hours events, summer camps and seasonal hours. When supported by current public evidence, set profile.hours.extended_use to events, camps, both, or variable, with profile.hours.extended_use_link pointing to the source. Include details in watchouts and flag them as questions to confirm with the operator." + (hoursOnly ? ' Return each premise with update:"hours", researched_at, match, profile.hours, and supporting claims so existing research is preserved.' : "") + "\n\n" + lines.join("\n");
 }
 
 /* ============ State ============ */
@@ -975,7 +985,7 @@ function topBanner(){
 const KEEP_UP=new Set(["LLC","PLLC","INC","NC","DBA","HVAC","II","III","IV","USA","PC","PA","LP","LLP","BBQ","YMCA","CPA","DDS","MD","NE","NW","SE","SW","DNC"]);
 function nice(v){ const t=String(v??""); if(!/[A-Z]/.test(t) || t!==t.toUpperCase() || t.length<4) return t;
   return t.toLowerCase().replace(/[a-z0-9'&]+/g, w=>{ const u=w.toUpperCase(); if(KEEP_UP.has(u) || /\d/.test(w) && /[a-z]/.test(w)&&w.length<=4 && !/^\d+[a-z]{2}$/.test(w)) return u; return w.charAt(0).toUpperCase()+w.slice(1); }); }
-function accountRow(id, extra=""){
+function accountRow(id, extra="", date, now){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id);
   const ev=(n?.evidence||[]).length;
   const stripe = st.k==="returning" && n.ret.date<=todayStr() ? "bad" : (st.tone==="good"?"good":st.k==="returning"?"info":st.k==="closed"?"":"");
@@ -984,7 +994,56 @@ function accountRow(id, extra=""){
   const tag = rd.k==="suppressed" ? `<span class="pill bad">Don't contact</span>` :
     rd.k==="locked_out" ? `<span class="pill warn">Not eligible${rd.eligibleAfter?" · "+fmtEligMonth(rd.eligibleAfter):""}</span>` :
     extra ? "" : st.k!=="new" ? `<span class="pill ${st.tone}">${esc(st.t)}</span>` : n?.brief ? `<span class="pill ${rd.tone}">${esc(rd.t)}</span>` : "";
-  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span><span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
+  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span>${stopHoursLine(id,date,now)}<span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
+}
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const EVENT_START = "16:00", EVENT_END = "20:00", EARLY_CLOSE = "18:00";
+const isClockTime = value => typeof value === "string" && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
+const displayClock = time => {
+  const [hour, minute] = time.split(":").map(Number);
+  return `${hour % 12 || 12}:${pad(minute)} ${hour < 12 ? "AM" : "PM"}`;
+};
+function publishedHours(n){
+  const briefHours = n?.brief?.profile?.hours;
+  if(!n?.postedHours) return briefHours;
+  const briefDate = briefHours?.researchedAt || n.brief?.researchedAt || "";
+  return briefHours && briefDate >= n.postedHours.researchedAt ? briefHours : n.postedHours;
+}
+function stopHours(id, date = todayStr(), now = new Date()){
+  const day = WEEKDAYS[new Date(date+"T12:00:00").getDay()];
+  const n = S.notes[id], publicHours = publishedHours(n), site = n?.siteSchedule || {};
+  const confirmed = site.days?.[day];
+  const posted = publicHours?.status === "found" && safeHttpUrl(publicHours.link) ? publicHours.close_by_day?.[day] : undefined;
+  const hasConfirmation = confirmed?.close === null || isClockTime(confirmed?.close);
+  const close = hasConfirmation ? confirmed.close : posted;
+  const basis = hasConfirmation ? "Business confirmed" : "Posted hours";
+  const publishedUse = safeHttpUrl(publicHours?.extended_use_link) ? publicHours.extended_use : "";
+  const special = ["events","camps","both","variable"].includes(site.special) ? site.special : publishedUse;
+  const useLabels = {
+    events:"After-hours events", camps:"Summer camps", both:"After-hours events and summer camps", variable:"Other extended hours"
+  };
+  const notice = Object.hasOwn(useLabels,special) ? useLabels[special] : "";
+  const occupied = confirmed?.occupancy === "occupied" || confirmed?.occupancy === "varies";
+  const comfortRisk = notice || (occupied ? "Customers or staff during overlap" : "");
+  const clock = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const noContact = S.accounts[id].suppressed || deactivationInfo(id)?.eligible === false;
+  if(close === null) return {hasDay:true,label:`Closed ${date === todayStr(now) ? "today" : "that day"} · ${basis}`, rank:noContact ? 5 : 4, notice:comfortRisk};
+  if(!isClockTime(close)){
+    const label = publicHours?.status === "conflict" ? "Hours conflict · confirm before driving" :
+      publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : "Closing time unknown · confirm before driving";
+    return {label, rank:noContact ? 5 : comfortRisk ? 3 : 2, notice:comfortRisk};
+  }
+  const passed = date === todayStr(now) && close <= clock;
+  const label = `${passed ? "Closed at" : "Closes"} ${displayClock(close)} · ${basis}`;
+  if(noContact || passed) return {hasDay:true,label, rank:noContact ? 5 : 4, notice:comfortRisk};
+  if(comfortRisk || close > EARLY_CLOSE) return {hasDay:true,label, rank:3, notice:comfortRisk || "Later closing · check comfort impact"};
+  const fit = hasConfirmation && confirmed?.occupancy === "empty" && site.special === "none" && ["runs","pre_cool"].includes(site.cooling);
+  const overlap = close <= EVENT_START ? "Closes before or at event start" : "Early closing · possible overlap";
+  return {hasDay:true,label, rank:fit ? 0 : 1, notice:fit ? (site.cooling === "runs" ? "AC runs after closing" : "Needs scheduled pre-cooling") : overlap};
+}
+function stopHoursLine(id, date, now){
+  const hours = stopHours(id,date,now);
+  return `<span class="stop-hours ${hours.rank >= 2 ? "warn" : ""}">${esc(hours.label)}</span>${hours.notice? `<span class="s" style="display:block">${esc(hours.notice)}</span>` : ""}`;
 }
 const starSvg = on => `<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
 
@@ -1113,18 +1172,36 @@ function routeLabel(ids){
   return [mimo?"MIMO list":"Approved list", top].filter(Boolean).join(" · ");
 }
 function likelyActive(id){ const p=S.notes[id]?.brief?.profile; return !!p && (p.occupancy?.status==="found" || p.hours?.status==="found"); }
+function routeHoursResearch(ids, date, now){
+  return ids.filter(id=>{
+    const hours = stopHours(id,date,now);
+    return !hours.hasDay && hours.rank !== 5;
+  });
+}
 function viewRoute(){
-  const ids=Object.keys(S.accounts), cls=clusters(ids);
+  const ids = Object.keys(S.accounts), now = new Date(), today = todayStr(now);
+  const date = UI.routeDate && UI.routeDate >= today ? UI.routeDate : today;
   let h = inboxBanner() + `<div class="route-h"><h1>Route</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
   if(!ids.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
-  let singles=[];
-  const flush=()=>{ if(singles.length){ h+=`<div class="list" style="margin-top:12px">${singles.map(id=>accountRow(id)).join("")}</div>`; singles=[]; } };
-  for(const c of cls){
-    if(c.ids.length===1){ singles.push(c.ids[0]); continue; }
+  h += `<div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
+  if(routeHoursResearch(ids,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
+  const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted"];
+  const groups = titles.map(() => []);
+  for(const id of ids) groups[stopHours(id,date,now).rank].push(id);
+  groups.forEach((group, rank) => {
+    if(!group.length) return;
+    h += `<section class="route-tier"><div class="section-h"><h2>${titles[rank]}</h2><span class="muted">${group.length}</span></div>`;
+    let singles = [];
+    const list = items => `<div class="list">${items.map(id=>accountRow(id,"",date,now)).join("")}</div>`;
+    const flush = () => { if(singles.length){ h += list(singles); singles = []; } };
+    for(const c of clusters(group)){
+      if(c.ids.length === 1){ singles.push(c.ids[0]); continue; }
+      flush();
+      h += `<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span class="muted">${c.ids.length} stops</span></div>` + list(c.ids);
+    }
     flush();
-    h += `<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span class="muted">${c.ids.length} stops</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`;
-  }
-  flush();
+    h += "</section>";
+  });
   return h;
 }
 function viewSaves(){
@@ -1338,7 +1415,14 @@ function accountBody(id){
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:13px;padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
-  h += `<div class="panel paper">`;
+  const routeDay = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
+  const schedule = n.siteSchedule, published = publishedHours(n);
+  const source = safeHttpUrl(published?.link), useSource = safeHttpUrl(published?.extended_use_link);
+  h += `<div class="panel paper"><div class="fof"><div class="k">Hours and event fit</div><div class="q">${stopHoursLine(id,routeDay)}</div>
+    ${published?.value ? `<p class="small">${esc(published.value)} ${source ? `<a href="${esc(source)}" target="_blank" rel="noopener">Hours source</a>` : ""}</p>` : ""}
+    ${useSource ? `<p class="small"><a href="${esc(useSource)}" target="_blank" rel="noopener">Published extended-hours source</a></p>` : ""}
+    ${schedule?.details ? `<p class="small">${esc(schedule.details)}</p>` : ""}
+    <button class="btn" data-act="sitehours" data-id="${esc(id)}">Record confirmed hours and use</button></div>`;
   // Deactivation lockout warning — shown prominently before any research content
   const deact=deactivationInfo(id);
   if(deact && !deact.eligible){
@@ -1383,7 +1467,6 @@ function tabOverview(id){
   h += orow(IC.store,"Business status", fchip(occ,"Likely active"), esc(occ?.value||""));
   h += orow(IC.person,"Ownership / operator", fchip(p.owner), esc([p.owner?.status==="found"?p.owner.value:"", ROUTES[d.route]||"", d.when?"Best time: "+d.when:""].filter(Boolean).join(" · ")));
   h += orow(IC.bolt,"HVAC context", fchip(p.hvac), esc((p.hvac?.status==="found"?p.hvac.value+". ":"No documented HVAC work found. ") + (t ? `Estimate ${t.low}${t.high&&t.high!=t.low?"–"+t.high:""} thermostat${(t.high||t.low)==1?"":"s"} (inferred: ${t.basis||"no basis given"}).` : "")));
-  h += orow(IC.clock,"Operating hours", fchip(p.hours), esc(p.hours?.value||""));
   if(devicesOf(a).length||a.list==="mimo") h += orow(IC.device,"Prior program equipment", devicesOf(a).map(d=>`<span class="chip dim">${esc(d)}</span>`).join(" ")+` <span class="chip dim">Historical</span>`, "Recorded for a previous account. Not evidence of current equipment or eligibility.");
   h += `</div>`;
   if(b.questions?.length) h += `<div class="stack" style="margin-top:12px">${b.questions.map(q=>`<div class="card small"><b>${esc(q.question)}</b><div>${esc(q.answer)}</div></div>`).join("")}</div>`;
@@ -1613,6 +1696,53 @@ function openEvidence(id, evId){
   UI.delEv = async () => { if(!(await ask("Delete this finding?",""))) return; n.evidence = n.evidence.filter(e=>e.id!==evId); try{ await Store.saveNote(id); }catch(e){ return; } openAccount(id); };
 }
 
+/* ---- Confirm operating hours and event use ---- */
+function openSiteHours(id){
+  const current = note(id).siteSchedule || {};
+  const draftDays = {...current.days};
+  const visitDate = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
+  let day = WEEKDAYS[new Date(visitDate+"T12:00:00").getDay()];
+  let saving = false;
+  const options = (items, selected) => Object.entries(items).map(([value, label]) =>
+    `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
+  const dailyFields = () => {
+    const d = draftDays[day];
+    return `<div class="field"><label for="siteClose">Confirmed closing time</label><input id="siteClose" type="time" value="${esc(d?.close || "")}"></div>
+      <label><input id="siteClosed" type="checkbox" ${d?.close === null ? "checked" : ""}> Closed all day</label>
+      <div class="field"><label for="siteOccupancy">Customers or staff during the event window (${displayClock(EVENT_START)}–${displayClock(EVENT_END)})</label><select id="siteOccupancy">${options({"":"Unknown",empty:"Limited or no overlap, then empty",occupied:"Customers or staff may be present",varies:"Varies"}, d?.occupancy)}</select></div>`;
+  };
+  openSheet("Confirm hours and use", () => `<form class="stack" onsubmit="return false">
+    <div class="field"><label for="siteWeekday">Business day</label><select id="siteWeekday">${options({sun:"Sunday",mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday"}, day)}</select></div>
+    <div id="siteDaily" class="stack">${dailyFields()}</div>
+    <div class="field"><label for="siteSpecial">After-hours or seasonal use</label><select id="siteSpecial">${options({"":"Unknown",none:"Business confirmed no extended use",events:"After-hours events",camps:"Summer camps",both:"After-hours events and summer camps",variable:"Other or variable extended hours"}, current.special)}</select></div>
+    <div class="field"><label for="siteCooling">After-hours cooling</label><select id="siteCooling">${options({"":"Unknown",runs:"AC stays running after closing",pre_cool:"Keeps AC on because pre-cooling can't be scheduled",neither:"Neither reported"}, current.cooling)}</select></div>
+    <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="For example, camps through August or karaoke on Friday nights">${esc(current.details || "")}</textarea></div>
+  </form>`, `<button class="btn primary" data-act="savesitehours">Save</button>`, {back:()=>openAccount(id)});
+  function captureDay(){
+    const time = $("#siteClose").value;
+    const occupancy = $("#siteOccupancy").value;
+    if($("#siteClosed").checked) draftDays[day] = {close:null};
+    else if(time || occupancy) draftDays[day] = {...(time ? {close:time} : {}), occupancy};
+    else delete draftDays[day];
+  }
+  UI.changeSiteDay = value => {
+    captureDay();
+    day = value;
+    $("#siteDaily").innerHTML = dailyFields();
+  };
+  UI.saveSiteHours = async () => {
+    if(saving) return;
+    captureDay();
+    const n = note(id), previous = n.siteSchedule;
+    n.siteSchedule = {days:draftDays, special:$("#siteSpecial").value, cooling:$("#siteCooling").value, details:$("#siteDetails").value.trim()};
+    saving = true;
+    try{ await Store.saveNote(id); }
+    catch(error){ if(previous) n.siteSchedule = previous; else delete n.siteSchedule; return; }
+    finally{ saving = false; }
+    openAccount(id);
+  };
+}
+
 /* ---- Account add/edit ---- */
 function openAccountForm(id){
   const a = id ? {...S.accounts[id]} : {name:"",addr:"",city:"",zip:"",acct:"",phone:"",contact:"",bizType:"",device:"",list:"approved"};
@@ -1767,9 +1897,16 @@ document.addEventListener("click", async e => {
   else if(act==="retryresearch"){ UI.liveResearch.state="ready"; UI.liveResearch.error=""; refreshLiveResearch(); }
   else if(act==="attachresearch") attachLiveResearch();
   else if(act==="discardresearch"){ const id=UI.liveResearch.id; UI.liveResearch=null; openAccount(id); }
+  else if(act==="reqhours"){
+    const now = new Date(), today = todayStr(now), date = UI.routeDate >= today ? UI.routeDate : today;
+    const ids = routeHoursResearch(clusters(Object.keys(S.accounts)).flatMap(c=>c.ids),date,now).slice(0,15);
+    if(ids.length) copyText(researchRequest(ids,true), `Copied a request for ${ids.length} stops. Paste it to Claude.`);
+  }
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
   else if(act==="add") openAccountForm(null);
   else if(act==="editacct") openAccountForm(id);
+  else if(act==="sitehours") openSiteHours(id);
+  else if(act==="savesitehours") UI.saveSiteHours();
   else if(act==="visit") openVisit(id);
   else if(act==="evidence") openEvidence(id);
   else if(act==="editev") openEvidence(id, b.dataset.ev);
@@ -1814,6 +1951,8 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", async e => {
   if(e.target.id==="monthSel"){ UI.month=e.target.value; render(); }
+  if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; render(); }
+  if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
 document.addEventListener("keydown", e => {
