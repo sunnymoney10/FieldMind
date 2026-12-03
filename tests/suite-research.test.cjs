@@ -39,6 +39,9 @@ test('file import and inbox preserve unresolved suite research; a failed save ca
         {id:'pending',research:make('100 Fictional Plaza')},
         {id:'ready',research:make('100 Fictional Plaza Suite 102')}
       ];
+      const ref=refOf('suite1');
+      Object.assign(Inbox.items[1],{id:'result_'+ref,ref});
+      Inbox.items[1].research.premises[0].match.ref=ref;
       render();
     },suites);
     await page.locator('[data-tab="more"]').click();
@@ -51,7 +54,7 @@ test('file import and inbox preserve unresolved suite research; a failed save ca
     await page.getByText('Pending review').waitFor();
     await page.evaluate(()=>{
       window.cleared=[];
-      Inbox.clear=async done=>{window.cleared=done.map(x=>x.id);Inbox.items=Inbox.items.filter(x=>!done.includes(x));};
+      Inbox.clear=async done=>{window.cleared=done.map(x=>x.ref);Inbox.items=Inbox.items.filter(x=>!done.includes(x));};
       window.save=Store.saveNote;
       Store.saveNote=async()=>false;
     });
@@ -60,10 +63,26 @@ test('file import and inbox preserve unresolved suite research; a failed save ca
     await page.evaluate(()=>{Store.saveNote=window.save;});
     await page.locator('[data-act="acceptinbox"]').click();
     await page.getByText('Premises matched').waitFor();
-    assert.deepEqual(await page.evaluate(()=>[Object.keys(S.notes),window.cleared,Inbox.items.map(x=>x.id)]),
-      [['suite1'],['ready'],['pending']]);
+    assert.deepEqual(await page.evaluate(()=>[Object.keys(S.notes),window.cleared.includes(refOf('suite1')),Inbox.items.map(x=>x.id)]),
+      [['suite1'],true,['pending']]);
     await page.reload();
     await page.waitForFunction(()=>!S.demo && S.notes.suite1?.brief);
     assert.equal(await page.evaluate(()=>!!S.notes.suite0?.brief),false);
   }finally{await browser.close();}
+});
+
+test('inbox document, requested business and brief must agree; replay preserves history',()=>{
+  const a=app();
+  a.run(`
+    S.accounts={a:{id:'a'},b:{id:'b'}};
+    const ref=refOf('a'), p={match:{ref},researched_at:'2026-12-03',claims:[]};
+    const item={id:'result_'+ref,ref,research:{schema:'fieldmind.research',version:2,premises:[p]}};
+  `);
+  assert.equal(a.run('inboxReady(item)'),true);
+  assert.equal(a.run("inboxReady({...item,id:'result_'+refOf('b')})"),false);
+  assert.equal(a.run("p.match.ref=refOf('b');inboxReady(item)"),false);
+  a.run("p.match.ref=ref;applyResearch(validateResearch(item.research),S.accounts,S.notes);p.summary='Updated';applyResearch(validateResearch(item.research),S.accounts,S.notes)");
+  assert.equal(a.run("S.notes.a.briefHistory.length"),1);
+  a.run("applyResearch(validateResearch(item.research),S.accounts,S.notes)");
+  assert.equal(a.run("S.notes.a.briefHistory.length"),1);
 });

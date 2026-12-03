@@ -741,13 +741,14 @@ function applyResearch(v, accounts, notes){
     const claimById={}; (p.claims||[]).forEach(c=>{ if(c.id) claimById[c.id]=c; });
     const profile={}; for(const [k,f] of Object.entries(p.profile||{})){ const c=(f.evidence||[]).map(x=>claimById[x]).find(Boolean); profile[k]={...f, source:f.source||(c&&c.source&&c.source.name)||"", link:f.link||(c&&c.source&&c.source.url)||"", date:f.date||(c&&c.effective_date)||""}; }
     const norm2 = {profile, decision:p.decision_route||null, salience:p.salience||""};
-    if(n.brief){
+    const nextBrief = {schemaVersion:2, convertedFrom:v.convertedFrom||null, occupant:p.occupant||{name:null,status:"unknown"}, profile, story:{summary:p.summary||"", canInfer:p.can_infer||[], cannotConclude:p.cannot_conclude||[]}, salience:p.salience||"", decision:p.decision_route||null, thermostats:p.thermostat_estimate||null, watchouts:p.watchouts||[], askFirst:p.find_out_first||"", coverage:(p.coverage||[]).map(c=>({dim:c.dimension, checked:c.checked, result:c.result})), researchedAt:at, questions:p.research_questions||[], researchMethod:p.research_method||null, researchMetrics:p.research_metrics||null};
+    if(n.brief && JSON.stringify(n.brief)!==JSON.stringify(nextBrief)){
       const ch = diffBriefs(n.brief, norm2);
       const po=n.brief.occupant, no=p.occupant; if((no&&no.name||"")!==(po&&po.name||"") || (no&&no.status)!==(po&&po.status)) ch.push({field:"occupant", from:po&&po.name?`${po.name} (${po.status})`:"Not established", to:no&&no.name?`${no.name} (${no.status})`:"Not established"});
       if(ch.length){ n.changes=(n.changes||[]).concat(ch.map(c=>({...c, at, since:n.brief.researchedAt}))).slice(-30); res.changed++; }
       n.briefHistory=(n.briefHistory||[]).concat([{researchedAt:n.brief.researchedAt, occupant:n.brief.occupant||null, profile:n.brief.profile, decision:n.brief.decision, summary:n.brief.story?.summary||""}]).slice(-5);
     }
-    n.brief = {schemaVersion:2, convertedFrom:v.convertedFrom||null, occupant:p.occupant||{name:null,status:"unknown"}, profile, story:{summary:p.summary||"", canInfer:p.can_infer||[], cannotConclude:p.cannot_conclude||[]}, salience:p.salience||"", decision:p.decision_route||null, thermostats:p.thermostat_estimate||null, watchouts:p.watchouts||[], askFirst:p.find_out_first||"", coverage:(p.coverage||[]).map(c=>({dim:c.dimension, checked:c.checked, result:c.result})), researchedAt:at, questions:p.research_questions||[], researchMethod:p.research_method||null, researchMetrics:p.research_metrics||null};
+    n.brief=nextBrief;
     const keyOf = e => norm(e.claim)+"|"+norm(e.link||e.source);
     const have = new Set(n.evidence.map(keyOf));
     const idMap={};
@@ -1240,11 +1241,12 @@ const Inbox = {
     finally{ this.accepting=false; }
   }
 };
-function inboxBanner(){ const n=Inbox.items.length; return n ? `<button class="inbox-banner" data-act="reviewinbox"><span>${n} new brief${n===1?"":"s"} ready</span><span>Review ›</span></button>` : ""; }
+function inboxBanner(){ const n=Inbox.items.length; return n ? `<button class="inbox-banner" data-act="reviewinbox"><span>${n} new brief${n===1?"":"s"} to review</span><span>Review ›</span></button>` : ""; }
 function inboxReady(item){
   const v=validateResearch(item.research);
   return v.ok && !v.errors.length && v.premises.length>0 &&
-    v.premises.every(p=>matchAccount(p.match,S.accounts));
+    !!item.ref && item.id==="result_"+item.ref &&
+    v.premises.every(p=>p.match.ref===item.ref && matchAccount(p.match,S.accounts));
 }
 function openInbox(){
   openSheet("New briefs", ()=>{
