@@ -12,3 +12,75 @@ test('KNOWN RISK: ambiguous building-only research chooses first suite',()=>{con
 test('KNOWN RISK: updated import replaces historical rows and can remove suppression',()=>{const a=setup();assert.equal(a.run(`old=rowsToAccounts(fixtures.mimoRows,guessMap(fixtures.mimoRows[0]),'mimo','b1');next=rowsToAccounts(fixtures.updatedRows,guessMap(fixtures.updatedRows[0]),'approved','b2');accounts=mergeImport(mergeImport({},old).accounts,next).accounts;Object.values(accounts)[0].sourceRows.length`),1);assert.equal(a.run('Object.values(accounts)[0].suppressed'),false);});
 test('KNOWN RISK: successive and simultaneous account changes both split premise identity',()=>{const a=setup();for(const kind of ['successiveAccounts','simultaneousAccounts']){a.set('kind',kind);assert.equal(a.run(`new Set(fixtures[kind].accounts.map(x=>accountId({acct:x.ref,addr:'300 Fictional Way'}))).size`),2);}});
 test('visual tokens and primary workflows remain present',()=>{for(const text of ['--bg:#F1EBDF','--accent:#FF3D8C','--signal:#DCEF55','--bg:#1C2022','function openBriefMe','function openImport','function openSources','function openVisit'])assert.ok(html.includes(text),text);});
+
+// Disposition outcomes: location_issue and not_eligible mark accounts closed
+test('location_issue perm_closed marks account as closed',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Bakery',addr:'1 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[{id:'v1',at:'2026-11-15T10:00:00Z',result:'location_issue',sub:'perm_closed',notes:''}],evidence:[],today:false};`);
+  const st=a.run(`accountStatus('x')`);
+  assert.equal(st.k,'closed');
+  assert.equal(st.tone,'bad');
+});
+test('location_issue vacant marks account as closed',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Bakery',addr:'1 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[{id:'v1',at:'2026-11-15T10:00:00Z',result:'location_issue',sub:'vacant',notes:''}],evidence:[],today:false};`);
+  assert.equal(a.run(`accountStatus('x').k`),'closed');
+});
+test('location_issue wrong_suite does not mark account as closed',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Bakery',addr:'1 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[{id:'v1',at:'2026-11-15T10:00:00Z',result:'location_issue',sub:'wrong_suite',notes:''}],evidence:[],today:false};`);
+  assert.notEqual(a.run(`accountStatus('x').k`),'closed');
+});
+test('not_eligible marks account as closed',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Bakery',addr:'1 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[{id:'v1',at:'2026-11-15T10:00:00Z',result:'not_eligible',sub:'residential',notes:''}],evidence:[],today:false};`);
+  assert.equal(a.run(`accountStatus('x').k`),'closed');
+});
+
+// Brief depth indicator
+test('briefDepth returns null for unresearched account',()=>{
+  const a=app();
+  assert.equal(a.run(`briefDepth(null)`),null);
+  assert.equal(a.run(`briefDepth({})`),null);
+});
+test('briefDepth returns full when askFirst is set',()=>{
+  const a=app();
+  assert.equal(a.run(`briefDepth({brief:{askFirst:"Ask if owner is in"}})`), 'full');
+});
+test('briefDepth returns full for 2+ answered questions',()=>{
+  const a=app();
+  a.run(`nb={brief:{questions:[{question:"Who operates here?",answer:"Maria the owner"},{question:"Who makes decisions?",answer:"Maria, confirmed on site"}]}}`);
+  assert.equal(a.run(`briefDepth(nb)`),'full');
+});
+test('briefDepth returns partial for single answered question',()=>{
+  const a=app();
+  a.run(`nb={brief:{questions:[{question:"Who operates here?",answer:"Maria the owner"}]}}`);
+  assert.equal(a.run(`briefDepth(nb)`),'partial');
+});
+test('briefDepth returns partial for unknown-only answers',()=>{
+  const a=app();
+  a.run(`nb={brief:{questions:[{question:"Who operates here?",answer:"Unknown"},{question:"Who decides?",answer:"Not found"}]}}`);
+  assert.equal(a.run(`briefDepth(nb)`),'partial');
+});
+test('accountRow includes brief-dot for a fully-briefed account',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Bakery',addr:'1 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false,brief:{askFirst:"Ask if the owner is in",questions:[],researchedAt:'2026-11-15T10:00:00Z'}};`);
+  assert.ok(a.run(`accountRow('x')`).includes('brief-dot'));
+});
+test('accountRow omits brief-dot when brief has no depth signal',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Bakery',addr:'1 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false,brief:{questions:[],researchedAt:'2026-11-15T10:00:00Z'}};`);
+  assert.ok(!a.run(`accountRow('x')`).includes('brief-dot'));
+});
+test('accountRow omits brief-dot for unresearched account',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Bakery',addr:'1 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false};`);
+  assert.ok(!a.run(`accountRow('x')`).includes('brief-dot'));
+});
