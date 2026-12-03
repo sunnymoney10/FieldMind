@@ -100,7 +100,8 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .item .main{flex:1;min-width:0}
 .item .t{font-weight:600;overflow-wrap:anywhere}
 .item .s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-.item .pills{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.item .pills{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:center}
+.brief-dot{flex:none;opacity:.7;pointer-events:none}
 .stripe{width:4px;align-self:stretch;border-radius:3px;background:var(--line);flex:none}
 .stripe.bad{background:var(--bad)} .stripe.warn{background:var(--warn)} .stripe.good{background:var(--good)} .stripe.accent{background:var(--accent)}
 .group-h{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 2px 6px;display:flex;justify-content:space-between}
@@ -975,6 +976,17 @@ function topBanner(){
 const KEEP_UP=new Set(["LLC","PLLC","INC","NC","DBA","HVAC","II","III","IV","USA","PC","PA","LP","LLP","BBQ","YMCA","CPA","DDS","MD","NE","NW","SE","SW","DNC"]);
 function nice(v){ const t=String(v??""); if(!/[A-Z]/.test(t) || t!==t.toUpperCase() || t.length<4) return t;
   return t.toLowerCase().replace(/[a-z0-9'&]+/g, w=>{ const u=w.toUpperCase(); if(KEEP_UP.has(u) || /\d/.test(w) && /[a-z]/.test(w)&&w.length<=4 && !/^\d+[a-z]{2}$/.test(w)) return u; return w.charAt(0).toUpperCase()+w.slice(1); }); }
+const BRIEF_DOT = `<svg class="brief-dot" viewBox="0 0 120 120" aria-label="Brief ready" width="16" height="16"><use href="#brain-mark"/></svg>`;
+function briefDepth(n){
+  // Returns "full" if brief has real pre-visit intel (askFirst or answered questions),
+  // "partial" if research was done but nothing specific, null if no brief.
+  const b=n?.brief; if(!b) return null;
+  if(b.askFirst) return "full";
+  const qs=(b.questions||[]).filter(q=>q.answer && !/^(unknown|not found|not established)$/i.test(String(q.answer).trim()));
+  if(qs.length>=2) return "full";
+  if(qs.length===1 || b.story?.summary) return "partial";
+  return "partial";
+}
 function accountRow(id, extra=""){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id);
   const ev=(n?.evidence||[]).length;
@@ -984,7 +996,9 @@ function accountRow(id, extra=""){
   const tag = rd.k==="suppressed" ? `<span class="pill bad">Don't contact</span>` :
     rd.k==="locked_out" ? `<span class="pill warn">Not eligible${rd.eligibleAfter?" · "+fmtEligMonth(rd.eligibleAfter):""}</span>` :
     extra ? "" : st.k!=="new" ? `<span class="pill ${st.tone}">${esc(st.t)}</span>` : n?.brief ? `<span class="pill ${rd.tone}">${esc(rd.t)}</span>` : "";
-  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span><span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
+  const depth = briefDepth(n);
+  const briefIcon = depth==="full" ? BRIEF_DOT : "";
+  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span><span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${briefIcon}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
 }
 const starSvg = on => `<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
 
