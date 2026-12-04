@@ -24,7 +24,7 @@ test('list updates survive reload and a failed local save can be retried',async(
     }
     await choose(fixtures.mimoRows,'synthetic-mimo.csv');
     await page.locator('[data-act="doimport"]').click();
-    await page.locator('#q').waitFor();
+    await page.waitForFunction(()=>UI.tab==='route' && document.querySelector('#sheet').hidden); // import lands on the map
     await choose(fixtures.updatedRows,'synthetic-update.csv');
     await page.evaluate(()=>{
       window.originalSet=Storage.prototype.setItem;
@@ -35,12 +35,13 @@ test('list updates survive reload and a failed local save can be retried',async(
     assert.equal(await page.evaluate(()=>S.meta.batches.length),1);
     await page.evaluate(()=>{Storage.prototype.setItem=window.originalSet;});
     await page.locator('[data-act="doimport"]').click();
-    await page.locator('#q').waitFor();
+    await page.waitForFunction(()=>UI.tab==='route' && document.querySelector('#sheet').hidden); // import lands on the map
     await page.reload();
     await page.waitForFunction(()=>Store.mode==='local' && !S.demo);
     // Stops are keyed by name + address: the former and the new tenant are separate stops at one address,
     // and the do-not-contact hold at that address carries to the new tenant.
-    const rows=page.locator('[data-open]');
+    await page.locator('[data-mode="list"]').click();
+    const rows=page.locator('#view [data-open]');
     assert.equal(await rows.count(),2);
     for(const t of await rows.allInnerTexts()) assert.match(t,/Don't contact/);
     await page.locator('[data-open]',{hasText:'Synthetic New Tenant'}).click();

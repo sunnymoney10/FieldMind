@@ -316,7 +316,7 @@ details.fold > .inner{border:1px solid var(--line);border-top:0;border-radius:0 
 /* ---- Tap targets (44px) ---- */
 .iconbtn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 #sheetBack{min-width:44px;min-height:44px}
-.chips .chip{min-height:40px;display:inline-flex;align-items:center}
+.chips .chip{min-height:44px;display:inline-flex;align-items:center}
 .src-card .acts button{min-height:44px;padding:10px 12px 10px 0;margin-right:10px;font-size:var(--fs-md)}
 .src-card a.ext{min-width:44px;min-height:44px;display:flex;align-items:flex-start;justify-content:center}
 .filebtn{position:relative;overflow:hidden}
@@ -562,6 +562,9 @@ header.top .center svg{width:28px!important;height:28px!important}
 .first-run{margin:24px 16px;padding:22px 20px;background:var(--surface);border-radius:var(--r);box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
 .first-run h2{margin:0 0 6px;font-size:var(--fs-xl)}.first-run p{margin:0 0 16px;color:var(--muted);line-height:1.45}
 .first-run-b{display:flex;flex-direction:column;gap:8px}.first-run-b .btn{width:100%}
+.hero-more{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hero-more .btn{min-height:44px;font-size:var(--fs-sm);padding:0 12px;border-radius:var(--r-pill);background:none}
+button.chip{min-height:44px}
 /* tab bar */
 nav.tabs button{font-size:var(--fs-xs)!important;font-weight:500;gap:3px;padding-top:6px}
 nav.tabs button svg{width:24px;height:24px}
@@ -1424,7 +1427,7 @@ function render(){
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
 }
 function topBanner(){
-  if(Store.mode==="local" && Store.localMsg) return `<div class="slim-banner warn"><span>Saved on this phone only.</span><button data-act="backup">Back up</button></div>`;
+  if(UI.tab==="more" && Store.mode==="local" && Store.localMsg) return `<div class="slim-banner warn"><span>Saved on this phone only.</span><button data-act="backup">Back up</button></div>`;
   return "";
 }
 const KEEP_UP=new Set(["LLC","PLLC","INC","NC","DBA","HVAC","II","III","IV","USA","PC","PA","LP","LLP","BBQ","YMCA","CPA","DDS","MD","NE","NW","SE","SW","DNC"]);
@@ -1616,7 +1619,7 @@ function viewInsightsBase(quality=""){
   const mLabel = m => { const [y,mm]=m.split("-").map(Number); return new Date(y,mm-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"}); };
   let html = `<div class="route-h"><h1>More</h1></div><div class="row" style="margin-bottom:12px"><select id="monthSel" aria-label="Month" style="width:auto">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
   <div class="tiles">
-    <div class="tile"><div class="n">${st.perHour?st.perHour.toFixed(2):"–"}</div><div class="l">Opt-ins per logged visit hour</div></div>
+    <div class="tile"><div class="n">${st.optins}<span class="muted" style="font-size:var(--fs-md)"> opt-in${st.optins===1?"":"s"}</span></div><div class="l">${st.hours.toFixed(1)} h of visits${st.perHour?` · ${st.perHour.toFixed(2)} per hour`:""}</div></div>
     <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">Rep-recorded visit kW of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="tile"><div class="n">${st.visits}</div><div class="l">Visits</div></div>
   </div>`;
@@ -2246,12 +2249,10 @@ function accountBody(id){
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
-  if(a.addr && !savedPin(id)) h+=`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`;
-  if(a.list==="mimo") h+=`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`;
-  const discovery=discoveryOf(a);
-  if(discovery.kind==="assisted") h+=`<p class="small">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
-  const center=currentCenter(id);
-  h+=`<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"Record shopping-center membership"}</button>`;
+  // Secondary actions in one compact row
+  const center=currentCenter(id), discovery=discoveryOf(a);
+  h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`:""}<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"Record shopping-center membership"}</button></div>`;
+  if(discovery.kind==="assisted") h+=`<p class="small muted" style="margin:6px 0 0">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
   h+=wiseSummary(id);
   const routeDay = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
   const schedule = n.siteSchedule, published = publishedHours(n);
@@ -2716,8 +2717,8 @@ function openImport(){
       }
     }catch(e){ return; }
     finally{ I.saving=false; }
-    UI.sheet=null; $("#sheet").hidden=true; UI.filter="all"; setTab("search");
-    toast(`${r.rows} records → ${r.premises} premises${r.shared?`, ${r.shared} listed under two names`:""}`);
+    UI.sheet=null; $("#sheet").hidden=true; UI.filter="all"; UI.routeMode="map"; UI.geocodeLater=false; setTab("route");
+    toast(`${r.premises} stop${r.premises===1?"":"s"} imported${r.shared?` · ${r.shared} listed under two names`:""}`);
   };
 }
 
