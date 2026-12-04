@@ -1043,7 +1043,8 @@ function accountRow(id, extra="", date, now){
     extra ? "" : st.k!=="new" ? `<span class="pill ${st.tone}">${esc(st.t)}</span>` : n?.brief ? `<span class="pill ${rd.tone}">${esc(rd.t)}</span>` : "";
   const depth = briefDepth(n);
   const briefIcon = depth==="full" ? BRIEF_DOT : "";
-  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span>${stopHoursLine(id,date,now)}<span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${briefIcon}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
+  const attempts = n?.ret?.attempts >= 1 ? `<span class="pill warn" title="${n.ret.attempts} attempt${n.ret.attempts===1?"":"s"}">${n.ret.attempts}✗</span>` : "";
+  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span>${stopHoursLine(id,date,now)}<span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${attempts}${briefIcon}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
 }
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const EARLY_CLOSE = "18:00";
@@ -1599,7 +1600,11 @@ function tabNotes(id){
   const a=S.accounts[id], n=note(id);
   const maps="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([a.name,a.addr,a.city].filter(Boolean).join(" "));
   let h = `<div class="row"><a class="btn" href="${maps}" target="_blank" rel="noopener">Open in Maps</a><button class="btn" data-act="evidence" data-id="${esc(id)}">Add a finding</button></div>`;
-  if(n.ret && n.ret.date) h += `<div class="banner ${n.ret.date<todayStr()?"warn":"demo"}"><div><b>Return ${fmtDate(n.ret.date)}${n.ret.time?" at "+esc(n.ret.time):""}</b> · ${n.ret.kind==="confirmed"?"Confirmed":n.ret.kind==="window"?"Specific window":"Vague"}${n.ret.note?`<div>${esc(n.ret.note)}</div>`:""}<div><button class="btn ghost" style="padding-left:0" data-act="clearret" data-id="${esc(id)}">Clear return</button></div></div></div>`;
+  if(n.ret && n.ret.date){
+    const retMethod = n.ret.method==="call"?"Call":n.ret.method==="text"?"Text":n.ret.method==="stop_by"?"Stop by":"";
+    const retAttempts = n.ret.attempts >= 1 ? `<span class="pill warn" style="vertical-align:middle">${n.ret.attempts} attempt${n.ret.attempts===1?"":"s"}</span> ` : "";
+    h += `<div class="banner ${n.ret.date<todayStr()?"warn":"demo"}"><div><b>Return ${fmtDate(n.ret.date)}${n.ret.time?" at "+esc(n.ret.time):""}</b> · ${n.ret.kind==="confirmed"?"Confirmed":n.ret.kind==="window"?"Specific window":"Vague"}${retMethod?" · "+retMethod:""}${n.ret.reason?` · ${esc(n.ret.reason)}`:""}${n.ret.note?`<div>${esc(n.ret.note)}</div>`:""}<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${retAttempts}<button class="btn ghost" style="padding-left:0" data-act="markattempted" data-id="${esc(id)}">Mark attempted</button><button class="btn ghost" style="padding-left:0" data-act="clearret" data-id="${esc(id)}">Clear</button></div></div></div>`;
+  }
   if(n.dm && (n.dm.name||n.dm.best)) h += `<div class="card small"><b>Decision-maker:</b> ${esc(n.dm.name||"Unknown")}${n.dm.role?` (${esc(n.dm.role)})`:""}${n.dm.best?`<br><b>Best time:</b> ${esc(n.dm.best)}`:""}</div>`;
   h += `<section><h3 class="h-sub">Visits · ${n.visits.length}</h3>${n.visits.length?`<div class="timeline">${n.visits.slice().reverse().map(v=>visitCard(id,v)).join("")}</div>`:`<div class="card small muted">No visits yet.</div>`}</section>`;
   const show = UI.reveal===id;
@@ -1693,7 +1698,7 @@ function visitCard(id,v){
 function openVisit(id, opts={}){
   const _a=S.accounts[id]; if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Cannot log a visit — account is not eligible for contact."); return; }
   const n=note(id), back=()=>openAccount(id);
-  const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retKind:"", retNote:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:""};
+  const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:""};
   const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
     let h = `<form id="vform" class="stack" onsubmit="return false">
@@ -1711,7 +1716,9 @@ function openVisit(id, opts={}){
       h += `<div class="field"><span class="lab">Progress on this visit</span>${GATES.map(g=>`<label class="check"><input type="checkbox" name="gates" value="${g.k}" ${V.gates.includes(g.k)?"checked":""}><span>${g.t}</span></label>`).join("")}</div>`;
       h += `<div class="stack">
         <div class="field"><span class="lab">How firm?</span>${radios("retKind",{confirmed:"Confirmed",window:"Specific window",vague:"Vague"},V.retKind)}</div>
-        <div class="field"><label for="retNote">Why come back</label><input id="retNote" name="retNote" type="text" value="${esc(V.retNote)}" placeholder="Owner in before 9am"></div></div>`;
+        <div class="field"><span class="lab">How to reach them</span>${radios("retMethod",{stop_by:"Stop by",call:"Call",text:"Text"},V.retMethod)}</div>
+        <div class="field"><label for="retReason">Reason to return</label><input id="retReason" name="retReason" type="text" value="${esc(V.retReason)}" placeholder="Owner in Monday morning"></div>
+        <div class="field"><label for="retNote">Notes</label><input id="retNote" name="retNote" type="text" value="${esc(V.retNote)}" placeholder="Confirm with front desk first"></div></div>`;
       if(V.result!=="optin") h += `<div class="card stack"><h3>Decision-maker</h3>
         <div class="field"><label for="dmName">Name</label><input id="dmName" name="dmName" type="text" value="${esc(V.dmName)}"></div>
         <div class="field"><label for="dmRole">Role</label><input id="dmRole" name="dmRole" type="text" value="${esc(V.dmRole)}" placeholder="Owner, regional manager, landlord"></div>
@@ -1727,8 +1734,8 @@ function openVisit(id, opts={}){
   const read = () => {
     const f=$("#vform"); if(!f) return;
     const fd=new FormData(f);
-    for(const k of ["result","sub","level","retKind","briefUsed","occMatch","routeSeen"]) V[k]=fd.get(k)||"";
-    for(const k of ["kw","install","retDate","retTime","retNote","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
+    for(const k of ["result","sub","level","retKind","retMethod","briefUsed","occMatch","routeSeen"]) V[k]=fd.get(k)||"";
+    for(const k of ["kw","install","retDate","retTime","retNote","retReason","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
     V.gates = fd.getAll("gates");
   };
   openSheet("Log visit", body, `<button class="btn primary block" data-act="savevisit">Save visit</button>`, {back, onOpen(){
@@ -1744,7 +1751,7 @@ function openVisit(id, opts={}){
     if(V.briefUsed||V.occMatch||V.routeSeen) v.fieldCheck = {briefUsed:V.briefUsed||"", occMatch:V.occMatch||"", routeSeen:V.routeSeen||"", briefRoute:n.brief?.decision?.route||"", briefOccupant:n.brief?.occupant?.name||"", briefResearchedAt:n.brief?.researchedAt||""};
     if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; }
     n.visits.push(v);
-    if(V.retDate) n.ret = {date:V.retDate, time:V.retTime, kind:V.retKind||"vague", note:V.retNote.trim()};
+    if(V.retDate){ const r={date:V.retDate, time:V.retTime, kind:V.retKind||"vague", note:V.retNote.trim(), status:"pending", attempts:0}; if(V.retMethod) r.method=V.retMethod; if(V.retReason.trim()) r.reason=V.retReason.trim(); n.ret=r; }
     else if(V.result==="optin" || V.result==="unqualified" || V.result==="not_eligible" || V.result==="not_interested" || (V.result==="location_issue" && ["perm_closed","vacant"].includes(V.sub))) n.ret = null;
     if(V.dmName||V.dmRole||V.dmBest) n.dm = {name:V.dmName.trim(), role:V.dmRole.trim(), best:V.dmBest.trim()};
     n.today = false;
@@ -2042,6 +2049,7 @@ document.addEventListener("click", async e => {
   else if(act==="verify"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ ev.verified=true; ev.verifiedAt=new Date().toISOString(); ev.time="current"; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="copyaddr"){ const a=S.accounts[id]; if(a) copyText([a.addr,a.city,a.zip].filter(Boolean).join(", "), "Address copied"); }
   else if(act==="clearret"){ note(id).ret=null; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); }
+  else if(act==="markattempted"){ const r=note(id).ret; if(r){ r.attempts=(r.attempts||0)+1; r.status="attempted"; r.lastAttemptAt=new Date().toISOString(); await Store.saveNote(id).catch(()=>{}); toast("Marked attempted"); UI.sheet.refresh(); } }
   else if(act==="delvisit"){ if(await ask("Delete this visit?","Your stats will update.")){ const n=note(id); n.visits=n.visits.filter(v=>v.id!==b.dataset.v); await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="savevisit") UI.saveVisit();
   else if(act==="saveev") UI.saveEv();

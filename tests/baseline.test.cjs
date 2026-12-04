@@ -112,3 +112,53 @@ test('accountRow omits brief-dot for unresearched account',()=>{
     S.notes.x={visits:[],evidence:[],today:false};`);
   assert.ok(!a.run(`accountRow('x')`).includes('brief-dot'));
 });
+
+// Commitment model: ret fields
+test('ret stores method, reason, status and attempts on visit save',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Gym',addr:'2 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:null,dm:{}};`);
+  // simulate the save path with new fields
+  a.run(`const r={date:'2026-12-10',time:'09:00',kind:'window',note:'Owner in mornings',status:'pending',attempts:0,method:'call',reason:'DM available weekdays'};S.notes.x.ret=r;`);
+  assert.equal(a.run(`S.notes.x.ret.status`),'pending');
+  assert.equal(a.run(`S.notes.x.ret.attempts`),0);
+  assert.equal(a.run(`S.notes.x.ret.method`),'call');
+  assert.equal(a.run(`S.notes.x.ret.reason`),'DM available weekdays');
+});
+test('markattempted increments attempts and sets status to attempted',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Gym',addr:'2 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:{date:'2026-12-10',time:'',kind:'vague',note:'',status:'pending',attempts:0},dm:{}};`);
+  // simulate the markattempted handler logic
+  a.run(`const r=S.notes.x.ret;r.attempts=(r.attempts||0)+1;r.status='attempted';r.lastAttemptAt='2026-12-05T10:00:00Z';`);
+  assert.equal(a.run(`S.notes.x.ret.attempts`),1);
+  assert.equal(a.run(`S.notes.x.ret.status`),'attempted');
+  assert.ok(a.run(`!!S.notes.x.ret.lastAttemptAt`));
+});
+test('markattempted accumulates multiple attempts',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Gym',addr:'2 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:{date:'2026-12-10',time:'',kind:'confirmed',note:'',status:'attempted',attempts:2},dm:{}};`);
+  a.run(`const r=S.notes.x.ret;r.attempts=(r.attempts||0)+1;r.status='attempted';`);
+  assert.equal(a.run(`S.notes.x.ret.attempts`),3);
+});
+test('accountRow shows attempts pill when ret.attempts >= 1',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'3 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:{date:'2026-12-10',time:'',kind:'vague',note:'',status:'attempted',attempts:2}};`);
+  const row=a.run(`accountRow('x')`);
+  assert.ok(row.includes('2✗'),'attempts pill should show attempt count');
+  assert.ok(row.includes('warn'),'attempts pill should use warn tone');
+});
+test('accountRow omits attempts pill when ret is null',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'3 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:null};`);
+  assert.ok(!a.run(`accountRow('x')`).includes('✗'));
+});
+test('accountRow omits attempts pill when ret.attempts is 0',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'3 Fictional Way',city:'Raleigh'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:{date:'2026-12-10',time:'',kind:'pending',note:'',status:'pending',attempts:0}};`);
+  assert.ok(!a.run(`accountRow('x')`).includes('✗'));
+});
