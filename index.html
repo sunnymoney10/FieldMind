@@ -1224,6 +1224,7 @@ const Store = {
   },
   saveLocal(){ if(!this.ready) return false; try{ localStorage.setItem("fieldmind.v1", JSON.stringify({accounts:S.accounts, notes:S.notes, meta:S.meta})); return true; }catch(e){ toast("This browser won't keep data. Use Copy backup in More."); return false; } },
   async saveAccounts(){
+    fieldSearchIndex=null;
     if(S.demo) return;
     if(this.mode!=="cloud") return this.saveLocal();
     const ws=this.ws(), ids=Object.keys(S.accounts), CH=60, n=Math.ceil(ids.length/CH), old=S.meta.chunks||0;
@@ -1233,6 +1234,7 @@ const Store = {
     S.meta.chunks=n; await this.saveMeta();
   },
   async saveNote(id){
+    fieldSearchIndex=null;
     if(S.demo) return;
     if(this.mode!=="cloud") return this.saveLocal();
     this.setSync("","Saving");
@@ -1240,7 +1242,7 @@ const Store = {
     await this.write("n:"+id, ()=>this.ws().collection("notes").doc(id).set(body));
     this.setSync("ok","Synced");
   },
-  async deleteNote(id){ if(this.mode==="cloud") await this.write("n:"+id, ()=>this.ws().collection("notes").doc(id).delete()); else this.saveLocal(); },
+  async deleteNote(id){ fieldSearchIndex=null; if(this.mode==="cloud") await this.write("n:"+id, ()=>this.ws().collection("notes").doc(id).delete()); else this.saveLocal(); },
   async saveMeta(){
     if(S.demo) return;
     if(this.mode!=="cloud") return this.saveLocal();
@@ -1279,7 +1281,8 @@ function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringif
 function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 
-function render(){
+function render(reuseSearch=false){
+  if(reuseSearch!==true) fieldSearchIndex=null;
   { const v=Object.values(S.accounts); S._allMimo = v.length>0 && v.every(a=>a.list==="mimo"); }
   const v = $("#view");
   const r = returnsList().filter(x=>x.overdue||x.due).length;
@@ -1306,7 +1309,7 @@ function briefDepth(n){
   if(qs.length===1 || b.story?.summary) return "partial";
   return "partial";
 }
-function accountRow(id, extra="", date, now){
+function accountRow(id, extra="", date, now, matchLabel=""){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id);
   const ev=(n?.evidence||[]).length;
   const stripe = st.k==="returning" && n.ret.date<=todayStr() ? "bad" : (st.tone==="good"?"good":st.k==="returning"?"info":st.k==="closed"?"":"");
@@ -1318,7 +1321,7 @@ function accountRow(id, extra="", date, now){
   const depth = briefDepth(n);
   const briefIcon = depth==="full" ? BRIEF_DOT : "";
   const attempts = n?.ret?.attempts >= 1 ? `<span class="pill warn" title="${n.ret.attempts} attempt${n.ret.attempts===1?"":"s"}">${n.ret.attempts}✗</span>` : "";
-  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span>${stopHoursLine(id,date,now)}<span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${attempts}${briefIcon}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
+  return `<button class="item" data-open="${esc(id)}" ${matchLabel?'data-match="'+esc(matchLabel)+'"':""}><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span>${stopHoursLine(id,date,now)}<span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${attempts}${briefIcon}</span>${matchLabel && matchLabel!=="Business"?`<span class="s">Matched in ${esc(matchLabel)}</span>`:""}</span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
 }
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const EARLY_CLOSE = "18:00";
@@ -1393,9 +1396,63 @@ function viewToday(){
   return html;
 }
 
+/* In-memory search index. Reuse only during consecutive queries over the current workspace. */
+let fieldSearchIndex=null;
+function fieldSearchDocument(id){
+  const a=S.accounts[id],n=S.notes[id]||{},sections=[];
+  function section(label,values){
+    const raw=values.filter(v=>typeof v==="string" || typeof v==="number").join(" ");
+    if(!raw) return;
+    const text=norm(raw);
+    if(text) sections.push({label,text});
+  }
+  section("Business",[a.name,a.addr,a.city,a.zip,a.bizType]);
+  section("Visit",(n.visits||[]).map(v=>v.notes));
+  section("Evidence",(n.evidence||[]).map(e=>e.claim));
+  section("Contact",[n.dm?.name,n.dm?.role,n.dm?.best]);
+  section("Research",[n.brief?.story?.summary,n.brief?.occupant?.name,...(n.brief?.watchouts||[])]);
+  section("Follow-up",[n.ret?.note,n.ret?.reason]);
+  if(a.publicContact===true) section("Public contact",[a.contact,a.phone]);
+  section("Listed name",a.altNames||[]);
+  section("Follow-up history",(n.commitmentHistory||[]).flatMap(e=>[e.action,e.plan?.reason,e.plan?.note,e.plan?.date,e.plan?.method]));
+  section("Participation",(n.participation||[]).flatMap(e=>[e.kind,e.detail,e.date,e.sources?.incremental,e.sources?.credited]));
+  section("Shopping center",(n.centerHistory||[]).flatMap(e=>[e.action,e.name,e.location,e.detail]));
+  section("Route decision",(n.prepDecisions||[]).flatMap(e=>[e.action,e.date,e.reason]));
+  section("Accepted recap",(n.wiseGuy?.sessions||[]).filter(s=>s.state==="accepted").flatMap(s=>[s.recap?.authority,s.recap?.authorityBasis,s.recap?.nextStep]));
+  section("Visit outcome",(n.visits||[]).map(v=>OUTCOMES[v.result]?.label));
+  section("Discovery",[a.discovery?.kind,a.discovery?.kind==="assisted"?"MIMO-assisted":"",S.accounts[a.discovery?.anchorId]?.name]);
+  return {sections,text:sections.map(s=>s.text).join(" ")};
+}
+function indexedFieldMatches(query){
+  if(!fieldSearchIndex || fieldSearchIndex.workspace!==S.accounts){
+    const documents=new Map(),postings=new Map();
+    for(const id of Object.keys(S.accounts)){
+      const doc=fieldSearchDocument(id);
+      documents.set(id,doc);
+      for(const word of new Set(doc.text.split(" "))){
+        if(!word) continue;
+        let ids=postings.get(word);
+        if(!ids){ids=[];postings.set(word,ids);}
+        ids.push(id);
+      }
+    }
+    fieldSearchIndex={documents,postings,workspace:S.accounts};
+  }
+  const {documents,postings}=fieldSearchIndex,matches=new Map();
+  const longest=query.split(" ").reduce((best,word)=>word.length>best.length?word:best,"");
+  const candidates=new Set();
+  for(const [word,ids] of postings){
+    if(word.includes(longest)) for(const id of ids) candidates.add(id);
+  }
+  for(const id of candidates){
+    const doc=documents.get(id);
+    if(doc.text.includes(query)) matches.set(id,doc.sections.find(s=>s.text.includes(query))?.label||"Business record");
+  }
+  return matches;
+}
 function viewAccounts(){
   const ids = Object.keys(S.accounts);
-  const q = norm(UI.q);
+  const q = norm(UI.q), matches=q?indexedFieldMatches(q):null;
   const counts = {all:ids.length, new:0, mimo:0, researched:0, returning:0, enrolled:0, closed:0};
   ids.forEach(id=>{ const k=accountStatus(id).k; if(counts[k]!=null) counts[k]++; if(S.accounts[id].list==="mimo") counts.mimo++; if(S.notes[id]?.brief) counts.researched++; });
   const filt = ids.filter(id=>{
@@ -1403,15 +1460,7 @@ function viewAccounts(){
     if(UI.filter==="mimo" && a.list!=="mimo") return false;
     if(UI.filter==="researched" && !S.notes[id]?.brief) return false;
     if(!["all","mimo","researched"].includes(UI.filter) && k!==UI.filter) return false;
-    if(q){
-      const n=S.notes[id];
-      const visitText=(n?.visits||[]).map(v=>v.notes||"").join(" ");
-      const evidenceText=(n?.evidence||[]).map(e=>e.claim||"").join(" ");
-      const dmText=[n?.dm?.name,n?.dm?.role,n?.dm?.best].filter(Boolean).join(" ");
-      const briefText=[n?.brief?.story?.summary,n?.brief?.occupant?.name,(n?.brief?.watchouts||[]).join(" ")].filter(Boolean).join(" ");
-      const retText=[n?.ret?.note,n?.ret?.reason].filter(Boolean).join(" ");
-      if(!norm([a.name,a.addr,a.city,a.zip,a.bizType,visitText,evidenceText,dmText,briefText,retText].join(" ")).includes(q)) return false;
-    }
+    if(matches && !matches.has(id)) return false;
     return true;
   });
   const F = [["all","All"],["new","Not visited"],["returning","Returning"],["researched","Briefed"],["enrolled","Enrolled"],["closed","Closed out"]];
@@ -1422,8 +1471,10 @@ function viewAccounts(){
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
   if(!filt.length) return html + `<div class="empty">No accounts match.</div>`;
   const ordered = clusters(filt).flatMap(c=>c.ids);
-  html += `<div class="list">${ordered.slice(0,400).map(id=>accountRow(id)).join("")}</div>`;
-  if(ordered.length>400) html += `<div class="empty small">Showing the first 400. Search to narrow down.</div>`;
+  const limit=q?(UI.searchLimit||40):400;
+  html += `<div class="list">${ordered.slice(0,limit).map(id=>accountRow(id,"",undefined,undefined,matches?.get(id))).join("")}</div>`;
+  if(q && ordered.length>limit) html+=`<button class="btn" data-act="morematches">Show more results · ${limit} of ${ordered.length}</button>`;
+  if(!q && ordered.length>400) html += `<div class="empty small">Showing the first 400. Search to narrow down.</div>`;
   return html;
 }
 function viewReturns(){
@@ -2434,7 +2485,7 @@ let toastT; function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=fa
 document.addEventListener("click", async e => {
   const star = e.target.closest("[data-star]");
   if(star){ e.stopPropagation(); const id=star.dataset.star, n=note(id); n.today=!n.today; star.classList.toggle("on", n.today); star.innerHTML=starSvg(n.today); toast(n.today?"Saved for today":"Removed from saves"); Store.saveNote(id).catch(()=>{}); if(!UI.sheet) render(); return; }
-  const open = e.target.closest("[data-open]"); if(open){ UI.quick=null; UI.briefTab="overview"; openAccount(open.dataset.open); return; }
+  const open = e.target.closest("[data-open]"); if(open){ UI.quick=null; UI.briefTab=["Visit","Visit outcome","Contact","Follow-up","Follow-up history","Participation"].includes(open.dataset.match)?"notes":"overview"; openAccount(open.dataset.open); return; }
   const quick=e.target.closest("[data-quick]");
   if(quick){
     UI.quick=UI.quick===quick.dataset.quick?null:quick.dataset.quick;
@@ -2513,6 +2564,7 @@ document.addEventListener("click", async e => {
   else if(act==="doimport") UI.doImport();
   else if(act==="exportcsv") exportCSV();
   else if(act==="reqtoday"){ const ids=Object.keys(S.accounts).filter(i=>S.notes[i]?.today && !S.notes[i]?.brief); copyText(researchRequest(ids), "Copied. Paste it to Claude."); }
+  else if(act==="morematches"){ UI.searchLimit=(UI.searchLimit||40)+40; render(true); }
   else if(act==="reqfilter"){ const ids=[...document.querySelectorAll("#view [data-open]")].map(x=>x.dataset.open).filter(i=>!S.notes[i]?.brief).slice(0,25); if(!ids.length){ toast("Everything shown already has a brief."); return; } copyText(researchRequest(ids), `Copied ${ids.length} account${ids.length===1?"":"s"} without briefs. Paste to Claude.`); }
   else if(act==="backup") copyText(JSON.stringify({fieldmind:1, accounts:S.accounts, notes:S.notes, meta:S.meta}), "Backup copied. Paste it into a note or email to yourself.");
   else if(act==="restore") openRestore();
@@ -2534,7 +2586,7 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("input", e => {
-  if(e.target.id==="q"){ UI.q=e.target.value; const pos=e.target.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }
+  if(e.target.id==="q"){ UI.q=e.target.value; UI.searchLimit=40; const pos=e.target.selectionStart; render(true); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }
 });
 document.addEventListener("change", async e => {
   if(e.target.id==="monthSel"){ UI.month=e.target.value; render(); }
