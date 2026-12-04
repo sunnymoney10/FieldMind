@@ -30,6 +30,7 @@ def synthetic_run(pages, queries=("q",)):
 
 
 class Engine(unittest.TestCase):
+    @unittest.skipUnless(RECORDED.exists(), "recorded live run is local-only (research/runs/ is gitignored)")
     def test_recorded_live_job(self):
         run = Path(tempfile.mkdtemp()) / "job"; shutil.copytree(RECORDED, run)
         summary = json.loads((run / "summary.json").read_text())
