@@ -696,14 +696,26 @@ function validateResearch(obj){
 const refOf = id => "r"+hash("fm:"+id).slice(0,6);
 function matchAccount(m, accounts){
   if(!m) return null;
-  if(m.ref){ for(const id of Object.keys(accounts)) if(refOf(id)===m.ref) return id; }
-  if(m.id && accounts[m.id]) return m.id;
-  if(m.acct){ const id=accountId({acct:m.acct}); if(accounts[id]) return id; }
-  const nn=norm(m.name), na=norm(m.addr);
-  for(const [id,a] of Object.entries(accounts)){
-    if(nn && norm(a.name).replace(/^example /,"")===nn.replace(/^example /,"") && (!na || norm(a.addr)===na || norm(a.addr).startsWith(na) || na.startsWith(norm(a.addr)))) return id;
-  }
-  return null;
+  const clean = value => String(value||"").normalize("NFC").toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const address = value => clean(String(value||"").replace(/#\s*(?=[\p{L}\p{N}])/gu," suite "))
+    .replace(/\b(?:suite|unit)\b/g,"ste").replace(/\bstreet\b/g,"st")
+    .replace(/\bavenue\b/g,"ave").replace(/\broad\b/g,"rd")
+    .replace(/\bdrive\b/g,"dr").replace(/\bboulevard\b/g,"blvd");
+  const named = clean(m.name), street = address(m.addr);
+  const identified = !!(m.ref || m.id || m.acct);
+  if(!identified && !(named && street)) return null;
+  const candidates = Object.entries(accounts).filter(([id,a])=>{
+    if(m.ref && refOf(id)!==m.ref || m.id && id!==m.id) return false;
+    if(m.acct && String(a.acct||"")!==String(m.acct)) return false;
+    if(named && clean(a.name)!==named) return false;
+    if(m.city && clean(a.city)!==clean(m.city) || m.zip && clean(a.zip)!==clean(m.zip)) return false;
+    return true;
+  });
+  // A listed building and one of its suites can both carry the same business name.
+  if(!identified && candidates.some(([,a])=>address(a.addr).startsWith(street+" ste "))) return null;
+  const exact = street ? candidates.filter(([,a])=>address(a.addr)===street) : candidates;
+  return exact.length===1 ? exact[0][0] : null;
 }
 const FIELD_LABEL={hours:"Hours",owner:"Owner",structure:"Structure",property:"Property",occupancy:"Occupancy",hvac:"Last HVAC work",electrical:"Last electrical",route:"Who decides",salience:"Energy relevance"};
 function diffBriefs(prev, r){
@@ -730,13 +742,14 @@ function applyResearch(v, accounts, notes){
     const claimById={}; (p.claims||[]).forEach(c=>{ if(c.id) claimById[c.id]=c; });
     const profile={}; for(const [k,f] of Object.entries(p.profile||{})){ const c=(f.evidence||[]).map(x=>claimById[x]).find(Boolean); profile[k]={...f, source:f.source||(c&&c.source&&c.source.name)||"", link:f.link||(c&&c.source&&c.source.url)||"", date:f.date||(c&&c.effective_date)||""}; }
     const norm2 = {profile, decision:p.decision_route||null, salience:p.salience||""};
-    if(n.brief){
+    const nextBrief = {schemaVersion:2, convertedFrom:v.convertedFrom||null, occupant:p.occupant||{name:null,status:"unknown"}, profile, story:{summary:p.summary||"", canInfer:p.can_infer||[], cannotConclude:p.cannot_conclude||[]}, salience:p.salience||"", decision:p.decision_route||null, thermostats:p.thermostat_estimate||null, watchouts:p.watchouts||[], askFirst:p.find_out_first||"", coverage:(p.coverage||[]).map(c=>({dim:c.dimension, checked:c.checked, result:c.result})), researchedAt:at, questions:p.research_questions||[], researchMethod:p.research_method||null, researchMetrics:p.research_metrics||null};
+    if(n.brief && JSON.stringify(n.brief)!==JSON.stringify(nextBrief)){
       const ch = diffBriefs(n.brief, norm2);
       const po=n.brief.occupant, no=p.occupant; if((no&&no.name||"")!==(po&&po.name||"") || (no&&no.status)!==(po&&po.status)) ch.push({field:"occupant", from:po&&po.name?`${po.name} (${po.status})`:"Not established", to:no&&no.name?`${no.name} (${no.status})`:"Not established"});
       if(ch.length){ n.changes=(n.changes||[]).concat(ch.map(c=>({...c, at, since:n.brief.researchedAt}))).slice(-30); res.changed++; }
       n.briefHistory=(n.briefHistory||[]).concat([{researchedAt:n.brief.researchedAt, occupant:n.brief.occupant||null, profile:n.brief.profile, decision:n.brief.decision, summary:n.brief.story?.summary||""}]).slice(-5);
     }
-    n.brief = {schemaVersion:2, convertedFrom:v.convertedFrom||null, occupant:p.occupant||{name:null,status:"unknown"}, profile, story:{summary:p.summary||"", canInfer:p.can_infer||[], cannotConclude:p.cannot_conclude||[]}, salience:p.salience||"", decision:p.decision_route||null, thermostats:p.thermostat_estimate||null, watchouts:p.watchouts||[], askFirst:p.find_out_first||"", coverage:(p.coverage||[]).map(c=>({dim:c.dimension, checked:c.checked, result:c.result})), researchedAt:at, questions:p.research_questions||[], researchMethod:p.research_method||null, researchMetrics:p.research_metrics||null};
+    n.brief=nextBrief;
     const keyOf = e => norm(e.claim)+"|"+norm(e.link||e.source);
     const have = new Set(n.evidence.map(keyOf));
     const idMap={};
@@ -1224,23 +1237,46 @@ const Inbox = {
     this.items=this.items.filter(x=>!done.includes(x)); this.queued=left; render();
   },
   async accept(){
-    const done=this.items.slice(); if(!done.length) return;
-    const premises=[]; done.forEach(it=>{ const r=it.research; if(r && Array.isArray(r.premises)) premises.push(...r.premises.slice(0,5)); });
-    const obj={schema:"fieldmind.research", version:2, generated:new Date().toISOString(), premises};
-    const refs=new Set(premises.map(p=>p?.match?.ref).filter(Boolean));
-    await importResearch(obj);
-    try{ await this.clear(done, refs); }catch(e){}
+    if(this.accepting || S.demo) return;
+    this.accepting=true;
+    try{
+      const ready=this.items.filter(inboxReady);
+      if(!ready.length){ openInbox(); return; }
+      const premises=ready.flatMap(it=>it.research.premises);
+      const refs=new Set(premises.map(p=>p.match.ref).filter(Boolean));
+      for(const pending of this.items.filter(it=>!ready.includes(it))){
+        for(const p of pending.research.premises) refs.delete(p?.match?.ref);
+        refs.delete(pending.ref);
+      }
+      if(await importResearch({schema:"fieldmind.research",version:2,premises})){
+        await this.clear(ready,refs);
+      }
+    }catch(e){ toast("Inbox update failed. Reopen the inbox to check pending briefs."); }
+    finally{ this.accepting=false; }
   }
 };
-function inboxBanner(){ const n=Inbox.items.length; return n ? `<button class="inbox-banner" data-act="reviewinbox"><span>${n} new brief${n===1?"":"s"} ready</span><span>Review ›</span></button>` : ""; }
+function inboxBanner(){ const n=Inbox.items.length; return n ? `<button class="inbox-banner" data-act="reviewinbox"><span>${n} new brief${n===1?"":"s"} to review</span><span>Review ›</span></button>` : ""; }
+function inboxReady(item){
+  const v=validateResearch(item.research);
+  return v.ok && !v.errors.length && v.premises.length>0 &&
+    !!item.ref && item.id==="result_"+item.ref &&
+    v.premises.every(p=>p.match.ref===item.ref && matchAccount(p.match,S.accounts));
+}
 function openInbox(){
   openSheet("New briefs", ()=>{
-    const its=Inbox.items;
-    if(!its.length) return `<div class="empty">Nothing new right now.</div>`;
-    const rows=its.map(it=>{ const p=(it.research?.premises||[])[0]||{}, id=matchAccount(p.match, S.accounts), a=id?S.accounts[id]:null;
-      return `<div class="card small"><b>${esc(nice(a?.name||p.match?.name||"Not on your list"))}</b>${a?"":` <span class="pill bad">won't be added</span>`}<div>${esc(clip(p.find_out_first||p.summary||"",220))}</div></div>`; }).join("");
-    return `<div class="stack">${rows}</div>`;
-  }, (()=>{ const k=Inbox.items.filter(it=>matchAccount(((it.research?.premises||[])[0]||{}).match, S.accounts)).length; return k?`<button class="btn primary block" data-act="acceptinbox">Add ${k} brief${k===1?"":"s"}</button>`:`<button class="btn primary block" data-act="acceptinbox">Clear</button>`; })(), {inbox:true});
+    if(!Inbox.items.length) return '<div class="empty">Nothing new right now.</div>';
+    let ready=0;
+    const rows=Inbox.items.map(it=>{
+      const canAdd=inboxReady(it);
+      if(canAdd) ready++;
+      const p=it.research.premises[0]||{};
+      const id=matchAccount(p.match,S.accounts);
+      return `<div class="card small"><b>${esc(nice(S.accounts[id]?.name||p.match?.name||"Research result"))}</b>
+        <div>${esc(clip(p.find_out_first||p.summary||"",220))}</div>
+        ${canAdd?"":'<span class="pill warn">Pending review</span><div>Check the business, full suite address and research file before adding this result.</div>'}</div>`;
+    }).join("");
+    return `<div class="stack">${rows}${ready?`<button class="btn primary block" data-act="acceptinbox">Add ${ready} ready result${ready===1?"":"s"}</button>`:""}</div>`;
+  },"",{inbox:true});
 }
 
 /* ============ Approach line — who to ask for ============
@@ -1742,14 +1778,31 @@ async function importResearch(obj){
   const v = validateResearch(obj);
   if(!v.ok){ showImportReport({errors:v.errors, warnings:v.warnings, fatal:true}); return; }
   if(S.demo){ toast("Import your list first. Research only attaches to businesses already on your list."); return; }
-  const r = applyResearch(v, S.accounts, S.notes);
-  try{ for(const p of v.premises){ const id=matchAccount(p.match, S.accounts); if(id) await Store.saveNote(id); } }catch(e){ return; }
+  const ids=[...new Set(v.premises.map(p=>matchAccount(p.match,S.accounts)).filter(Boolean))];
+  const staged={};
+  for(const id of ids) if(S.notes[id]) staged[id]=structuredClone(S.notes[id]);
+  const r=applyResearch(v,S.accounts,staged);
+  for(const id of ids){
+    const previous=S.notes[id];
+    S.notes[id]=staged[id];
+    try{
+      if(await Store.saveNote(id)===false) throw Error("Local save failed");
+    }catch(e){
+      if(S.notes[id]===staged[id]){
+        if(previous) S.notes[id]=previous;
+        else delete S.notes[id];
+      }
+      toast("Save interrupted. Check the saved briefs before retrying.");
+      return false;
+    }
+  }
   showImportReport({...r, errors:v.errors, warnings:v.warnings});
+  return r.matched>0 && !r.unmatched.length && !v.errors.length;
 }
 function showImportReport(r){
   openSheet("Research import", ()=>`<div class="stack">
     ${r.fatal?`<div class="banner warn"><div><b>Nothing was imported.</b></div></div>`:`<div class="tiles"><div class="tile"><div class="n">${r.matched}</div><div class="l">Premises matched</div></div><div class="tile"><div class="n">${r.evidence}</div><div class="l">Findings added</div></div></div>`}
-    ${!r.fatal && r.unmatched && r.unmatched.length?`<div class="card small"><b>${r.unmatched.length} not on your list — not added.</b> Research can't add or approve prospects.<div class="muted">${esc(r.unmatched.filter(x=>!/^r[0-9a-z]{4,9}$/.test(x)).slice(0,8).join(", "))}${r.unmatched.length>8?"…":""}</div></div>`:""}
+    ${!r.fatal && r.unmatched && r.unmatched.length?`<div class="card small"><b>${r.unmatched.length} could not be matched to one business.</b> Check the business reference and full suite address, then import the corrected file.<div class="muted">${esc(r.unmatched.filter(x=>!/^r[0-9a-z]{4,9}$/.test(x)).slice(0,8).join(", "))}${r.unmatched.length>8?"…":""}</div></div>`:""}
     ${r.suppressed?`<div class="card small"><b>${r.suppressed} suppressed on your list.</b> Research is stored, but they stay suppressed.</div>`:""}
     ${r.changed?`<div class="card small">${r.changed} premise${r.changed===1?"":"s"} changed since earlier research. History is kept.</div>`:""}
     ${(r.warnings||[]).map(w=>`<div class="card small">${esc(w)}</div>`).join("")}

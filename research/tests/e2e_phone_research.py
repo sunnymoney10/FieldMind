@@ -66,5 +66,5 @@ with sync_playwright() as p:
     b.close()
 ok = (out["queued"] == 1 and out["queue_fields"] == ["addr", "city", "name", "ref", "zip"] and not out["queue_has_ids"] and not out["suppressed_queued"]
       and out["open_claude_link"] and out["banner"] and "2 new briefs" in out["banner"] and out["brief_questions"] == 6 and out["accounts_after"] == 2
-      and out["results_left"] == 0 and out["queue_left"] == 0 and out["note_saved_to_cloud"] and out["banner_after"] == 0 and not out["errors"])
+      and out["results_left"] == 1 and out["queue_left"] == 0 and out["note_saved_to_cloud"] and out["banner_after"] == 1 and not out["errors"])
 print(json.dumps(out, indent=1)); print("PASS" if ok else "FAIL"); sys.exit(0 if ok else 1)
