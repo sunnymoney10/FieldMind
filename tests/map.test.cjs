@@ -95,3 +95,13 @@ test('quick disposition refuses suppressed stops and logs a minimal visit otherw
   assert.equal(a.run(`S.notes.x.visits.length`),1);
   assert.equal(a.run(`S.notes.x.visits[0].result+'/'+S.notes.x.visits[0].sub`),'dm_absent/nobody');
 });
+
+test('fonts are self-hosted: no Google Fonts request and every face file exists',()=>{
+  assert.doesNotMatch(html,/fonts\.googleapis|fonts\.gstatic/);
+  const faces=[...html.matchAll(/@font-face\{font-family:"([^"]+)";src:url\("([^"]+)"\)/g)];
+  assert.deepEqual(faces.map(f=>f[1]).sort(),['Caveat','IBM Plex Mono','Inter','Inter Display']);
+  for(const [,,file] of faces){ assert.ok(fs.existsSync(path.join(__dirname,'..',file)),file); }
+  for(const lic of ['LICENSE-Inter.txt','LICENSE-Caveat.txt','LICENSE-IBM-Plex.txt']) assert.ok(fs.existsSync(path.join(__dirname,'../vendor/fonts',lic)),lic);
+  const sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
+  for(const [,,file] of faces) assert.ok(sw.includes('./'+file),'service worker caches '+file);
+});

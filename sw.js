@@ -1,13 +1,14 @@
 /* FieldMind offline shell.
-   Caches only this site's own files (the app and vendored Leaflet) so FieldMind opens with no signal.
+   Caches only this site's own files (the app, vendored Leaflet and fonts) so FieldMind opens with no signal.
    Map tiles, geocoding and every other cross-origin request pass straight through and are never stored:
    the OpenStreetMap tile policy does not allow offline use of tile.openstreetmap.org. */
-const CACHE = "fieldmind-shell-v1";
+const CACHE = "fieldmind-shell-v2";
 const SHELL = [
   "./", "./index.html",
   "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css",
   "./vendor/leaflet/images/marker-icon.png", "./vendor/leaflet/images/marker-icon-2x.png",
-  "./vendor/leaflet/images/marker-shadow.png", "./vendor/leaflet/images/layers.png", "./vendor/leaflet/images/layers-2x.png"
+  "./vendor/leaflet/images/marker-shadow.png", "./vendor/leaflet/images/layers.png", "./vendor/leaflet/images/layers-2x.png",
+  "./vendor/fonts/inter-latin.woff", "./vendor/fonts/ibm-plex-mono-500-latin1.woff2", "./vendor/fonts/caveat-600-latin.woff"
 ];
 
 self.addEventListener("install", e => {

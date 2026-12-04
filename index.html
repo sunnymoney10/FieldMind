@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FieldMind</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link rel="preload" href="vendor/fonts/inter-latin.woff" as="font" type="font/woff" crossorigin>
 <style>
+/* Fonts are served from this repo (vendor/fonts, SIL OFL): no Google Fonts request, works offline. */
+@font-face{font-family:"Inter";src:url("vendor/fonts/inter-latin.woff") format("woff");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter Display";src:url("vendor/fonts/inter-latin.woff") format("woff");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("vendor/fonts/ibm-plex-mono-500-latin1.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Caveat";src:url("vendor/fonts/caveat-600-latin.woff") format("woff");font-weight:600;font-style:normal;font-display:swap}
 /* Layout: one phone-width column, bottom tab bar, accounts open as full-screen sheets. */
 /* Daylight-first (paper tone), dark at night. Signal Pink = brand + primary action. Citron = found/ready. */
 :root{
