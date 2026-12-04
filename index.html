@@ -592,6 +592,7 @@ function mergeImport(existing, incoming){
     const previous = existing[a.id];
     a.sourceRows = retainedRows(rowsById[a.id], previous?.sourceRows);
     a.suppressed = !!previous?.suppressed || a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
+    a.discovery = discoveryOf(previous || a);
     a.origin = "list";
     seen.add(a.id);
     const alts = [...new Set([...(namesById[a.id]||[]), previous?.name, ...(previous?.altNames||[])])].filter(n=>n && n!==a.name);
@@ -878,6 +879,12 @@ function allVisits(){
   const out=[]; for(const [id,n] of Object.entries(S.notes)) for(const v of (n.visits||[])) if(S.accounts[id]) out.push({...v, accountId:id});
   return out.sort((a,b)=>a.at.localeCompare(b.at));
 }
+const DISCOVERY_LABELS = {assigned:"Assigned list", assisted:"MIMO-assisted", independent:"Independent", unknown:"Unrecorded"};
+function discoveryOf(a){
+  if(a?.discovery && Object.hasOwn(DISCOVERY_LABELS,a.discovery.kind)) return a.discovery;
+  if(!a?.manual && (a?.list==="approved" || a?.list==="mimo")) return {kind:"assigned"};
+  return {kind:"unknown"};
+}
 function stats(month){
   const vs = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
@@ -886,7 +893,15 @@ function stats(month){
   const by = {}; for(const v of vs){ const b = by[v.result] || (by[v.result]={n:0,subs:{}}); b.n++; if(v.sub) b.subs[v.sub]=(b.subs[v.sub]||0)+1; }
   const gateCounts = Object.fromEntries(GATES.map(g=>[g.k, vs.filter(v=>(v.gates||[]).includes(g.k)).length]));
   const access = vs.filter(v=>ACCESS_TIMING.has(v.result)).length;
-  return {visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour: mins? opt.length/(mins/60) : 0, days:new Set(vs.map(v=>todayStr(new Date(v.at)))).size};
+  const discoveryCounts = {};
+  for(const visit of vs){
+    const kind = visit.discovery?.kind;
+    const key = Object.hasOwn(DISCOVERY_LABELS,kind) ? kind : "unknown";
+    const row = discoveryCounts[key] ||= {visits:0, optins:0};
+    row.visits++;
+    if(visit.result==="optin") row.optins++;
+  }
+  return {discoveryCounts, visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour: mins? opt.length/(mins/60) : 0, days:new Set(vs.map(v=>todayStr(new Date(v.at)))).size};
 }
 
 /* ============ Persistence ============ */
@@ -1209,6 +1224,8 @@ function viewInsightsBase(quality=""){
     html += `<div class="bar"><div class="lbl"><span>${OUTCOMES[k].label}</span><span class="mono">${b.n} · ${pct.toFixed(0)}%</span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${subs?`<div class="sub">${subs}</div>`:""}</div>`;
   }
   html += `</div></div>`;
+  if(st.visits) html += `<div class="section-h"><h2>Discovery source</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(DISCOVERY_LABELS[kind],row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
+
 
   html += `<div class="section-h"><h2>Your list</h2></div><div class="row"><button class="btn" data-act="import">Import list</button><button class="btn" data-act="add">Add account</button></div>`;
   html += quality;
@@ -1237,10 +1254,40 @@ function routeHoursResearch(ids, date, now){
     return !hours.hasDay && hours.rank !== 5;
   });
 }
+function validPin(pin){
+  return pin && Number.isFinite(pin.lat) && Math.abs(pin.lat)<=90 && Number.isFinite(pin.lon) && Math.abs(pin.lon)<=180;
+}
+function exploreMap(ids){
+  const pins=ids.filter(id=>validPin(S.accounts[id].pin));
+  if(!pins.length) return ids.length ? '<p class="small muted">No saved map pins. Add coordinates in business details to place a stop.</p>' : "";
+  const positions=pins.map(id=>S.accounts[id].pin);
+  const bounds=positions.reduce((b,p)=>({
+    north:Math.max(b.north,p.lat), south:Math.min(b.south,p.lat),
+    east:Math.max(b.east,p.lon), west:Math.min(b.west,p.lon)
+  }),{north:-90,south:90,east:-180,west:180});
+  const midLat=(bounds.north+bounds.south)/2, midLon=(bounds.east+bounds.west)/2;
+  const lonFactor=Math.cos(midLat*Math.PI/180);
+  const scale=Math.min(270/Math.max(.0001,(bounds.east-bounds.west)*lonFactor),140/Math.max(.0001,bounds.north-bounds.south));
+  const groups=new Map();
+  for(const id of pins){
+    const p=S.accounts[id].pin;
+    const x=Math.round((150+(p.lon-midLon)*lonFactor*scale)/30)*30;
+    const y=Math.round((90+(midLat-p.lat)*scale)/30)*30;
+    const cell=x+","+y;
+    if(!groups.has(cell)) groups.set(cell,{x,y,ids:[]});
+    groups.get(cell).ids.push(id);
+  }
+  const markers=[...groups.values()].map(g=>{
+    const label=g.ids.length===1 ? S.accounts[g.ids[0]].name : g.ids.length+" stops";
+    return `<button class="btn" data-act="pincluster" data-pins="${esc(JSON.stringify(g.ids))}" aria-label="${esc(label)}" title="${esc(label)}" style="position:absolute;left:${5+g.x*.3}%;top:${8+g.y*.46}%;transform:translate(-50%,-50%);padding:2px;min-width:24px;min-height:24px">${g.ids.length===1?"●":g.ids.length}</button>`;
+  }).join("");
+  return `<section aria-label="Offline stop map"><h2>Stop map</h2><div style="position:relative;max-width:360px;height:200px;background:var(--paper);border:1px solid currentColor;border-radius:12px">${markers}</div><p class="small muted">North up · ${pins.length} pinned · ${ids.length-pins.length} without coordinates</p></section>`;
+}
 function viewRoute(){
   const ids = Object.keys(S.accounts), now = new Date(), today = todayStr(now);
   const date = UI.routeDate && UI.routeDate >= today ? UI.routeDate : today;
   let h = inboxBanner() + `<div class="route-h"><h1>Explore</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
+  h+=exploreMap(ids);
   h+=`<div class="quick-actions"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
   if(!ids.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
   h += `<div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
@@ -1514,6 +1561,9 @@ function accountBody(id){
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:13px;padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
+  if(!S.demo && a.list==="mimo") h+=`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`;
+  const discovery=discoveryOf(a);
+  if(discovery.kind==="assisted") h+=`<p class="small">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
   const routeDay = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
   const schedule = n.siteSchedule, published = publishedHours(n);
   const source = safeHttpUrl(published?.link), useSource = safeHttpUrl(published?.extended_use_link);
@@ -1751,19 +1801,25 @@ function openVisit(id, opts={}){
     f.onchange = e => { const prev=V.result; read(); if(e.target.name==="result"||e.target.name==="sub"){ if(e.target.name==="result" && prev!==V.result){ V.sub=""; } if(!V.retKind && V.result==="followup") V.retKind="vague"; f.innerHTML=body(); } };
     f.oninput = () => read();
   }});
+  let savingVisit=false;
   UI.saveVisit = async () => {
+    if(savingVisit) return;
     read();
     if(!V.result){ toast("Pick what happened first."); return; }
     if(SUBS[V.result] && !V.sub){ toast("Pick the detail behind that outcome."); return; }
-    const v = {id:uid(), at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:Number(V.minutes)||0, notes:V.notes.trim()};
+    const v = {id:uid(), discovery:{...discoveryOf(_a)}, at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:Number(V.minutes)||0, notes:V.notes.trim()};
     if(V.briefUsed||V.occMatch||V.routeSeen) v.fieldCheck = {briefUsed:V.briefUsed||"", occMatch:V.occMatch||"", routeSeen:V.routeSeen||"", briefRoute:n.brief?.decision?.route||"", briefOccupant:n.brief?.occupant?.name||"", briefResearchedAt:n.brief?.researchedAt||""};
     if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; }
+    const before=structuredClone(n);
     n.visits.push(v);
     if(V.retDate){ const r={date:V.retDate, time:V.retTime, kind:V.retKind||"vague", note:V.retNote.trim(), status:"pending", attempts:0}; if(V.retMethod) r.method=V.retMethod; if(V.retReason.trim()) r.reason=V.retReason.trim(); n.ret=r; }
     else if(V.result==="optin" || V.result==="unqualified" || V.result==="not_eligible" || V.result==="not_interested" || (V.result==="location_issue" && ["perm_closed","vacant"].includes(V.sub))) n.ret = null;
     if(V.dmName||V.dmRole||V.dmBest) n.dm = {name:V.dmName.trim(), role:V.dmRole.trim(), best:V.dmBest.trim()};
     n.today = false;
-    try{ await Store.saveNote(id); }catch(e){ return; }
+    savingVisit=true;
+    try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
+    catch(e){ Object.assign(n,before); for(const key of Object.keys(n)) if(!Object.hasOwn(before,key)) delete n[key]; toast("Visit could not be saved. Retry when ready."); return; }
+    finally{ savingVisit=false; }
     toast(S.demo?"Logged (examples aren't saved)":"Visit saved");
     openAccount(id);
   };
@@ -1849,23 +1905,51 @@ function openSiteHours(id){
 }
 
 /* ---- Account add/edit ---- */
-function openAccountForm(id){
+function openAccountForm(id, anchorId=null){
+  const anchor = anchorId && S.accounts[anchorId];
+  if(anchorId && (!anchor || anchor.list!=="mimo" || S.demo)) return;
+  let saving=false;
   const a = id ? {...S.accounts[id]} : {name:"",addr:"",city:"",zip:"",acct:"",phone:"",contact:"",bizType:"",device:"",list:"approved"};
   const body = () => `<form id="aform" class="stack" onsubmit="return false">
     ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}
     <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}</div></details>
+    <details class="fold" ${a.pin?"open":""}><summary>Map pin</summary><div class="inner stack">
+      <label>Latitude<input name="pinLat" inputmode="decimal" value="${esc(a.pin?.lat??"")}"></label>
+      <label>Longitude<input name="pinLon" inputmode="decimal" value="${esc(a.pin?.lon??"")}"></label>
+      <span class="hint">Use coordinates you confirmed for this business.</span></div></details>
+    ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="unknown">Unrecorded</option><option value="independent">Independent prospecting</option></select><span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span></div>`):""}
     <p class="small muted" style="margin:0">${id&&a.origin!=="rep"?"From your approved list. Its list status can't be changed here.":"Not on your approved list. Check eligibility before enrolling."}</p>
   </form>`;
   openSheet(id?"Edit account":"Add account", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null});
   UI.saveAcct = async () => {
     const fd=new FormData($("#aform")); const b={}; FIELDS.forEach(f=>b[f.k]=(fd.get(f.k)||"").toString().trim());
-    if(!id){ b.list="rep"; b.origin="rep"; }
+    if(saving) return;
+    const lat=String(fd.get("pinLat")||"").trim(), lon=String(fd.get("pinLon")||"").trim();
+    b.pin=null;
+    if(lat || lon){
+      const pin={lat:Number(lat),lon:Number(lon)};
+      if(!lat || !lon || !validPin(pin)){ toast("Enter a valid latitude and longitude."); return; }
+      b.pin=pin;
+    }
+    if(!id){
+      b.list="rep"; b.origin="rep";
+      b.discovery=anchor ? {kind:"assisted",anchorId} : {kind:fd.get("discovery")==="independent"?"independent":"unknown"};
+    }
     if(!b.name){ toast("Add a business name."); return; }
-    if(S.demo) startReal();
+    if(!id && !S.demo){
+      const existing=S.accounts[accountId(b)]?.id || matchAccount(b,S.accounts);
+      if(existing){ toast("That business is already in your list."); openAccount(existing); return; }
+    }
+    const before=S;
+    if(S.demo && !id) startReal();
+    S={...S, accounts:{...S.accounts}};
     let key = id;
     if(id){ S.accounts[id] = {...S.accounts[id], ...b}; }
-    else { b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true; if(S.accounts[b.id]){ toast("That account is already in your list."); openAccount(b.id); return; } S.accounts[b.id]=b; key=b.id; }
-    try{ await Store.saveAccounts(); }catch(e){ return; }
+    else { b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true; S.accounts[b.id]=b; key=b.id; }
+    saving=true;
+    try{ if(await Store.saveAccounts()===false) throw Error("Not saved"); }
+    catch(e){ S=before; toast("Business could not be saved. Retry when ready."); return; }
+    finally{ saving=false; }
     UI.sheet=null; openAccount(key);
   };
   UI.delAcct = async () => {
@@ -1977,11 +2061,11 @@ function showImportReport(r){
 
 /* ---- Backup / export ---- */
 function visitsCSV(){
-  const cols=["date","time","business","address","city","zip","account","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes"];
+  const cols=["date","time","business","address","city","zip","account","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes","discovery_source","anchor_id"];
   const q = csvCell;
   const lines=[cols.join(",")];
   for(const v of allVisits()){ const a=S.accounts[v.accountId], d=new Date(v.at);
-    lines.push([todayStr(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, a.name, a.addr, a.city, a.zip, a.acct, a.list, OUTCOMES[v.result]?.label, OUTCOMES[v.result]?.official, v.sub&&SUBS[v.result]?SUBS[v.result].opts[v.sub]:"", (v.gates||[]).join(" "), v.minutes, v.level||"", v.kw||"", v.install||"", v.notes].map(q).join(","));
+    lines.push([todayStr(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, a.name, a.addr, a.city, a.zip, a.acct, a.list, OUTCOMES[v.result]?.label, OUTCOMES[v.result]?.official, v.sub&&SUBS[v.result]?SUBS[v.result].opts[v.sub]:"", (v.gates||[]).join(" "), v.minutes, v.level||"", v.kw||"", v.install||"", v.notes, v.discovery?.kind||"unknown", v.discovery?.anchorId||""].map(q).join(","));
   }
   return lines.join("\n");
 }
@@ -2045,6 +2129,12 @@ document.addEventListener("click", async e => {
   }
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
   else if(act==="add") openAccountForm(null);
+  else if(act==="pincluster"){
+    const ids=JSON.parse(b.dataset.pins).filter(key=>Object.hasOwn(S.accounts,key));
+    if(ids.length===1) openAccount(ids[0]);
+    else if(ids.length) openSheet("Stops near this pin",()=>ids.map(key=>accountRow(key)).join(""),"");
+  }
+  else if(act==="nearby") openAccountForm(null,id);
   else if(act==="editacct") openAccountForm(id);
   else if(act==="sitehours") openSiteHours(id);
   else if(act==="savesitehours") UI.saveSiteHours();
