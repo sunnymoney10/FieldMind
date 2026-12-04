@@ -187,3 +187,43 @@ test('stop geocoding drops suite and unit, which the free geocoder often fails o
   assert.deepEqual(seen,['412 Example Pkwy, Raleigh, NC, 27606','9 Main St, Garner, NC']);
   assert.equal(a.run(`S.notes.x.geoMiss>''`),true,'a miss is remembered so it is not retried every visit');
 });
+
+test('workday: one tap per change of activity, totals exclude breaks, miles add up, export has no identifiers',()=>{
+  const a=app();
+  a.run(`S.demo=true;S.accounts={};S.notes={};S.meta={target:200};
+    const D='2030-01-07', at=(h,m)=>new Date(2030,0,7,h,m).toISOString(), w=workdayFor(D);
+    w.entries.push({id:'1',kind:'meeting',start:at(8,0),end:at(9,0),miles:null,note:'Team meeting'});
+    w.entries.push({id:'2',kind:'drive',start:at(11,18),end:at(12,30),miles:68,note:'Drive to territory'});
+    w.entries.push({id:'3',kind:'field',start:at(12,30),end:at(14,30),miles:null,note:''});
+    w.entries.push({id:'4',kind:'break',start:at(14,30),end:at(15,0),miles:null,note:''});
+    w.entries.push({id:'5',kind:'field',start:at(15,0),end:at(17,0),miles:null,note:''});
+    w.entries.push({id:'6',kind:'drive',start:at(17,0),end:at(18,12),miles:68,note:'Drive home'});
+    S.accounts={p:{id:'p',name:'Synthetic A',addr:'1 Main St'},q:{id:'q',name:'Synthetic B',addr:'2 Main St'}};
+    note('p').geo={lat:35.00,lng:-78.30}; note('q').geo={lat:35.01,lng:-78.30};
+    note('p').visits.push({id:'v1',at:new Date(2030,0,7,13,0).toISOString(),result:'dm_absent',sub:'',gates:[]});
+    note('q').visits.push({id:'v2',at:new Date(2030,0,7,13,30).toISOString(),result:'dm_absent',sub:'',gates:[]});`);
+  const t=JSON.parse(a.run(`JSON.stringify(dayTotals('2030-01-07', new Date(2030,0,7,20,0)))`));
+  assert.equal(t.meeting,60); assert.equal(t.drive,144); assert.equal(t.field,240); assert.equal(t.break,30);
+  assert.equal(t.work,444,'7h 24m worked: meetings + driving + field, breaks excluded');
+  assert.equal(t.miles,136);
+  assert.equal(t.between,0.9, 'between-stop estimate uses visits in order x 1.25: '+t.between);
+  assert.equal(a.run('fmtDur(444)'),'7h 24m'); assert.equal(a.run('fmtDur(45)'),'45m'); assert.equal(a.run('fmtDur(120)'),'2h');
+  const csv=a.run(`workdaysCSV('2030-01')`);
+  assert.equal(csv.split('\n')[0],'date,activity,start,end,minutes,miles,note');
+  assert.match(csv,/2030-01-07,Driving,.*,72,68,Drive to territory/);
+  assert.match(csv,/Driving between stops \(estimate\)/);
+  const m=JSON.parse(a.run(`JSON.stringify(monthTotals('2030-01'))`)); assert.equal(m.days,1); assert.equal(m.work,444);
+});
+
+test('workday: switching activity closes the running block and drops zero-length taps',async()=>{
+  const a=app();
+  a.run(`S.demo=true;S.meta={target:200};render=()=>{};openEntryForm=()=>{ globalThis.askedMiles=true; };`);
+  await a.run(`switchActivity('drive', new Date(2030,0,8,7,0))`);
+  await a.run(`switchActivity('field', new Date(2030,0,8,8,12))`);
+  assert.equal(a.run('askedMiles'),true,'ending a drive asks for miles');
+  await a.run(`switchActivity('break', new Date(2030,0,8,8,12,20))`); // a mis-tap under a minute
+  await a.run(`switchActivity(null, new Date(2030,0,8,9,0))`);
+  const es=JSON.parse(a.run(`JSON.stringify(dayEntries('2030-01-08').map(e=>[e.kind,entryMinutes(e)]))`));
+  assert.deepEqual(es,[['drive',72],['break',48]],'the zero-minute field tap is dropped; every block is closed');
+  assert.equal(a.run(`runningEntry('2030-01-08')`),null);
+});

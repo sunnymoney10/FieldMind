@@ -566,6 +566,27 @@ header.top .center svg{width:28px!important;height:28px!important}
 .fof .pill,.fof .chip,.hero .chip{max-width:100%;white-space:normal;height:auto;line-height:1.3}
 .slim-banner{background:var(--surface)!important;box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
 .slim-banner.warn{background:var(--warn-soft)!important}
+.slim-banner.warn button{color:var(--ink)!important;text-decoration:underline;text-underline-offset:3px}
+.btn{min-height:44px}
+/* workday */
+.wd{padding:14px 16px!important;margin-bottom:14px}
+.wd-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.wd-head h2{font-size:var(--fs-lg);margin:0}
+.wd-link{background:none;border:0;color:var(--accent-text);font:600 var(--fs-sm) var(--body);min-height:44px;padding:0 4px;cursor:pointer}
+.wd-now{display:flex;align-items:baseline;gap:8px;margin:2px 0 10px;flex-wrap:wrap}
+.wd-now b{font-size:var(--fs-lg)}.wd-timer{font:700 var(--fs-lg) var(--body);font-variant-numeric:tabular-nums}
+.wd-dot{width:9px;height:9px;border-radius:var(--r-full);background:#1B6B5A;align-self:center}
+@media (prefers-reduced-motion:no-preference){.wd-dot{animation:wdp 1.6s ease-in-out infinite}}@keyframes wdp{50%{opacity:.35}}
+.wd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wd-btn{min-height:48px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 var(--fs-md) var(--body);cursor:pointer}
+.wd-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wd-end{width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:var(--bad);font:600 var(--fs-md) var(--body);cursor:pointer}
+.wd-list{margin-top:12px;border-top:.5px solid var(--line)}
+.wd-row{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:.5px solid var(--line);background:none;text-align:left;font:var(--fs-sm)/1.3 var(--body);color:var(--ink);cursor:pointer}
+.wd-k{font-weight:700;font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.wd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.wd-tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-sm);color:var(--ink)}
+.wd-tot b{font-variant-numeric:tabular-nums}
 /* tab bar */
 nav.tabs button{font-size:var(--fs-xs)!important;font-weight:500;gap:3px;padding-top:6px}
 nav.tabs button svg{width:24px;height:24px}
@@ -1382,7 +1403,7 @@ function viewToday(){
   const planned = Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
   const todayVisits = allVisits().filter(v=>todayStr(new Date(v.at))===todayStr());
   const byZip = {}; planned.forEach(id=>{ const z=S.accounts[id].zip||"No ZIP"; (byZip[z]=byZip[z]||[]).push(id); });
-  let html = `<div class="route-h"><h1>Today</h1></div><div class="tiles">
+  let html = `<div class="route-h"><h1>Today</h1></div>${workdayCard()}<div class="tiles">
     <div class="tile"><div class="n">${st.kw.toFixed(1)}<span class="muted" style="font-size:var(--fs-md)"> / ${tgt} kW</span></div><div class="l">This month</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="tile"><div class="n">${st.optins}<span class="muted" style="font-size:var(--fs-md)"> opt-in${st.optins===1?"":"s"}</span></div><div class="l">${st.hours.toFixed(1)} h of visits this month</div></div>
   </div>`;
@@ -1477,6 +1498,8 @@ function viewInsightsBase(quality=""){
     <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">Rep-recorded kW of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="tile"><div class="n">${st.visits}</div><div class="l">Visits</div></div>
   </div>`;
+  { const mt=monthTotals(UI.month);
+    html += `<div class="section-h"><h2>Hours and miles</h2><span class="muted">${mt.days} day${mt.days===1?"":"s"}</span></div><div class="card wd-month">${mt.days?`<div class="wd-tot"><span><b>${fmtDur(mt.work)}</b> worked</span><span><b>${fmtDur(mt.drive)}</b> driving</span><span><b>${fmtDur(mt.field)}</b> field</span><span><b>${fmtDur(mt.meeting)}</b> meetings</span><span><b>${mt.allMiles}</b> mi${mt.between?` <span class="muted">(incl. ${Math.round(mt.between*10)/10} est.)</span>`:""}</span></div>`:`<p class="muted small" style="margin:0">Time your day from the Workday card on Today.</p>`}<button class="btn" data-act="wd-csv" style="margin-top:10px">Export hours and miles</button></div>`; }
   html += `<div class="section-h"><h2>Outcomes</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
@@ -2297,6 +2320,123 @@ function showImportReport(r){
   </div>`, `<button class="btn primary block" data-act="closereport">Done</button>`);
 }
 
+/* ============ Workday: hours and mileage ============
+   One tap at each change of activity. Stored per day in S.meta.workdays[YYYY-MM-DD].entries:
+   {id, kind, start, end (ISO, null while running), miles (number|null), note}. Notes are the rep's own words. */
+const WORK_KINDS = {
+  meeting:{t:"Meeting", short:"Meeting"},
+  drive:{t:"Driving", short:"Drive"},
+  field:{t:"In the field", short:"Field"},
+  break:{t:"Break", short:"Break"},
+  admin:{t:"Office / admin", short:"Admin"}
+};
+const ROAD_FACTOR = 1.25; // straight-line to road miles, for the between-stops estimate only
+const dayEntries = (date=todayStr()) => S.meta.workdays?.[date]?.entries || [];
+function workdayFor(date){ const w=(S.meta.workdays=S.meta.workdays||{}); return w[date]||(w[date]={entries:[]}); }
+const runningEntry = (date=todayStr()) => dayEntries(date).find(e=>!e.end) || null;
+function entryMinutes(e, now=new Date()){ return Math.max(0, Math.round(((e.end?new Date(e.end):now)-new Date(e.start))/60000)); }
+function fmtDur(min){ min=Math.round(min||0); const h=Math.floor(min/60), m=min%60; return h ? `${h}h${m?` ${m}m`:""}` : `${m}m`; }
+const fmtClock = iso => new Date(iso).toLocaleTimeString(undefined,{hour:"numeric", minute:"2-digit"});
+// Straight-line miles between the stops visited that day, in visit order, times a road factor. Labeled an estimate.
+function betweenStopsMiles(date=todayStr()){
+  const vs=[]; for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]) if(todayStr(new Date(v.at))===date && geoOf(id)) vs.push({at:v.at, ll:geoOf(id)});
+  vs.sort((a,b)=>a.at<b.at?-1:1);
+  let d=0; for(let i=1;i<vs.length;i++) d+=geoDist(vs[i-1].ll, vs[i].ll);
+  return Math.round(d*ROAD_FACTOR*10)/10;
+}
+function dayTotals(date=todayStr(), now=new Date()){
+  const t={meeting:0, drive:0, field:0, break:0, admin:0, miles:0, between:betweenStopsMiles(date)};
+  for(const e of dayEntries(date)){ t[e.kind]=(t[e.kind]||0)+entryMinutes(e,now); if(e.miles) t.miles+=Number(e.miles)||0; }
+  t.work = t.meeting+t.drive+t.field+t.admin; // everything but breaks
+  t.allMiles = Math.round((t.miles+t.between)*10)/10;
+  return t;
+}
+function monthTotals(month){
+  const out={days:0, work:0, drive:0, field:0, meeting:0, break:0, admin:0, miles:0, between:0};
+  for(const date of Object.keys(S.meta.workdays||{})) if(date.startsWith(month) && dayEntries(date).length){
+    const t=dayTotals(date); out.days++; for(const k of ["work","drive","field","meeting","break","admin","miles","between"]) out[k]+=t[k];
+  }
+  out.allMiles=Math.round((out.miles+out.between)*10)/10;
+  return out;
+}
+async function saveWork(){ try{ await Store.saveMeta(); }catch(e){} }
+async function switchActivity(kind, at=new Date()){
+  const date=todayStr(at), w=workdayFor(date), cur=w.entries.find(e=>!e.end);
+  if(cur){ cur.end=at.toISOString(); if(entryMinutes(cur)<1 && !cur.note && !cur.miles) w.entries=w.entries.filter(e=>e!==cur); }
+  if(kind) w.entries.push({id:uid(), kind, start:at.toISOString(), end:null, miles:null, note:""});
+  await saveWork();
+  render();
+  if(cur && cur.kind==="drive" && w.entries.includes(cur)) openEntryForm(date, cur.id, {milesFirst:true});
+}
+function recentDrives(){
+  const seen=new Map();
+  for(const date of Object.keys(S.meta.workdays||{}).sort().reverse()) for(const e of dayEntries(date)) if(e.kind==="drive" && e.miles){
+    const k=e.miles+"|"+(e.note||""); if(!seen.has(k)) seen.set(k,{miles:e.miles, note:e.note||"", min:e.end?entryMinutes(e):null});
+    if(seen.size>=4) return [...seen.values()];
+  }
+  return [...seen.values()];
+}
+function workdayCard(now=new Date()){
+  const date=todayStr(now), es=dayEntries(date), cur=runningEntry(date), t=dayTotals(date,now);
+  const btn=(k,label)=>`<button class="wd-btn${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}">${label}</button>`;
+  let h=`<section class="wd card"><div class="wd-head"><h2>Workday</h2><button class="wd-link" data-act="wd-add">Add earlier time</button></div>`;
+  if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span><span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  else if(!es.length) h+=`<p class="muted small" style="margin:2px 0 10px">Tap what you're doing now. Tap again when it changes.</p>`;
+  h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","In the field")}${btn("break","Break")}</div>`;
+  if(cur) h+=`<button class="wd-end" data-act="wd-end">End day</button>`;
+  if(es.length){
+    h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
+    const part=(v,l)=>v?`<span><b>${fmtDur(v)}</b> ${l}</span>`:"";
+    h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving")}${part(t.field,"field")}${part(t.meeting,"meetings")}${part(t.break,"break")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
+  }
+  return h+`</section>`;
+}
+function openEntryForm(date, entryId, opts={}){
+  const w=workdayFor(date||todayStr()), e=entryId ? w.entries.find(x=>x.id===entryId) : null;
+  const d=date||todayStr(), hm=iso=>{ if(!iso) return ""; const x=new Date(iso); return pad(x.getHours())+":"+pad(x.getMinutes()); };
+  const V={kind:e?.kind||"meeting", date:d, start:hm(e?.start)||"", end:hm(e?.end)||"", miles:e?.miles??"", note:e?.note||""};
+  const recents=recentDrives();
+  const body=()=>`<form id="wdform" class="stack" onsubmit="return false">
+    ${opts.milesFirst?`<p style="margin:0">Drive ended. Add the miles, or tap a recent drive.</p>`:""}
+    <div class="field"><span class="lab">What</span><div class="opts" role="radiogroup">${Object.entries(WORK_KINDS).map(([k,o])=>`<label class="opt"><input type="radio" name="kind" value="${k}" ${V.kind===k?"checked":""}><span>${esc(o.t)}</span></label>`).join("")}</div></div>
+    <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="wd_start">Start</label><input id="wd_start" name="start" type="time" value="${esc(V.start)}"></div><div class="field" style="flex:1"><label for="wd_end">End</label><input id="wd_end" name="end" type="time" value="${esc(V.end)}"></div></div>
+    <div class="field"><label for="wd_miles">Miles (if you drove)</label><input id="wd_miles" name="miles" type="number" step="0.1" min="0" inputmode="decimal" value="${esc(V.miles)}"></div>
+    ${recents.length?`<div class="chips" role="group" aria-label="Recent drives">${recents.map(r=>`<button type="button" class="chip" data-wdmiles="${esc(r.miles)}" data-wdnote="${esc(r.note)}">${esc(r.miles)} mi${r.note?` · ${esc(clip(r.note,24))}`:""}</button>`).join("")}</div>`:""}
+    <div class="field"><label for="wd_note">Note</label><input id="wd_note" name="note" autocomplete="off" placeholder="e.g. Team meeting, drive to territory" value="${esc(V.note)}"></div>
+  </form>`;
+  openSheet(opts.milesFirst?"Miles for this drive":e?"Edit time":"Add time", body, `${e?`<button class="btn danger" data-act="wd-del">Delete</button>`:""}<button class="btn primary" data-act="wd-save">Save</button>`);
+  setTimeout(()=>{ document.querySelectorAll("[data-wdmiles]").forEach(c=>c.addEventListener("click",()=>{ $("#wd_miles").value=c.dataset.wdmiles; if(!$("#wd_note").value) $("#wd_note").value=c.dataset.wdnote; })); if(opts.milesFirst) $("#wd_miles")?.focus(); },0);
+  UI.saveWorkEntry = async () => {
+    const fd=new FormData($("#wdform")), kind=String(fd.get("kind")||"meeting"), st=String(fd.get("start")||""), en=String(fd.get("end")||"");
+    if(!st){ toast("Add a start time."); return; }
+    const at=hhmm=>{ const [y,mo,da]=d.split("-").map(Number), [hh,mm]=hhmm.split(":").map(Number); return new Date(y,mo-1,da,hh,mm).toISOString(); };
+    const start=at(st), end = en ? at(en) : (e && !e.end ? null : null);
+    if(end && end<=start){ toast("End must be after start."); return; }
+    if(!end && !e){ toast("Add an end time, or use the buttons on Today to time it live."); return; }
+    const milesRaw=String(fd.get("miles")||"").trim(), miles = milesRaw==="" ? null : Math.max(0, Number(milesRaw));
+    if(milesRaw!=="" && !isFinite(miles)){ toast("Miles must be a number."); return; }
+    const rec={kind, start, end: end ?? (e?e.end:null), miles, note:String(fd.get("note")||"").trim().slice(0,120)};
+    if(e) Object.assign(e, rec); else w.entries.push({id:uid(), ...rec});
+    w.entries.sort((a,b)=>a.start<b.start?-1:1);
+    await saveWork(); closeSheet();
+  };
+  UI.delWorkEntry = async () => { if(!(await ask("Delete this time entry?",""))) return; w.entries=w.entries.filter(x=>x!==e); await saveWork(); closeSheet(); };
+}
+function workdaysCSV(month){
+  const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
+  const lines=[["date","activity","start","end","minutes","miles","note"].join(",")];
+  for(const date of Object.keys(S.meta.workdays||{}).sort()) if(!month || date.startsWith(month)){
+    for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", e.note].map(q).join(","));
+    const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`].map(q).join(","));
+  }
+  return lines.join("\n");
+}
+async function downloadText(name, text, fallbackMsg){
+  try{ const dl = window.claude && await window.claude.use("downloads"); if(dl){ await dl.save({filename:name, data:text}); return; } }catch(e){}
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Downloaded "+name); return; }catch(e){}
+  copyText(text, fallbackMsg);
+}
+
 /* ---- Backup / export ---- */
 function visitsCSV(){
   const cols=["date","time","business","address","city","zip","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes"];
@@ -2369,6 +2509,13 @@ document.addEventListener("click", async e => {
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
   else if(act==="add") openAccountForm(null);
   else if(act==="routeall"){ UI.routeShowAll=true; render(); }
+  else if(act==="wd-start") switchActivity(b.dataset.kind);
+  else if(act==="wd-end") switchActivity(null);
+  else if(act==="wd-add") openEntryForm(todayStr(), null);
+  else if(act==="wd-edit") openEntryForm(todayStr(), b.dataset.id);
+  else if(act==="wd-save") UI.saveWorkEntry?.();
+  else if(act==="wd-del") UI.delWorkEntry?.();
+  else if(act==="wd-csv") downloadText(`fieldmind-hours-miles-${UI.month||todayStr().slice(0,7)}.csv`, workdaysCSV(UI.month||todayStr().slice(0,7)), "Hours and miles copied as CSV. Paste into a spreadsheet.");
   else if(act==="instedit") openInstallerForm();
   else if(act==="instsave") UI.saveInstaller?.();
   else if(act==="instdel") UI.delInstaller?.();
@@ -3209,6 +3356,7 @@ function initMap(ids){
 loadDemo();
 render();
 Store.init();
+setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since]").forEach(el=>{ el.textContent=fmtDur((Date.now()-new Date(el.dataset.since))/60000); }); }, 30000);
 $("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from More.":"Example data. Nothing is saved."));
 if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
