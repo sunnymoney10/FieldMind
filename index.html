@@ -587,6 +587,9 @@ header.top .center svg{width:28px!important;height:28px!important}
 .wd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wd-tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-sm);color:var(--ink)}
 .wd-tot b{font-variant-numeric:tabular-nums}
+.first-run{margin:24px 16px;padding:22px 20px;background:var(--surface);border-radius:var(--r);box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
+.first-run h2{margin:0 0 6px;font-size:var(--fs-xl)}.first-run p{margin:0 0 16px;color:var(--muted);line-height:1.45}
+.first-run-b{display:flex;flex-direction:column;gap:8px}.first-run-b .btn{width:100%}
 /* tab bar */
 nav.tabs button{font-size:var(--fs-xs)!important;font-weight:500;gap:3px;padding-top:6px}
 nav.tabs button svg{width:24px;height:24px}
@@ -1219,7 +1222,7 @@ const Store = {
     try{ await this.q(key, fn); }
     catch(e){ console.warn(e); this.setSync("warn","Not saved"); toast(e && e.code==="quota_exceeded" ? "Storage is full. Delete old accounts and try again." : "Couldn't save that change. Check your connection and try again."); throw e; }
   },
-  saveLocal(){ try{ localStorage.setItem("fieldmind.v1", JSON.stringify({accounts:S.accounts, notes:S.notes, meta:S.meta})); return true; }catch(e){ toast("This browser won't keep data. Use Copy backup in More."); return false; } },
+  saveLocal(){ if(!this.ready) return false; try{ localStorage.setItem("fieldmind.v1", JSON.stringify({accounts:S.accounts, notes:S.notes, meta:S.meta})); return true; }catch(e){ toast("This browser won't keep data. Use Copy backup in More."); return false; } },
   async saveAccounts(){
     if(S.demo) return;
     if(this.mode!=="cloud") return this.saveLocal();
@@ -1263,38 +1266,12 @@ function applyLoaded(loaded){
 }
 
 /* ============ Example workspace (not saved) ============ */
-function loadDemo(){
-  const now = new Date(), iso = (dDays,h) => { const d=new Date(now); d.setDate(d.getDate()+dDays); d.setHours(h,15,0,0); return d.toISOString(); };
-  const t = (dDays) => { const d=new Date(now); d.setDate(d.getDate()+dDays); return todayStr(d); };
-  const A = [
-    {name:"Brightline Dental Studio", addr:"412 Example Pkwy, Ste 3", city:"Raleigh", zip:"27606", acct:"EX-10021", bizType:"Dental office", list:"approved", phone:"(919) 555-0141"},
-    {name:"Copper Kettle Bakery", addr:"88 Sample St", city:"Raleigh", zip:"27606", acct:"EX-10022", bizType:"Bakery", list:"approved"},
-    {name:"Northside Auto Glass", addr:"1500 Demo Rd", city:"Raleigh", zip:"27609", acct:"EX-10023", bizType:"Auto service", list:"mimo", device:"IntelliTemp"},
-    {name:"Lotus Nail Lounge", addr:"220 Placeholder Ave, Ste 110", city:"Cary", zip:"27511", acct:"EX-10024", bizType:"Salon", list:"approved"},
-    {name:"Harbor Insurance Group", addr:"7 Fictional Ct", city:"Cary", zip:"27511", acct:"EX-10025", bizType:"Office", list:"mimo", device:"Emerson"}
-  ];
-  const accounts={}; A.forEach(a=>{ a.id=accountId(a); accounts[a.id]=a; });
-  const id = i => A[i].id;
-  const notes = {
-    [id(0)]:{today:true, brief:{researchedAt:iso(-1,7), salience:"high", askFirst:"Is the new rooftop unit on the same thermostat as the waiting room, or did they add a separate control?",
-      story:{summary:"Patients complained about a warm waiting room last summer. The owner answered publicly that a new unit was coming, and a mechanical permit followed in the spring. Cooling and patient comfort have had the owner's personal attention.", canInfer:["The owner engages with comfort issues directly and publicly","Cooling equipment changed within the last year"], cannotConclude:["That the new equipment is compatible","That the owner wants to join","That they'd accept event-day temperature changes in a patient area"]},
-      decision:{route:"owner_operator", who:"Practice owner (dentist), named on the practice website", when:"Before 8:30am, before patients", basis:"Owner replies to reviews personally; staff said mornings"},
-      thermostats:{low:2, high:3, basis:"About 2,400 sq ft suite on county records; separate operatory and front-office zones are typical for dental"},
-      watchouts:["Patient comfort is a sensitive topic for them. Lead with the 50% option.","Permit covers the whole building, so confirm which unit serves Suite 3"],
-      coverage:[{dim:"infrastructure",checked:"City permit search",result:"found"},{dim:"behavior",checked:"Chamber and local program directories",result:"not_found"},{dim:"people",checked:"Practice website team page",result:"found"}]},
-      dm:{name:"Dr. Patel (owner)", role:"Owner", best:"Before 8:30am"}, evidence:[
-      {id:uid(), dim:"infrastructure", claim:"Rooftop cooling unit replaced", detail:"Permit is for the whole building. Which suite it serves and the current thermostat are unverified.", source:"Public permit", date:t(-140), rel:"supports", level:"equipment", basis:"observed", time:"historical", verified:false, link:""},
-      {id:uid(), dim:"energy", claim:"Several reviews mention a warm waiting room last summer; owner replied that a new unit was coming", source:"Customer review", date:t(-200), rel:"mixed", level:"business", basis:"observed", time:"historical", verified:false, link:""}
-    ], visits:[{id:uid(), at:iso(-6,14), result:"dm_absent", sub:"employee", gates:[], minutes:6, notes:"Front desk says owner is in early. Mornings only."}], ret:{date:t(0), time:"08:15", kind:"window", note:"Owner in before patients"}},
-    [id(1)]:{today:true, evidence:[{id:uid(), dim:"business", claim:"Listing shows closed Mondays and Tuesdays", source:"Business listing", date:t(-10), rel:"neutral", level:"business", basis:"observed", time:"current", verified:false, link:""}], visits:[], ret:null, dm:{}},
-    [id(2)]:{today:false, evidence:[], visits:[{id:uid(), at:iso(-3,11), result:"followup", sub:"confirmed", gates:["authorized","interest"], minutes:14, notes:"New owner since spring. Interested, wants to see the thermostat with his tech."}], ret:{date:t(2), time:"10:00", kind:"confirmed", note:"Meet owner + HVAC tech"}, dm:{name:"Marcus (new owner)", role:"Owner", best:"Late morning"}},
-    [id(3)]:{today:false, evidence:[], visits:[
-      {id:uid(), at:iso(-9,13), result:"optin", sub:"", level:"75", kw:4.5, gates:["authorized","interest","equipment","wifi","enrolled"], minutes:22, notes:"Owner present. Two thermostats, both fine. Install booked."}
-    ], ret:null, dm:{}},
-    [id(4)]:{today:false, evidence:[], visits:[{id:uid(), at:iso(-12,15), result:"unqualified", sub:"wrong_suite", gates:[], minutes:5, notes:"Address is the whole building; account looks like it belongs to Suite 200, not this office."}], ret:{date:t(-1), time:"", kind:"vague", note:"Find Suite 200 tenant"}, dm:{}}
-  };
-  S = {accounts, notes, meta:{target:200}, demo:true};
+function firstRun(){
+  if(!Store.ready) return `<div class="empty" role="status">Loading your list…</div>`;
+  return `<div class="first-run"><h2>Add your first stops</h2><p>Import your approved or MIMO list, or add a business you're standing in front of. Only names, addresses and contact holds are kept.</p><div class="first-run-b"><button class="btn primary" data-act="import">Import a list</button><button class="btn" data-act="add">Add a business</button></div></div>`;
 }
+// The app starts empty. Real stops come from an imported list or "Add business"; there is no built-in sample data.
+function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false}; }
 
 /* ============ Rendering ============ */
 const tabPositions={};
@@ -1312,7 +1289,6 @@ function render(){
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
 }
 function topBanner(){
-  if(S.demo) return `<div class="slim-banner"><span>Example data. Nothing is saved.</span><button data-act="import">Import your list</button></div>`;
   if(Store.mode==="local" && Store.localMsg) return `<div class="slim-banner warn"><span>Saved on this phone only.</span><button data-act="backup">Back up</button></div>`;
   return "";
 }
@@ -1442,7 +1418,7 @@ function viewAccounts(){
   if(counts.mimo && counts.mimo<ids.length) F.push(["mimo","MIMO"]);
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
   let html = `<div class="searchbar"><input class="search" id="q" type="search" placeholder="Search name, address, notes, contacts…" value="${esc(UI.q)}" aria-label="Search accounts" style="flex:1"></div>`;
-  if(!ids.length) return html + `<div class="empty">No accounts yet. Import your list from More.</div>`;
+  if(!ids.length) return html + firstRun();
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
   if(!filt.length) return html + `<div class="empty">No accounts match.</div>`;
   const ordered = clusters(filt).flatMap(c=>c.ids);
@@ -1528,7 +1504,6 @@ function viewInsightsBase(quality=""){
 const MARK = `<svg viewBox="0 0 120 120" aria-hidden="true" style="width:28px;height:28px;flex:none"><use href="#brain-mark"/></svg>`;
 const PIN = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zm0-9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>`;
 function routeLabel(ids){
-  if(S.demo) return "Example accounts";
   const zips={}; ids.forEach(id=>{ const z=(S.accounts[id].zip||"").slice(0,5); if(z) zips[z]=(zips[z]||0)+1; });
   const top=Object.entries(zips).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(", ");
   const mimo = ids.some(id=>S.accounts[id].list==="mimo");
@@ -1559,6 +1534,7 @@ function viewRoute(){
   const toggle = `<div class="route-mode-toggle${mode==="map"?" compact":""}"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
   const chips = `<button class="chip" data-hf="all" aria-pressed="${hf==="all"}">All <span class="muted">${allIds.length}</span></button><button class="chip" data-hf="open" aria-pressed="${hf==="open"}">Open now <span class="muted">${openCount}</span></button>${priorityCount?`<button class="chip" data-hf="priority" aria-pressed="${hf==="priority"}">Priority <span class="muted">${priorityCount}</span></button>`:""}`;
   let h = inboxBanner();
+  if(!allIds.length) return h + firstRun(); // nothing to filter or map yet
   if(mode === "map"){
     // Map mode: one compact row so the map gets the screen
     h += `<div class="map-bar">${toggle}<div class="chips" role="group" aria-label="Hours filter">${chips}</div></div>`;
@@ -1567,7 +1543,7 @@ function viewRoute(){
     h += `<div class="chips" role="group" aria-label="Hours filter" style="padding:0 14px">${chips}</div>`;
     h += `<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
   }
-  if(!allIds.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
+  if(!allIds.length) return h + firstRun();
   if(allIds.length && !ids.length) return h + `<div class="empty">No stops match the current filter.</div>`;
 
   if(mode === "map"){
@@ -2199,7 +2175,7 @@ function openAccountForm(id, preset={}){
     <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}</div></details>
     <p class="small muted" style="margin:0">${id&&a.origin!=="rep"?"From your approved list. Its list status can't be changed here.":"Not on your approved list. Check eligibility before enrolling."}</p>
   </form>`;
-  openSheet(id?"Edit account":"Add account", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null});
+  openSheet(id?"Edit business":"Add business", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null});
   UI.saveAcct = async () => {
     const fd=new FormData($("#aform")); const b={}; FIELDS.forEach(f=>b[f.k]=(fd.get(f.k)||"").toString().trim());
     if(!id){ b.list="rep"; b.origin="rep"; }
@@ -2561,7 +2537,7 @@ document.addEventListener("click", async e => {
     const ids=Object.keys(S.notes); S.accounts={};
     try{ await Store.saveAccounts(); if(Store.mode==="cloud") for(const k of ids) await Store.deleteNote(k); }catch(err){}
     S.notes={}; Store.saveLocal && Store.mode!=="cloud" && Store.saveLocal();
-    loadDemo(); render(); toast("All data deleted");
+    startEmpty(); render(); toast("All data deleted");
   }
 });
 document.addEventListener("input", e => {
@@ -3353,11 +3329,11 @@ function initMap(ids){
 }
 
 /* ============ Boot ============ */
-loadDemo();
+startEmpty();
 render();
 Store.init();
 setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since]").forEach(el=>{ el.textContent=fmtDur((Date.now()-new Date(el.dataset.since))/60000); }); }, 30000);
-$("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from More.":"Example data. Nothing is saved."));
+$("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from More.":"Loading…"));
 if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>

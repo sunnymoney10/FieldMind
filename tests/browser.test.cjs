@@ -9,7 +9,9 @@ test('browser: mobile workflows and hostile imported evidence',async()=>{
   await page.waitForFunction(()=>Store.mode==='local');
   assert.equal(await page.locator('nav.tabs button[data-tab]').count(),3);
   await page.locator('header button[data-tab="search"]').click();
-  await page.locator('#q').fill('Brightline');await page.locator('[data-open]').first().click();
+  // The app starts empty (no built-in examples); seed one synthetic business with a public finding.
+  await page.evaluate(()=>{ S.accounts.seed={id:'seed',name:'Synthetic Search Shop',addr:'200 Fictional Way',city:'Exampleton',bizType:'Retail'}; note('seed').evidence=[{id:'e1',source:'Synthetic source',claim:'Synthetic public claim',dim:'business',basis:'observed'}]; render(); });
+  await page.locator('#q').fill('Synthetic Search');await page.locator('[data-open]').first().click();
   await page.locator('[data-btab="business"]').click();await page.locator('[data-btab="energy"]').click();await page.locator('[data-btab="notes"]').click();
   await page.locator('[data-act="sources"]').click();assert.ok(await page.locator('.src-card').count()>0);
   await page.evaluate(()=>{
