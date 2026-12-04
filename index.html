@@ -1142,6 +1142,9 @@ function applyLoaded(loaded){
   try{
     const saved = JSON.parse(sessionStorage.getItem("fieldmind.ui")||"null");
     if(saved && !S.demo){
+      UI.prepBatch=S.meta.batches?.some(b=>b.id===saved.prepBatch)?saved.prepBatch:"";
+      UI.routeDate=/^\d{4}-\d{2}-\d{2}$/.test(saved.routeDate) && saved.routeDate>=todayStr()?saved.routeDate:null;
+      if(UI.prepBatch || UI.routeDate) render();
       if(saved.tab && saved.tab !== UI.tab) setTab(saved.tab);
       if(saved.openId && S.accounts[saved.openId]) openAccount(saved.openId);
     }
@@ -1184,7 +1187,7 @@ function loadDemo(){
 
 /* ============ Rendering ============ */
 const tabPositions={};
-function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null})); }catch(e){} }
+function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null,prepBatch:UI.prepBatch,routeDate:UI.routeDate})); }catch(e){} }
 function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 
@@ -1464,14 +1467,111 @@ function exploreMap(ids){
   }).join("");
   return `<section aria-label="Offline stop map"><h2>Stop map</h2><div style="position:relative;max-width:360px;height:200px;background:var(--paper);border:1px solid currentColor;border-radius:12px">${markers}</div><p class="small muted">North up · ${pins.length} pinned · ${ids.length-pins.length} without coordinates</p></section>`;
 }
+function routeDay(){
+  const today=todayStr();
+  return UI.routeDate>=today?UI.routeDate:today;
+}
+function inPrepScope(id,scope){
+  if(!scope) return true;
+  const a=S.accounts[id], ownBatch=a.sourceRows?.some(r=>r._batch===scope);
+  if(ownBatch) return true;
+  const source=discoveryOf(a);
+  return source.kind==="assisted" && S.accounts[source.anchorId]?.sourceRows?.some(r=>r._batch===scope);
+}
+function currentPrepDecision(id,date){
+  const history=S.notes[id]?.prepDecisions||[];
+  for(let i=history.length-1;i>=0;i--) if(history[i].date===date) return history[i];
+  return null;
+}
+function activeRouteIds(date){
+  return Object.keys(S.accounts).filter(id=>inPrepScope(id,UI.prepBatch) && currentPrepDecision(id,date)?.action!=="defer");
+}
+const PREP_FILTERS={all:"All stops",identity:"Check identity",hours:"Check hours",authority:"Check decision-maker",restricted:"Contact restricted",deferred:"Set aside"};
+function prepRows(scope,date){
+  const ids=Object.keys(S.accounts).filter(id=>inPrepScope(id,scope));
+  const counts=new Map(), buildings=new Map(), addresses=new Map(), now=new Date();
+  for(const id of ids){
+    const a=S.accounts[id], locality=(a.city||a.zip||"").trim().toLowerCase();
+    const addr=String(a.addr||"").toLowerCase().replace(/\b(?:suite|unit|ste)\b\.?\s*|#\s*/g," suite ").replace(/\s+/g," ").trim();
+    if(!addr || !locality) continue;
+    const key=JSON.stringify([addr,locality]);
+    const base=addr.split(" suite ")[0], building=JSON.stringify([base,locality]);
+    addresses.set(id,{key,building,unspecified:base===addr});
+    counts.set(key,(counts.get(key)||0)+1);
+    buildings.set(building,(buildings.get(building)||0)+1);
+  }
+  return ids.map(id=>{
+    const a=S.accounts[id], flags=[], reasons=[];
+    const brief=S.notes[id]?.brief, fit=stopHours(id,date,now);
+    if(!a.name || !a.addr || !(a.city||a.zip)) reasons.push("Incomplete name or location");
+    const address=addresses.get(id);
+    if(address && counts.get(address.key)>1) reasons.push("Multiple records at the same address");
+    else if(address?.unspecified && buildings.get(address.building)>1) reasons.push("Shared building · suite unspecified");
+    if(a.list==="mimo" && !["found","verified"].includes(brief?.occupant?.status) && brief?.profile?.occupancy?.status!=="found") reasons.push("Current occupant unconfirmed");
+    if(brief?.profile?.occupancy?.status==="conflict" || brief?.occupant?.status==="conflicting") reasons.push("Occupant evidence conflicts");
+    if(reasons.length) flags.push("identity");
+    if(!fit.hasDay){flags.push("hours");reasons.push(fit.label);}
+    const dm=S.notes[id]?.dm;
+    if(!dm?.name && !brief?.decision?.who){flags.push("authority");reasons.push("Decision-maker unconfirmed");}
+    if(fit.rank===5){flags.push("restricted");reasons.push(a.suppressed?"Recorded contact restriction":"Recorded deactivation restriction");}
+    const decision=currentPrepDecision(id,date);
+    if(decision?.action==="defer") flags.push("deferred");
+    return {id,flags,reasons,decision};
+  });
+}
+const prepWrites=new Set();
+async function recordPrepDecision(id,date,action,reason){
+  if(!Object.hasOwn(S.accounts,id) || prepWrites.has(id)) return false;
+  const current=currentPrepDecision(id,date);
+  if(action==="restore" ? current?.action!=="defer" : action!=="defer" || !reason.trim() || current?.action==="defer") return false;
+  const n=note(id),prior=n.prepDecisions;
+  n.prepDecisions=[...(prior||[]),{action,date,reason:reason.trim(),at:new Date().toISOString()}];
+  prepWrites.add(id);
+  try{if(await Store.saveNote(id)===false) throw Error("Not saved");return true;}
+  catch(e){if(prior) n.prepDecisions=prior;else delete n.prepDecisions;toast("Route decision could not be saved. Retry when ready.");return false;}
+  finally{prepWrites.delete(id);}
+}
+function openPrep(filter="all",page=0){
+  const date=routeDay(), rows=prepRows(UI.prepBatch,date), filtered=rows.filter(r=>filter==="all"||r.flags.includes(filter));
+  const size=25, last=Math.max(0,Math.ceil(filtered.length/size)-1);
+  page=Math.max(0,Math.min(page,last));
+  const body=()=>`<div class="stack"><label for="prepBatch">Assignment list</label><select id="prepBatch"><option value="">All saved businesses</option>${(S.meta.batches||[]).map(b=>`<option value="${esc(b.id)}" ${b.id===UI.prepBatch?"selected":""}>${esc(b.file||"Import")} · ${esc(b.at?.slice(0,10)||"")} · ${esc(b.premises??b.rows)} stops</option>`).join("")}</select>
+    <label for="prepDate">Route date</label><input id="prepDate" type="date" min="${todayStr()}" value="${date}">
+    <label for="prepFilter">Review</label><select id="prepFilter">${Object.entries(PREP_FILTERS).map(([k,t])=>`<option value="${k}" ${filter===k?"selected":""}>${t} (${k==="all"?rows.length:rows.filter(r=>r.flags.includes(k)).length})</option>`).join("")}</select>
+    ${filtered.slice(page*size,(page+1)*size).map(r=>{const a=S.accounts[r.id];return `<div class="card"><b>${esc(a.name||"Unnamed stop")}</b><div>${esc([a.addr,a.city].filter(Boolean).join(", "))}</div>
+      <small>${esc(DISCOVERY_LABELS[discoveryOf(a).kind])} · ${S.notes[r.id]?.brief?.researchedAt?"Research dated "+esc(S.notes[r.id].brief.researchedAt.slice(0,10)):"No dated research"}</small>
+      ${r.reasons.map(t=>`<div class="small">${esc(t)}</div>`).join("")}
+      ${r.decision?.action==="defer"?`<div>Set aside · ${esc(r.decision.reason)}</div>`:""}
+      <div class="row"><button class="btn" data-act="prepaccount" data-id="${esc(r.id)}">Open record</button><button class="btn" data-act="prepreview" data-id="${esc(r.id)}">Route decision</button></div></div>`;}).join("")||'<p>No matching stops.</p>'}
+    ${last?`<div class="row"><button class="btn" data-act="prepprev" ${page===0?"disabled":""}>Previous</button><span>${page+1} / ${last+1}</span><button class="btn" data-act="prepnext" ${page===last?"disabled":""}>Next</button></div>`:""}</div>`;
+  openSheet("Prepare territory",body,"",{prepFilter:filter,prepPage:page,onOpen(){
+    $("#prepBatch").onchange=e=>{UI.prepBatch=e.target.value;saveUiState();openPrep(filter);};
+    $("#prepDate").onchange=e=>{if(e.target.value>=todayStr()){UI.routeDate=e.target.value;saveUiState();openPrep(filter);}};
+    $("#prepFilter").onchange=e=>openPrep(e.target.value);
+  }});
+}
+function openPrepDecision(id){
+  const date=routeDay(), filter=UI.sheet.prepFilter, page=UI.sheet.prepPage, back=()=>openPrep(filter,page);
+  const deferred=currentPrepDecision(id,date)?.action==="defer";
+  openSheet(S.accounts[id].name||"Route decision",()=>`<div class="stack"><p>Route date · ${esc(date)}</p>
+    ${deferred?"":'<label>Reason to set aside<textarea id="prepReason" maxlength="300" required></textarea></label>'}
+    <h3>Decision history</h3>${(S.notes[id]?.prepDecisions||[]).slice().reverse().map(e=>`<div>${esc(e.date)} · ${e.action==="defer"?"Set aside":"Restored"} ${esc(e.reason||"")}<br><small>${esc(fmtWhen(e.at))}</small></div>`).join("")||"<p>No decisions recorded.</p>"}</div>`,
+    `<button class="btn primary" data-act="saveprep">${deferred?"Restore to route":"Set aside for this date"}</button>`,{back});
+  const sheet=UI.sheet;
+  UI.savePrep=async()=>{
+    const field=$("#prepReason");
+    if(field && !field.value.trim()){toast("Enter a reason to set aside this stop.");field.focus();return;}
+    if(await recordPrepDecision(id,date,deferred?"restore":"defer",field?.value||"") && UI.sheet===sheet) back();
+  };
+}
 function viewRoute(){
-  const ids = Object.keys(S.accounts), now = new Date(), today = todayStr(now);
-  const date = UI.routeDate && UI.routeDate >= today ? UI.routeDate : today;
+  const now=new Date(), today=todayStr(now), date=routeDay(), ids=activeRouteIds(date);
   const mode = UI.routeMode||"map";
   let h = inboxBanner() + `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
   h += `<div class="route-mode-toggle"><button aria-pressed="${mode==="map"}" data-mode="map">Stop map</button><button aria-pressed="${mode==="street"}" data-mode="street">Online street map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
-  h+=`<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
-  if(!ids.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
+  h+=`<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button><button class="btn" data-act="prep">Prepare territory</button></div>`;
+  if(UI.prepBatch) h+=`<p class="small">Assignment list · ${esc(S.meta.batches?.find(b=>b.id===UI.prepBatch)?.file||"Selected import")}</p>`;
+  if(!ids.length) return h + `<div class="empty">${Object.keys(S.accounts).length?"No active stops in this scope on "+esc(date)+". Review the list and set-aside decisions in Prepare territory.":"Import your list from More to see your route."}</div>`;
 
   if(mode==="map") h+=exploreMap(ids);
   if(mode === "street"){
@@ -2332,7 +2432,7 @@ document.addEventListener("click", async e => {
   else if(act==="discardresearch"){ const id=UI.liveResearch.id; UI.liveResearch=null; openAccount(id); }
   else if(act==="reqhours"){
     const now = new Date(), today = todayStr(now), date = UI.routeDate >= today ? UI.routeDate : today;
-    const ids = routeHoursResearch(clusters(Object.keys(S.accounts)).flatMap(c=>c.ids),date,now).slice(0,15);
+    const ids = routeHoursResearch(clusters(activeRouteIds(date)).flatMap(c=>c.ids),date,now).slice(0,15);
     if(ids.length) copyText(researchRequest(ids,true), `Copied a request for ${ids.length} stops. Paste it to Claude.`);
   }
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
@@ -2355,6 +2455,15 @@ document.addEventListener("click", async e => {
   else if(act==="undispute"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ delete ev.disputed; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="verify"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ ev.verified=true; ev.verifiedAt=new Date().toISOString(); ev.time="current"; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="copyaddr"){ const a=S.accounts[id]; if(a) copyText([a.addr,a.city,a.zip].filter(Boolean).join(", "), "Address copied"); }
+  else if(act==="prep") openPrep();
+  else if(act==="prepprev"||act==="prepnext") openPrep(UI.sheet.prepFilter,UI.sheet.prepPage+(act==="prepnext"?1:-1));
+  else if(act==="prepaccount"){
+    const {prepFilter,prepPage}=UI.sheet;
+    UI.quick=null;UI.briefTab="overview";openAccount(id);
+    UI.sheet.back=()=>openPrep(prepFilter,prepPage);
+  }
+  else if(act==="prepreview") openPrepDecision(id);
+  else if(act==="saveprep") await UI.savePrep();
   else if(act==="pipelinefilter"){ UI.pipelineFilter=b.dataset.filter; render(); }
   else if(act==="editplan") openCommitmentPlan(id);
   else if(act==="saveplan") await UI.savePlan();
@@ -2401,7 +2510,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", async e => {
   if(e.target.id==="monthSel"){ UI.month=e.target.value; render(); }
-  if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; render(); }
+  if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; saveUiState(); render(); }
   if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
