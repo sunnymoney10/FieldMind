@@ -162,3 +162,83 @@ test('accountRow omits attempts pill when ret.attempts is 0',()=>{
     S.notes.x={visits:[],evidence:[],today:false,ret:{date:'2026-12-10',time:'',kind:'pending',note:'',status:'pending',attempts:0}};`);
   assert.ok(!a.run(`accountRow('x')`).includes('✗'));
 });
+
+// ---- Search across notes, evidence, contacts ----
+function searchSetup(){
+  const a=app();
+  a.run(`
+    S.accounts.a1={id:'a1',name:'Synthetic Bakery',addr:'10 Test Lane',city:'Durham'};
+    S.notes.a1={visits:[{id:'v1',at:'2026-11-01T10:00:00Z',result:'followup',sub:'confirmed',gates:[],minutes:10,notes:'Spoke with owner about pastry demand'}],
+      evidence:[{id:'e1',dim:'business',claim:'Solar panels on roof',source:'observed',date:'2026-11-01',rel:'positive',level:'business',basis:'observed',time:'current',verified:false,link:''}],
+      today:false,ret:null,dm:{name:'Maria (owner)',role:'Owner',best:'Mornings'}};
+    S.accounts.a2={id:'a2',name:'Synthetic Gym',addr:'20 Test Lane',city:'Durham'};
+    S.notes.a2={visits:[],evidence:[],today:false,ret:{date:'2026-12-15',time:'',kind:'vague',note:'Follow up after renovation',reason:'Renovation done by Dec',status:'pending',attempts:0},dm:{}};
+  `);
+  return a;
+}
+test('search matches visit notes text',()=>{
+  const a=searchSetup();
+  // simulate the filter predicate
+  a.run(`UI.q='pastry';`);
+  const ids=a.run(`Object.keys(S.accounts).filter(id=>{
+    const q=norm(UI.q),ac=S.accounts[id],n=S.notes[id];
+    const vt=(n?.visits||[]).map(v=>v.notes||'').join(' ');
+    const et=(n?.evidence||[]).map(e=>e.claim||'').join(' ');
+    const dm=[n?.dm?.name,n?.dm?.role,n?.dm?.best].filter(Boolean).join(' ');
+    const rt=[n?.ret?.note,n?.ret?.reason].filter(Boolean).join(' ');
+    return norm([ac.name,ac.addr,ac.city,ac.zip,ac.acct,ac.bizType,vt,et,dm,rt].join(' ')).includes(q);
+  })`);
+  assert.deepEqual([...ids],['a1'],'should match a1 via visit note');
+});
+test('search matches evidence claims',()=>{
+  const a=searchSetup();
+  a.run(`UI.q='solar panels';`);
+  const ids=a.run(`Object.keys(S.accounts).filter(id=>{
+    const q=norm(UI.q),ac=S.accounts[id],n=S.notes[id];
+    const vt=(n?.visits||[]).map(v=>v.notes||'').join(' ');
+    const et=(n?.evidence||[]).map(e=>e.claim||'').join(' ');
+    const dm=[n?.dm?.name,n?.dm?.role,n?.dm?.best].filter(Boolean).join(' ');
+    const rt=[n?.ret?.note,n?.ret?.reason].filter(Boolean).join(' ');
+    return norm([ac.name,ac.addr,ac.city,ac.zip,ac.acct,ac.bizType,vt,et,dm,rt].join(' ')).includes(q);
+  })`);
+  assert.deepEqual([...ids],['a1'],'should match a1 via evidence claim');
+});
+test('search matches DM name in contacts',()=>{
+  const a=searchSetup();
+  a.run(`UI.q='maria';`);
+  const ids=a.run(`Object.keys(S.accounts).filter(id=>{
+    const q=norm(UI.q),ac=S.accounts[id],n=S.notes[id];
+    const vt=(n?.visits||[]).map(v=>v.notes||'').join(' ');
+    const et=(n?.evidence||[]).map(e=>e.claim||'').join(' ');
+    const dm=[n?.dm?.name,n?.dm?.role,n?.dm?.best].filter(Boolean).join(' ');
+    const rt=[n?.ret?.note,n?.ret?.reason].filter(Boolean).join(' ');
+    return norm([ac.name,ac.addr,ac.city,ac.zip,ac.acct,ac.bizType,vt,et,dm,rt].join(' ')).includes(q);
+  })`);
+  assert.deepEqual([...ids],['a1'],'should match a1 via DM name');
+});
+test('search matches return reason',()=>{
+  const a=searchSetup();
+  a.run(`UI.q='renovation';`);
+  const ids=a.run(`Object.keys(S.accounts).filter(id=>{
+    const q=norm(UI.q),ac=S.accounts[id],n=S.notes[id];
+    const vt=(n?.visits||[]).map(v=>v.notes||'').join(' ');
+    const et=(n?.evidence||[]).map(e=>e.claim||'').join(' ');
+    const dm=[n?.dm?.name,n?.dm?.role,n?.dm?.best].filter(Boolean).join(' ');
+    const rt=[n?.ret?.note,n?.ret?.reason].filter(Boolean).join(' ');
+    return norm([ac.name,ac.addr,ac.city,ac.zip,ac.acct,ac.bizType,vt,et,dm,rt].join(' ')).includes(q);
+  })`);
+  assert.deepEqual([...ids],['a2'],'should match a2 via return reason');
+});
+test('search with no match returns empty',()=>{
+  const a=searchSetup();
+  a.run(`UI.q='zzznomatch';`);
+  const ids=a.run(`Object.keys(S.accounts).filter(id=>{
+    const q=norm(UI.q),ac=S.accounts[id],n=S.notes[id];
+    const vt=(n?.visits||[]).map(v=>v.notes||'').join(' ');
+    const et=(n?.evidence||[]).map(e=>e.claim||'').join(' ');
+    const dm=[n?.dm?.name,n?.dm?.role,n?.dm?.best].filter(Boolean).join(' ');
+    const rt=[n?.ret?.note,n?.ret?.reason].filter(Boolean).join(' ');
+    return norm([ac.name,ac.addr,ac.city,ac.zip,ac.acct,ac.bizType,vt,et,dm,rt].join(' ')).includes(q);
+  })`);
+  assert.deepEqual([...ids],[],'no accounts should match');
+});

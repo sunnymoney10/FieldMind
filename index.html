@@ -1129,13 +1129,21 @@ function viewAccounts(){
     if(UI.filter==="mimo" && a.list!=="mimo") return false;
     if(UI.filter==="researched" && !S.notes[id]?.brief) return false;
     if(!["all","mimo","researched"].includes(UI.filter) && k!==UI.filter) return false;
-    if(q && !norm([a.name,a.addr,a.city,a.zip,a.acct,a.bizType].join(" ")).includes(q)) return false;
+    if(q){
+      const n=S.notes[id];
+      const visitText=(n?.visits||[]).map(v=>v.notes||"").join(" ");
+      const evidenceText=(n?.evidence||[]).map(e=>e.claim||"").join(" ");
+      const dmText=[n?.dm?.name,n?.dm?.role,n?.dm?.best].filter(Boolean).join(" ");
+      const briefText=[n?.brief?.story?.summary,n?.brief?.occupant?.name,(n?.brief?.watchouts||[]).join(" ")].filter(Boolean).join(" ");
+      const retText=[n?.ret?.note,n?.ret?.reason].filter(Boolean).join(" ");
+      if(!norm([a.name,a.addr,a.city,a.zip,a.acct,a.bizType,visitText,evidenceText,dmText,briefText,retText].join(" ")).includes(q)) return false;
+    }
     return true;
   });
   const F = [["all","All"],["new","Not visited"],["returning","Returning"],["researched","Briefed"],["enrolled","Enrolled"],["closed","Closed out"]];
   if(counts.mimo && counts.mimo<ids.length) F.push(["mimo","MIMO"]);
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
-  let html = `<div class="searchbar"><input class="search" id="q" type="search" placeholder="Search name or address" value="${esc(UI.q)}" aria-label="Search accounts" style="flex:1"></div>`;
+  let html = `<div class="searchbar"><input class="search" id="q" type="search" placeholder="Search name, address, notes, contacts…" value="${esc(UI.q)}" aria-label="Search accounts" style="flex:1"></div>`;
   if(!ids.length) return html + `<div class="empty">No accounts yet. Import your list from More.</div>`;
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
   if(!filt.length) return html + `<div class="empty">No accounts match.</div>`;
