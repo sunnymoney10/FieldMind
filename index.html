@@ -411,7 +411,9 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{f
 .route-mode-toggle{display:flex;gap:6px;padding:10px 14px 0}
 .route-mode-toggle button{flex:1;padding:7px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:var(--fs-sm);cursor:pointer;transition:background .15s,color .15s}
 .route-mode-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-#view.map-active{overflow:hidden!important;padding:0!important}
+#view.map-active{display:flex;flex-direction:column;overflow:auto!important;padding:0!important}
+#view.map-active>#fm-map{flex:1 0 180px;height:auto}
+#newCenterFields[hidden],#centerBasis[hidden],#centerPin[hidden]{display:none}
 #fm-map{width:100%;height:100%;z-index:1}
 </style>
 </head>
@@ -1571,14 +1573,78 @@ function openPrepDecision(id){
     if(await recordPrepDecision(id,date,deferred?"restore":"defer",field?.value||"") && UI.sheet===sheet) back();
   };
 }
+const CENTER_BASES={directory:"Center directory",sign:"On-site signage",representative:"Business representative"};
+function currentCenter(id){
+  const event=S.notes[id]?.centerHistory?.at(-1);
+  return event?.action==="confirm" && typeof event.centerId==="string"?event:null;
+}
+function centerDirectory(ids=Object.keys(S.accounts)){
+  const centers=new Map();
+  for(const id of ids){
+    const member=currentCenter(id);
+    if(!member) continue;
+    if(!centers.has(member.centerId)) centers.set(member.centerId,{id:member.centerId,name:member.name,location:member.location,tenants:[]});
+    centers.get(member.centerId).tenants.push(id);
+  }
+  return centers;
+}
+function centerTenants(center,back){
+  openSheet(center.name,()=>`<p>${esc(center.location)} · ${center.tenants.length} confirmed on this list</p><div class="list">${center.tenants.map(id=>accountRow(id)).join("")}</div>`,"",{back});
+}
+function openCenterDirectory(){
+  const centers=centerDirectory(activeRouteIds(routeDay()));
+  openSheet("Shopping centers",()=>`<p>Confirmed tenants on the selected route.</p>${[...centers.values()].map(c=>`<button class="btn block" data-act="showcenter" data-center="${esc(c.id)}">${esc(c.name)} · ${esc(c.location)} (${c.tenants.length})</button>`).join("")||'<p>No confirmed memberships on this route. Open a business to record one.</p>'}`,"");
+  UI.showCenter=key=>{const center=centers.get(key);if(center) centerTenants(center,openCenterDirectory);};
+}
+const centerWrites=new Set();
+function openCenterReview(id){
+  const n=note(id), original=currentCenter(id), centers=centerDirectory(), back=()=>openAccount(id);
+  const body=()=>`<form id="centerForm" class="stack" onsubmit="return false">
+    <label for="centerPick">Shopping center</label><select name="center" id="centerPick">
+    <option value="">Choose a center</option>${[...centers.values()].map(c=>`<option value="${esc(c.id)}" ${original?.centerId===c.id?"selected":""}>${esc(c.name)} · ${esc(c.location)}</option>`).join("")}<option value="new">New center</option>${original?'<option value="remove">Remove this membership</option>':""}</select>
+    <div id="newCenterFields" class="stack" hidden><label>Center name<input name="name" maxlength="100"></label><label>Center location<input name="location" maxlength="160" placeholder="Street address and city"></label></div>
+    <div id="centerBasis"><label for="basisPick">Verification source</label><select id="basisPick" name="basis"><option value="">Choose a source</option>${Object.entries(CENTER_BASES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
+    <label>Evidence or reason for correction<input name="detail" required maxlength="240"></label></form>
+    ${n.centerHistory?.length?`<details><summary>Membership history</summary>${n.centerHistory.slice().reverse().map(e=>`<p>${esc(e.name)} · ${e.action==="confirm"?"Confirmed":"Removed"} · ${esc(fmtWhen(e.at))}<br>${esc(CENTER_BASES[e.basis]||"Correction")} · ${esc(e.detail)}</p>`).join("")}</details>`:""}`;
+  openSheet("Shopping-center membership",body,'<button class="btn primary" data-act="savecenter">Save membership review</button>',{back,onOpen(){
+    $("#centerPick").onchange=e=>{$("#newCenterFields").hidden=e.target.value!=="new";$("#centerBasis").hidden=e.target.value==="remove";};
+  }});
+  const sheet=UI.sheet;
+  UI.saveCenter=async()=>{
+    if(centerWrites.has(id) || S.notes[id]!==n || currentCenter(id)!==original) return;
+    const form=$("#centerForm");
+    if(!form.reportValidity()) return;
+    const fd=new FormData(form), key=fd.get("center"), detail=fd.get("detail").trim(), basis=fd.get("basis");
+    if(!detail || !key){toast("Choose a center and record the evidence or correction.");return;}
+    const remove=key==="remove";
+    if(!remove && !Object.hasOwn(CENTER_BASES,basis)){toast("Choose the verification source.");return;}
+    let center=remove?original:centers.get(key);
+    if(key==="new"){
+      const name=fd.get("name").trim(), location=fd.get("location").trim();
+      if(!name||!location){toast("Enter the center name and location.");return;}
+      const duplicate=[...centers.values()].some(c=>norm(c.name)===norm(name) && norm(c.location)===norm(location));
+      if(duplicate){toast("Select the existing center at this location.");return;}
+      center={id:crypto.randomUUID(),name,location};
+    }
+    if(!center) return;
+    const entry={action:remove?"remove":"confirm",centerId:remove?original.centerId:center.id,name:center.name,location:center.location,
+      basis:remove?"":basis,detail,at:new Date().toISOString()};
+    const before=n.centerHistory;
+    n.centerHistory=[...(before||[]),entry];centerWrites.add(id);
+    try{if(await Store.saveNote(id)===false) throw Error("Not saved");}
+    catch(e){if(before)n.centerHistory=before;else delete n.centerHistory;toast("Membership could not be saved. Retry when ready.");return;}
+    finally{centerWrites.delete(id);}
+    if(UI.sheet===sheet) back();
+  };
+}
 function viewRoute(){
   const now=new Date(), today=todayStr(now), date=routeDay(), ids=activeRouteIds(date);
   const mode = UI.routeMode||"map";
   let h = inboxBanner() + `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
   h += `<div class="route-mode-toggle"><button aria-pressed="${mode==="map"}" data-mode="map">Stop map</button><button aria-pressed="${mode==="street"}" data-mode="street">Online street map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
-  h+=`<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button><button class="btn" data-act="prep">Prepare territory</button></div>`;
+  h+=`<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button><button class="btn" data-act="prep">Prepare territory</button><button class="btn" data-act="centers">Shopping centers</button></div>`;
   if(UI.prepBatch) h+=`<p class="small">Assignment list · ${esc(S.meta.batches?.find(b=>b.id===UI.prepBatch)?.file||"Selected import")}</p>`;
-  if(!ids.length) return h + `<div class="empty">${Object.keys(S.accounts).length?"No active stops in this scope on "+esc(date)+". Review the list and set-aside decisions in Prepare territory.":"Import your list from More to see your route."}</div>`;
+  if(!ids.length && mode!=="street") return h + `<div class="empty">${Object.keys(S.accounts).length?"No active stops in this scope on "+esc(date)+". Review the list and set-aside decisions in Prepare territory.":"Import your list from More to see your route."}</div>`;
 
   if(mode==="map") h+=exploreMap(ids);
   if(mode === "street"){
@@ -1587,7 +1653,7 @@ function viewRoute(){
     if(typeof document !== "undefined" && typeof document.getElementById === "function"){
       setTimeout(()=>initMap(_snapIds), 0);
     }
-    return h + `<div id="fm-map"></div>`;
+    return h + `<div class="quick-actions"><button class="btn" id="dropPin" disabled aria-pressed="false">Drop business pin</button><button class="btn" id="centerPin" hidden>Use map center</button></div><div id="fm-map"></div>`;
   }
 
   // List mode (original view)
@@ -1991,6 +2057,8 @@ function accountBody(id){
   if(!S.demo && a.list==="mimo") h+=`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`;
   const discovery=discoveryOf(a);
   if(discovery.kind==="assisted") h+=`<p class="small">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
+  const center=currentCenter(id);
+  h+=`<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"Record shopping-center membership"}</button>`;
   h+=wiseSummary(id);
   const routeDay = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
   const schedule = n.siteSchedule, published = publishedHours(n);
@@ -2344,11 +2412,13 @@ function openSiteHours(id){
 }
 
 /* ---- Account add/edit ---- */
-function openAccountForm(id, anchorId=null){
+function openAccountForm(id, anchorId=null, droppedPin=null){
   const anchor = anchorId && S.accounts[anchorId];
   if(anchorId && (!anchor || anchor.list!=="mimo" || S.demo)) return;
   let saving=false;
   const a = id ? {...S.accounts[id]} : {name:"",addr:"",city:"",zip:"",acct:"",phone:"",contact:"",bizType:"",device:"",list:"approved"};
+  if(!id && validPin(droppedPin)) a.pin=droppedPin;
+  const anchors=droppedPin && !S.demo?activeRouteIds(routeDay()).filter(key=>S.accounts[key].list==="mimo"):[];
   const body = () => `<form id="aform" class="stack" onsubmit="return false">
     ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}
     <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}</div></details>
@@ -2356,7 +2426,7 @@ function openAccountForm(id, anchorId=null){
       <label>Latitude<input name="pinLat" inputmode="decimal" value="${esc(a.pin?.lat??"")}"></label>
       <label>Longitude<input name="pinLon" inputmode="decimal" value="${esc(a.pin?.lon??"")}"></label>
       <span class="hint">Use coordinates you confirmed for this business.</span></div></details>
-    ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="unknown">Unrecorded</option><option value="independent">Independent prospecting</option></select><span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span></div>`):""}
+    ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="unknown">Unrecorded</option><option value="independent">Independent prospecting</option>${anchors.map(key=>`<option value="anchor:${esc(key)}">MIMO-assisted · ${esc(S.accounts[key].name)} · ${esc(S.accounts[key].addr)}</option>`).join("")}</select>${anchors.length?"":'<span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span>'}</div>`):""}
     <p class="small muted" style="margin:0">${id&&a.origin!=="rep"?"From your approved list. Its list status can't be changed here.":"Not on your approved list. Check eligibility before enrolling."}</p>
   </form>`;
   openSheet(id?"Edit account":"Add account", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null});
@@ -2372,7 +2442,9 @@ function openAccountForm(id, anchorId=null){
     }
     if(!id){
       b.list="rep"; b.origin="rep";
-      b.discovery=anchor ? {kind:"assisted",anchorId} : {kind:fd.get("discovery")==="independent"?"independent":"unknown"};
+      const choice=String(fd.get("discovery")||""), selectedAnchor=anchorId || (choice.startsWith("anchor:")?choice.slice(7):null);
+      if(selectedAnchor && S.accounts[selectedAnchor]?.list!=="mimo"){toast("Choose an existing MIMO anchor.");return;}
+      b.discovery=selectedAnchor?{kind:"assisted",anchorId:selectedAnchor}:{kind:choice==="independent"?"independent":"unknown"};
     }
     if(!b.name){ toast("Add a business name."); return; }
     if(!id && !S.demo){
@@ -2568,6 +2640,10 @@ document.addEventListener("click", async e => {
   }
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
   else if(act==="add") openAccountForm(null);
+  else if(act==="centers") openCenterDirectory();
+  else if(act==="reviewcenter") openCenterReview(id);
+  else if(act==="savecenter") await UI.saveCenter();
+  else if(act==="showcenter") UI.showCenter(b.dataset.center);
   else if(act==="pincluster"){
     const ids=JSON.parse(b.dataset.pins).filter(key=>Object.hasOwn(S.accounts,key));
     if(ids.length===1) openAccount(ids[0]);
@@ -2802,6 +2878,13 @@ async function lookupPin(id){
   finally{lookupPending=false;}
 }
 
+function streetViewport(scope){
+  let saved=_viewport;
+  if(!saved){
+    try{saved=JSON.parse(sessionStorage.getItem("fieldmind.streetViewport")||"null");}catch(e){}
+  }
+  return saved?.scope===scope && validPin(saved.center) && Number.isInteger(saved.zoom) && saved.zoom>=0 && saved.zoom<=19 ? saved:null;
+}
 function initMap(ids){
   if(UI.tab !== "route" || UI.routeMode !== "street") return;
   const el = document.getElementById("fm-map");
@@ -2821,6 +2904,22 @@ function initMap(ids){
       attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom:19
     }).addTo(_fmMap);
+    const drop=$("#dropPin"), midpoint=$("#centerPin");
+    let placing=false;
+    function placement(on){
+      placing=on;drop.setAttribute("aria-pressed",String(on));drop.textContent=on?"Cancel pin placement":"Drop business pin";
+      midpoint.hidden=!on;mapEl.style.cursor=on?"crosshair":"";
+    }
+    function choosePoint(point){
+      if(!placing || UI.sheet || !mapEl.isConnected) return;
+      const wrapped=_fmMap.wrapLatLng(point);
+      const pin={lat:wrapped.lat,lon:wrapped.lng};
+      if(!validPin(pin)) return;
+      placement(false);openAccountForm(null,null,pin);
+    }
+    drop.disabled=false;drop.onclick=()=>placement(!placing);
+    midpoint.onclick=()=>choosePoint(_fmMap.getCenter());
+    _fmMap.on("click",e=>choosePoint(e.latlng));
     // Add cached pins immediately
     const bounds=[];
     for(const id of ids){
@@ -2829,9 +2928,16 @@ function initMap(ids){
       bounds.push([p.lat,p.lon]);
       addPinToMap(id,p.lat,p.lon);
     }
-    if(_viewport) _fmMap.setView(_viewport.center,_viewport.zoom);
+    const scope=UI.prepBatch||"", saved=streetViewport(scope);
+    if(saved) _fmMap.setView([saved.center.lat,saved.center.lon],saved.zoom);
     else if(bounds.length) _fmMap.fitBounds(bounds,{padding:[24,24],maxZoom:15});
-    _fmMap.on("moveend",()=>{if(_fmMap) _viewport={center:_fmMap.getCenter(),zoom:_fmMap.getZoom()};});
+    const map=_fmMap;
+    map.on("moveend",()=>{
+      if(map!==_fmMap || !mapEl.isConnected) return;
+      const center=map.wrapLatLng(map.getCenter());
+      _viewport={scope,center:{lat:center.lat,lon:center.lng},zoom:map.getZoom()};
+      try{sessionStorage.setItem("fieldmind.streetViewport",JSON.stringify(_viewport));}catch(e){}
+    });
   });
 }
 
