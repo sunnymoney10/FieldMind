@@ -552,6 +552,24 @@ function rowsToAccounts(rows, map, list, batch){
   }
   return out;
 }
+// A repeated batch keeps its original row multiplicity, including identical equipment rows.
+function retainedRows(current, previous){
+  if(!previous?.length) return current;
+  const signature = row => JSON.stringify(Object.entries(row).sort(([a],[b])=>a<b?-1:a>b?1:0));
+  const counts = new Map();
+  for(const row of current){
+    const key = signature(row);
+    counts.set(key, (counts.get(key)||0)+1);
+  }
+  const rows = [...current];
+  for(const row of previous){
+    const key = signature(row);
+    const remaining = counts.get(key)||0;
+    if(remaining) counts.set(key, remaining-1);
+    else rows.push(row);
+  }
+  return rows;
+}
 function mergeImport(existing, incoming){
   const res = {added:0, updated:0, dupInFile:0, rows:incoming.length, premises:0, shared:0}, seen=new Set(), next={...existing};
   const namesById={}; incoming.forEach(a=>{ (namesById[a.id]=namesById[a.id]||[]); if(a.name && !namesById[a.id].includes(a.name)) namesById[a.id].push(a.name); });
@@ -561,13 +579,15 @@ function mergeImport(existing, incoming){
   res.shared = Object.keys(dupCount).filter(k=>dupCount[k]>1).length;
   let ord = Math.max(0, ...Object.values(existing).map(x=>x.ord||0));
   const rowsById={}; incoming.forEach(a=>{ (rowsById[a.id]=rowsById[a.id]||[]).push(...(a.sourceRows||[])); });
-  for(const a of incoming){
+  for(const record of incoming){
+    const a = {...record};
     if(seen.has(a.id)){ res.dupInFile++; continue; }
-    a.sourceRows = rowsById[a.id];
-    a.suppressed = a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
+    const previous = existing[a.id];
+    a.sourceRows = retainedRows(rowsById[a.id], previous?.sourceRows);
+    a.suppressed = !!previous?.suppressed || a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
     a.origin = "list";
     seen.add(a.id);
-    const alts = (namesById[a.id]||[]).filter(n=>n!==a.name);
+    const alts = [...new Set([...(namesById[a.id]||[]), previous?.name, ...(previous?.altNames||[])])].filter(n=>n && n!==a.name);
     if(alts.length) a.altNames = alts;
     if(!next[a.id]) a.ord = ++ord;
     if(next[a.id]){ next[a.id] = {...next[a.id], ...a, importedAt: next[a.id].importedAt}; res.updated++; }
@@ -804,7 +824,7 @@ function deactivationInfo(id){
 function fmtEligMonth(d){ if(!d) return ""; return d.toLocaleDateString(undefined,{month:"long",year:"numeric"}); }
 
 function readiness(id){
-  const a=S.accounts[id]; if(a && a.suppressed) return {k:"suppressed", ...READY.suppressed, reason:"Marked "+(a.listStatus||"suppressed")+" on your list. Don't contact."};
+  const a=S.accounts[id]; if(a && a.suppressed) return {k:"suppressed", ...READY.suppressed, reason:"A contact restriction is recorded for this record. Confirm its scope before any outreach."};
   // Check deactivation / 12-month lockout before anything else
   const deact=deactivationInfo(id);
   if(deact && !deact.eligible){
@@ -889,7 +909,7 @@ const Store = {
     try{ await this.q(key, fn); }
     catch(e){ console.warn(e); this.setSync("warn","Not saved"); toast(e && e.code==="quota_exceeded" ? "Storage is full. Delete old accounts and try again." : "Couldn't save that change. Check your connection and try again."); throw e; }
   },
-  saveLocal(){ try{ localStorage.setItem("fieldmind.v1", JSON.stringify({accounts:S.accounts, notes:S.notes, meta:S.meta})); }catch(e){ toast("This browser won't keep data. Use Copy backup in More."); } },
+  saveLocal(){ try{ localStorage.setItem("fieldmind.v1", JSON.stringify({accounts:S.accounts, notes:S.notes, meta:S.meta})); return true; }catch(e){ toast("This browser won't keep data. Use Copy backup in More."); return false; } },
   async saveAccounts(){
     if(S.demo) return;
     if(this.mode!=="cloud") return this.saveLocal();
@@ -1686,23 +1706,33 @@ function openImport(){
     }
     const rows=parseCSV(text);
     if(rows.length<2){ toast("That file needs a header row and at least one account."); return; }
-    I.rows=rows; I.fileName=name||""; I.map=guessMap(rows[0]);
+    I.batch=null; I.rows=rows; I.fileName=name||""; I.map=guessMap(rows[0]);
     if(/mimo|move/i.test(name||"")) I.list="mimo";
     $("#sheetBody").innerHTML=body(); bind();
   }
   UI.parsePaste = () => load($("#paste").value, "");
   UI.doImport = async () => {
+    if(I.saving) return;
     if(!I.rows){ toast("Choose a file or paste rows first."); return; }
     if(I.map.name==null && I.map.addr==null){ toast("Match at least the business name or address column."); return; }
-    const batch = "b"+Date.now().toString(36);
+    const batch = I.batch ||= "b"+uid();
     const incoming = rowsToAccounts(I.rows, I.map, I.list, batch);
     if(!incoming.length){ toast("No rows had a name or address."); return; }
+    const before = S;
     if(S.demo) startReal();
     const r = mergeImport(S.accounts, incoming);
-    S.accounts = r.accounts;
+    S = {...S, accounts:r.accounts, meta:{...S.meta}};
     S.meta.lastImport = {rows:r.rows, premises:r.premises, shared:r.shared, at:new Date().toISOString()};
-    S.meta.batches = (S.meta.batches||[]).concat([{id:batch, at:S.meta.lastImport.at, file:I.fileName||"pasted rows", rows:r.rows, premises:r.premises, columns:(I.rows[0]||[]).length, list:I.list}]).slice(-20);
-    try{ await Store.saveAccounts(); }catch(e){ return; }
+    S.meta.batches = (S.meta.batches||[]).filter(b=>b.id!==batch).concat([{id:batch, at:S.meta.lastImport.at, file:I.fileName||"pasted rows", rows:r.rows, premises:r.premises, columns:(I.rows[0]||[]).length, list:I.list}]);
+    I.saving=true;
+    try{
+      if(await Store.saveAccounts()===false){
+        S=before;
+        toast("Import could not be saved. Your previous list is still available.");
+        return;
+      }
+    }catch(e){ return; }
+    finally{ I.saving=false; }
     UI.sheet=null; $("#sheet").hidden=true; UI.filter="all"; setTab("search");
     toast(`${r.rows} records → ${r.premises} premises${r.shared?`, ${r.shared} listed under two names`:""}`);
   };
