@@ -39,7 +39,7 @@ test('route-day exclusions survive retry and reload and retain the original rest
     await page.goto('https://fieldmind.test/');
     await page.waitForFunction(()=>Store.mode==='local');
     await page.evaluate(seed);
-    await page.evaluate(()=>render());
+    await page.evaluate(()=>{UI.routeMode='list';render();});
     const button=name=>page.getByRole('button',{name,exact:true});
     await button('Prepare territory').click();
     await page.locator('#prepBatch').selectOption('b1');
@@ -58,6 +58,7 @@ test('route-day exclusions survive retry and reload and retain the original rest
     assert.ok(await page.evaluate(()=>activeRouteIds('2099-01-01').includes('anchor')));
     await page.reload();
     await page.waitForFunction(()=>S.notes.anchor?.prepDecisions?.length===1);
+    await page.evaluate(()=>{UI.routeMode='list';render();});
     await button('Prepare territory').click();
     assert.equal(await page.locator('#prepBatch').inputValue(),'b1');
     await page.locator('#prepFilter').selectOption('deferred');

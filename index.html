@@ -1077,7 +1077,7 @@ function researchRequest(ids, hoursOnly = false){
 
 /* ============ State ============ */
 let S = { accounts:{}, notes:{}, meta:{target:200}, demo:false };
-let UI = { tab:"route", routeMode:"map", routeHoursFilter:"all", mapStatusFilter:"all", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
+let UI = { tab:"route", routeMode:"map", mapStatusFilter:"all", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
 const note = id => S.notes[id] || (S.notes[id] = {today:false, evidence:[], visits:[], ret:null, dm:{}});
 const lastVisit = id => { const v = S.notes[id]?.visits; return v && v.length ? v[v.length-1] : null; };
 
@@ -1903,23 +1903,21 @@ function viewRoute(){
   const chips = counts ? Object.entries(AVAILABILITY_FILTERS).filter(([k])=>k==="all"||counts[k]||f===k).map(([k,t])=>`<button class="chip" data-af="${k}" aria-pressed="${f===k}">${k==="all"?"All":esc(t)} <span class="muted">${counts[k]}</span></button>`).join("") : "";
   const toggle = `<div class="route-mode-toggle${mode==="map"?" compact":""}"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
   let h = inboxBanner();
-  if(!Object.keys(S.accounts).length) return h + firstRun();
   if(mode === "map"){
-    h += `<div class="map-bar">${toggle}${chips?`<div class="chips" role="group" aria-label="Hours">${chips}</div>`:""}</div>`;
+    // The map always shows, even with no stops or a filter that matches none: search, location and pins still work.
+    h += `<div class="map-bar">${toggle}${chips&&allIds.length?`<div class="chips" role="group" aria-label="Hours">${chips}</div>`:""}</div>`;
+    const _snapIds = ids.slice();
+    if(typeof document !== "undefined" && typeof document.getElementById === "function") setTimeout(()=>initMap(_snapIds), 0);
+    return h + `<div id="fm-map"></div>`;
   } else {
     h += `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length}${ids.length!==allIds.length?" of "+allIds.length:""} stop${allIds.length===1?"":"s"}</span></div>` + toggle;
     if(chips) h += `<div class="chips" role="group" aria-label="Hours" style="padding:0 14px">${chips}</div>`;
     h += `<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button><button class="btn" data-act="prep">Prepare territory</button><button class="btn" data-act="centers">Shopping centers</button></div>`;
     if(UI.prepBatch) h += `<p class="small muted" style="padding:0 14px">Assignment list · ${esc(S.meta.batches?.find(b=>b.id===UI.prepBatch)?.file||"Selected import")}</p>`;
   }
+  if(!Object.keys(S.accounts).length) return h + firstRun();
   if(!allIds.length) return h + `<div class="empty">No active stops on ${esc(fmtDate(date))}. Review set-aside stops in Prepare territory.</div>`;
   if(!ids.length) return h + `<div class="empty">No stops match this hours filter.</div>`;
-
-  if(mode === "map"){
-    const _snapIds = ids.slice();
-    if(typeof document !== "undefined" && typeof document.getElementById === "function") setTimeout(()=>initMap(_snapIds), 0);
-    return h + `<div id="fm-map"></div>`;
-  }
 
   // List mode (original view)
   h += `<div style="padding:0 14px"><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
@@ -3587,6 +3585,27 @@ function buildOverlays(){
     const c=_overlay(`<span>${denied?"Location is blocked for FieldMind on this phone.":"See your live location on the map."}</span><button data-l="go">${denied?"How to fix":"Turn on"}</button><button class="x" data-l="x" aria-label="Dismiss">✕</button>`, "fm-loc");
     c.querySelector('[data-l="go"]').addEventListener("click",()=>{ if(denied) openLocationHelp(); else { _gpsFollow=true; _startGPS(); } });
     c.querySelector('[data-l="x"]').addEventListener("click",()=>{ UI.locDismissed=true; buildOverlays(); });
+  }
+
+  // Stops without a location: ask once before sending addresses to OpenStreetMap
+  const unplaced = ids.filter(id=>!geoOf(id) && S.accounts[id]?.addr && !S.notes[id]?.geoMiss).length;
+  if(!UI.drawing && !UI.placingPin && unplaced && !S.meta.geocodeOk && !UI.geocodeLater){
+    const c=_overlay(`<div class="fm-card-t">${unplaced} stop${unplaced===1?" isn't":"s aren't"} on the map yet</div><div class="fm-card-s">Place them? This sends each street address to OpenStreetMap's free lookup, one per second. Nothing else is sent.</div><div class="fm-card-b"><button class="pri" data-g="ok">Place them</button><button data-g="later">Not now</button></div>`, "fm-card");
+    c.querySelector('[data-g="ok"]').addEventListener("click",async()=>{ S.meta.geocodeOk=true; try{ await Store.saveMeta(); }catch(e){} ids.filter(id=>!geoOf(id)).forEach(enqueueGeocode); toast(`Placing ${unplaced} stop${unplaced===1?"":"s"}…`); buildOverlays(); });
+    c.querySelector('[data-g="later"]').addEventListener("click",()=>{ UI.geocodeLater=true; buildOverlays(); });
+    return;
+  }
+  // Empty map: say why, and offer the next step
+  if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length){
+    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">Import your list, add a business, or search an address above.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button></div>`, "fm-card");
+    c.querySelector('[data-e="import"]').addEventListener("click",()=>openImport());
+    c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
+    return;
+  }
+  if(!UI.drawing && !UI.placingPin && !ids.length){
+    const c=_overlay(`<div class="fm-card-t">No stops match this filter</div><div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button></div>`, "fm-card");
+    c.querySelector('[data-e="all"]').addEventListener("click",()=>{ UI.availabilityFilter="all"; render(); });
+    return;
   }
 
   // Bottom card: drawing > install run > route > stats

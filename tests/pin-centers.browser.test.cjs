@@ -9,9 +9,9 @@ async function setup(browser){
   await page.route('**/*',r=>{
     const u=new URL(r.request().url());
     if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
-    for(const [file,type] of [['leaflet.js','text/javascript'],['leaflet.css','text/css']]){
-      if(u.href==='https://unpkg.com/leaflet@1.9.4/dist/'+file) return r.fulfill({contentType:type,body:fs.readFileSync(require.resolve('leaflet/dist/'+file))});
-    }
+    // The app loads its own vendored Leaflet (vendor/leaflet) before any CDN.
+    const vendored=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
+    if(vendored){ const f=path.join(__dirname,'..',vendored[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); }
     return r.abort();
   });
   await page.goto('https://fieldmind.test/');
@@ -24,14 +24,16 @@ test('street-map click opens an unsaved business, with explicit independent or a
   try{
     const p=await setup(browser), button=name=>p.getByRole('button',{name,exact:true});
     await p.evaluate(()=>{startReal();render();});
-    await button('Online street map').click();
-    await button('Drop business pin').click();
+    await p.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map'));
+    const center=await p.evaluate(()=>_fmMap.getCenter().lat);
+    await p.locator('[data-tool="pin"]').click();
     await button('Use map center').click();
-    assert.equal(await p.locator('[name="pinLat"]').inputValue(),'35.7');
+    assert.ok(Math.abs(Number(await p.locator('[name="pinLat"]').inputValue())-center)<1e-9);
     await p.locator('#sheetBack').click();
     assert.equal(await p.evaluate(()=>Object.keys(S.accounts).length),0);
-    await p.evaluate(()=>{S.accounts.anchor={id:'anchor',name:'Synthetic Anchor',addr:'10 Fiction Lane',list:'mimo'};render();});
-    await button('Drop business pin').click();
+    await p.evaluate(()=>{S.accounts.anchor={id:'anchor',name:'Synthetic Anchor',addr:'10 Fiction Lane',list:'mimo'};UI.geocodeLater=true;render();});
+    await p.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map') && _fmIds.includes('anchor'));
+    await p.locator('[data-tool="pin"]').click();
     const target=await p.evaluate(()=>{
       _fmMap.setView([35.75,-78.45],15,{animate:false});
       const rect=document.getElementById('fm-map').getBoundingClientRect();
@@ -52,8 +54,7 @@ test('street-map click opens an unsaved business, with explicit independent or a
     assert.deepEqual(a.discovery,{kind:'assisted',anchorId:'anchor'});
     assert.equal(a.list,'rep');
     if(await p.locator('#sheet').isVisible()) await p.locator('#sheetBack').click();
-    await button('Online street map').click();
-    await p.waitForFunction(()=>_fmMap?.getZoom()===15);
+    await p.waitForFunction(()=>_fmMap?.getZoom()===15); // the map reopens where it was left
     assert.ok(Math.abs(await p.evaluate(()=>_fmMap.getCenter().lat)-35.75)<0.0001);
   }finally{await browser.close();}
 });
@@ -91,7 +92,7 @@ test('center membership requires evidence, survives retry, and can be corrected 
     await p.waitForFunction(()=>currentCenter('b'));
     await p.reload();await p.waitForFunction(()=>currentCenter('b'));
     assert.deepEqual(await p.evaluate(()=>[...centerDirectory().values()][0].tenants),['a','b']);
-    await p.evaluate(()=>{UI.sheet=null;document.querySelector('#sheet').hidden=true;setTab('route');});
+    await p.evaluate(()=>{UI.sheet=null;document.querySelector('#sheet').hidden=true;UI.routeMode='list';setTab('route');});
     await button('Shopping centers').click();
     await p.locator('[data-act="showcenter"]').click();
     assert.equal(await p.locator('#sheetBody [data-open]').count(),2);

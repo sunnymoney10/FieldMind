@@ -19,7 +19,8 @@ test('offline map to anchored discovery, failed visit save, retry, reload and at
       S.accounts.anchor={id:'anchor',name:'Synthetic Anchor',addr:'10 Example Way',list:'mimo',pin:{lat:35,lon:-78}};
       render();
     });
-    await page.getByRole('button',{name:'Synthetic Anchor',exact:true}).click();
+    await page.locator('[data-mode="list"]').click();
+    await page.locator('#view [data-open="anchor"]').click();
     await page.getByRole('button',{name:'Add nearby business'}).click();
     await page.locator('#f_name').fill('Synthetic Studio');
     await page.locator('#f_addr').fill('12 Example Way');
@@ -67,13 +68,15 @@ test('assigned, independent and legacy visits stay separate through a later assi
   assert.deepEqual(JSON.parse(result),{independent:{visits:1,optins:0},assigned:{visits:1,optins:1},unknown:{visits:1,optins:1}});
 });
 
-test('nearby pins share a marker and invalid coordinates stay in the route list',()=>{
+test('nearby pins share a cluster and invalid coordinates stay off the map but in the route list',()=>{
   const a=require('./harness.cjs').app();
-  const map=a.run(`S.accounts={a:{name:"First",pin:{lat:0,lon:0}},b:{name:"Second",pin:{lat:0,lon:0}},
-    c:{name:"Bad coordinate",pin:{lat:91,lon:0}}}; exploreMap(Object.keys(S.accounts))`);
-  assert.match(map,/aria-label="2 stops"/);
-  assert.match(map,/2 pinned · 1 without coordinates/);
-  assert.doesNotMatch(map,/NaN|Infinity/);
+  a.run(`S.accounts={a:{id:"a",name:"First",pin:{lat:0,lon:0}},b:{id:"b",name:"Second",pin:{lat:0,lon:0}},
+    c:{id:"c",name:"Bad coordinate",pin:{lat:91,lon:0}}};S.notes={};`);
+  assert.equal(a.run('geoOf("c")'),null,'an impossible coordinate is never placed');
+  assert.equal(JSON.stringify(a.run('geoOf("a")')),'[0,0]');
+  const groups=JSON.parse(a.run(`JSON.stringify(gridClusters(["a","b"].map(id=>({id,x:geoOf(id)[1],y:geoOf(id)[0]}))))`));
+  assert.deepEqual(groups.map(g=>g.ids.length),[2],'two stops at one spot share a cluster');
+  assert.equal(a.run('activeRouteIds(todayStr()).length'),3,'all three stay on the route list');
 });
 
 test('offline Explore avoids address disclosure and looks up only the confirmed stop',async()=>{
@@ -96,7 +99,7 @@ test('offline Explore avoids address disclosure and looks up only the confirmed 
     await page.evaluate(()=>{
       startReal();
       S.accounts.s={id:'s',name:'Synthetic Studio',addr:'12 Example Way',city:'Exampleville',zip:'00000'};
-      render();
+      UI.routeMode='list'; render();
     });
     await page.locator('#view [data-open="s"]').click();
     await page.getByText('Look up map coordinates',{exact:true}).click();
