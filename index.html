@@ -1534,26 +1534,19 @@ function viewRoute(){
   const toggle = `<div class="route-mode-toggle${mode==="map"?" compact":""}"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
   const chips = `<button class="chip" data-hf="all" aria-pressed="${hf==="all"}">All <span class="muted">${allIds.length}</span></button><button class="chip" data-hf="open" aria-pressed="${hf==="open"}">Open now <span class="muted">${openCount}</span></button>${priorityCount?`<button class="chip" data-hf="priority" aria-pressed="${hf==="priority"}">Priority <span class="muted">${priorityCount}</span></button>`:""}`;
   let h = inboxBanner();
-  if(!allIds.length) return h + firstRun(); // nothing to filter or map yet
   if(mode === "map"){
-    // Map mode: one compact row so the map gets the screen
-    h += `<div class="map-bar">${toggle}<div class="chips" role="group" aria-label="Hours filter">${chips}</div></div>`;
+    // The map always shows, even with no stops or a filter that matches none: search, location and pins still work.
+    h += `<div class="map-bar">${toggle}${allIds.length?`<div class="chips" role="group" aria-label="Hours filter">${chips}</div>`:""}</div>`;
+    const _snapIds = ids.slice();
+    if(typeof document !== "undefined" && typeof document.getElementById === "function") setTimeout(()=>initMap(_snapIds), 0);
+    return h + `<div id="fm-map"></div>`;
   } else {
     h += `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length}${hf!=="all"?" of "+allIds.length:""} stop${allIds.length===1?"":"s"}</span></div>` + toggle;
     h += `<div class="chips" role="group" aria-label="Hours filter" style="padding:0 14px">${chips}</div>`;
     h += `<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
   }
   if(!allIds.length) return h + firstRun();
-  if(allIds.length && !ids.length) return h + `<div class="empty">No stops match the current filter.</div>`;
-
-  if(mode === "map"){
-    // Schedule map init after render; guard so it's a no-op in non-browser environments
-    const _snapIds = ids.slice();
-    if(typeof document !== "undefined" && typeof document.getElementById === "function"){
-      setTimeout(()=>initMap(_snapIds), 0);
-    }
-    return h + `<div id="fm-map"></div>`;
-  }
+  if(!ids.length) return h + `<div class="empty">No stops match the current filter.</div>`;
 
   // List mode (original view)
   h += `<div style="padding:0 14px"><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
@@ -3011,6 +3004,19 @@ function buildOverlays(){
     const c=_overlay(`<span>${denied?"Location is blocked for FieldMind on this phone.":"See your live location on the map."}</span><button data-l="go">${denied?"How to fix":"Turn on"}</button><button class="x" data-l="x" aria-label="Dismiss">✕</button>`, "fm-loc");
     c.querySelector('[data-l="go"]').addEventListener("click",()=>{ if(denied) openLocationHelp(); else { _gpsFollow=true; _startGPS(); } });
     c.querySelector('[data-l="x"]').addEventListener("click",()=>{ UI.locDismissed=true; buildOverlays(); });
+  }
+
+  // Empty map: say why, and offer the next step
+  if(!UI.drawing && !Object.keys(S.accounts).length){
+    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">Import your list, add a business, or search an address above.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button></div>`, "fm-card");
+    c.querySelector('[data-e="import"]').addEventListener("click",()=>openImport());
+    c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
+    return;
+  }
+  if(!UI.drawing && !ids.length){
+    const c=_overlay(`<div class="fm-card-t">No stops match this filter</div><div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button></div>`, "fm-card");
+    c.querySelector('[data-e="all"]').addEventListener("click",()=>{ UI.routeHoursFilter="all"; render(); });
+    return;
   }
 
   // Bottom card: drawing > install run > route > stats
