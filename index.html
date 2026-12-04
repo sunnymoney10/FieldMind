@@ -816,6 +816,48 @@ function redactInbound(obj, secrets=[]){
   const walk = v => Array.isArray(v) ? v.map(walk) : v && typeof v==="object" ? Object.fromEntries(Object.entries(v).filter(([k])=>!IDENT_KEY_RE.test(k)).map(([k,x])=>[k,walk(x)])) : v;
   return scrubText(walk(obj), secrets);
 }
+// Merge chronological field actions before deriving the one active return used by the queue.
+function mergeFieldActions(target,incoming){
+  for(const key of ["commitmentHistory","prepDecisions","centerHistory"]){
+    if(!Array.isArray(incoming[key])) continue;
+    const unique=new Map();
+    for(const event of [...(target[key]||[]),...incoming[key]]){
+      if(event && typeof event==="object") unique.set(JSON.stringify(event),event);
+    }
+    target[key]=[...unique.values()].sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")));
+  }
+}
+function wiseSessionKey(s){
+  return JSON.stringify([s.recordRef,s.sessionRef,s.workspaceRef,s.actorRef]);
+}
+function mergeWiseHistory(target,incoming){
+  if(!incoming?.sessions?.length) return target;
+  const rank={open:0,review:1,accepted:2,discarded:3}, unique=new Map();
+  for(const session of [...(target?.sessions||[]),...incoming.sessions]){
+    const key=wiseSessionKey(session), prior=unique.get(key);
+    if(!prior || rank[session.state]>rank[prior.state]) unique.set(key,session);
+  }
+  const sessions=[...unique.values()].sort((a,b)=>String(a.startedAt||"").localeCompare(String(b.startedAt||"")));
+  return {recordRef:sessions.at(-1).recordRef,sessions};
+}
+function mergedReturn(history,candidates){
+  const latest=new Map();
+  for(const event of history){
+    if(event.plan?.commitmentId) latest.set(event.plan.commitmentId,event);
+  }
+  let selected=null, selectedAt="";
+  for(const plan of candidates){
+    const prior=!plan.commitmentId && history.find(entry=>entry.action==="prior" && entry.plan &&
+      Object.keys(plan).every(key=>entry.plan[key]===plan[key]));
+    const event=latest.get(plan.commitmentId || prior?.plan.commitmentId);
+    if(event && ["completed","cancelled","closed","superseded"].includes(event.action)) continue;
+    if(!selected || (event?.at||"")>selectedAt){
+      selected=event?.plan||plan;
+      selectedAt=event?.at||"";
+    }
+  }
+  return selected;
+}
 // One-time clean-up of data saved before the boundary: drops identifiers, re-keys stops that were keyed by an
 // account number, merges duplicates, and blanks those numbers wherever they were typed into notes.
 function redactWorkspace(state){
@@ -848,7 +890,7 @@ function redactWorkspace(state){
       if(!x.altNames.length) delete x.altNames;
     } else next[nid]=clean;
   }
-  const notes = {};
+  const notes = {}, returnCandidates=new Map();
   for(const [id,n] of Object.entries(state.notes||{})){
     const nid = res.renamed[id] || id;
     const prepared={...n};
@@ -872,9 +914,17 @@ function redactWorkspace(state){
           return true;
         })];
       }
-      for(const k of ["brief","ret","geo","dm"]) if(!x[k] && scrubbed[k]) x[k]=scrubbed[k];
+      const candidates=returnCandidates.get(nid)||[x.ret].filter(Boolean);
+      if(scrubbed.ret) candidates.push(scrubbed.ret);
+      returnCandidates.set(nid,candidates);
+      mergeFieldActions(x,scrubbed);
+      if(scrubbed.wiseGuy) x.wiseGuy=mergeWiseHistory(x.wiseGuy,scrubbed.wiseGuy);
+      for(const k of ["brief","geo","dm"]) if(!x[k] && scrubbed[k]) x[k]=scrubbed[k];
       x.today = !!(x.today||scrubbed.today);
     } else notes[nid]=scrubbed;
+  }
+  for(const [id,candidates] of returnCandidates){
+    if(candidates.length) notes[id].ret=mergedReturn(notes[id].commitmentHistory||[],candidates);
   }
   const before = JSON.parse(JSON.stringify(state.meta||{}));
   if(before.route?.ids) before.route.ids = before.route.ids.map(i=>res.renamed[i]||i); // re-key before blanking
@@ -1211,7 +1261,7 @@ async function saveCommitment(id,action,plan){
 }
 function openCommitmentPlan(id,sessionRef=null){
   const n=note(id), source=sessionRef && n.wiseGuy?.sessions.find(s=>s.sessionRef===sessionRef && s.state==="accepted");
-  if(sessionRef && (!source || !wiseAllowed(id) || n.ret || n.commitmentHistory?.some(e=>e.plan?.wiseSessionRef===sessionRef))) return;
+  if(sessionRef && (n.wiseGuy?.sessions.filter(s=>s.sessionRef===sessionRef).length!==1 || !source || !wiseAllowed(id) || n.ret || n.commitmentHistory?.some(e=>e.plan?.wiseSessionRef===sessionRef))) return;
   const r=n.ret || (source?{reason:WISE_NEXT[source.recap.nextStep],method:source.recap.nextStep==="callback"?"call":""}:{});
   const editing=!!r.date;
   const back=()=>{UI.briefTab="notes";openAccount(id);};
@@ -2230,8 +2280,8 @@ function wiseRecapBody(r){
 async function persistWise(id,n,session){
   const before=n.wiseGuy;
   const sessions=before?.sessions||[];
-  const previous=sessions.findIndex(s=>s.sessionRef===session.sessionRef);
-  n.wiseGuy={recordRef:session.recordRef,sessions:previous<0?[...sessions,session]:sessions.map((s,i)=>i===previous?session:s)};
+  const previous=sessions.findIndex(s=>wiseSessionKey(s)===wiseSessionKey(session));
+  n.wiseGuy={recordRef:before?.recordRef||session.recordRef,sessions:previous<0?[...sessions,session]:sessions.map((s,i)=>i===previous?session:s)};
   try{if(await Store.saveNote(id)===false) throw Error("Save failed");}
   catch(e){if(before) n.wiseGuy=before;else delete n.wiseGuy;throw e;}
 }
@@ -2247,32 +2297,44 @@ function wiseSummary(id){
   const sessions=S.notes[id]?.wiseGuy?.sessions||[], latest=sessions.at(-1);
   if(!latest && (!wiseHost() || !wiseAllowed(id))) return "";
   let h='<section><h3>WiseGuy</h3>';
-  if(latest?.state==="review") h+=`<button class="btn" data-act="wisereview" data-id="${esc(id)}">Review returned recap</button>`;
-  else if(wiseHost() && wiseAllowed(id)) h+=`<button class="btn" data-act="wisesession" data-id="${esc(id)}">${latest?.state==="open"?"Resume WiseGuy session":"Start WiseGuy session"}</button>`;
-  else if(latest?.state==="open") h+="<p>WiseGuy session saved. Resume with an authorized connection.</p>";
+  const pending=sessions.filter(s=>s.state==="open" || s.state==="review");
+  if(!pending.length && wiseHost() && wiseAllowed(id)) h+=`<button class="btn" data-act="wisesession" data-id="${esc(id)}">Start WiseGuy session</button>`;
+  for(const session of pending){
+    const review=session.state==="review";
+    if(!review && (!wiseHost() || !wiseAllowed(id))){
+      h+="<p>WiseGuy session saved. Resume with an authorized connection.</p>";
+      continue;
+    }
+    const date=pending.length>1?" · "+fmtWhen(session.startedAt):"";
+    h+=`<button class="btn" data-act="${review?"wisereview":"wisesession"}" data-id="${esc(id)}" data-session-key="${esc(wiseSessionKey(session))}">${review?"Review returned recap":"Resume WiseGuy session"}${esc(date)}</button>`;
+  }
   const linked=new Set((S.notes[id]?.commitmentHistory||[]).map(e=>e.plan?.wiseSessionRef));
   for(const s of sessions.slice().reverse()){
     if(s.state!=="accepted") continue;
-    const plan=s.recap.nextStep!=="none" && wiseAllowed(id) && !S.notes[id]?.ret && !linked.has(s.sessionRef)
+    const plan=sessions.filter(other=>other.sessionRef===s.sessionRef).length===1 && s.recap.nextStep!=="none" && wiseAllowed(id) && !S.notes[id]?.ret && !linked.has(s.sessionRef)
       ? `<button class="btn" data-act="wiseplan" data-id="${esc(id)}" data-session="${esc(s.sessionRef)}">Plan this follow-up</button>`:"";
     h+=`<details><summary>Conversation recap · ${esc(fmtWhen(s.finishedAt))}</summary>${wiseRecapBody(s.recap)}${plan}</details>`;
   }
   return h+"</section>";
 }
-async function reviewWise(id){
-  const n=note(id),s=n.wiseGuy?.sessions.at(-1);
+function selectedWiseSession(n,key){
+  const sessions=n.wiseGuy?.sessions||[];
+  return key?sessions.find(s=>wiseSessionKey(s)===key):sessions.at(-1);
+}
+async function reviewWise(id,key){
+  const n=note(id),s=selectedWiseSession(n,key);
   if(s?.state!=="review") return;
   const host=wiseHost(), origin=UI.sheet;
   try{
     if(!host || !wiseGrantMatches(await host.authorize(wisePacket(s)),s)){toast("Resume with the authorized WiseGuy workspace.");return;}
   }catch(e){toast("WiseGuy authorization unavailable.");return;}
-  if(UI.sheet!==origin || S.notes[id]!==n || n.wiseGuy.sessions.at(-1)!==s || wiseHost()!==host) return;
+  if(UI.sheet!==origin || S.notes[id]!==n || !n.wiseGuy.sessions.includes(s) || wiseHost()!==host) return;
   const back=()=>openAccount(id);
   openSheet("Review WiseGuy recap",()=>wiseRecapBody(s.recap),
     '<button class="btn" data-act="wisediscard">Discard recap</button><button class="btn primary" data-act="wiseaccept">Save recap</button>',{back});
   const sheet=UI.sheet;
   UI.finishWise=async accept=>{
-    if(wiseBusy.has(id) || S.notes[id]!==n || n.wiseGuy.sessions.at(-1)!==s) return;
+    if(wiseBusy.has(id) || S.notes[id]!==n || !n.wiseGuy.sessions.includes(s)) return;
     wiseBusy.add(id);
     try{
       if(!wiseGrantMatches(await host.authorize(wisePacket(s)),s) || wiseHost()!==host || UI.sheet!==sheet || S.notes[id]!==n){
@@ -2286,11 +2348,12 @@ async function reviewWise(id){
     finally{wiseBusy.delete(id);}
   };
 }
-async function startWise(id){
+async function startWise(id,key){
   const host=wiseHost();
   if(!host || !wiseAllowed(id) || wiseBusy.has(id)) return;
-  const n=note(id),account=S.accounts[id], sheet=UI.sheet, latest=n.wiseGuy?.sessions.at(-1);
-  if(latest?.state==="review"){reviewWise(id);return;}
+  const n=note(id),account=S.accounts[id], sheet=UI.sheet, latest=selectedWiseSession(n,key);
+  if(key && latest?.state!=="open") return;
+  if(latest?.state==="review"){reviewWise(id,key);return;}
   const current=()=>S.accounts[id]===account && S.notes[id]===n && wiseAllowed(id) && wiseHost()===host;
   wiseBusy.add(id);
   try{
@@ -2313,7 +2376,7 @@ async function startWise(id){
     const recap=wiseRecap(response,packet);
     if(!recap){toast("Returned recap did not match this session.");return;}
     await persistWise(id,n,{...session,state:"review",recap});
-    if(UI.sheet===sheet) await reviewWise(id);
+    if(UI.sheet===sheet) await reviewWise(id,wiseSessionKey(session));
   }catch(e){toast("Session interrupted. Reopen WiseGuy to resume from the last save.");}
   finally{wiseBusy.delete(id);if(UI.sheet===sheet) sheet?.refresh();}
 }
@@ -3065,9 +3128,9 @@ document.addEventListener("click", async e => {
   else if(act==="undispute"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ delete ev.disputed; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="verify"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ ev.verified=true; ev.verifiedAt=new Date().toISOString(); ev.time="current"; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="copyaddr"){ const a=S.accounts[id]; if(a) copyText([a.addr,a.city,a.zip].filter(Boolean).join(", "), "Address copied"); }
-  else if(act==="wisesession") await startWise(id);
+  else if(act==="wisesession") await startWise(id,b.dataset.sessionKey);
   else if(act==="wiseplan") openCommitmentPlan(id,b.dataset.session);
-  else if(act==="wisereview") reviewWise(id);
+  else if(act==="wisereview") reviewWise(id,b.dataset.sessionKey);
   else if(act==="wiseaccept"||act==="wisediscard") await UI.finishWise(act==="wiseaccept");
   else if(act==="prep") openPrep();
   else if(act==="prepprev"||act==="prepnext") openPrep(UI.sheet.prepFilter,UI.sheet.prepPage+(act==="prepnext"?1:-1));

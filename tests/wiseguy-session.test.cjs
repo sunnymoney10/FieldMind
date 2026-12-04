@@ -88,3 +88,47 @@ test('permissioned synthetic handoff resumes one session and attaches one review
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
+
+test('merged stops retain scoped sessions and review only the selected, authorized recap',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.route('**/*',route=>route.request().url()==='https://fieldmind.test/'
+      ?route.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')})
+      :route.abort());
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{
+      startReal();
+      const a={name:'Synthetic Gallery',addr:'7 Example Way',list:'rep'};
+      const base={recordRef:'record',sessionRef:'shared',workspaceRef:'region',actorRef:'repA',startedAt:'2030-01-01T09:00:00Z'};
+      const recap={authority:'unknown',authorityBasis:'unknown',thermostats:null,equipmentBasis:'unknown',nextStep:'callback'};
+      const first={...base,state:'review',recap};
+      const second={...first,recordRef:'another',actorRef:'repB',startedAt:'2030-01-02T09:00:00Z'};
+      for(const [id,sessions] of [['a-FAKE111',[{...base,state:'open'},second]],['a-FAKE222',[first]]]){
+        S.accounts[id]={...a,id}; Object.assign(note(id),{wiseGuy:{recordRef:sessions[0].recordRef,sessions}});
+      }
+      Store.saveLocal();
+    });
+    await page.reload();
+    await page.waitForFunction(()=>Store.mode==='local' && Object.keys(S.accounts).length===1);
+    await page.evaluate(()=>{
+      window.grants=[]; window.actor='repB';
+      window.fieldMindWiseGuy={schema:WISE_SCHEMA,authorize:async p=>{
+        grants.push(p.recordRef); return {scope:WISE_SCOPE,workspaceRef:'region',actorRef:actor};
+      },exchange:async()=>{throw Error('review should not exchange');}};
+      openAccount(Object.keys(S.accounts)[0]);
+    });
+    const review=page.locator('[data-act="wisereview"]');
+    assert.equal(await review.count(),2);
+    await review.first().click();
+    assert.equal(await page.locator('[data-act="wiseaccept"]').count(),0);
+    await page.evaluate(()=>{window.actor='repA';});
+    await review.first().click(); await page.locator('[data-act="wiseaccept"]').click();
+    assert.deepEqual(await page.evaluate(()=>Object.values(S.notes)[0].wiseGuy.sessions.map(s=>[s.actorRef,s.state])),
+      [['repA','accepted'],['repB','review']]);
+    assert.equal(await review.count(),1);
+    assert.equal(await page.locator('[data-act="wiseplan"]').count(),0);
+    assert.deepEqual(await page.evaluate(()=>window.grants),['record','record','record']);
+  }finally{await browser.close();}
+});
