@@ -594,6 +594,7 @@ header.top .center svg{width:28px!important;height:28px!important}
 nav.tabs button{font-size:var(--fs-xs)!important;font-weight:500;gap:3px;padding-top:6px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current="page"]{font-weight:600}
+#newCenterFields[hidden],#centerBasis[hidden],#centerPin[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -786,6 +787,7 @@ function mergeImport(existing, incoming){
     const heldHere = Object.values(next).some(x=>x.id!==a.id && x.suppressed && addrKey(x)===addrKey(a) && norm(a.addr));
     a.suppressed = !!previous?.suppressed || heldHere || a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
     if(heldHere && !previous?.suppressed) a.holdFrom = "address";
+    a.discovery = discoveryOf(previous || a);
     a.origin = "list";
     seen.add(a.id);
     const alts = [...new Set([...(namesById[a.id]||[]), previous?.name, ...(previous?.altNames||[])])].filter(n=>n && n!==a.name);
@@ -803,7 +805,7 @@ function mergeImport(existing, incoming){
    and contact details the rep confirms are public (as on the business's Google listing or card).
    FieldMind never keeps: account, premise, meter or device numbers, usage, rates, bill amounts, or contact details
    that came from a utility list or another system. Everything entering FieldMind passes through here. */
-const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","publicContact","batches"]);
+const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","publicContact","batches","discovery","pin"]);
 const IDENT_KEY_RE = /acct|^account$|account[_\s-]*(no|num|number|id|ref|#)|utility[_\s-]*account|premise[_\s-]*(id|no|num|number|#)|meter|device[_\s-]*(id|no|num|number|serial)|serial|esiid|service[_\s-]*(id|point)|customer[_\s-]*(no|num|number|id|#)|usage|kwh|consumption|rate[_\s-]*(code|class|schedule)|tariff|bill|balance|ssn|tax[_\s-]*id|\bein\b/i;
 // One list row becomes: business name, status and date (for holds), and which import it came from. Nothing else.
 function redactRow(row, batch){
@@ -1070,7 +1072,7 @@ function applyResearch(v, accounts, notes){
 function researchRequest(ids, hoursOnly = false){
   ids = ids.filter(id=>S.accounts[id] && !S.accounts[id].suppressed);
   const lines = ids.map(id=>{ const a=S.accounts[id]; return "- "+[a.name, [a.addr,a.city,a.zip].filter(Boolean).join(", "), "ref "+refOf(id), a.bizType||""].filter(Boolean).join(" | "); });
-  return "Run FieldMind research (schema v2) on these premises and give me the import file. Copy each ref into match.ref exactly. Research operating hours first: return posted weekly hours in profile.hours.value with a source link, and use profile.hours.close_by_day with sun, mon, tue, wed, thu, fri, sat keys and 24-hour HH:MM closing times. Use null for confirmed closed days, and omit unclear, overnight or variable days. Check for published after-hours events, summer camps and seasonal hours. When supported by current public evidence, set profile.hours.extended_use to events, camps, both, or variable, with profile.hours.extended_use_link pointing to the source. Include details in watchouts and flag them as questions to confirm with the operator." + (hoursOnly ? ' Return each premise with update:"hours", researched_at, match, profile.hours, and supporting claims so existing research is preserved.' : "") + "\n\n" + lines.join("\n");
+  return "Run FieldMind research (schema v2) on these premises and give me the import file. Copy each ref into match.ref exactly. Research operating hours first: return posted weekly hours in profile.hours.value with a source link, and use profile.hours.close_by_day with sun, mon, tue, wed, thu, fri, sat keys and 24-hour HH:MM closing times. For a single continuous same-day interval, also include the opening time in profile.hours.open_by_day from the same source. Use null for confirmed closed days. Omit unclear, split, overnight or variable intervals from the structured times; retain their posted text in profile.hours.value. Check for published after-hours events, summer camps and seasonal hours. When supported by current public evidence, set profile.hours.extended_use to events, camps, both, or variable, with profile.hours.extended_use_link pointing to the source. Include details in watchouts and flag them as questions to confirm with the operator." + (hoursOnly ? ' Return each premise with update:"hours", researched_at, match, profile.hours, and supporting claims so existing research is preserved.' : "") + "\n\n" + lines.join("\n");
 }
 
 /* ============ State ============ */
@@ -1158,6 +1160,83 @@ function gatesFor(id){
   const out={}; for(const v of (S.notes[id]?.visits||[])) for(const g of (v.gates||[])) if(!out[g]) out[g]=v.at;
   return out;
 }
+const COMMITMENT_KINDS={confirmed:"Firm appointment",window:"Availability window",vague:"Flexible follow-up"};
+const COMMITMENT_ACTIONS={prior:"Earlier plan",planned:"Planned",attempted:"Attempted",rescheduled:"Rescheduled",completed:"Completed",cancelled:"Cancelled",superseded:"Replaced by new plan",closed:"Closed by visit disposition"};
+const commitmentWrites=new Set();
+
+function commitmentLabel(r){
+  const timing=[r.time,r.endTime].filter(Boolean).join("–");
+  return [COMMITMENT_KINDS[r.kind]||"Follow-up",r.date,timing].filter(Boolean).join(" · ");
+}
+
+// The active return drives existing queues. Each transition keeps a dated snapshot in the note.
+function changeCommitment(n,action,plan,visitId){
+  let current=n.ret && {...n.ret};
+  if(!current && action!=="planned") return false;
+  const at=new Date().toISOString(), entries=[];
+  const record=(type,snapshot)=>entries.push({action:type,at,visitId:visitId||null,plan:{...snapshot}});
+  if(current && !current.commitmentId){
+    current.commitmentId=uid();
+    record("prior",current);
+  }
+  if(action==="planned"){
+    if(current) record("superseded",current);
+    current={...plan,commitmentId:uid(),attempts:0,status:"pending"};
+  }else if(action==="rescheduled"){
+    current={...current,...plan,status:"pending"};
+  }else if(action==="attempted"){
+    current.attempts=(Number(current.attempts)||0)+1;
+    current.status="attempted";
+    current.lastAttemptAt=at;
+  }
+  record(action,current);
+  n.ret=["cancelled","completed","closed"].includes(action)?null:current;
+  n.commitmentHistory=[...(n.commitmentHistory||[]),...entries];
+  return true;
+}
+async function saveCommitment(id,action,plan){
+  if(commitmentWrites.has(id)) return false;
+  const n=note(id),ret=n.ret,history=n.commitmentHistory;
+  if(!changeCommitment(n,action,plan)) return false;
+  commitmentWrites.add(id);
+  try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); return true; }
+  catch(e){
+    n.ret=ret;
+    if(history) n.commitmentHistory=history; else delete n.commitmentHistory;
+    toast("Follow-up could not be saved. Retry when ready.");
+    return false;
+  }finally{commitmentWrites.delete(id);}
+}
+function openCommitmentPlan(id,sessionRef=null){
+  const n=note(id), source=sessionRef && n.wiseGuy?.sessions.find(s=>s.sessionRef===sessionRef && s.state==="accepted");
+  if(sessionRef && (!source || !wiseAllowed(id) || n.ret || n.commitmentHistory?.some(e=>e.plan?.wiseSessionRef===sessionRef))) return;
+  const r=n.ret || (source?{reason:WISE_NEXT[source.recap.nextStep],method:source.recap.nextStep==="callback"?"call":""}:{});
+  const editing=!!r.date;
+  const back=()=>{UI.briefTab="notes";openAccount(id);};
+  const options=(values,selected)=>Object.entries(values).map(([k,t])=>`<option value="${k}" ${k===selected?"selected":""}>${t}</option>`).join("");
+  openSheet(editing?"Reschedule follow-up":"Plan follow-up",()=>`<form id="commitmentForm" class="stack" onsubmit="return false">
+    <label for="ckind">Commitment</label><select id="ckind" name="kind">${options(COMMITMENT_KINDS,r.kind||"vague")}</select>
+    <label>Date<input type="date" name="date" required value="${esc(r.date||todayStr())}"></label>
+    <label>Time or window start<input type="time" name="time" value="${esc(r.time||"")}"></label>
+    <label>Window end (optional)<input type="time" name="endTime" value="${esc(r.endTime||"")}"></label>
+    <label for="cmethod">Method</label><select name="method" id="cmethod">${options({"":"Unspecified",call:"Call",text:"Text",stop_by:"Stop by"},r.method)}</select>
+    <label>Reason<input name="reason" maxlength="300" value="${esc(r.reason||"")}"></label>
+    <label>Notes<textarea name="note" maxlength="1500">${esc(r.note||"")}</textarea></label></form>`,
+    '<button class="btn primary" data-act="saveplan">Save follow-up</button>',{back});
+  UI.savePlan=async()=>{
+    const form=$("#commitmentForm");
+    if(!form || !form.reportValidity()) return;
+    const plan=Object.fromEntries(new FormData(form));
+    if(sessionRef){
+      if(!wiseAllowed(id) || S.notes[id]!==n || n.ret || n.commitmentHistory?.some(e=>e.plan?.wiseSessionRef===sessionRef)) return;
+      plan.wiseSessionRef=sessionRef;
+    }
+    if(plan.endTime && (plan.kind!=="window" || !plan.time || plan.endTime<=plan.time)){
+      toast("For a window end, choose Availability window and enter an earlier start.");return;
+    }
+    if(await saveCommitment(id,editing?"rescheduled":"planned",plan) && $("#commitmentForm")===form) back();
+  };
+}
 function returnsList(){
   const t = todayStr(), list=[];
   for(const [id,n] of Object.entries(S.notes)){ if(n.ret && n.ret.date && S.accounts[id]) list.push({id, ...n.ret, overdue:n.ret.date<t, due:n.ret.date===t}); }
@@ -1167,6 +1246,90 @@ function allVisits(){
   const out=[]; for(const [id,n] of Object.entries(S.notes)) for(const v of (n.visits||[])) if(S.accounts[id]) out.push({...v, accountId:id});
   return out.sort((a,b)=>a.at.localeCompare(b.at));
 }
+const DISCOVERY_LABELS = {assigned:"Assigned list", assisted:"MIMO-assisted", independent:"Independent", unknown:"Unrecorded"};
+function discoveryOf(a){
+  if(a?.discovery && Object.hasOwn(DISCOVERY_LABELS,a.discovery.kind)) return a.discovery;
+  if(!a?.manual && (a?.list==="approved" || a?.list==="mimo")) return {kind:"assigned"};
+  return {kind:"unknown"};
+}
+const PARTICIPATION_TYPES = {
+  new_enrollment:"New enrollment", existing:"Existing participation confirmed",
+  upgrade:"Cycling upgrade", byok:"BYOK added", installation:"Installation completed"
+};
+const CAPACITY_FIELDS = {gross:"Gross estimated", incremental:"Verified incremental", credited:"Credited"};
+function participationRows(){
+  const rows=[];
+  for(const [accountId,n] of Object.entries(S.notes)){
+    if(!S.accounts[accountId] || !Array.isArray(n.participation)) continue;
+    for(const event of n.participation){
+      if(event && Object.hasOwn(PARTICIPATION_TYPES,event.kind) && /^\d{4}-\d{2}-\d{2}$/.test(event.date)) rows.push({accountId,event});
+    }
+  }
+  return rows;
+}
+function participationSummary(rows){
+  const counts={}, capacity={};
+  for(const {event} of rows){
+    counts[event.kind]=(counts[event.kind]||0)+1;
+    for(const key of Object.keys(CAPACITY_FIELDS)){
+      const value=event.capacity?.[key];
+      if(Number.isFinite(value) && value>=0) capacity[key]=(capacity[key]??0)+value;
+    }
+  }
+  return {counts,capacity};
+}
+const participationSaves=new Set();
+function openParticipation(id,visitId,eventId){
+  const n=note(id), previous=(n.participation||[]).find(e=>e.id===eventId);
+  const visit=visitId && n.visits.find(v=>v.id===visitId);
+  if(!S.accounts[id] || (eventId && !previous) || (visitId && !visit)) return;
+  const key=previous?.id||uid(), back=()=>{UI.briefTab="notes";openAccount(id);};
+  const body=()=>`<form id="pform" class="stack" onsubmit="return false">
+    <div class="field"><label for="participationKind">Participation outcome</label><select id="participationKind" name="kind" required><option value="">Choose outcome</option>${Object.entries(PARTICIPATION_TYPES).map(([k,t])=>`<option value="${k}" ${previous?.kind===k?"selected":""}>${t}</option>`).join("")}</select></div>
+    <label>Outcome date<input type="date" name="date" required max="${todayStr()}" value="${esc(previous?.date||todayStr())}"></label>
+    <label>What changed?<textarea name="detail" maxlength="500" placeholder="For example, cycling changed from 30% to 50%">${esc(previous?.detail||"")}</textarea></label>
+    <details class="fold" ${previous?.capacity && Object.keys(previous.capacity).length?"open":""}><summary>Capacity and evidence</summary><div class="inner stack">
+    <p class="small muted">Record kW attributable to this outcome. Count shared equipment once per measure. Leave unknown amounts blank.</p>
+    ${Object.entries(CAPACITY_FIELDS).map(([k,t])=>`<label>${t} kW<input type="number" name="${k}" step="any" min="0" value="${esc(previous?.capacity?.[k]??"")}"></label>${k==="gross"?"":`<label>${t} kW source<input name="${k}Source" maxlength="160" value="${esc(previous?.sources?.[k]||"")}" placeholder="Record type and date"></label>`}`).join("")}
+    </div></details></form>`;
+  openSheet(previous?"Edit participation outcome":"Record participation outcome",body,'<button class="btn primary" data-act="saveparticipation">Save outcome</button>',{back});
+  UI.saveParticipation=async()=>{
+    if(participationSaves.has(id)) return;
+    const form=$("#pform");
+    if(!form || !form.reportValidity()) return;
+    const fd=new FormData(form), kind=fd.get("kind");
+    if(!Object.hasOwn(PARTICIPATION_TYPES,kind)) return;
+    const capacity={}, sources={};
+    for(const k of Object.keys(CAPACITY_FIELDS)){
+      if(fd.get(k)==="") continue;
+      capacity[k]=Number(fd.get(k));
+      if(!Number.isFinite(capacity[k]) || capacity[k]<0) return;
+      if(k!=="gross"){
+        sources[k]=String(fd.get(k+"Source")||"").trim();
+        if(!sources[k]){toast("Add the source for "+CAPACITY_FIELDS[k].toLowerCase()+" kW.");form.elements[k+"Source"].focus();return;}
+      }
+    }
+    const event={id:key,kind,date:fd.get("date"),detail:String(fd.get("detail")||"").trim(),capacity,sources,
+      discovery:previous?.discovery || (visit ? visit.discovery || {kind:"unknown"} : {...discoveryOf(S.accounts[id])}),
+      visitId:previous?.visitId || visitId || null,recordedAt:previous?.recordedAt||new Date().toISOString()};
+    const before=n.participation;
+    n.participation=previous ? before.map(e=>e.id===key?event:e) : [...(before||[]),event];
+    participationSaves.add(id);
+    try{if(await Store.saveNote(id)===false) throw Error("Not saved");}
+    catch(e){if(before) n.participation=before; else delete n.participation; toast("Outcome could not be saved. Retry when ready.");return;}
+    finally{participationSaves.delete(id);}
+    if($("#pform")===form) back();
+  };
+}
+function participationCSV(){
+  const cols=["event_id","business_id","business","visit_id","outcome_date","participation_outcome","discovery_source","anchor_id","gross_estimated_kw","verified_incremental_kw","incremental_source","credited_kw","credit_source","detail"];
+  const lines=[cols.join(",")];
+  for(const {accountId,event:e} of participationRows()){
+    lines.push([e.id,accountId,S.accounts[accountId].name,e.visitId,e.date,e.kind,e.discovery?.kind||"unknown",e.discovery?.anchorId,
+      e.capacity?.gross,e.capacity?.incremental,e.sources?.incremental,e.capacity?.credited,e.sources?.credited,e.detail].map(csvCell).join(","));
+  }
+  return lines.join("\n");
+}
 function stats(month){
   const vs = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
@@ -1175,7 +1338,15 @@ function stats(month){
   const by = {}; for(const v of vs){ const b = by[v.result] || (by[v.result]={n:0,subs:{}}); b.n++; if(v.sub) b.subs[v.sub]=(b.subs[v.sub]||0)+1; }
   const gateCounts = Object.fromEntries(GATES.map(g=>[g.k, vs.filter(v=>(v.gates||[]).includes(g.k)).length]));
   const access = vs.filter(v=>ACCESS_TIMING.has(v.result)).length;
-  return {visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour: mins? opt.length/(mins/60) : 0, days:new Set(vs.map(v=>todayStr(new Date(v.at)))).size};
+  const discoveryCounts = {};
+  for(const visit of vs){
+    const kind = visit.discovery?.kind;
+    const key = Object.hasOwn(DISCOVERY_LABELS,kind) ? kind : "unknown";
+    const row = discoveryCounts[key] ||= {visits:0, optins:0};
+    row.visits++;
+    if(visit.result==="optin") row.optins++;
+  }
+  return {discoveryCounts, visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour: mins? opt.length/(mins/60) : 0, days:new Set(vs.map(v=>todayStr(new Date(v.at)))).size};
 }
 
 /* ============ Persistence ============ */
@@ -1259,6 +1430,9 @@ function applyLoaded(loaded){
   try{
     const saved = JSON.parse(sessionStorage.getItem("fieldmind.ui")||"null");
     if(saved && !S.demo){
+      UI.prepBatch=S.meta.batches?.some(b=>b.id===saved.prepBatch)?saved.prepBatch:"";
+      UI.routeDate=/^\d{4}-\d{2}-\d{2}$/.test(saved.routeDate) && saved.routeDate>=todayStr()?saved.routeDate:null;
+      if(UI.prepBatch || UI.routeDate) render();
       if(saved.tab && saved.tab !== UI.tab) setTab(saved.tab);
       if(saved.openId && S.accounts[saved.openId]) openAccount(saved.openId);
     }
@@ -1275,7 +1449,7 @@ function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false
 
 /* ============ Rendering ============ */
 const tabPositions={};
-function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null})); }catch(e){} }
+function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null,prepBatch:UI.prepBatch,routeDate:UI.routeDate})); }catch(e){} }
 function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 
@@ -1317,7 +1491,7 @@ function accountRow(id, extra="", date, now){
     extra ? "" : st.k!=="new" ? `<span class="pill ${st.tone}">${esc(st.t)}</span>` : n?.brief ? `<span class="pill ${rd.tone}">${esc(rd.t)}</span>` : "";
   const depth = briefDepth(n);
   const briefIcon = depth==="full" ? BRIEF_DOT : "";
-  const attempts = n?.ret?.attempts >= 1 ? `<span class="pill warn" title="${n.ret.attempts} attempt${n.ret.attempts===1?"":"s"}">${n.ret.attempts}✗</span>` : "";
+  const attempts = n?.ret?.attempts >= 1 ? `<span class="pill warn" title="${esc(n.ret.attempts)} attempt${n.ret.attempts===1?"":"s"}">${n.ret.attempts}✗</span>` : "";
   return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span>${stopHoursLine(id,date,now)}<span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${attempts}${briefIcon}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
 }
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -1332,6 +1506,29 @@ function publishedHours(n){
   if(!n?.postedHours) return briefHours;
   const briefDate = briefHours?.researchedAt || n.brief?.researchedAt || "";
   return briefHours && briefDate >= n.postedHours.researchedAt ? briefHours : n.postedHours;
+}
+const AVAILABILITY_FILTERS={all:"All stops",open:"Scheduled open",soon:"Closes within 60 min",unknown:"Hours to verify"};
+function scheduledAvailability(id,day,clock){
+  const n=S.notes[id], confirmed=n?.siteSchedule?.days?.[day], posted=publishedHours(n);
+  let open,close;
+  if(confirmed && (confirmed.close===null || isClockTime(confirmed.close) || isClockTime(confirmed.open))){
+    ({open,close}=confirmed);
+  }else if(posted?.status==="found" && safeHttpUrl(posted.link)){
+    open=posted.open_by_day?.[day];close=posted.close_by_day?.[day];
+  }
+  if(close===null) return "closed";
+  if(!isClockTime(open) || !isClockTime(close) || open>=close) return "unknown";
+  if(clock<open || clock>=close) return "closed";
+  const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+  return minutes(close)-minutes(clock)<=60?"soon":"open";
+}
+function availabilityIds(ids,filter,now){
+  if(!filter || filter==="all") return ids;
+  const day=WEEKDAYS[now.getDay()],clock=pad(now.getHours())+":"+pad(now.getMinutes());
+  return ids.filter(id=>{
+    const status=scheduledAvailability(id,day,clock);
+    return status===filter || (filter==="open" && status==="soon");
+  });
 }
 function stopHours(id, date = todayStr(), now = new Date()){
   const day = WEEKDAYS[new Date(date+"T12:00:00").getDay()];
@@ -1463,7 +1660,8 @@ function benchmarkHtml(){
 }
 function viewInsights(){ const q=benchmarkHtml(); return viewInsightsBase(q); }
 function viewInsightsBase(quality=""){
-  const months = [...new Set(allVisits().map(v=>todayStr(new Date(v.at)).slice(0,7)))].sort().reverse();
+  const events=participationRows();
+  const months = [...new Set([...allVisits().map(v=>todayStr(new Date(v.at)).slice(0,7)),...events.map(r=>r.event.date.slice(0,7))])].sort().reverse();
   const cur = todayStr().slice(0,7); if(!months.includes(cur)) months.unshift(cur);
   UI.month = UI.month && months.includes(UI.month) ? UI.month : cur;
   const st = stats(UI.month), tgt=Number(S.meta.target)||200;
@@ -1471,7 +1669,7 @@ function viewInsightsBase(quality=""){
   let html = `<div class="route-h"><h1>More</h1></div><div class="row" style="margin-bottom:12px"><select id="monthSel" aria-label="Month" style="width:auto">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
   <div class="tiles">
     <div class="tile"><div class="n">${st.perHour?st.perHour.toFixed(2):"–"}</div><div class="l">Opt-ins per logged visit hour</div></div>
-    <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">Rep-recorded kW of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
+    <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">Rep-recorded visit kW of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="tile"><div class="n">${st.visits}</div><div class="l">Visits</div></div>
   </div>`;
   { const mt=monthTotals(UI.month);
@@ -1485,6 +1683,14 @@ function viewInsightsBase(quality=""){
     html += `<div class="bar"><div class="lbl"><span>${OUTCOMES[k].label}</span><span class="mono">${b.n} · ${pct.toFixed(0)}%</span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${subs?`<div class="sub">${subs}</div>`:""}</div>`;
   }
   html += `</div></div>`;
+  const monthly=events.filter(r=>r.event.date.startsWith(UI.month));
+  if(monthly.length){
+    const {counts,capacity}=participationSummary(monthly);
+    html+=`<div class="section-h"><h2>Participation outcomes</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
+      ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>drow(label+" kW",Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):"Unrecorded")).join("")}</div>`;
+  }
+  if(st.visits) html += `<div class="section-h"><h2>Discovery source</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(DISCOVERY_LABELS[kind],row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
+
 
   html += `<div class="section-h"><h2>Your list</h2></div><div class="row"><button class="btn" data-act="import">Import list</button><button class="btn" data-act="add">Add account</button></div>`;
   html += quality;
@@ -1494,7 +1700,7 @@ function viewInsightsBase(quality=""){
     : `<div class="card"><p class="small muted" style="margin:0 0 8px">Add who installs your enrollments and the town they work from. Install runs on the map start and end there.</p><button class="btn" data-act="instedit">Add installer</button></div>`);
   html += `<details class="fold"><summary>Settings and backup</summary><div class="inner stack">
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
-    <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
+    <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
     ${S.demo?"":`<button class="btn danger" data-act="wipe">Delete all data</button>`}
   </div></details>`;
   return html;
@@ -1517,47 +1723,207 @@ function routeHoursResearch(ids, date, now){
   });
 }
 const ROUTE_LIST_CAP = 200;
-function routeFilterIds(ids, date, now){
-  const hf = UI.routeHoursFilter;
-  if(hf === "open") return ids.filter(id => { const r = stopHours(id,date,now).rank; return r <= 1; });
-  if(hf === "priority") return ids.filter(id => stopHours(id,date,now).rank === 0);
-  return ids;
+function validPin(pin){
+  return pin && Number.isFinite(pin.lat) && Math.abs(pin.lat)<=90 && Number.isFinite(pin.lon) && Math.abs(pin.lon)<=180;
+}
+function savedPin(id){
+  const confirmed=S.accounts[id]?.pin, geo=S.notes[id]?.geo;
+  if(validPin(confirmed)) return confirmed;
+  const cached={lat:geo?.lat,lon:geo?.lng};
+  return validPin(cached)?cached:null;
+}
+function routeDay(){
+  const today=todayStr();
+  return UI.routeDate>=today?UI.routeDate:today;
+}
+function inPrepScope(id,scope){
+  if(!scope) return true;
+  const a=S.accounts[id], ownBatch=a.sourceRows?.some(r=>r._batch===scope);
+  if(ownBatch) return true;
+  const source=discoveryOf(a);
+  return source.kind==="assisted" && S.accounts[source.anchorId]?.sourceRows?.some(r=>r._batch===scope);
+}
+function currentPrepDecision(id,date){
+  const history=S.notes[id]?.prepDecisions||[];
+  for(let i=history.length-1;i>=0;i--) if(history[i].date===date) return history[i];
+  return null;
+}
+function activeRouteIds(date){
+  return Object.keys(S.accounts).filter(id=>inPrepScope(id,UI.prepBatch) && currentPrepDecision(id,date)?.action!=="defer");
+}
+const PREP_FILTERS={all:"All stops",identity:"Check identity",hours:"Check hours",authority:"Check decision-maker",restricted:"Contact restricted",deferred:"Set aside"};
+function prepRows(scope,date){
+  const ids=Object.keys(S.accounts).filter(id=>inPrepScope(id,scope));
+  const counts=new Map(), buildings=new Map(), addresses=new Map(), now=new Date();
+  for(const id of ids){
+    const a=S.accounts[id], locality=(a.city||a.zip||"").trim().toLowerCase();
+    const addr=String(a.addr||"").toLowerCase().replace(/\b(?:suite|unit|ste)\b\.?\s*|#\s*/g," suite ").replace(/\s+/g," ").trim();
+    if(!addr || !locality) continue;
+    const key=JSON.stringify([addr,locality]);
+    const base=addr.split(" suite ")[0], building=JSON.stringify([base,locality]);
+    addresses.set(id,{key,building,unspecified:base===addr});
+    counts.set(key,(counts.get(key)||0)+1);
+    buildings.set(building,(buildings.get(building)||0)+1);
+  }
+  return ids.map(id=>{
+    const a=S.accounts[id], flags=[], reasons=[];
+    const brief=S.notes[id]?.brief, fit=stopHours(id,date,now);
+    if(!a.name || !a.addr || !(a.city||a.zip)) reasons.push("Incomplete name or location");
+    const address=addresses.get(id);
+    if(address && counts.get(address.key)>1) reasons.push("Multiple records at the same address");
+    else if(address?.unspecified && buildings.get(address.building)>1) reasons.push("Shared building · suite unspecified");
+    if(a.list==="mimo" && !["found","verified"].includes(brief?.occupant?.status) && brief?.profile?.occupancy?.status!=="found") reasons.push("Current occupant unconfirmed");
+    if(brief?.profile?.occupancy?.status==="conflict" || brief?.occupant?.status==="conflicting") reasons.push("Occupant evidence conflicts");
+    if(reasons.length) flags.push("identity");
+    if(!fit.hasDay){flags.push("hours");reasons.push(fit.label);}
+    const dm=S.notes[id]?.dm;
+    if(!dm?.name && !brief?.decision?.who){flags.push("authority");reasons.push("Decision-maker unconfirmed");}
+    if(fit.rank===5){flags.push("restricted");reasons.push(a.suppressed?"Recorded contact restriction":"Recorded deactivation restriction");}
+    const decision=currentPrepDecision(id,date);
+    if(decision?.action==="defer") flags.push("deferred");
+    return {id,flags,reasons,decision};
+  });
+}
+const prepWrites=new Set();
+async function recordPrepDecision(id,date,action,reason){
+  if(!Object.hasOwn(S.accounts,id) || prepWrites.has(id)) return false;
+  const current=currentPrepDecision(id,date);
+  if(action==="restore" ? current?.action!=="defer" : action!=="defer" || !reason.trim() || current?.action==="defer") return false;
+  const n=note(id),prior=n.prepDecisions;
+  n.prepDecisions=[...(prior||[]),{action,date,reason:reason.trim(),at:new Date().toISOString()}];
+  prepWrites.add(id);
+  try{if(await Store.saveNote(id)===false) throw Error("Not saved");return true;}
+  catch(e){if(prior) n.prepDecisions=prior;else delete n.prepDecisions;toast("Route decision could not be saved. Retry when ready.");return false;}
+  finally{prepWrites.delete(id);}
+}
+function openPrep(filter="all",page=0){
+  const date=routeDay(), rows=prepRows(UI.prepBatch,date), filtered=rows.filter(r=>filter==="all"||r.flags.includes(filter));
+  const size=25, last=Math.max(0,Math.ceil(filtered.length/size)-1);
+  page=Math.max(0,Math.min(page,last));
+  const body=()=>`<div class="stack"><label for="prepBatch">Assignment list</label><select id="prepBatch"><option value="">All saved businesses</option>${(S.meta.batches||[]).map(b=>`<option value="${esc(b.id)}" ${b.id===UI.prepBatch?"selected":""}>${esc(b.file||"Import")} · ${esc(b.at?.slice(0,10)||"")} · ${esc(b.premises??b.rows)} stops</option>`).join("")}</select>
+    <label for="prepDate">Route date</label><input id="prepDate" type="date" min="${todayStr()}" value="${date}">
+    <label for="prepFilter">Review</label><select id="prepFilter">${Object.entries(PREP_FILTERS).map(([k,t])=>`<option value="${k}" ${filter===k?"selected":""}>${t} (${k==="all"?rows.length:rows.filter(r=>r.flags.includes(k)).length})</option>`).join("")}</select>
+    ${filtered.slice(page*size,(page+1)*size).map(r=>{const a=S.accounts[r.id];return `<div class="card"><b>${esc(a.name||"Unnamed stop")}</b><div>${esc([a.addr,a.city].filter(Boolean).join(", "))}</div>
+      <small>${esc(DISCOVERY_LABELS[discoveryOf(a).kind])} · ${S.notes[r.id]?.brief?.researchedAt?"Research dated "+esc(S.notes[r.id].brief.researchedAt.slice(0,10)):"No dated research"}</small>
+      ${r.reasons.map(t=>`<div class="small">${esc(t)}</div>`).join("")}
+      ${r.decision?.action==="defer"?`<div>Set aside · ${esc(r.decision.reason)}</div>`:""}
+      <div class="row"><button class="btn" data-act="prepaccount" data-id="${esc(r.id)}">Open record</button><button class="btn" data-act="prepreview" data-id="${esc(r.id)}">Route decision</button></div></div>`;}).join("")||'<p>No matching stops.</p>'}
+    ${last?`<div class="row"><button class="btn" data-act="prepprev" ${page===0?"disabled":""}>Previous</button><span>${page+1} / ${last+1}</span><button class="btn" data-act="prepnext" ${page===last?"disabled":""}>Next</button></div>`:""}</div>`;
+  openSheet("Prepare territory",body,"",{prepFilter:filter,prepPage:page,onOpen(){
+    $("#prepBatch").onchange=e=>{UI.prepBatch=e.target.value;saveUiState();openPrep(filter);};
+    $("#prepDate").onchange=e=>{if(e.target.value>=todayStr()){UI.routeDate=e.target.value;saveUiState();openPrep(filter);}};
+    $("#prepFilter").onchange=e=>openPrep(e.target.value);
+  }});
+}
+function openPrepDecision(id){
+  const date=routeDay(), filter=UI.sheet.prepFilter, page=UI.sheet.prepPage, back=()=>openPrep(filter,page);
+  const deferred=currentPrepDecision(id,date)?.action==="defer";
+  openSheet(S.accounts[id].name||"Route decision",()=>`<div class="stack"><p>Route date · ${esc(date)}</p>
+    ${deferred?"":'<label>Reason to set aside<textarea id="prepReason" maxlength="300" required></textarea></label>'}
+    <h3>Decision history</h3>${(S.notes[id]?.prepDecisions||[]).slice().reverse().map(e=>`<div>${esc(e.date)} · ${e.action==="defer"?"Set aside":"Restored"} ${esc(e.reason||"")}<br><small>${esc(fmtWhen(e.at))}</small></div>`).join("")||"<p>No decisions recorded.</p>"}</div>`,
+    `<button class="btn primary" data-act="saveprep">${deferred?"Restore to route":"Set aside for this date"}</button>`,{back});
+  const sheet=UI.sheet;
+  UI.savePrep=async()=>{
+    const field=$("#prepReason");
+    if(field && !field.value.trim()){toast("Enter a reason to set aside this stop.");field.focus();return;}
+    if(await recordPrepDecision(id,date,deferred?"restore":"defer",field?.value||"") && UI.sheet===sheet) back();
+  };
+}
+const CENTER_BASES={directory:"Center directory",sign:"On-site signage",representative:"Business representative"};
+function currentCenter(id){
+  const event=S.notes[id]?.centerHistory?.at(-1);
+  return event?.action==="confirm" && typeof event.centerId==="string"?event:null;
+}
+function centerDirectory(ids=Object.keys(S.accounts)){
+  const centers=new Map();
+  for(const id of ids){
+    const member=currentCenter(id);
+    if(!member) continue;
+    if(!centers.has(member.centerId)) centers.set(member.centerId,{id:member.centerId,name:member.name,location:member.location,tenants:[]});
+    centers.get(member.centerId).tenants.push(id);
+  }
+  return centers;
+}
+function centerTenants(center,back){
+  openSheet(center.name,()=>`<p>${esc(center.location)} · ${center.tenants.length} confirmed on this list</p><div class="list">${center.tenants.map(id=>accountRow(id)).join("")}</div>`,"",{back});
+}
+function openCenterDirectory(){
+  const centers=centerDirectory(activeRouteIds(routeDay()));
+  openSheet("Shopping centers",()=>`<p>Confirmed tenants on the selected route.</p>${[...centers.values()].map(c=>`<button class="btn block" data-act="showcenter" data-center="${esc(c.id)}">${esc(c.name)} · ${esc(c.location)} (${c.tenants.length})</button>`).join("")||'<p>No confirmed memberships on this route. Open a business to record one.</p>'}`,"");
+  UI.showCenter=key=>{const center=centers.get(key);if(center) centerTenants(center,openCenterDirectory);};
+}
+const centerWrites=new Set();
+function openCenterReview(id){
+  const n=note(id), original=currentCenter(id), centers=centerDirectory(), back=()=>openAccount(id);
+  const body=()=>`<form id="centerForm" class="stack" onsubmit="return false">
+    <label for="centerPick">Shopping center</label><select name="center" id="centerPick">
+    <option value="">Choose a center</option>${[...centers.values()].map(c=>`<option value="${esc(c.id)}" ${original?.centerId===c.id?"selected":""}>${esc(c.name)} · ${esc(c.location)}</option>`).join("")}<option value="new">New center</option>${original?'<option value="remove">Remove this membership</option>':""}</select>
+    <div id="newCenterFields" class="stack" hidden><label>Center name<input name="name" maxlength="100"></label><label>Center location<input name="location" maxlength="160" placeholder="Street address and city"></label></div>
+    <div id="centerBasis"><label for="basisPick">Verification source</label><select id="basisPick" name="basis"><option value="">Choose a source</option>${Object.entries(CENTER_BASES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
+    <label>Evidence or reason for correction<input name="detail" required maxlength="240"></label></form>
+    ${n.centerHistory?.length?`<details><summary>Membership history</summary>${n.centerHistory.slice().reverse().map(e=>`<p>${esc(e.name)} · ${e.action==="confirm"?"Confirmed":"Removed"} · ${esc(fmtWhen(e.at))}<br>${esc(CENTER_BASES[e.basis]||"Correction")} · ${esc(e.detail)}</p>`).join("")}</details>`:""}`;
+  openSheet("Shopping-center membership",body,'<button class="btn primary" data-act="savecenter">Save membership review</button>',{back,onOpen(){
+    $("#centerPick").onchange=e=>{$("#newCenterFields").hidden=e.target.value!=="new";$("#centerBasis").hidden=e.target.value==="remove";};
+  }});
+  const sheet=UI.sheet;
+  UI.saveCenter=async()=>{
+    if(centerWrites.has(id) || S.notes[id]!==n || currentCenter(id)!==original) return;
+    const form=$("#centerForm");
+    if(!form.reportValidity()) return;
+    const fd=new FormData(form), key=fd.get("center"), detail=fd.get("detail").trim(), basis=fd.get("basis");
+    if(!detail || !key){toast("Choose a center and record the evidence or correction.");return;}
+    const remove=key==="remove";
+    if(!remove && !Object.hasOwn(CENTER_BASES,basis)){toast("Choose the verification source.");return;}
+    let center=remove?original:centers.get(key);
+    if(key==="new"){
+      const name=fd.get("name").trim(), location=fd.get("location").trim();
+      if(!name||!location){toast("Enter the center name and location.");return;}
+      const duplicate=[...centers.values()].some(c=>norm(c.name)===norm(name) && norm(c.location)===norm(location));
+      if(duplicate){toast("Select the existing center at this location.");return;}
+      center={id:crypto.randomUUID(),name,location};
+    }
+    if(!center) return;
+    const entry={action:remove?"remove":"confirm",centerId:remove?original.centerId:center.id,name:center.name,location:center.location,
+      basis:remove?"":basis,detail,at:new Date().toISOString()};
+    const before=n.centerHistory;
+    n.centerHistory=[...(before||[]),entry];centerWrites.add(id);
+    try{if(await Store.saveNote(id)===false) throw Error("Not saved");}
+    catch(e){if(before)n.centerHistory=before;else delete n.centerHistory;toast("Membership could not be saved. Retry when ready.");return;}
+    finally{centerWrites.delete(id);}
+    if(UI.sheet===sheet) back();
+  };
 }
 function viewRoute(){
-  const allIds = Object.keys(S.accounts), now = new Date(), today = todayStr(now);
-  const date = UI.routeDate && UI.routeDate >= today ? UI.routeDate : today;
-  const mode = UI.routeMode === "list" ? "list" : "map";
-  const hf = UI.routeHoursFilter;
-  const ids = routeFilterIds(allIds, date, now);
-  const openCount = allIds.filter(id => stopHours(id,date,now).rank <= 1).length;
-  const priorityCount = allIds.filter(id => stopHours(id,date,now).rank === 0).length;
+  const now=new Date(), today=todayStr(now), date=routeDay(), allIds=activeRouteIds(date);
+  const mode = UI.routeMode==="list" ? "list" : "map";
+  const f = date===today ? (UI.availabilityFilter||"all") : "all";
+  const ids = availabilityIds(allIds, f, now);
+  // Hours chips: evidence-backed (confirmed or published hours), today only
+  const counts = date===today ? Object.fromEntries(Object.keys(AVAILABILITY_FILTERS).map(k=>[k, k==="all"?allIds.length:availabilityIds(allIds,k,now).length])) : null;
+  const chips = counts ? Object.entries(AVAILABILITY_FILTERS).filter(([k])=>k==="all"||counts[k]||f===k).map(([k,t])=>`<button class="chip" data-af="${k}" aria-pressed="${f===k}">${k==="all"?"All":esc(t)} <span class="muted">${counts[k]}</span></button>`).join("") : "";
   const toggle = `<div class="route-mode-toggle${mode==="map"?" compact":""}"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
-  const chips = `<button class="chip" data-hf="all" aria-pressed="${hf==="all"}">All <span class="muted">${allIds.length}</span></button><button class="chip" data-hf="open" aria-pressed="${hf==="open"}">Open now <span class="muted">${openCount}</span></button>${priorityCount?`<button class="chip" data-hf="priority" aria-pressed="${hf==="priority"}">Priority <span class="muted">${priorityCount}</span></button>`:""}`;
   let h = inboxBanner();
-  if(!allIds.length) return h + firstRun(); // nothing to filter or map yet
+  if(!Object.keys(S.accounts).length) return h + firstRun();
   if(mode === "map"){
-    // Map mode: one compact row so the map gets the screen
-    h += `<div class="map-bar">${toggle}<div class="chips" role="group" aria-label="Hours filter">${chips}</div></div>`;
+    h += `<div class="map-bar">${toggle}${chips?`<div class="chips" role="group" aria-label="Hours">${chips}</div>`:""}</div>`;
   } else {
-    h += `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length}${hf!=="all"?" of "+allIds.length:""} stop${allIds.length===1?"":"s"}</span></div>` + toggle;
-    h += `<div class="chips" role="group" aria-label="Hours filter" style="padding:0 14px">${chips}</div>`;
-    h += `<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
+    h += `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length}${ids.length!==allIds.length?" of "+allIds.length:""} stop${allIds.length===1?"":"s"}</span></div>` + toggle;
+    if(chips) h += `<div class="chips" role="group" aria-label="Hours" style="padding:0 14px">${chips}</div>`;
+    h += `<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button><button class="btn" data-act="prep">Prepare territory</button><button class="btn" data-act="centers">Shopping centers</button></div>`;
+    if(UI.prepBatch) h += `<p class="small muted" style="padding:0 14px">Assignment list · ${esc(S.meta.batches?.find(b=>b.id===UI.prepBatch)?.file||"Selected import")}</p>`;
   }
-  if(!allIds.length) return h + firstRun();
-  if(allIds.length && !ids.length) return h + `<div class="empty">No stops match the current filter.</div>`;
+  if(!allIds.length) return h + `<div class="empty">No active stops on ${esc(fmtDate(date))}. Review set-aside stops in Prepare territory.</div>`;
+  if(!ids.length) return h + `<div class="empty">No stops match this hours filter.</div>`;
 
   if(mode === "map"){
-    // Schedule map init after render; guard so it's a no-op in non-browser environments
     const _snapIds = ids.slice();
-    if(typeof document !== "undefined" && typeof document.getElementById === "function"){
-      setTimeout(()=>initMap(_snapIds), 0);
-    }
+    if(typeof document !== "undefined" && typeof document.getElementById === "function") setTimeout(()=>initMap(_snapIds), 0);
     return h + `<div id="fm-map"></div>`;
   }
 
   // List mode (original view)
   h += `<div style="padding:0 14px"><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
-  if(routeHoursResearch(allIds,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
+  if(routeHoursResearch(ids,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
   h += `</div>`;
   const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted"];
   const groups = titles.map(() => []);
@@ -1584,14 +1950,15 @@ function viewRoute(){
   return h;
 }
 function viewSaves(){
-  const list=returnsList(), due=list.filter(r=>r.overdue||r.due), later=list.filter(r=>!r.overdue&&!r.due), dueIds=new Set(due.map(r=>r.id));
-  const saved=Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
-  const tag=r=>`<span class="pill ${r.overdue?"bad":r.due?"warn":""}">${r.overdue?"Overdue · ":""}${fmtDate(r.date)}${r.time?" "+esc(r.time):""}</span>`;
-  let h=`<div class="route-h"><h1>Pipeline</h1></div>`;
+  const filter=UI.pipelineFilter||"all";
+  const list=returnsList().filter(r=>filter==="all" || (filter==="firm" ? r.kind==="confirmed" : r.method==="call" && r.kind!=="confirmed")), due=list.filter(r=>r.overdue||r.due), later=list.filter(r=>!r.overdue&&!r.due), dueIds=new Set(due.map(r=>r.id));
+  const saved=filter==="all"?Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id)):[];
+  const tag=r=>`<span class="pill ${r.overdue?"bad":r.due?"warn":""}">${r.overdue?"Overdue · ":""}${fmtDate(r.date)} · ${esc(COMMITMENT_KINDS[r.kind]||"Follow-up")}${r.time?" "+esc(r.time):""}${r.endTime?"–"+esc(r.endTime):""}</span>`;
+  let h=`<div class="route-h"><h1>Pipeline</h1></div><div class="quick-actions" aria-label="Filter follow-ups">${Object.entries({all:"All",firm:"Firm appointments",calls:"Flexible callbacks"}).map(([key,label])=>`<button class="btn" data-act="pipelinefilter" data-filter="${key}" aria-pressed="${filter===key}">${label}</button>`).join("")}</div>`;
   if(due.length) h+=`<div class="section-h" style="margin-top:0"><h2>Due</h2></div><div class="list">${due.map(r=>accountRow(r.id,tag(r))).join("")}</div>`;
   if(saved.length) h+=`<div class="section-h"><h2>Saved</h2></div><div class="list">${saved.map(id=>accountRow(id)).join("")}</div>`;
   if(later.length) h+=`<div class="section-h"><h2>Coming up</h2></div><div class="list">${later.map(r=>accountRow(r.id,tag(r))).join("")}</div>`;
-  if(!due.length&&!saved.length&&!later.length) h+=`<div class="empty">Tap the bookmark on a stop to save it here.</div>`;
+  if(!due.length&&!saved.length&&!later.length) h+=`<div class="empty">${filter==="all"?"Tap the bookmark on a stop to save it here.":"No matching follow-ups."}</div>`;
   return h;
 }
 function openBriefMe(){
@@ -1797,6 +2164,129 @@ function headerChips(id){
   const st=accountStatus(id); if(st.k!=="new") out.push(`<span class="chip dim">${esc(st.t)}</span>`);
   return out.join("");
 }
+/* FieldMind side of the permissioned WiseGuy host capability. No transport is configured by default. */
+const WISE_SCHEMA="fieldmind.wiseguy.v1";
+const WISE_SCOPE="conversation:recap";
+const WISE_AUTHORITY={unknown:"Unknown",owner:"Owner",manager:"Manager",landlord:"Landlord",corporate:"Corporate"};
+const WISE_BASIS={unknown:"Unconfirmed",reported:"Reported in conversation",observed:"Observed by rep"};
+const WISE_NEXT={none:"None recorded",verify:"Verify equipment",callback:"Arrange a callback",appointment:"Arrange an appointment"};
+const wiseBusy=new Set();
+function wiseHost(){
+  const host=globalThis.fieldMindWiseGuy;
+  return host?.schema===WISE_SCHEMA && typeof host.authorize==="function" && typeof host.exchange==="function"?host:null;
+}
+function wiseAllowed(id){
+  return !!S.accounts[id] && !S.demo && !S.accounts[id].suppressed && deactivationInfo(id)?.eligible!==false;
+}
+function wiseRecap(response,packet){
+  const keys=(obj,names)=>obj && typeof obj==="object" && !Array.isArray(obj) && Object.keys(obj).length===names.length && names.every(k=>Object.hasOwn(obj,k));
+  if(!keys(response,["schema","sessionRef","recordRef","recap"]) || response.schema!==WISE_SCHEMA ||
+     response.sessionRef!==packet.sessionRef || response.recordRef!==packet.recordRef) return null;
+  const r=response.recap;
+  if(!keys(r,["authority","authorityBasis","thermostats","equipmentBasis","nextStep"]) ||
+    ![r.authority,r.authorityBasis,r.equipmentBasis,r.nextStep].every(value=>typeof value==="string") ||
+    !Object.hasOwn(WISE_AUTHORITY,r.authority) || !Object.hasOwn(WISE_BASIS,r.authorityBasis) ||
+    !Object.hasOwn(WISE_BASIS,r.equipmentBasis) || !Object.hasOwn(WISE_NEXT,r.nextStep)) return null;
+  if((r.authority==="unknown")!==(r.authorityBasis==="unknown")) return null;
+  if(r.thermostats!==null && !(Number.isSafeInteger(r.thermostats) && r.thermostats>=0)) return null;
+  if((r.thermostats===null)!==(r.equipmentBasis==="unknown")) return null;
+  return {...r};
+}
+function wiseRecapBody(r){
+  return `<div class="card stack"><div><b>Decision authority</b> · ${esc(WISE_AUTHORITY[r.authority])} · ${esc(WISE_BASIS[r.authorityBasis])}</div>
+    <div><b>Thermostats</b> · ${esc(r.thermostats??"Unknown")} · ${esc(WISE_BASIS[r.equipmentBasis])}</div>
+    <div><b>Suggested follow-up</b> · ${esc(WISE_NEXT[r.nextStep])}</div></div>`;
+}
+async function persistWise(id,n,session){
+  const before=n.wiseGuy;
+  const sessions=before?.sessions||[];
+  const previous=sessions.findIndex(s=>s.sessionRef===session.sessionRef);
+  n.wiseGuy={recordRef:session.recordRef,sessions:previous<0?[...sessions,session]:sessions.map((s,i)=>i===previous?session:s)};
+  try{if(await Store.saveNote(id)===false) throw Error("Save failed");}
+  catch(e){if(before) n.wiseGuy=before;else delete n.wiseGuy;throw e;}
+}
+function wisePacket(session){
+  return {schema:WISE_SCHEMA,scope:WISE_SCOPE,recordRef:session.recordRef,sessionRef:session.sessionRef};
+}
+function wiseGrantMatches(grant,session){
+  const opaque=v=>typeof v==="string" && /^[a-zA-Z0-9_-]{1,128}$/.test(v);
+  return grant?.scope===WISE_SCOPE && opaque(grant.workspaceRef) && opaque(grant.actorRef) &&
+    (!session.workspaceRef || session.workspaceRef===grant.workspaceRef && session.actorRef===grant.actorRef);
+}
+function wiseSummary(id){
+  const sessions=S.notes[id]?.wiseGuy?.sessions||[], latest=sessions.at(-1);
+  if(!latest && (!wiseHost() || !wiseAllowed(id))) return "";
+  let h='<section><h3>WiseGuy</h3>';
+  if(latest?.state==="review") h+=`<button class="btn" data-act="wisereview" data-id="${esc(id)}">Review returned recap</button>`;
+  else if(wiseHost() && wiseAllowed(id)) h+=`<button class="btn" data-act="wisesession" data-id="${esc(id)}">${latest?.state==="open"?"Resume WiseGuy session":"Start WiseGuy session"}</button>`;
+  else if(latest?.state==="open") h+="<p>WiseGuy session saved. Resume with an authorized connection.</p>";
+  const linked=new Set((S.notes[id]?.commitmentHistory||[]).map(e=>e.plan?.wiseSessionRef));
+  for(const s of sessions.slice().reverse()){
+    if(s.state!=="accepted") continue;
+    const plan=s.recap.nextStep!=="none" && wiseAllowed(id) && !S.notes[id]?.ret && !linked.has(s.sessionRef)
+      ? `<button class="btn" data-act="wiseplan" data-id="${esc(id)}" data-session="${esc(s.sessionRef)}">Plan this follow-up</button>`:"";
+    h+=`<details><summary>Conversation recap · ${esc(fmtWhen(s.finishedAt))}</summary>${wiseRecapBody(s.recap)}${plan}</details>`;
+  }
+  return h+"</section>";
+}
+async function reviewWise(id){
+  const n=note(id),s=n.wiseGuy?.sessions.at(-1);
+  if(s?.state!=="review") return;
+  const host=wiseHost(), origin=UI.sheet;
+  try{
+    if(!host || !wiseGrantMatches(await host.authorize(wisePacket(s)),s)){toast("Resume with the authorized WiseGuy workspace.");return;}
+  }catch(e){toast("WiseGuy authorization unavailable.");return;}
+  if(UI.sheet!==origin || S.notes[id]!==n || n.wiseGuy.sessions.at(-1)!==s || wiseHost()!==host) return;
+  const back=()=>openAccount(id);
+  openSheet("Review WiseGuy recap",()=>wiseRecapBody(s.recap),
+    '<button class="btn" data-act="wisediscard">Discard recap</button><button class="btn primary" data-act="wiseaccept">Save recap</button>',{back});
+  const sheet=UI.sheet;
+  UI.finishWise=async accept=>{
+    if(wiseBusy.has(id) || S.notes[id]!==n || n.wiseGuy.sessions.at(-1)!==s) return;
+    wiseBusy.add(id);
+    try{
+      if(!wiseGrantMatches(await host.authorize(wisePacket(s)),s) || wiseHost()!==host || UI.sheet!==sheet || S.notes[id]!==n){
+        toast("WiseGuy session authorization unavailable.");return;
+      }
+      const updated={...s,state:accept?"accepted":"discarded",finishedAt:new Date().toISOString()};
+      if(!accept) delete updated.recap;
+      await persistWise(id,n,updated);
+      if(UI.sheet===sheet) back();
+    }catch(e){toast("Could not save the recap decision. Retry when ready.");}
+    finally{wiseBusy.delete(id);}
+  };
+}
+async function startWise(id){
+  const host=wiseHost();
+  if(!host || !wiseAllowed(id) || wiseBusy.has(id)) return;
+  const n=note(id),account=S.accounts[id], sheet=UI.sheet, latest=n.wiseGuy?.sessions.at(-1);
+  if(latest?.state==="review"){reviewWise(id);return;}
+  const current=()=>S.accounts[id]===account && S.notes[id]===n && wiseAllowed(id) && wiseHost()===host;
+  wiseBusy.add(id);
+  try{
+    const session=latest?.state==="open"?latest:{
+      recordRef:n.wiseGuy?.recordRef||crypto.randomUUID(),sessionRef:crypto.randomUUID(),
+      state:"open",startedAt:new Date().toISOString()
+    };
+    const packet=wisePacket(session);
+    const grant=await host.authorize({...packet});
+    if(!current() || !wiseGrantMatches(grant,session)){
+      toast("WiseGuy session authorization unavailable.");return;
+    }
+    if(!session.workspaceRef){
+      session.workspaceRef=grant.workspaceRef;session.actorRef=grant.actorRef;
+      await persistWise(id,n,session);
+    }
+    if(!current() || UI.sheet!==sheet) return;
+    const response=await host.exchange({...packet},grant);
+    if(!current() || !response) return;
+    const recap=wiseRecap(response,packet);
+    if(!recap){toast("Returned recap did not match this session.");return;}
+    await persistWise(id,n,{...session,state:"review",recap});
+    if(UI.sheet===sheet) await reviewWise(id);
+  }catch(e){toast("Session interrupted. Reopen WiseGuy to resume from the last save.");}
+  finally{wiseBusy.delete(id);if(UI.sheet===sheet) sheet?.refresh();}
+}
 function openAccount(id){
   const a=S.accounts[id]; if(!a) return;
   const n=note(id), srcN = n.evidence.length + (a.device||a.list==="mimo"?1:0);
@@ -1834,6 +2324,13 @@ function accountBody(id){
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
+  if(a.addr && !savedPin(id)) h+=`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`;
+  if(!S.demo && a.list==="mimo") h+=`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`;
+  const discovery=discoveryOf(a);
+  if(discovery.kind==="assisted") h+=`<p class="small">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
+  const center=currentCenter(id);
+  h+=`<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"Record shopping-center membership"}</button>`;
+  h+=wiseSummary(id);
   const routeDay = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
   const schedule = n.siteSchedule, published = publishedHours(n);
   const source = safeHttpUrl(published?.link), useSource = safeHttpUrl(published?.extended_use_link);
@@ -1930,11 +2427,17 @@ function tabNotes(id){
   let h = `<div class="row"><a class="btn" href="${maps}" target="_blank" rel="noopener">Open in Maps</a><button class="btn" data-act="evidence" data-id="${esc(id)}">Add a finding</button></div>`;
   if(n.ret && n.ret.date){
     const retMethod = n.ret.method==="call"?"Call":n.ret.method==="text"?"Text":n.ret.method==="stop_by"?"Stop by":"";
-    const retAttempts = n.ret.attempts >= 1 ? `<span class="pill warn" style="vertical-align:middle">${n.ret.attempts} attempt${n.ret.attempts===1?"":"s"}</span> ` : "";
-    h += `<div class="banner ${n.ret.date<todayStr()?"warn":"demo"}"><div><b>Return ${fmtDate(n.ret.date)}${n.ret.time?" at "+esc(n.ret.time):""}</b> · ${n.ret.kind==="confirmed"?"Confirmed":n.ret.kind==="window"?"Specific window":"Vague"}${retMethod?" · "+retMethod:""}${n.ret.reason?` · ${esc(n.ret.reason)}`:""}${n.ret.note?`<div>${esc(n.ret.note)}</div>`:""}<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${retAttempts}<button class="btn ghost" style="padding-left:0" data-act="markattempted" data-id="${esc(id)}">Mark attempted</button><button class="btn ghost" style="padding-left:0" data-act="clearret" data-id="${esc(id)}">Clear</button></div></div></div>`;
+    const retAttempts = n.ret.attempts >= 1 ? `<span class="pill warn" style="vertical-align:middle">${esc(n.ret.attempts)} attempt${n.ret.attempts===1?"":"s"}</span> ` : "";
+    h += `<div class="banner ${n.ret.date<todayStr()?"warn":"demo"}"><div><b>Return ${fmtDate(n.ret.date)}${n.ret.time?" at "+esc(n.ret.time):""}</b> · ${esc(COMMITMENT_KINDS[n.ret.kind]||"Follow-up")}${n.ret.endTime?" until "+esc(n.ret.endTime):""}${retMethod?" · "+retMethod:""}${n.ret.reason?` · ${esc(n.ret.reason)}`:""}${n.ret.note?`<div>${esc(n.ret.note)}</div>`:""}<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${retAttempts}<button class="btn ghost" style="padding-left:0" data-act="markattempted" data-id="${esc(id)}">Mark attempted</button><button class="btn ghost" style="padding-left:0" data-act="editplan" data-id="${esc(id)}">Reschedule</button><button class="btn" data-act="completeret" data-id="${esc(id)}">Mark completed</button><button class="btn ghost" data-act="clearret" data-id="${esc(id)}">Cancel follow-up</button></div></div></div>`;
   }
+  if(!n.ret) h+=`<button class="btn" data-act="editplan" data-id="${esc(id)}">Plan follow-up</button>`;
+  if(n.commitmentHistory?.length) h+=`<details class="fold"><summary>Follow-up history · ${n.commitmentHistory.length}</summary><div class="inner">${n.commitmentHistory.slice().reverse().map(e=>`<div class="visit"><b>${esc(COMMITMENT_ACTIONS[e.action]||"Update")}</b> · ${esc(fmtWhen(e.at))}<div>${esc(commitmentLabel(e.plan))}${e.plan.method?" · "+esc(e.plan.method.replace("_"," ")):""}</div>${e.plan.reason?`<div>${esc(e.plan.reason)}</div>`:""}${e.plan.note?`<div>${esc(e.plan.note)}</div>`:""}<small>${esc(e.plan.attempts||0)} attempts</small></div>`).join("")}</div></details>`;
   if(n.dm && (n.dm.name||n.dm.best)) h += `<div class="card small"><b>Decision-maker:</b> ${esc(n.dm.name||"Unknown")}${n.dm.role?` (${esc(n.dm.role)})`:""}${n.dm.best?`<br><b>Best time:</b> ${esc(n.dm.best)}`:""}</div>`;
   h += `<section><h3 class="h-sub">Visits · ${n.visits.length}</h3>${n.visits.length?`<div class="timeline">${n.visits.slice().reverse().map(v=>visitCard(id,v)).join("")}</div>`:`<div class="card small muted">No visits yet.</div>`}</section>`;
+  const events=n.participation||[];
+  h+=`<section><h3 class="h-sub">Participation outcomes · ${events.length}</h3><button class="btn" data-act="participation" data-id="${esc(id)}">Record outcome</button>
+    ${events.slice().reverse().map(e=>`<div class="visit"><b>${esc(PARTICIPATION_TYPES[e.kind]||"Outcome")}</b> · ${esc(e.date)}${e.detail?`<p>${esc(e.detail)}</p>`:""}
+      <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-event="${esc(e.id)}">Review outcome</button></div>`).join("")}</section>`;
   const show = UI.reveal===id;
   const m = entityModel(id), fmtD = d => d? d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}) : "date unknown";
   h += `<section><h3 class="h-sub">The record</h3><div class="brief dossier">
@@ -2018,14 +2521,14 @@ function openDispute(id, evId){
 }
 function visitCard(id,v){
   const o=OUTCOMES[v.result]||OUTCOMES.other, sub = v.sub && SUBS[v.result] ? SUBS[v.result].opts[v.sub] : "";
-  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${esc(v.minutes||0)} min on site · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
+  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${esc(v.minutes||0)} min on site · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
 }
 
 /* ---- Visit form ---- */
 function openVisit(id, opts={}){
   const _a=S.accounts[id]; if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Cannot log a visit — account is not eligible for contact."); return; }
   const n=note(id), back=()=>openAccount(id);
-  const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:""};
+  const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:""};
   const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
     let h = `<form id="vform" class="stack" onsubmit="return false">
@@ -2043,6 +2546,7 @@ function openVisit(id, opts={}){
       h += `<div class="field"><span class="lab">Progress on this visit</span>${GATES.map(g=>`<label class="check"><input type="checkbox" name="gates" value="${g.k}" ${V.gates.includes(g.k)?"checked":""}><span>${g.t}</span></label>`).join("")}</div>`;
       h += `<div class="stack">
         <div class="field"><span class="lab">How firm?</span>${radios("retKind",{confirmed:"Confirmed",window:"Specific window",vague:"Vague"},V.retKind)}</div>
+        <div class="field"><label for="retEnd">Window end (optional)</label><input id="retEnd" name="retEnd" type="time" value="${esc(V.retEnd)}"></div>
         <div class="field"><span class="lab">How to reach them</span>${radios("retMethod",{stop_by:"Stop by",call:"Call",text:"Text"},V.retMethod)}</div>
         <div class="field"><label for="retReason">Reason to return</label><input id="retReason" name="retReason" type="text" value="${esc(V.retReason)}" placeholder="Owner in Monday morning"></div>
         <div class="field"><label for="retNote">Notes</label><input id="retNote" name="retNote" type="text" value="${esc(V.retNote)}" placeholder="Confirm with front desk first"></div></div>`;
@@ -2062,7 +2566,7 @@ function openVisit(id, opts={}){
     const f=$("#vform"); if(!f) return;
     const fd=new FormData(f);
     for(const k of ["result","sub","level","retKind","retMethod","briefUsed","occMatch","routeSeen"]) V[k]=fd.get(k)||"";
-    for(const k of ["kw","install","retDate","retTime","retNote","retReason","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
+    for(const k of ["kw","install","retDate","retTime","retEnd","retNote","retReason","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
     V.gates = fd.getAll("gates");
   };
   openSheet("Log visit", body, `<button class="btn primary block" data-act="savevisit">Save visit</button>`, {back, onOpen(){
@@ -2070,19 +2574,28 @@ function openVisit(id, opts={}){
     f.onchange = e => { const prev=V.result; read(); if(e.target.name==="result"||e.target.name==="sub"){ if(e.target.name==="result" && prev!==V.result){ V.sub=""; } if(!V.retKind && V.result==="followup") V.retKind="vague"; f.innerHTML=body(); } };
     f.oninput = () => read();
   }});
+  let savingVisit=false;
   UI.saveVisit = async () => {
+    if(savingVisit || commitmentWrites.has(id)) return;
     read();
     if(!V.result){ toast("Pick what happened first."); return; }
     if(SUBS[V.result] && !V.sub){ toast("Pick the detail behind that outcome."); return; }
-    const v = {id:uid(), at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:Number(V.minutes)||0, notes:V.notes.trim()};
+    const v = {id:uid(), discovery:{...discoveryOf(_a)}, at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:Number(V.minutes)||0, notes:V.notes.trim()};
     if(V.briefUsed||V.occMatch||V.routeSeen) v.fieldCheck = {briefUsed:V.briefUsed||"", occMatch:V.occMatch||"", routeSeen:V.routeSeen||"", briefRoute:n.brief?.decision?.route||"", briefOccupant:n.brief?.occupant?.name||"", briefResearchedAt:n.brief?.researchedAt||""};
     if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; }
+    if(V.retEnd && (!V.retDate || V.retKind!=="window" || !V.retTime || V.retEnd<=V.retTime)){
+      toast("Choose a dated availability window with an earlier start.");return;
+    }
+    const before=structuredClone(n);
     n.visits.push(v);
-    if(V.retDate){ const r={date:V.retDate, time:V.retTime, kind:V.retKind||"vague", note:V.retNote.trim(), status:"pending", attempts:0}; if(V.retMethod) r.method=V.retMethod; if(V.retReason.trim()) r.reason=V.retReason.trim(); n.ret=r; }
-    else if(V.result==="optin" || V.result==="unqualified" || V.result==="not_eligible" || V.result==="not_interested" || (V.result==="location_issue" && ["perm_closed","vacant"].includes(V.sub))) n.ret = null;
+    if(V.retDate){ const r={date:V.retDate, time:V.retTime, kind:V.retKind||"vague", note:V.retNote.trim(), status:"pending", attempts:0}; if(V.retEnd) r.endTime=V.retEnd; if(V.retMethod) r.method=V.retMethod; if(V.retReason.trim()) r.reason=V.retReason.trim(); changeCommitment(n,"planned",r,v.id); }
+    else if(V.result==="optin" || V.result==="unqualified" || V.result==="not_eligible" || V.result==="not_interested" || (V.result==="location_issue" && ["perm_closed","vacant"].includes(V.sub))) changeCommitment(n,"closed",null,v.id);
     if(V.dmName||V.dmRole||V.dmBest) n.dm = {name:V.dmName.trim(), role:V.dmRole.trim(), best:V.dmBest.trim()};
     n.today = false;
-    try{ await Store.saveNote(id); }catch(e){ return; }
+    savingVisit=true; commitmentWrites.add(id);
+    try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
+    catch(e){ Object.assign(n,before); for(const key of Object.keys(n)) if(!Object.hasOwn(before,key)) delete n[key]; toast("Visit could not be saved. Retry when ready."); return; }
+    finally{ savingVisit=false; commitmentWrites.delete(id); }
     toast(S.demo?"Logged (examples aren't saved)":"Visit saved");
     openAccount(id);
   };
@@ -2131,7 +2644,8 @@ function openSiteHours(id){
     `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
   const dailyFields = () => {
     const d = draftDays[day];
-    return `<div class="field"><label for="siteClose">Confirmed closing time</label><input id="siteClose" type="time" value="${esc(d?.close || "")}"></div>
+    return `<div class="field"><label for="siteOpen">Confirmed opening time</label><input id="siteOpen" type="time" value="${esc(d?.open||"")}"><span class="hint">Enter a start for continuous same-day hours. Leave blank for split or uncertain hours.</span></div>
+      <div class="field"><label for="siteClose">Confirmed closing time</label><input id="siteClose" type="time" value="${esc(d?.close || "")}"></div>
       <label><input id="siteClosed" type="checkbox" ${d?.close === null ? "checked" : ""}> Closed all day</label>
       <div class="field"><label for="siteOccupancy">Customers or staff during this campaign’s event window</label><select id="siteOccupancy">${options({"":"Unknown",empty:"Limited or no overlap, then empty",occupied:"Customers or staff may be present",varies:"Varies"}, d?.occupancy)}</select></div>`;
   };
@@ -2143,10 +2657,10 @@ function openSiteHours(id){
     <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="For example, camps through August or karaoke on Friday nights">${esc(current.details || "")}</textarea></div>
   </form>`, `<button class="btn primary" data-act="savesitehours">Save</button>`, {back:()=>openAccount(id)});
   function captureDay(){
-    const time = $("#siteClose").value;
+    const time = $("#siteClose").value, opening=$("#siteOpen").value;
     const occupancy = $("#siteOccupancy").value;
     if($("#siteClosed").checked) draftDays[day] = {close:null};
-    else if(time || occupancy) draftDays[day] = {...(time ? {close:time} : {}), occupancy};
+    else if(time || opening || occupancy) draftDays[day] = {...(time ? {close:time} : {}), ...(opening?{open:opening}:{}), occupancy};
     else delete draftDays[day];
   }
   UI.changeSiteDay = value => {
@@ -2168,29 +2682,61 @@ function openSiteHours(id){
 }
 
 /* ---- Account add/edit ---- */
-function openAccountForm(id, preset={}){
-  const a = id ? {...S.accounts[id]} : {name:"",addr:"",city:"",zip:"",acct:"",phone:"",contact:"",bizType:"",device:"",list:"approved", ...(preset.fields||{})};
+function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
+  const anchor = anchorId && S.accounts[anchorId];
+  if(anchorId && (!anchor || anchor.list!=="mimo")) return;
+  let saving=false;
+  const a = id ? {...S.accounts[id]} : {name:"",addr:"",city:"",zip:"",phone:"",contact:"",bizType:"",list:"approved", ...(preset.fields||{})};
+  if(!id && validPin(droppedPin)) a.pin=droppedPin;
+  const anchors=droppedPin?activeRouteIds(routeDay()).filter(key=>S.accounts[key].list==="mimo"):[];
   const body = () => `<form id="aform" class="stack" onsubmit="return false">
     ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}
     <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}</div></details>
+    <details class="fold" ${a.pin?"open":""}><summary>Map pin</summary><div class="inner stack">
+      <label>Latitude<input name="pinLat" inputmode="decimal" value="${esc(a.pin?.lat??"")}"></label>
+      <label>Longitude<input name="pinLon" inputmode="decimal" value="${esc(a.pin?.lon??"")}"></label>
+      <span class="hint">Use coordinates you confirmed for this business.</span></div></details>
+    ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="unknown">Unrecorded</option><option value="independent">Independent prospecting</option>${anchors.map(key=>`<option value="anchor:${esc(key)}">MIMO-assisted · ${esc(S.accounts[key].name)} · ${esc(S.accounts[key].addr)}</option>`).join("")}</select>${anchors.length?"":'<span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span>'}</div>`):""}
     <p class="small muted" style="margin:0">${id&&a.origin!=="rep"?"From your approved list. Its list status can't be changed here.":"Not on your approved list. Check eligibility before enrolling."}</p>
   </form>`;
   openSheet(id?"Edit business":"Add business", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null});
   UI.saveAcct = async () => {
     const fd=new FormData($("#aform")); const b={}; FIELDS.forEach(f=>b[f.k]=(fd.get(f.k)||"").toString().trim());
-    if(!id){ b.list="rep"; b.origin="rep"; }
+    if(saving) return;
     if(b.phone||b.contact) b.publicContact=true; // the rep typed it from Google or their card
+    const lat=String(fd.get("pinLat")||"").trim(), lon=String(fd.get("pinLon")||"").trim();
+    b.pin=null;
+    if(lat || lon){
+      const pin={lat:Number(lat),lon:Number(lon)};
+      if(!lat || !lon || !validPin(pin)){ toast("Enter a valid latitude and longitude."); return; }
+      b.pin=pin;
+    }
+    if(!id){
+      b.list="rep"; b.origin="rep";
+      const choice=String(fd.get("discovery")||""), selectedAnchor=anchorId || (choice.startsWith("anchor:")?choice.slice(7):null);
+      if(selectedAnchor && S.accounts[selectedAnchor]?.list!=="mimo"){toast("Choose an existing MIMO anchor.");return;}
+      b.discovery=selectedAnchor?{kind:"assisted",anchorId:selectedAnchor}:{kind:choice==="independent"?"independent":"unknown"};
+    }
     if(!b.name){ toast("Add a business name."); return; }
-    if(S.demo) startReal();
+    if(!id && !S.demo){
+      const existing=S.accounts[accountId(b)]?.id || matchAccount(b,S.accounts);
+      if(existing){ toast("That business is already in your list."); openAccount(existing); return; }
+    }
+    const before=S;
+    if(S.demo && !id) startReal();
+    S={...S, accounts:{...S.accounts}};
     let key = id;
     if(id){ S.accounts[id] = {...S.accounts[id], ...b}; }
-    else { b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true; if(S.accounts[b.id]){ toast("That account is already in your list."); openAccount(b.id); return; } S.accounts[b.id]=b; key=b.id; }
-    try{ await Store.saveAccounts(); }catch(e){ return; }
-    if(!id && preset.geo){ note(key).geo={...preset.geo, src:"map search"}; try{ await Store.saveNote(key); }catch(e){} clearSearchPin(); }
+    else { b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true; S.accounts[b.id]=b; key=b.id; }
+    saving=true;
+    try{ if(await Store.saveAccounts()===false) throw Error("Not saved"); }
+    catch(e){ S=before; toast("Business could not be saved. Retry when ready."); return; }
+    finally{ saving=false; }
+    if(!id) clearSearchPin();
     UI.sheet=null; openAccount(key);
   };
   UI.delAcct = async () => {
-    if(!(await ask("Delete this account?","Its evidence and visit history go too. This can't be undone."))) return;
+    if(!(await ask("Delete this business?","Its notes, research and visit history go too. This can't be undone."))) return;
     delete S.accounts[id]; delete S.notes[id];
     try{ await Store.saveAccounts(); await Store.deleteNote(id); }catch(e){}
     UI.sheet=null; $("#sheet").hidden=true; render();
@@ -2415,18 +2961,18 @@ async function downloadText(name, text, fallbackMsg){
 
 /* ---- Backup / export ---- */
 function visitsCSV(){
-  const cols=["date","time","business","address","city","zip","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes"];
+  const cols=["date","time","business","address","city","zip","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes","discovery_source","anchor_id"];
   const q = csvCell;
   const lines=[cols.join(",")];
   for(const v of allVisits()){ const a=S.accounts[v.accountId], d=new Date(v.at);
-    lines.push([todayStr(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, a.name, a.addr, a.city, a.zip, a.list, OUTCOMES[v.result]?.label, OUTCOMES[v.result]?.official, v.sub&&SUBS[v.result]?SUBS[v.result].opts[v.sub]:"", (v.gates||[]).join(" "), v.minutes, v.level||"", v.kw||"", v.install||"", v.notes].map(q).join(","));
+    lines.push([todayStr(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, a.name, a.addr, a.city, a.zip, a.list, OUTCOMES[v.result]?.label, OUTCOMES[v.result]?.official, v.sub&&SUBS[v.result]?SUBS[v.result].opts[v.sub]:"", (v.gates||[]).join(" "), v.minutes, v.level||"", v.kw||"", v.install||"", v.notes, v.discovery?.kind||"unknown", v.discovery?.anchorId||""].map(q).join(","));
   }
   return lines.join("\n");
 }
-async function exportCSV(){
-  const csv=visitsCSV(), name=`fieldmind-visits-${todayStr()}.csv`;
+async function exportCSV(participation=false){
+  const csv=participation?participationCSV():visitsCSV(), name=`fieldmind-${participation?"participation":"visits"}-${todayStr()}.csv`;
   try{ const dl = window.claude && await window.claude.use("downloads"); if(dl){ await dl.save({filename:name, data:csv}); return; } }catch(e){ if(e && e.code && e.code!=="capability_disabled") { /* declined */ return; } }
-  copyText(csv, "Visits copied as CSV. Paste into a spreadsheet.");
+  copyText(csv, participation?"Participation outcomes copied as CSV.":"Visits copied as CSV. Paste into a spreadsheet.");
 }
 async function copyText(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }catch(e){ openSheet("Copy this", ()=>`<textarea style="min-height:60vh" readonly>${esc(t)}</textarea>`, ""); } }
 function openRestore(){
@@ -2452,7 +2998,7 @@ document.addEventListener("click", async e => {
   }
   const cl = e.target.closest("[data-cluster]"); if(cl){ UI.openCluster = UI.openCluster===cl.dataset.cluster?null:cl.dataset.cluster; render(); return; }
   const md = e.target.closest("[data-mode]"); if(md){ UI.routeMode=md.dataset.mode; render(); return; }
-  const hf = e.target.closest("[data-hf]"); if(hf){ UI.routeHoursFilter=hf.dataset.hf; render(); return; }
+  const af = e.target.closest("[data-af]"); if(af){ UI.availabilityFilter=af.dataset.af; render(); return; }
   const bt = e.target.closest("[data-btab]"); if(bt){ UI.briefTab=bt.dataset.btab; UI.sheet&&UI.sheet.refresh(); return; }
   const sf = e.target.closest("[data-srcf]"); if(sf){ UI.srcFilter=sf.dataset.srcf; UI.sheet&&UI.sheet.refresh(); return; }
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
@@ -2477,9 +3023,10 @@ document.addEventListener("click", async e => {
   else if(act==="retryresearch"){ UI.liveResearch.state="ready"; UI.liveResearch.error=""; refreshLiveResearch(); }
   else if(act==="attachresearch") attachLiveResearch();
   else if(act==="discardresearch"){ const id=UI.liveResearch.id; UI.liveResearch=null; openAccount(id); }
+  else if(act==="refreshhours") render();
   else if(act==="reqhours"){
     const now = new Date(), today = todayStr(now), date = UI.routeDate >= today ? UI.routeDate : today;
-    const ids = routeHoursResearch(clusters(Object.keys(S.accounts)).flatMap(c=>c.ids),date,now).slice(0,15);
+    const ids = routeHoursResearch(clusters(availabilityIds(activeRouteIds(date),date===today?UI.availabilityFilter:"all",now)).flatMap(c=>c.ids),date,now).slice(0,15);
     if(ids.length) copyText(researchRequest(ids,true), `Copied a request for ${ids.length} stops. Paste it to Claude.`);
   }
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
@@ -2497,6 +3044,12 @@ document.addEventListener("click", async e => {
   else if(act==="instdel") UI.delInstaller?.();
   else if(act==="closesheet") closeSheet();
   else if(act==="locsteps") openLocationHelp();
+  else if(act==="centers") openCenterDirectory();
+  else if(act==="reviewcenter") openCenterReview(id);
+  else if(act==="savecenter") await UI.saveCenter();
+  else if(act==="showcenter") UI.showCenter(b.dataset.center);
+  else if(act==="lookuppin") await lookupPin(id);
+  else if(act==="nearby") openAccountForm(null,id);
   else if(act==="editacct") openAccountForm(id);
   else if(act==="sitehours") openSiteHours(id);
   else if(act==="savesitehours") UI.saveSiteHours();
@@ -2508,9 +3061,31 @@ document.addEventListener("click", async e => {
   else if(act==="undispute"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ delete ev.disputed; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="verify"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ ev.verified=true; ev.verifiedAt=new Date().toISOString(); ev.time="current"; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="copyaddr"){ const a=S.accounts[id]; if(a) copyText([a.addr,a.city,a.zip].filter(Boolean).join(", "), "Address copied"); }
-  else if(act==="clearret"){ note(id).ret=null; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); }
-  else if(act==="markattempted"){ const r=note(id).ret; if(r){ r.attempts=(r.attempts||0)+1; r.status="attempted"; r.lastAttemptAt=new Date().toISOString(); await Store.saveNote(id).catch(()=>{}); toast("Marked attempted"); UI.sheet.refresh(); } }
+  else if(act==="wisesession") await startWise(id);
+  else if(act==="wiseplan") openCommitmentPlan(id,b.dataset.session);
+  else if(act==="wisereview") reviewWise(id);
+  else if(act==="wiseaccept"||act==="wisediscard") await UI.finishWise(act==="wiseaccept");
+  else if(act==="prep") openPrep();
+  else if(act==="prepprev"||act==="prepnext") openPrep(UI.sheet.prepFilter,UI.sheet.prepPage+(act==="prepnext"?1:-1));
+  else if(act==="prepaccount"){
+    const {prepFilter,prepPage}=UI.sheet;
+    UI.quick=null;UI.briefTab="overview";openAccount(id);
+    UI.sheet.back=()=>openPrep(prepFilter,prepPage);
+  }
+  else if(act==="prepreview") openPrepDecision(id);
+  else if(act==="saveprep") await UI.savePrep();
+  else if(act==="pipelinefilter"){ UI.pipelineFilter=b.dataset.filter; render(); }
+  else if(act==="editplan") openCommitmentPlan(id);
+  else if(act==="saveplan") await UI.savePlan();
+  else if(["clearret","completeret","markattempted"].includes(act)){
+    const sheet=UI.sheet;
+    const action={clearret:"cancelled",completeret:"completed",markattempted:"attempted"}[act];
+    if(await saveCommitment(id,action) && UI.sheet===sheet) sheet?.refresh();
+  }
   else if(act==="delvisit"){ if(await ask("Delete this visit?","Your stats will update.")){ const n=note(id); n.visits=n.visits.filter(v=>v.id!==b.dataset.v); await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
+  else if(act==="participation") openParticipation(id,b.dataset.v,b.dataset.event);
+  else if(act==="saveparticipation") await UI.saveParticipation();
+  else if(act==="exportparticipation") exportCSV(true);
   else if(act==="savevisit") UI.saveVisit();
   else if(act==="saveev") UI.saveEv();
   else if(act==="delev") UI.delEv();
@@ -2545,7 +3120,8 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", async e => {
   if(e.target.id==="monthSel"){ UI.month=e.target.value; render(); }
-  if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; render(); }
+  if(e.target.id==="availabilityFilter"){UI.availabilityFilter=e.target.value;render();}
+  if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; saveUiState(); render(); }
   if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
@@ -2683,7 +3259,7 @@ function gridClusters(pts, cell=56){
   for(const p of pts){ const k=Math.floor(p.x/cell)+":"+Math.floor(p.y/cell); (g.get(k)||g.set(k,[]).get(k)).push(p); }
   return [...g.values()].map(m=>({ids:m.map(p=>p.id), x:m.reduce((s,p)=>s+p.x,0)/m.length, y:m.reduce((s,p)=>s+p.y,0)/m.length}));
 }
-const geoOf = id => { const g=S.notes[id]?.geo; return g && isFinite(g.lat) && isFinite(g.lng) ? [g.lat,g.lng] : null; };
+const geoOf = id => { const p=savedPin(id); return p ? [p.lat,p.lon] : null; }; // a confirmed pin wins over a looked-up location
 const visitedToday = id => { const v=lastVisit(id); return !!(v && todayStr(new Date(v.at))===todayStr()); };
 function territoryIds(t, ids=Object.keys(S.accounts)){ return ids.filter(id=>{ const ll=geoOf(id); return ll && pointInPolygon(ll, t.pts); }); }
 function territoryProgress(t, ids){
@@ -2836,7 +3412,7 @@ function mapRefresh(){
     if(m._fmKey!==key){ m._fmKey=key; m.setRadius(Math.round(9*ps.rm)); m.setStyle({color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op}); }
   }
   const vis=_fmIds.filter(id=>_pinLayers[id] && pinVisible(id));
-  const drawing=!!UI.drawing, onRoute=new Set([...(UI.mapRoute?.ids||[]), ...(UI.mapInstall ? (installRuns().find(r=>r.date===UI.mapInstall.date)?.ids||[]) : [])]);
+  const drawing=!!UI.drawing||!!UI.placingPin, onRoute=new Set([...(UI.mapRoute?.ids||[]), ...(UI.mapInstall ? (installRuns().find(r=>r.date===UI.mapInstall.date)?.ids||[]) : [])]);
   _clusterLayer.clearLayers();
   const show=new Set();
   // While outlining an area, pins ignore taps so every tap lands as a corner
@@ -2974,12 +3550,12 @@ function buildOverlays(){
   const routing=!!UI.mapRoute?.ids?.length;
   const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const tb=_overlay(`
-    <button data-tool="add" aria-label="Add business">${ic('<path d="M12 5v14M5 12h14"/>')}<small>Add</small></button>
+    <button data-tool="pin" aria-label="Drop a business pin" aria-pressed="${!!UI.placingPin}">${ic('<path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><path d="M12 7v6M9 10h6"/>')}<small>Pin</small></button>
     ${S.meta.installer?(()=>{ const n=pendingInstalls().length; return `<button data-tool="installs" aria-label="Install runs${n?", "+n+" waiting":""}" aria-pressed="${UI.mapPanel==="installs"||!!UI.mapInstall}">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}${n?`<b>${n}</b>`:""}<small>Installs</small></button>`; })():""}
     <button data-tool="areas" aria-label="Areas" aria-pressed="${UI.mapPanel==="areas"}">${ic('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')}<small>Areas</small></button>
     <button data-tool="route" aria-label="${routing?"End route":"Plan route"}" aria-pressed="${routing}">${ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>')}<small>${routing?"End":"Route"}</small></button>
     <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".35"/>')}<small>Me</small></button>`, "fm-toolbar");
-  tb.querySelector('[data-tool="add"]').addEventListener("click",()=>openAccountForm(null));
+  tb.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; mapRefresh(); });
   tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(UI.locState==="denied"){ openLocationHelp(); return; } _gpsFollow=true; if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); buildOverlays(); });
   tb.querySelector('[data-tool="installs"]')?.addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="installs"?null:"installs"; buildOverlays(); });
   tb.querySelector('[data-tool="route"]').addEventListener("click",()=>{ if(UI.mapRoute?.ids?.length){ UI.mapRoute=null; saveRoute(); mapRefresh(); } else { _startGPS(); planMapRoute(); } });
@@ -3016,7 +3592,11 @@ function buildOverlays(){
   // Bottom card: drawing > install run > route > stats
   const instRun = UI.mapInstall ? installRuns().find(r=>r.date===UI.mapInstall.date) : null;
   if(UI.mapInstall && !instRun) UI.mapInstall=null;
-  if(instRun && !UI.drawing){
+  if(UI.placingPin){
+    const c=_overlay(`<div class="fm-card-t">Tap where the business is</div><div class="fm-card-s">The Add business form opens with this location.</div><div class="fm-card-b"><button class="pri" data-p="c">Use map center</button><button data-p="x">Cancel</button></div>`, "fm-card");
+    c.querySelector('[data-p="c"]').addEventListener("click",()=>{ const w=_fmMap.wrapLatLng(_fmMap.getCenter()), pin={lat:w.lat, lon:w.lng}; UI.placingPin=false; mapRefresh(); if(validPin(pin)) openAccountForm(null,null,pin); });
+    c.querySelector('[data-p="x"]').addEventListener("click",()=>{ UI.placingPin=false; mapRefresh(); });
+  } else if(instRun && !UI.drawing){
     const c=_overlay(`<div class="fm-card-k">Install run · ${esc(S.meta.installer?.name||"Installer")}</div><div class="fm-card-t">${instRun.date?esc(fmtDate(instRun.date)):"No install date yet"} · ${instRun.ids.length} stop${instRun.ids.length===1?"":"s"}</div><div class="fm-card-s">~${Math.round(instRun.miles)} mi loop from ${esc(S.meta.installer?.place||"base")}, straight-line</div>
       <div class="fm-card-b"><button class="pri" data-i="send">Send</button><button data-i="close">Close</button></div>`, "fm-card");
     c.querySelector('[data-i="send"]').addEventListener("click",()=>shareRun(instRun));
@@ -3192,12 +3772,38 @@ function dropSearchPin(p){
       ev.stopPropagation(); const a=b.dataset.sp;
       if(a==="clear") clearSearchPin();
       else if(a==="open"){ _fmMap.closePopup(); goToStop(b.dataset.id); }
-      else openAccountForm(null,{fields:{name:p.name||"", addr:p.street||"", city:p.city||"", zip:p.zip||""}, geo:{lat:p.ll[0], lng:p.ll[1]}});
+      else openAccountForm(null, null, {lat:p.ll[0], lon:p.ll[1]}, {fields:{name:p.name||"", addr:p.street||"", city:p.city||"", zip:p.zip||""}});
     }));
   });
   _fmMap.setView(p.ll, 18);
   setTimeout(()=>_searchPin?.openPopup(), 250);
 }
+
+// ---- Per-stop address lookup from the business screen (asks first) ----
+let lookupPending=false;
+async function lookupPin(id){
+  const a=S.accounts[id];
+  if(lookupPending || !a?.addr) return;
+  lookupPending=true;
+  try{
+    if(!await ask("Look up this address?", "Send this stop’s street address, city and ZIP to OpenStreetMap Nominatim?")) return;
+    const query=[a.addr,a.city,a.zip].filter(Boolean).join(", ");
+    const response=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(query));
+    if(!response.ok) throw Error("Lookup failed");
+    const [match]=await response.json();
+    const pin={lat:parseFloat(match?.lat),lon:parseFloat(match?.lon)};
+    if(!validPin(pin)){toast("No map coordinates found.");return;}
+    if(S.accounts[id]!==a) return;
+    const n=note(id), previous=n.geo;
+    n.geo={lat:pin.lat,lng:pin.lon,source:"Nominatim",at:new Date().toISOString()};
+    try{if(await Store.saveNote(id)===false) throw Error("Save failed");}
+    catch(e){if(previous) n.geo=previous; else delete n.geo; throw e;}
+    toast("Address lookup saved.");
+    if(UI.sheet?.account===id) UI.sheet.refresh();
+  }catch(e){toast("Could not look up or save this address.");}
+  finally{lookupPending=false;}
+}
+
 
 // ---- Live location permission ----
 let _permStatus=null; // kept so the browser doesn't drop the change listener
@@ -3303,6 +3909,7 @@ function initMap(ids){
     }
     _fmIds=ids.slice();
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
+    if(!_fmView){ try{ const v=JSON.parse(sessionStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
     _fmMap=L.map(mapEl,{zoomControl:true, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     _fmMap.zoomControl.setPosition("bottomleft");
     _fmMap.createPane("fmTerr").style.zIndex=350;
@@ -3312,11 +3919,11 @@ function initMap(ids){
     const placed=Object.keys(_pinLayers);
     if(!_fmView && placed.length) _fmMap.fitBounds(L.latLngBounds(placed.map(geoOf)), {padding:[40,40], maxZoom:15});
     _fmMap.on("zoomend", ()=>mapRefresh());
-    _fmMap.on("moveend", ()=>{ const c=_fmMap.getCenter(); _fmView={c:[c.lat,c.lng], z:_fmMap.getZoom()}; });
+    _fmMap.on("moveend", ()=>{ const c=_fmMap.getCenter(); _fmView={c:[c.lat,c.lng], z:_fmMap.getZoom(), scope:UI.prepBatch||""}; try{ sessionStorage.setItem("fieldmind.mapView", JSON.stringify(_fmView)); }catch(e){} });
     buildSearch(mapEl);
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
-    _fmMap.on("click", e=>{ if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
+    _fmMap.on("click", e=>{ if(UI.placingPin){ const w=_fmMap.wrapLatLng(e.latlng), pin={lat:w.lat, lon:w.lng}; UI.placingPin=false; mapRefresh(); if(validPin(pin)) openAccountForm(null,null,pin); return; } if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
     _fmMap.on("popupclose", ()=>mapEl.classList.remove("popup-open"));
     _fmMap.on("popupopen", e=>{
       mapEl.classList.add("popup-open");
@@ -3324,7 +3931,7 @@ function initMap(ids){
     });
     if(_gpsWanted || UI.mapRoute) _startGPS();
     mapRefresh();
-    ids.filter(id=>!geoOf(id)).forEach(enqueueGeocode);
+    if(S.meta.geocodeOk) ids.filter(id=>!geoOf(id)).forEach(enqueueGeocode);
   });
 }
 
