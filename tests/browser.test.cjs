@@ -7,8 +7,8 @@ test('browser: mobile workflows and hostile imported evidence',async()=>{
   await page.route('**/*',route=>route.request().url()==='https://fieldmind.test/'?route.fulfill({contentType:'text/html',body:fs.readFileSync(process.env.FIELDMIND_TEST_HTML||path.join(__dirname,'../index.html'),'utf8')}):route.abort());
   await page.goto('https://fieldmind.test/');
   await page.waitForFunction(()=>Store.mode==='local');
-  assert.equal(await page.locator('nav.tabs button[data-tab]').count(),4);
-  await page.locator('nav.tabs button[data-tab="search"]').click();
+  assert.equal(await page.locator('nav.tabs button[data-tab]').count(),3);
+  await page.locator('header button[data-tab="search"]').click();
   await page.locator('#q').fill('Brightline');await page.locator('[data-open]').first().click();
   await page.locator('[data-btab="business"]').click();await page.locator('[data-btab="energy"]').click();await page.locator('[data-btab="notes"]').click();
   await page.locator('[data-act="sources"]').click();assert.ok(await page.locator('.src-card').count()>0);

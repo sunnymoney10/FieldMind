@@ -294,6 +294,11 @@ body{font-size:16px;line-height:1.5}
 .item{padding:16px 12px 16px 16px;gap:12px}
 .item .t{font-size:17px;font-weight:700}
 .item .s{font-size:15px;margin-top:2px}
+.stop-hours{display:block;font-weight:700;font-size:15px;margin-top:4px;overflow-wrap:anywhere}
+.stop-hours.warn{color:var(--warn)}
+.route-date{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.route-date input{width:auto;max-width:100%}
+.route-tier{margin-top:18px}
 .item .pills{margin-top:8px}
 .pill,.chip{font-size:14px;padding:4px 10px}
 .list{border-radius:16px}
@@ -394,6 +399,9 @@ header.top h1{letter-spacing:-.035em}
 .rep-note{font-family:var(--hand);font-size:24px;line-height:1.15;color:var(--accent-text);font-weight:600}
 /* Type scale: 13 · 14 · 16 · 17 · 18 · 30 */
 .small,.muted.small{font-size:13px}
+nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{font-size:24px;flex-shrink:0}.quick-header[aria-current=page]{color:var(--accent-text)}.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.quick-cell{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;min-height:76px;cursor:pointer;min-width:0}.quick-cell small{display:block;color:var(--muted);font-size:12px}.quick-cell strong{display:block;font-size:14px;overflow-wrap:anywhere}.quick-cell[aria-expanded=true]{border-color:var(--accent)}.quick-detail{padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:12px}.quick-detail .src{overflow-wrap:anywhere}.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.quick-actions .btn{flex:1}.row-hours{display:block;color:var(--muted);font-size:12px;margin-top:3px}.group-h button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px}.quick-header{min-width:44px}@media(max-width:390px){header.top{gap:3px;padding-inline:10px}header.top .sync{font-size:10px}header.top h1{font-size:18px}.quick-header{min-width:40px}.research-tool button{width:40px;height:40px}}
+
+.quick-cell small,.row-hours{font-size:13px} header.top .center button{width:44px;height:44px}header.top .center svg{width:32px;height:32px}
 </style>
 </head>
 <body>
@@ -404,14 +412,13 @@ header.top h1{letter-spacing:-.035em}
     <svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#brain-mark"/></svg>
     <h1>FieldMind</h1>
     <div class="sync" id="sync"><span class="dot" id="syncDot"></span><span id="syncText">Loading</span></div>
-  </header>
+    <button class="iconbtn" data-tab="search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>    <button class="iconbtn" data-tab="more" aria-label="More tools"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="center"><button data-act="briefme" aria-label="Research and import"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#brain-mark"/></svg></button></div>  </header>
   <main id="view"></main>
   <nav class="tabs" aria-label="Sections">
-    <button data-tab="route" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Route</button>
-    <button data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
-    <div class="center"><button data-act="briefme" aria-label="Research and import"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#brain-mark"/></svg></button></div>
-    <button data-tab="saves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saves<span class="badge" id="retBadge" hidden></span></button>
-    <button data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+    <button data-tab="route" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Explore</button>
+    <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Today</button>
+    
+    <button data-tab="saves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Pipeline<span class="badge" id="retBadge" hidden></span></button>
   </nav>
 </div>
 
@@ -667,6 +674,7 @@ function validateResearch(obj){
     if(!p.researched_at || !ISO_DATE.test(String(p.researched_at))) pe.push("researched_at must be a date");
     if(p.occupant && !OCC_STATUS.includes(p.occupant.status)) pe.push("occupant.status isn't recognised");
     if(p.occupant && (p.occupant.status==="found"||p.occupant.status==="verified") && !p.occupant.name) pe.push("occupant marked found without a name");
+    if(p.update === "hours" && !p.profile?.hours) pe.push("hours update needs profile.hours");
     if(p.decision_route && !Object.keys(ROUTES).includes(p.decision_route.route)) pe.push("decision_route.route isn't recognised");
     for(const [k,f] of Object.entries(p.profile||{})) if(!f || !PROFILE_STATUS.includes(f.status)) pe.push(`profile.${k}.status isn't recognised`);
     if(p.thermostat_estimate && p.thermostat_estimate.status!=="inferred") pe.push("thermostat_estimate must be marked inferred");
@@ -741,15 +749,18 @@ function applyResearch(v, accounts, notes){
     const at = p.researched_at;
     const claimById={}; (p.claims||[]).forEach(c=>{ if(c.id) claimById[c.id]=c; });
     const profile={}; for(const [k,f] of Object.entries(p.profile||{})){ const c=(f.evidence||[]).map(x=>claimById[x]).find(Boolean); profile[k]={...f, source:f.source||(c&&c.source&&c.source.name)||"", link:f.link||(c&&c.source&&c.source.url)||"", date:f.date||(c&&c.effective_date)||""}; }
-    const norm2 = {profile, decision:p.decision_route||null, salience:p.salience||""};
-    const nextBrief = {schemaVersion:2, convertedFrom:v.convertedFrom||null, occupant:p.occupant||{name:null,status:"unknown"}, profile, story:{summary:p.summary||"", canInfer:p.can_infer||[], cannotConclude:p.cannot_conclude||[]}, salience:p.salience||"", decision:p.decision_route||null, thermostats:p.thermostat_estimate||null, watchouts:p.watchouts||[], askFirst:p.find_out_first||"", coverage:(p.coverage||[]).map(c=>({dim:c.dimension, checked:c.checked, result:c.result})), researchedAt:at, questions:p.research_questions||[], researchMethod:p.research_method||null, researchMetrics:p.research_metrics||null};
+    const hoursOnly = p.update === "hours";
+    if(hoursOnly) profile.hours.researchedAt = at;
+    const norm2 = {profile:hoursOnly ? {hours:profile.hours} : profile, decision:hoursOnly ? null : p.decision_route||null, salience:hoursOnly ? "" : p.salience||""};
+    const nextBrief = hoursOnly ? (n.brief && {...n.brief,profile:{...n.brief.profile,hours:profile.hours}}) : {schemaVersion:2, convertedFrom:v.convertedFrom||null, occupant:p.occupant||{name:null,status:"unknown"}, profile, story:{summary:p.summary||"", canInfer:p.can_infer||[], cannotConclude:p.cannot_conclude||[]}, salience:p.salience||"", decision:p.decision_route||null, thermostats:p.thermostat_estimate||null, watchouts:p.watchouts||[], askFirst:p.find_out_first||"", coverage:(p.coverage||[]).map(c=>({dim:c.dimension, checked:c.checked, result:c.result})), researchedAt:at, questions:p.research_questions||[], researchMethod:p.research_method||null, researchMetrics:p.research_metrics||null};
     if(n.brief && JSON.stringify(n.brief)!==JSON.stringify(nextBrief)){
       const ch = diffBriefs(n.brief, norm2);
-      const po=n.brief.occupant, no=p.occupant; if((no&&no.name||"")!==(po&&po.name||"") || (no&&no.status)!==(po&&po.status)) ch.push({field:"occupant", from:po&&po.name?`${po.name} (${po.status})`:"Not established", to:no&&no.name?`${no.name} (${no.status})`:"Not established"});
+      const po=n.brief.occupant, no=p.occupant; if(!hoursOnly && ((no&&no.name||"")!==(po&&po.name||"") || (no&&no.status)!==(po&&po.status))) ch.push({field:"occupant", from:po&&po.name?`${po.name} (${po.status})`:"Not established", to:no&&no.name?`${no.name} (${no.status})`:"Not established"});
       if(ch.length){ n.changes=(n.changes||[]).concat(ch.map(c=>({...c, at, since:n.brief.researchedAt}))).slice(-30); res.changed++; }
       n.briefHistory=(n.briefHistory||[]).concat([{researchedAt:n.brief.researchedAt, occupant:n.brief.occupant||null, profile:n.brief.profile, decision:n.brief.decision, summary:n.brief.story?.summary||""}]).slice(-5);
     }
-    n.brief=nextBrief;
+    if(nextBrief) n.brief=nextBrief;
+    else n.postedHours=profile.hours;
     const keyOf = e => norm(e.claim)+"|"+norm(e.link||e.source);
     const have = new Set(n.evidence.map(keyOf));
     const idMap={};
@@ -767,10 +778,10 @@ function applyResearch(v, accounts, notes){
   }
   return res;
 }
-function researchRequest(ids){
+function researchRequest(ids, hoursOnly = false){
   ids = ids.filter(id=>S.accounts[id] && !S.accounts[id].suppressed);
   const lines = ids.map(id=>{ const a=S.accounts[id]; return "- "+[a.name, [a.addr,a.city,a.zip].filter(Boolean).join(", "), "ref "+refOf(id), a.bizType||""].filter(Boolean).join(" | "); });
-  return "Run FieldMind research (schema v2) on these premises and give me the import file. Copy each ref into match.ref exactly.\n\n"+lines.join("\n");
+  return "Run FieldMind research (schema v2) on these premises and give me the import file. Copy each ref into match.ref exactly. Research operating hours first: return posted weekly hours in profile.hours.value with a source link, and use profile.hours.close_by_day with sun, mon, tue, wed, thu, fri, sat keys and 24-hour HH:MM closing times. Use null for confirmed closed days, and omit unclear, overnight or variable days. Check for published after-hours events, summer camps and seasonal hours. When supported by current public evidence, set profile.hours.extended_use to events, camps, both, or variable, with profile.hours.extended_use_link pointing to the source. Include details in watchouts and flag them as questions to confirm with the operator." + (hoursOnly ? ' Return each premise with update:"hours", researched_at, match, profile.hours, and supporting claims so existing research is preserved.' : "") + "\n\n" + lines.join("\n");
 }
 
 /* ============ State ============ */
@@ -990,8 +1001,9 @@ function loadDemo(){
 }
 
 /* ============ Rendering ============ */
-function setTab(t){ UI.tab=t; document.querySelectorAll("nav.tabs button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=0; }
-document.querySelectorAll("nav.tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+const tabPositions={};
+function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); }
+document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 
 function render(){
   { const v=Object.values(S.accounts); S._allMimo = v.length>0 && v.every(a=>a.list==="mimo"); }
@@ -1020,7 +1032,7 @@ function briefDepth(n){
   if(qs.length===1 || b.story?.summary) return "partial";
   return "partial";
 }
-function accountRow(id, extra=""){
+function accountRow(id, extra="", date, now){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id);
   const ev=(n?.evidence||[]).length;
   const stripe = st.k==="returning" && n.ret.date<=todayStr() ? "bad" : (st.tone==="good"?"good":st.k==="returning"?"info":st.k==="closed"?"":"");
@@ -1031,7 +1043,57 @@ function accountRow(id, extra=""){
     extra ? "" : st.k!=="new" ? `<span class="pill ${st.tone}">${esc(st.t)}</span>` : n?.brief ? `<span class="pill ${rd.tone}">${esc(rd.t)}</span>` : "";
   const depth = briefDepth(n);
   const briefIcon = depth==="full" ? BRIEF_DOT : "";
-  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span><span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${briefIcon}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
+  return `<button class="item" data-open="${esc(id)}"><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span>${stopHoursLine(id,date,now)}<span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${briefIcon}</span></span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
+}
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const EARLY_CLOSE = "18:00";
+const isClockTime = value => typeof value === "string" && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
+const displayClock = time => {
+  const [hour, minute] = time.split(":").map(Number);
+  return `${hour % 12 || 12}:${pad(minute)} ${hour < 12 ? "AM" : "PM"}`;
+};
+function publishedHours(n){
+  const briefHours = n?.brief?.profile?.hours;
+  if(!n?.postedHours) return briefHours;
+  const briefDate = briefHours?.researchedAt || n.brief?.researchedAt || "";
+  return briefHours && briefDate >= n.postedHours.researchedAt ? briefHours : n.postedHours;
+}
+function stopHours(id, date = todayStr(), now = new Date()){
+  const day = WEEKDAYS[new Date(date+"T12:00:00").getDay()];
+  const n = S.notes[id], publicHours = publishedHours(n), site = n?.siteSchedule || {};
+  const confirmed = site.days?.[day];
+  const posted = publicHours?.status === "found" && safeHttpUrl(publicHours.link) ? publicHours.close_by_day?.[day] : undefined;
+  const hasConfirmation = confirmed?.close === null || isClockTime(confirmed?.close);
+  const close = hasConfirmation ? confirmed.close : posted;
+  const basis = hasConfirmation ? "Business confirmed" : "Posted hours";
+  const publishedUse = safeHttpUrl(publicHours?.extended_use_link) ? publicHours.extended_use : "";
+  const special = ["events","camps","both","variable"].includes(site.special) ? site.special : publishedUse;
+  const useLabels = {
+    events:"After-hours events", camps:"Summer camps", both:"After-hours events and summer camps", variable:"Other extended hours"
+  };
+  const notice = Object.hasOwn(useLabels,special) ? useLabels[special] : "";
+  const occupied = confirmed?.occupancy === "occupied" || confirmed?.occupancy === "varies";
+  const comfortRisk = notice || (occupied ? "Customers or staff during overlap" : "");
+  const clock = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const noContact = S.accounts[id].suppressed || deactivationInfo(id)?.eligible === false;
+  if(close === null) return {hasDay:true,label:`Closed ${date === todayStr(now) ? "today" : "that day"} · ${basis}`, rank:noContact ? 5 : 4, notice:comfortRisk};
+  if(!isClockTime(close)){
+    const label = publicHours?.status === "conflict" ? "Hours conflict · confirm before driving" :
+      publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : "Closing time unknown · confirm before driving";
+    return {label, rank:noContact ? 5 : comfortRisk ? 3 : 2, notice:comfortRisk};
+  }
+  const passed = date === todayStr(now) && close <= clock;
+  const label = `${passed ? "Closed at" : "Closes"} ${displayClock(close)} · ${basis}`;
+  if(noContact || passed) return {hasDay:true,label, rank:noContact ? 5 : 4, notice:comfortRisk};
+  if(comfortRisk || close > EARLY_CLOSE) return {hasDay:true,label, rank:3, notice:comfortRisk || "Later closing · check comfort impact"};
+  if(site.cooling==="neither") return {hasDay:true,label,rank:3,notice:"Cooling after closing unconfirmed · verify controllable load"};
+  const fit = hasConfirmation && confirmed?.occupancy === "empty" && site.special === "none" && ["runs","pre_cool"].includes(site.cooling);
+  const overlap = "Early closing · verify event overlap";
+  return {hasDay:true,label, rank:fit ? 0 : 1, notice:fit ? (site.cooling === "runs" ? "AC runs after closing" : "Needs scheduled pre-cooling") : overlap};
+}
+function stopHoursLine(id, date, now){
+  const hours = stopHours(id,date,now);
+  return `<span class="stop-hours ${hours.rank >= 2 ? "warn" : ""}">${esc(hours.label)}</span>${hours.notice? `<span class="s" style="display:block">${esc(hours.notice)}</span>` : ""}`;
 }
 const starSvg = on => `<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
 
@@ -1044,7 +1106,7 @@ function viewToday(){
   const byZip = {}; planned.forEach(id=>{ const z=S.accounts[id].zip||"No ZIP"; (byZip[z]=byZip[z]||[]).push(id); });
   let html = `<div class="tiles">
     <div class="tile"><div class="n">${st.kw.toFixed(1)}<span class="muted" style="font-size:15px"> / ${tgt} kW</span></div><div class="l">This month</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
-    <div class="tile"><div class="n">${st.perHour?st.perHour.toFixed(2):"–"}</div><div class="l">Opt-ins per field hour (${st.optins} opt-in${st.optins===1?"":"s"}, ${st.hours.toFixed(1)} h)</div></div>
+    <div class="tile"><div class="n">${st.perHour?st.perHour.toFixed(2):"–"}</div><div class="l">Opt-ins per logged visit hour (${st.optins} opt-in${st.optins===1?"":"s"}, ${st.hours.toFixed(1)} h)</div></div>
   </div>`;
   html += `<div class="section-h"><h2>Returns due</h2><span class="muted">${due.length}</span></div>`;
   html += due.length ? `<div class="list">${due.map(r=>accountRow(r.id, `<span class="pill ${r.overdue?"bad":"warn"}">${r.overdue?"Overdue "+fmtDate(r.date):"Today"}${r.time?" "+esc(r.time):""}</span>${r.kind==="confirmed"?'<span class="pill good">Confirmed</span>':r.kind==="vague"?'<span class="pill">Vague</span>':""}`)).join("")}</div>` : `<div class="card muted small">No returns due today.</div>`;
@@ -1125,8 +1187,8 @@ function viewInsightsBase(quality=""){
   const mLabel = m => { const [y,mm]=m.split("-").map(Number); return new Date(y,mm-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"}); };
   let html = `<div class="route-h"><h1>More</h1></div><div class="row" style="margin-bottom:12px"><select id="monthSel" aria-label="Month" style="width:auto">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
   <div class="tiles">
-    <div class="tile"><div class="n">${st.perHour?st.perHour.toFixed(2):"–"}</div><div class="l">Opt-ins per field hour</div></div>
-    <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">kW enrolled of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
+    <div class="tile"><div class="n">${st.perHour?st.perHour.toFixed(2):"–"}</div><div class="l">Opt-ins per logged visit hour</div></div>
+    <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">Rep-recorded kW of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="tile"><div class="n">${st.visits}</div><div class="l">Visits</div></div>
   </div>`;
   html += `<div class="section-h"><h2>Outcomes</h2></div><div class="card"><div class="bars">`;
@@ -1160,25 +1222,44 @@ function routeLabel(ids){
   return [mimo?"MIMO list":"Approved list", top].filter(Boolean).join(" · ");
 }
 function likelyActive(id){ const p=S.notes[id]?.brief?.profile; return !!p && (p.occupancy?.status==="found" || p.hours?.status==="found"); }
+function routeHoursResearch(ids, date, now){
+  return ids.filter(id=>{
+    const hours = stopHours(id,date,now);
+    return !hours.hasDay && hours.rank !== 5;
+  });
+}
 function viewRoute(){
-  const ids=Object.keys(S.accounts), cls=clusters(ids);
-  let h = inboxBanner() + `<div class="route-h"><h1>Route</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
+  const ids = Object.keys(S.accounts), now = new Date(), today = todayStr(now);
+  const date = UI.routeDate && UI.routeDate >= today ? UI.routeDate : today;
+  let h = inboxBanner() + `<div class="route-h"><h1>Explore</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
+  h+=`<div class="quick-actions"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
   if(!ids.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
-  let singles=[];
-  const flush=()=>{ if(singles.length){ h+=`<div class="list" style="margin-top:12px">${singles.map(id=>accountRow(id)).join("")}</div>`; singles=[]; } };
-  for(const c of cls){
-    if(c.ids.length===1){ singles.push(c.ids[0]); continue; }
+  h += `<div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
+  if(routeHoursResearch(ids,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
+  const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted"];
+  const groups = titles.map(() => []);
+  for(const id of ids) groups[stopHours(id,date,now).rank].push(id);
+  groups.forEach((group, rank) => {
+    if(!group.length) return;
+    h += `<section class="route-tier"><div class="section-h"><h2>${titles[rank]}</h2><span class="muted">${group.length}</span></div>`;
+    let singles = [];
+    const list = items => `<div class="list">${items.map(id=>accountRow(id,"",date,now)).join("")}</div>`;
+    const flush = () => { if(singles.length){ h += list(singles); singles = []; } };
+    for(const c of clusters(group)){
+      if(c.ids.length === 1){ singles.push(c.ids[0]); continue; }
+      flush();
+      h += `<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span class="muted">${c.ids.length} stops</span></div>` + list(c.ids);
+    }
     flush();
-    h += `<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span class="muted">${c.ids.length} stops</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`;
-  }
-  flush();
+    h += "</section>";
+  });
   return h;
 }
 function viewSaves(){
   const list=returnsList(), due=list.filter(r=>r.overdue||r.due), later=list.filter(r=>!r.overdue&&!r.due), dueIds=new Set(due.map(r=>r.id));
   const saved=Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
   const tag=r=>`<span class="pill ${r.overdue?"bad":r.due?"warn":""}">${r.overdue?"Overdue · ":""}${fmtDate(r.date)}${r.time?" "+esc(r.time):""}</span>`;
-  let h=`<div class="route-h"><h1>Saves</h1></div>`;
+  let h=`<div class="route-h"><h1>Pipeline</h1></div>`;
   if(due.length) h+=`<div class="section-h" style="margin-top:0"><h2>Due</h2></div><div class="list">${due.map(r=>accountRow(r.id,tag(r))).join("")}</div>`;
   if(saved.length) h+=`<div class="section-h"><h2>Saved</h2></div><div class="list">${saved.map(id=>accountRow(id)).join("")}</div>`;
   if(later.length) h+=`<div class="section-h"><h2>Coming up</h2></div><div class="list">${later.map(r=>accountRow(r.id,tag(r))).join("")}</div>`;
@@ -1396,6 +1477,22 @@ function openAccount(id){
   openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn primary" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Log visit</button>`,
     {account:id, brand:true, head:`<button class="iconbtn ${n.today?"on":""}" id="sheetStar" data-star="${esc(id)}" aria-label="Save for today">${starSvg(n.today)}</button><button class="iconbtn" data-act="editacct" data-id="${esc(id)}" aria-label="Edit account"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`});
 }
+function quickIntelligence(id){
+ const a=S.accounts[id],n=note(id),b=n.brief||{},p={...b.profile,hours:publishedHours(n)},d=b.decision||{},t=b.thermostats;
+ const val=f=>f?.value||"Unknown"; const field=f=>f?fieldHtml(f):"<span class='muted'>Not established</span>";
+ const last=n.visits[n.visits.length-1];
+ const cells=[
+ ["hours","Hours",val(p.hours),field(p.hours)+"<p class='small muted'>Recorded hours do not establish after-hours activity, HVAC operation or current open status.</p>"],
+ ["owner","People",n.dm?.name||val(p.owner),field(p.owner)+drow("Structure",field(p.structure))+drow("Decision route",esc(ROUTES[d.route]||"Unknown"))+drow("Best time",esc(n.dm?.best||d.when||"Unknown"))],
+ ["property","Property",val(p.property),field(p.property)+drow("Occupancy",field(p.occupancy))],
+ ["equipment","Equipment",t?`Estimated ${t.low}–${t.high||t.low}`:devicesOf(a).length?"Historical equipment":"Unknown",field(p.hvac)+drow("Historical devices",esc(devicesOf(a).join(", ")||"None recorded"))+"<p class='small muted'>Historical equipment is not current compatibility.</p>"],
+ ["program","Program",a.list==="mimo"?"MIMO history":"Verify participation",esc(b.askFirst||"Current enrollment and offer suitability not established.")+"<p class='small muted'>Confirm current participation and program rules before recommending an offer.</p>"],
+ ["history","History",`${n.visits.length} visits`,n.visits.length?n.visits.slice().reverse().map(v=>visitCard(id,v)).join(""):"No visits recorded."],
+ ["energy","Energy",p.electrical?.value||"Not established",tabEnergy(id)],
+ ["followup","Follow-up",n.ret?.date?fmtDate(n.ret.date):"None scheduled",n.ret?esc([n.ret.date,n.ret.time,n.ret.note].filter(Boolean).join(" · ")):"No recorded return commitment."]];
+ const selected=cells.find(c=>c[0]===UI.quick);
+ return `<div class="quick-grid">${cells.map(c=>`<button class="quick-cell" data-quick="${c[0]}" aria-expanded="${UI.quick===c[0]}"><small>${c[1]} ↗</small><strong>${esc(clip(c[2],90))}</strong></button>`).join("")}</div>${selected?`<div class="quick-detail"><h3>${selected[1]}</h3>${selected[3]}<div class="quick-actions"><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn" data-act="evidence" data-id="${esc(id)}">Add finding</button></div></div>`:""}`;
+}
 function accountBody(id){
   const a=S.accounts[id], n=note(id), b=n.brief, pos=clusterPos(id);
   const addr=[a.addr,a.city].filter(Boolean).join(" · ");
@@ -1408,7 +1505,14 @@ function accountBody(id){
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:13px;padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
-  h += `<div class="panel paper">`;
+  const routeDay = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
+  const schedule = n.siteSchedule, published = publishedHours(n);
+  const source = safeHttpUrl(published?.link), useSource = safeHttpUrl(published?.extended_use_link);
+  h += `<div class="panel paper"><div class="fof"><div class="k">Hours and event fit</div><div class="q">${stopHoursLine(id,routeDay)}</div>
+    ${published?.value ? `<p class="small">${esc(published.value)} ${source ? `<a href="${esc(source)}" target="_blank" rel="noopener">Hours source</a>` : ""}</p>` : ""}
+    ${useSource ? `<p class="small"><a href="${esc(useSource)}" target="_blank" rel="noopener">Published extended-hours source</a></p>` : ""}
+    ${schedule?.details ? `<p class="small">${esc(schedule.details)}</p>` : ""}
+    <button class="btn" data-act="sitehours" data-id="${esc(id)}">Record confirmed hours and use</button></div>`;
   // Deactivation lockout warning — shown prominently before any research content
   const deact=deactivationInfo(id);
   if(deact && !deact.eligible){
@@ -1453,7 +1557,6 @@ function tabOverview(id){
   h += orow(IC.store,"Business status", fchip(occ,"Likely active"), esc(occ?.value||""));
   h += orow(IC.person,"Ownership / operator", fchip(p.owner), esc([p.owner?.status==="found"?p.owner.value:"", ROUTES[d.route]||"", d.when?"Best time: "+d.when:""].filter(Boolean).join(" · ")));
   h += orow(IC.bolt,"HVAC context", fchip(p.hvac), esc((p.hvac?.status==="found"?p.hvac.value+". ":"No documented HVAC work found. ") + (t ? `Estimate ${t.low}${t.high&&t.high!=t.low?"–"+t.high:""} thermostat${(t.high||t.low)==1?"":"s"} (inferred: ${t.basis||"no basis given"}).` : "")));
-  h += orow(IC.clock,"Operating hours", fchip(p.hours), esc(p.hours?.value||""));
   if(devicesOf(a).length||a.list==="mimo") h += orow(IC.device,"Prior program equipment", devicesOf(a).map(d=>`<span class="chip dim">${esc(d)}</span>`).join(" ")+` <span class="chip dim">Historical</span>`, "Recorded for a previous account. Not evidence of current equipment or eligibility.");
   h += `</div>`;
   if(b.questions?.length) h += `<div class="stack" style="margin-top:12px">${b.questions.map(q=>`<div class="card small"><b>${esc(q.question)}</b><div>${esc(q.answer)}</div></div>`).join("")}</div>`;
@@ -1683,6 +1786,53 @@ function openEvidence(id, evId){
   UI.delEv = async () => { if(!(await ask("Delete this finding?",""))) return; n.evidence = n.evidence.filter(e=>e.id!==evId); try{ await Store.saveNote(id); }catch(e){ return; } openAccount(id); };
 }
 
+/* ---- Confirm operating hours and event use ---- */
+function openSiteHours(id){
+  const current = note(id).siteSchedule || {};
+  const draftDays = {...current.days};
+  const visitDate = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
+  let day = WEEKDAYS[new Date(visitDate+"T12:00:00").getDay()];
+  let saving = false;
+  const options = (items, selected) => Object.entries(items).map(([value, label]) =>
+    `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
+  const dailyFields = () => {
+    const d = draftDays[day];
+    return `<div class="field"><label for="siteClose">Confirmed closing time</label><input id="siteClose" type="time" value="${esc(d?.close || "")}"></div>
+      <label><input id="siteClosed" type="checkbox" ${d?.close === null ? "checked" : ""}> Closed all day</label>
+      <div class="field"><label for="siteOccupancy">Customers or staff during this campaign’s event window</label><select id="siteOccupancy">${options({"":"Unknown",empty:"Limited or no overlap, then empty",occupied:"Customers or staff may be present",varies:"Varies"}, d?.occupancy)}</select></div>`;
+  };
+  openSheet("Confirm hours and use", () => `<form class="stack" onsubmit="return false">
+    <div class="field"><label for="siteWeekday">Business day</label><select id="siteWeekday">${options({sun:"Sunday",mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday"}, day)}</select></div>
+    <div id="siteDaily" class="stack">${dailyFields()}</div>
+    <div class="field"><label for="siteSpecial">After-hours or seasonal use</label><select id="siteSpecial">${options({"":"Unknown",none:"Business confirmed no extended use",events:"After-hours events",camps:"Summer camps",both:"After-hours events and summer camps",variable:"Other or variable extended hours"}, current.special)}</select></div>
+    <div class="field"><label for="siteCooling">After-hours cooling</label><select id="siteCooling">${options({"":"Unknown",runs:"AC stays running after closing",pre_cool:"Keeps AC on because pre-cooling can't be scheduled",neither:"Neither reported"}, current.cooling)}</select></div>
+    <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="For example, camps through August or karaoke on Friday nights">${esc(current.details || "")}</textarea></div>
+  </form>`, `<button class="btn primary" data-act="savesitehours">Save</button>`, {back:()=>openAccount(id)});
+  function captureDay(){
+    const time = $("#siteClose").value;
+    const occupancy = $("#siteOccupancy").value;
+    if($("#siteClosed").checked) draftDays[day] = {close:null};
+    else if(time || occupancy) draftDays[day] = {...(time ? {close:time} : {}), occupancy};
+    else delete draftDays[day];
+  }
+  UI.changeSiteDay = value => {
+    captureDay();
+    day = value;
+    $("#siteDaily").innerHTML = dailyFields();
+  };
+  UI.saveSiteHours = async () => {
+    if(saving) return;
+    captureDay();
+    const n = note(id), previous = n.siteSchedule;
+    n.siteSchedule = {observedAt:new Date().toISOString(),source:"Business report",days:draftDays, special:$("#siteSpecial").value, cooling:$("#siteCooling").value, details:$("#siteDetails").value.trim()};
+    saving = true;
+    try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
+    catch(error){ if(previous) n.siteSchedule = previous; else delete n.siteSchedule; return; }
+    finally{ saving = false; }
+    openAccount(id);
+  };
+}
+
 /* ---- Account add/edit ---- */
 function openAccountForm(id){
   const a = id ? {...S.accounts[id]} : {name:"",addr:"",city:"",zip:"",acct:"",phone:"",contact:"",bizType:"",device:"",list:"approved"};
@@ -1838,7 +1988,15 @@ let toastT; function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=fa
 document.addEventListener("click", async e => {
   const star = e.target.closest("[data-star]");
   if(star){ e.stopPropagation(); const id=star.dataset.star, n=note(id); n.today=!n.today; star.classList.toggle("on", n.today); star.innerHTML=starSvg(n.today); toast(n.today?"Saved for today":"Removed from saves"); Store.saveNote(id).catch(()=>{}); if(!UI.sheet) render(); return; }
-  const open = e.target.closest("[data-open]"); if(open){ UI.briefTab="overview"; openAccount(open.dataset.open); return; }
+  const open = e.target.closest("[data-open]"); if(open){ UI.quick=null; UI.briefTab="overview"; openAccount(open.dataset.open); return; }
+  const quick=e.target.closest("[data-quick]");
+  if(quick){
+    UI.quick=UI.quick===quick.dataset.quick?null:quick.dataset.quick;
+    const y=$("#sheetBody").scrollTop;
+    UI.sheet.refresh();
+    $("#sheetBody").scrollTop=y;
+    return;
+  }
   const cl = e.target.closest("[data-cluster]"); if(cl){ UI.openCluster = UI.openCluster===cl.dataset.cluster?null:cl.dataset.cluster; render(); return; }
   const md = e.target.closest("[data-mode]"); if(md){ UI.routeMode=md.dataset.mode; render(); return; }
   const bt = e.target.closest("[data-btab]"); if(bt){ UI.briefTab=bt.dataset.btab; UI.sheet&&UI.sheet.refresh(); return; }
@@ -1846,7 +2004,8 @@ document.addEventListener("click", async e => {
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
   const b = e.target.closest("[data-act]"); if(!b) return;
   const id=b.dataset.id, act=b.dataset.act;
-  if(act==="import") openImport();
+  if(act==="findstop") setTab("search");
+  else if(act==="import") openImport();
   else if(act==="briefme") openBriefMe();
   else if(act==="reviewinbox") openInbox();
   else if(act==="acceptinbox") Inbox.accept();
@@ -1864,9 +2023,16 @@ document.addEventListener("click", async e => {
   else if(act==="retryresearch"){ UI.liveResearch.state="ready"; UI.liveResearch.error=""; refreshLiveResearch(); }
   else if(act==="attachresearch") attachLiveResearch();
   else if(act==="discardresearch"){ const id=UI.liveResearch.id; UI.liveResearch=null; openAccount(id); }
+  else if(act==="reqhours"){
+    const now = new Date(), today = todayStr(now), date = UI.routeDate >= today ? UI.routeDate : today;
+    const ids = routeHoursResearch(clusters(Object.keys(S.accounts)).flatMap(c=>c.ids),date,now).slice(0,15);
+    if(ids.length) copyText(researchRequest(ids,true), `Copied a request for ${ids.length} stops. Paste it to Claude.`);
+  }
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
   else if(act==="add") openAccountForm(null);
   else if(act==="editacct") openAccountForm(id);
+  else if(act==="sitehours") openSiteHours(id);
+  else if(act==="savesitehours") UI.saveSiteHours();
   else if(act==="visit") openVisit(id);
   else if(act==="evidence") openEvidence(id);
   else if(act==="editev") openEvidence(id, b.dataset.ev);
@@ -1911,6 +2077,8 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", async e => {
   if(e.target.id==="monthSel"){ UI.month=e.target.value; render(); }
+  if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; render(); }
+  if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
 document.addEventListener("keydown", e => {
