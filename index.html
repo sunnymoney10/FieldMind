@@ -797,7 +797,8 @@ function redactAccount(a,accounts,renamed){
   if(Array.isArray(out.sourceRows)) out.sourceRows = out.sourceRows.map(r=>redactRow(r));
   if(out.sourceRows?.length) out.listStatus = out.sourceRows[0].Status||"";
   if(!out.publicContact){ delete out.phone; delete out.contact; } // list-supplied contacts are not confirmed public
-  const pin=confirmedMapPin(a.pin), discovery=cleanDiscovery(a.discovery,accounts,renamed);
+  delete out.pin; delete out.discovery; // kept only in validated form below
+  const pin=confirmedMapPin(a.pin), discovery=cleanDiscovery(a.discovery,accounts||{},renamed||{});
   if(pin) out.pin=pin;
   if(discovery) out.discovery=discovery;
   return out;

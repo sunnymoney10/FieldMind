@@ -33,6 +33,7 @@ test('mobile outcome entry supports multiple changes on one visit and evidence-b
     await page.evaluate(()=>{
       startReal();
       S.accounts.s={id:'s',name:'Synthetic Shop',list:'approved'};
+      S.accounts.fictional={id:'fictional',name:'Synthetic Anchor',list:'mimo'}; // links to a stop that doesn't exist are dropped on load
       note('s').visits.push({id:'v1',at:new Date().toISOString(),result:'followup',discovery:{kind:'assisted',anchorId:'fictional'}});
       UI.briefTab='notes';openAccount('s');
     });
