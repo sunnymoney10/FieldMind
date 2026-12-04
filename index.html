@@ -402,6 +402,13 @@ header.top h1{letter-spacing:-.035em}
 nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{font-size:24px;flex-shrink:0}.quick-header[aria-current=page]{color:var(--accent-text)}.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.quick-cell{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;min-height:76px;cursor:pointer;min-width:0}.quick-cell small{display:block;color:var(--muted);font-size:12px}.quick-cell strong{display:block;font-size:14px;overflow-wrap:anywhere}.quick-cell[aria-expanded=true]{border-color:var(--accent)}.quick-detail{padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:12px}.quick-detail .src{overflow-wrap:anywhere}.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.quick-actions .btn{flex:1}.row-hours{display:block;color:var(--muted);font-size:12px;margin-top:3px}.group-h button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px}.quick-header{min-width:44px}@media(max-width:390px){header.top{gap:3px;padding-inline:10px}header.top .sync{font-size:10px}header.top h1{font-size:18px}.quick-header{min-width:40px}.research-tool button{width:40px;height:40px}}
 
 .quick-cell small,.row-hours{font-size:13px} header.top .center button{width:44px;height:44px}header.top .center svg{width:32px;height:32px}
+
+/* Map view */
+.route-mode-toggle{display:flex;gap:6px;padding:10px 14px 0}
+.route-mode-toggle button{flex:1;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:13px;cursor:pointer;transition:background .15s,color .15s}
+.route-mode-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+#view.map-active{overflow:hidden!important;padding:0!important}
+#fm-map{width:100%;height:100%;z-index:1}
 </style>
 </head>
 <body>
@@ -786,7 +793,7 @@ function researchRequest(ids, hoursOnly = false){
 
 /* ============ State ============ */
 let S = { accounts:{}, notes:{}, meta:{target:200}, demo:false };
-let UI = { tab:"route", routeMode:"clusters", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
+let UI = { tab:"route", routeMode:"map", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
 const note = id => S.notes[id] || (S.notes[id] = {today:false, evidence:[], visits:[], ret:null, dm:{}});
 const lastVisit = id => { const v = S.notes[id]?.visits; return v && v.length ? v[v.length-1] : null; };
 
@@ -1011,7 +1018,7 @@ function loadDemo(){
 /* ============ Rendering ============ */
 const tabPositions={};
 function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null})); }catch(e){} }
-function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
+function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 
 function render(){
@@ -1249,11 +1256,25 @@ function routeHoursResearch(ids, date, now){
 function viewRoute(){
   const ids = Object.keys(S.accounts), now = new Date(), today = todayStr(now);
   const date = UI.routeDate && UI.routeDate >= today ? UI.routeDate : today;
-  let h = inboxBanner() + `<div class="route-h"><h1>Explore</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
-  h+=`<div class="quick-actions"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
+  const mode = UI.routeMode === "list" ? "list" : "map";
+  let h = inboxBanner() + `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
+  h += `<div class="route-mode-toggle"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
+  h+=`<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
   if(!ids.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
-  h += `<div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
+
+  if(mode === "map"){
+    // Schedule map init after render; guard so it's a no-op in non-browser environments
+    const _snapIds = ids.slice();
+    if(typeof document !== "undefined" && typeof document.getElementById === "function"){
+      setTimeout(()=>initMap(_snapIds), 0);
+    }
+    return h + `<div id="fm-map"></div>`;
+  }
+
+  // List mode (original view)
+  h += `<div style="padding:0 14px"><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
   if(routeHoursResearch(ids,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
+  h += `</div>`;
   const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted"];
   const groups = titles.map(() => []);
   for(const id of ids) groups[stopHours(id,date,now).rank].push(id);
@@ -2192,6 +2213,120 @@ async function attachLiveResearch(){
     r.state="saved";UI.briefTab="overview";openAccount(r.id);toast(S.demo?"Saved to the examples only.":"Findings saved.");
   }catch(error){if(previous)S.notes[r.id]=previous;else delete S.notes[r.id];r.error="Save failed. Your draft is still available; retry saving. "+error.message;refreshLiveResearch();}
   finally{r.saving=false;}
+}
+
+/* ============ Map ============ */
+let _leafletLoaded = false, _leafletLoading = false, _leafletCallbacks = [];
+function loadLeaflet(cb){
+  if(_leafletLoaded){ cb(); return; }
+  _leafletCallbacks.push(cb);
+  if(_leafletLoading) return;
+  _leafletLoading = true;
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+  document.head.appendChild(css);
+  const js = document.createElement("script");
+  js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  js.onload = ()=>{ _leafletLoaded=true; _leafletLoading=false; _leafletCallbacks.forEach(f=>f()); _leafletCallbacks=[]; };
+  js.onerror = ()=>{ _leafletLoading=false; _leafletCallbacks=[]; toast("Map library failed to load. Check your connection."); };
+  document.head.appendChild(js);
+}
+
+let _fmMap = null, _fmMapIds = null, _pinLayers = {};
+const PIN_COLORS = { new:"#5D6574", visited:"#454D5C", returning:"#1B6B5A", enrolled:"#DCEF55", closed:"#9A3324", mimo:"#FF3D8C" };
+
+function pinColor(id){
+  const st = accountStatus(id);
+  if(PIN_COLORS[st.k]) return PIN_COLORS[st.k];
+  return PIN_COLORS.new;
+}
+
+function addPinToMap(id, lat, lng){
+  if(!_fmMap) return;
+  if(_pinLayers[id]){ _fmMap.removeLayer(_pinLayers[id]); delete _pinLayers[id]; }
+  const a = S.accounts[id];
+  const color = pinColor(id);
+  const marker = typeof L !== "undefined" ? L.circleMarker([lat,lng],{
+    radius:8, color:"#fff", weight:2, fillColor:color, fillOpacity:0.95
+  }) : null;
+  if(!marker) return;
+  marker.bindTooltip(esc(a.name||"")+(a.addr?`<br><small>${esc(a.addr)}</small>`:""), {direction:"top", offset:[0,-6]});
+  marker.on("click", ()=>openAccount(id));
+  marker.addTo(_fmMap);
+  _pinLayers[id] = marker;
+}
+
+let _geoQueue = [], _geoDraining = false;
+function enqueueGeocode(id){
+  if(!S.accounts[id]) return;
+  if(S.notes[id]?.geo) return; // cached
+  if(_geoQueue.includes(id)) return;
+  _geoQueue.push(id);
+  if(!_geoDraining) drainGeocodeQueue();
+}
+async function drainGeocodeQueue(){
+  _geoDraining = true;
+  while(_geoQueue.length){
+    const id = _geoQueue.shift();
+    if(!S.accounts[id]){ continue; }
+    if(S.notes[id]?.geo){ addPinToMap(id, S.notes[id].geo.lat, S.notes[id].geo.lng); continue; }
+    try{ await geocodeAccount(id); }catch(e){ /* skip */ }
+    await new Promise(r=>setTimeout(r,1100)); // Nominatim 1 req/sec
+  }
+  _geoDraining = false;
+}
+async function geocodeAccount(id){
+  const a = S.accounts[id];
+  const q = [a.addr, a.city, a.zip].filter(Boolean).join(", ");
+  if(!q) return;
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`;
+  const resp = await fetch(url, {headers:{"User-Agent":"FieldMind/1.0"}});
+  if(!resp.ok) return;
+  const data = await resp.json();
+  if(!data.length) return;
+  const lat = parseFloat(data[0].lat), lng = parseFloat(data[0].lon);
+  if(isNaN(lat)||isNaN(lng)) return;
+  if(!S.notes[id]) S.notes[id] = {};
+  S.notes[id].geo = {lat, lng};
+  Store.saveNotes();
+  addPinToMap(id, lat, lng);
+  if(_fmMap && _pinLayers[id]){
+    const bounds = Object.values(_pinLayers).map(m=>m.getLatLng ? m.getLatLng() : null).filter(Boolean);
+    if(bounds.length) _fmMap.fitBounds(bounds.map(b=>[b.lat,b.lng]), {padding:[24,24], maxZoom:15});
+  }
+}
+
+function initMap(ids){
+  if(UI.tab !== "route" || UI.routeMode === "list") return;
+  const el = document.getElementById("fm-map");
+  if(!el) return;
+  // Make #view overflow:hidden so the map fills it
+  const view = $("#view");
+  try{ if(view) view.classList?.add("map-active"); }catch(e){}
+
+  loadLeaflet(()=>{
+    if(!document.getElementById("fm-map")) return; // navigated away
+    if(_fmMap && _fmMapIds === ids.join(",")){ return; } // already built for same set
+    if(_fmMap){ _fmMap.remove(); _fmMap=null; _pinLayers={}; }
+    _fmMapIds = ids.join(",");
+    const mapEl = document.getElementById("fm-map");
+    if(!mapEl) return;
+    _fmMap = L.map(mapEl, {zoomControl:true}).setView([35.7,-78.6],10);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+      attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom:19
+    }).addTo(_fmMap);
+    // Add cached pins immediately
+    const cached = ids.filter(id=>S.notes[id]?.geo);
+    cached.forEach(id=>addPinToMap(id, S.notes[id].geo.lat, S.notes[id].geo.lng));
+    if(cached.length){
+      const bounds = cached.map(id=>[S.notes[id].geo.lat, S.notes[id].geo.lng]);
+      _fmMap.fitBounds(bounds, {padding:[24,24], maxZoom:15});
+    }
+    // Queue geocoding for the rest
+    ids.filter(id=>!S.notes[id]?.geo).forEach(id=>enqueueGeocode(id));
+  });
 }
 
 /* ============ Boot ============ */
