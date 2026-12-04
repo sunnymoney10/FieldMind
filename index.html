@@ -797,7 +797,7 @@ function researchRequest(ids, hoursOnly = false){
 
 /* ============ State ============ */
 let S = { accounts:{}, notes:{}, meta:{target:200}, demo:false };
-let UI = { tab:"route", routeMode:"map", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
+let UI = { tab:"route", routeMode:"map", routeHoursFilter:"all", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
 const note = id => S.notes[id] || (S.notes[id] = {today:false, evidence:[], visits:[], ret:null, dm:{}});
 const lastVisit = id => { const v = S.notes[id]?.visits; return v && v.length ? v[v.length-1] : null; };
 
@@ -1257,14 +1257,30 @@ function routeHoursResearch(ids, date, now){
     return !hours.hasDay && hours.rank !== 5;
   });
 }
+function routeFilterIds(ids, date, now){
+  const hf = UI.routeHoursFilter;
+  if(hf === "open") return ids.filter(id => { const r = stopHours(id,date,now).rank; return r <= 1; });
+  if(hf === "priority") return ids.filter(id => stopHours(id,date,now).rank === 0);
+  return ids;
+}
 function viewRoute(){
-  const ids = Object.keys(S.accounts), now = new Date(), today = todayStr(now);
+  const allIds = Object.keys(S.accounts), now = new Date(), today = todayStr(now);
   const date = UI.routeDate && UI.routeDate >= today ? UI.routeDate : today;
   const mode = UI.routeMode === "list" ? "list" : "map";
-  let h = inboxBanner() + `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length} stop${ids.length===1?"":"s"}</span></div>`;
+  const hf = UI.routeHoursFilter;
+  const ids = routeFilterIds(allIds, date, now);
+  const openCount = allIds.filter(id => stopHours(id,date,now).rank <= 1).length;
+  const priorityCount = allIds.filter(id => stopHours(id,date,now).rank === 0).length;
+  let h = inboxBanner() + `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length}${hf!=="all"?" of "+allIds.length:""} stop${allIds.length===1?"":"s"}</span></div>`;
   h += `<div class="route-mode-toggle"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
+  h += `<div class="chips" role="group" aria-label="Hours filter" style="padding:0 14px">`;
+  h += `<button class="chip" data-hf="all" aria-pressed="${hf==="all"}">All <span class="muted">${allIds.length}</span></button>`;
+  h += `<button class="chip" data-hf="open" aria-pressed="${hf==="open"}">Open now <span class="muted">${openCount}</span></button>`;
+  if(priorityCount) h += `<button class="chip" data-hf="priority" aria-pressed="${hf==="priority"}">Priority <span class="muted">${priorityCount}</span></button>`;
+  h += `</div>`;
   h+=`<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
-  if(!ids.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
+  if(!allIds.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
+  if(allIds.length && !ids.length) return h + `<div class="empty">No stops match the current filter.</div>`;
 
   if(mode === "map"){
     // Schedule map init after render; guard so it's a no-op in non-browser environments
@@ -1277,7 +1293,7 @@ function viewRoute(){
 
   // List mode (original view)
   h += `<div style="padding:0 14px"><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
-  if(routeHoursResearch(ids,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
+  if(routeHoursResearch(allIds,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
   h += `</div>`;
   const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted"];
   const groups = titles.map(() => []);
@@ -2049,6 +2065,7 @@ document.addEventListener("click", async e => {
   }
   const cl = e.target.closest("[data-cluster]"); if(cl){ UI.openCluster = UI.openCluster===cl.dataset.cluster?null:cl.dataset.cluster; render(); return; }
   const md = e.target.closest("[data-mode]"); if(md){ UI.routeMode=md.dataset.mode; render(); return; }
+  const hf = e.target.closest("[data-hf]"); if(hf){ UI.routeHoursFilter=hf.dataset.hf; render(); return; }
   const bt = e.target.closest("[data-btab]"); if(bt){ UI.briefTab=bt.dataset.btab; UI.sheet&&UI.sheet.refresh(); return; }
   const sf = e.target.closest("[data-srcf]"); if(sf){ UI.srcFilter=sf.dataset.srcf; UI.sheet&&UI.sheet.refresh(); return; }
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
@@ -2246,17 +2263,62 @@ function pinColor(id){
   return PIN_COLORS.new;
 }
 
+function pinPopupHtml(id){
+  const a = S.accounts[id];
+  const hours = stopHours(id, todayStr(), new Date());
+  const hoursHtml = `<div style="font-size:var(--fs-xs);color:${hours.rank>=2?"var(--warn)":"var(--muted)"};margin:2px 0 6px">${esc(hours.label)}</div>`;
+  return `<div style="min-width:200px;font-family:var(--body)">
+    <div style="font-weight:700;font-size:var(--fs-base);margin-bottom:2px">${esc(a.name||"(no name)")}</div>
+    <div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:4px">${esc([a.addr,a.city].filter(Boolean).join(", "))}</div>
+    ${hoursHtml}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
+      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="optin" style="background:var(--good);color:#fff;border:none;border-radius:var(--r-sm);padding:6px 4px;font-size:var(--fs-xs);font-weight:700;cursor:pointer">✓ Enrolled</button>
+      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="not_interested" style="background:var(--line);color:var(--ink);border:none;border-radius:var(--r-sm);padding:6px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">✕ Not interested</button>
+      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="dm_absent" style="background:var(--warn-soft);color:var(--warn);border:none;border-radius:var(--r-sm);padding:6px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">↩ No answer</button>
+      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="followup" style="background:var(--accent-soft);color:var(--accent-text);border:none;border-radius:var(--r-sm);padding:6px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">→ Come back</button>
+    </div>
+    <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="open" style="width:100%;background:none;border:1px solid var(--line);border-radius:var(--r-sm);padding:5px;font-size:var(--fs-xs);color:var(--ink);cursor:pointer">Open full record →</button>
+  </div>`;
+}
+async function logQuickDisposition(id, act){
+  const _a = S.accounts[id];
+  if(_a && (_a.suppressed || readiness(id).k === "locked_out")){ toast("Account not eligible for contact."); return; }
+  if(act === "open"){ openAccount(id); return; }
+  if(act === "optin"){ openVisit(id); return; } // needs level/kw — open full form
+  const n = note(id);
+  const subMap = { dm_absent:"nobody", not_interested:"no_reason", followup:"vague" };
+  const v = {id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", gates:[], minutes:0, notes:""};
+  n.visits.push(v);
+  if(act === "not_interested") n.ret = null;
+  n.today = false;
+  try{ await Store.saveNote(id); }catch(e){ toast("Save failed — check storage."); return; }
+  // Refresh pin color
+  if(_pinLayers[id]){ _pinLayers[id].setStyle({fillColor:pinColor(id)}); }
+  if(_fmMap) _fmMap.closePopup();
+  toast(OUTCOMES[act]?.label || "Logged");
+}
 function addPinToMap(id, lat, lng){
   if(!_fmMap) return;
   if(_pinLayers[id]){ _fmMap.removeLayer(_pinLayers[id]); delete _pinLayers[id]; }
   const a = S.accounts[id];
   const color = pinColor(id);
   const marker = typeof L !== "undefined" ? L.circleMarker([lat,lng],{
-    radius:8, color:"#fff", weight:2, fillColor:color, fillOpacity:0.95
+    radius:9, color:"#fff", weight:2, fillColor:color, fillOpacity:0.95
   }) : null;
   if(!marker) return;
-  marker.bindTooltip(esc(a.name||"")+(a.addr?`<br><small>${esc(a.addr)}</small>`:""), {direction:"top", offset:[0,-6]});
-  marker.on("click", ()=>openAccount(id));
+  const popup = L.popup({maxWidth:260, className:"fm-pin-popup"}).setContent(()=>pinPopupHtml(id));
+  marker.bindPopup(popup);
+  marker.on("popupopen", () => {
+    // Wire quick-disposition buttons inside the popup (Leaflet renders into DOM)
+    setTimeout(()=>{
+      document.querySelectorAll(".pin-quick").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          logQuickDisposition(btn.dataset.pinid, btn.dataset.pinact);
+        });
+      });
+    }, 0);
+  });
   marker.addTo(_fmMap);
   _pinLayers[id] = marker;
 }
