@@ -1,4 +1,5 @@
-"""Import test list 001 and its merged research into an isolated app copy; report what the app shows."""
+"""Manual check, not a unit test: import test list 001 and its research into the real app (index.html); report what it shows.
+Run: python3 scripts/testlist_import_check.py"""
 import asyncio, json, os, sys
 import jsonschema
 from playwright.async_api import async_playwright
@@ -22,7 +23,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         pg = await b.new_page(); pe = []; pg.on("pageerror", lambda e: pe.append(str(e)))
-        await pg.goto("file://" + os.path.abspath(os.path.join(ROOT, "reference", "app-copy.html"))); await pg.wait_for_timeout(600)
+        await pg.goto("file://" + os.path.abspath(os.path.join(ROOT, "..", "index.html"))); await pg.wait_for_timeout(600)
         r = await pg.evaluate(JS, [csv, research]); await b.close()
     json.dump({"schema_errors": errs, "app": r, "page_errors": pe}, open(os.path.join(ROOT, "testlist", "app-import-result.json"), "w"), indent=1)
     print(json.dumps({"schema_errors": errs, "matched": r.get("matched"), "listUnchanged": r.get("listUnchanged"), "page_errors": pe,

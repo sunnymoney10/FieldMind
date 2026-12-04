@@ -150,7 +150,6 @@ textarea{min-height:80px;resize:vertical}
 
 .mimo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mimo > div{border-radius:var(--r);padding:10px;font-size:var(--fs-sm)}
-.mimo .hist{background:var(--line)}
 .mimo .cur{background:var(--accent-soft)}
 .mimo b{display:block;font-size:var(--fs-sm);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
 
@@ -170,10 +169,6 @@ textarea{min-height:80px;resize:vertical}
 .bar .track i{display:block;height:100%;background:var(--accent)}
 .bar .sub{font-size:var(--fs-sm);color:var(--muted);margin-top:4px}
 
-.funnel .step{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:var(--fs-sm);padding:6px 0}
-.funnel .track{grid-column:1/-1;height:8px;background:var(--line);border-radius:var(--r-sm);overflow:hidden}
-.funnel .track i{display:block;height:100%;background:var(--info)}
-
 .mapgrid{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;font-size:var(--fs-sm)}
 .mapgrid .col{font-family:var(--mono);font-size:var(--fs-sm);color:var(--muted);overflow-wrap:anywhere}
 
@@ -187,8 +182,6 @@ textarea{min-height:80px;resize:vertical}
 .brief .story{padding:14px;border-bottom:1px solid var(--line);font-size:var(--fs-md);line-height:1.5}
 .brief .story .when{font-size:var(--fs-sm);color:var(--muted);margin-top:6px}
 .brief dl{margin:0;display:grid;grid-template-columns:1fr}
-.brief .kv{padding:10px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:104px 1fr;gap:10px;font-size:var(--fs-base)}
-.brief .kv:first-child{border-top:0}
 .brief dt{font-size:var(--fs-sm);font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding-top:2px}
 .brief dd{margin:0}
 .brief ul{margin:0;padding-left:18px}
@@ -209,8 +202,6 @@ details.sources>summary::-webkit-details-marker{display:none}
 details.sources>summary::after{content:"Show";font-size:var(--fs-sm);color:var(--accent-text);font-weight:600}
 details.sources[open]>summary::after{content:"Hide"}
 details.card>summary{cursor:pointer;font-weight:600}
-.cov{font-size:var(--fs-sm);color:var(--muted);padding:0 2px 4px}
-.cov .nf{color:var(--warn)}
 
 .route-h{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:6px 0 14px}
 .route-h h1{font-size:var(--fs-2xl);font-weight:800;letter-spacing:-.02em;line-height:1.1}
@@ -227,23 +218,10 @@ details.card>summary{cursor:pointer;font-weight:600}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .cl{display:block;width:100%;text-align:left;background:var(--surface);border:2px solid transparent;border-radius:var(--r-md);padding:14px;cursor:pointer;color:var(--ink);font:inherit}
 .cl.open{border-color:var(--accent)}
-.cl-top{display:flex;gap:12px;align-items:flex-start}
-.cl-top svg{width:24px;height:24px;flex:none;color:var(--accent);margin-top:2px}
-.cl-name{font-size:var(--fs-xl);font-weight:700;line-height:1.2}
-.cl-sub{color:var(--muted);font-size:var(--fs-base)}
-.cl-list{margin:-6px 0 10px;border-radius:0 0 var(--r-md) var(--r-md);overflow:hidden}
-.insight{background:var(--bg);color:var(--ink);border-radius:var(--r-md);padding:16px}
-.insight h2{font-size:var(--fs-xl);margin-bottom:10px;display:flex;gap:8px;align-items:center}
-.insight .nums{display:grid;grid-template-columns:repeat(3,1fr)}
-.insight .nums>div{padding:0 10px;border-left:1px solid var(--line)}
-.insight .nums>div:first-child{padding-left:0;border-left:0}
-.insight .n{font-size:var(--fs-2xl);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.insight .l{font-size:var(--fs-sm);color:var(--muted)}
 nav.tabs{grid-template-columns:repeat(5,1fr)!important;align-items:end}
 nav.tabs .center{display:flex;justify-content:center}
 nav.tabs .center button{width:62px;height:62px;border-radius:var(--r-full);background:var(--accent);margin-top:-22px;display:grid;place-items:center;padding:0;color:var(--carbon);box-shadow:0 4px 14px rgba(0,0,0,.35)}
 nav.tabs .center button svg{width:34px;height:34px}
-.hero .eyebrow{font-family:var(--mono);font-size:var(--fs-sm);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
 .hero h1{font-size:var(--fs-2xl);font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:6px 0 8px}
 .hero .addr{color:var(--muted);font-size:var(--fs-base)}
 .panel{margin:16px -16px -24px;padding:16px 16px 28px;border-radius:var(--r-pill) var(--r-pill) 0 0;min-height:65vh;display:flex;flex-direction:column;gap:14px}
@@ -280,8 +258,7 @@ nav.tabs .center button svg{width:34px;height:34px}
 .means b{display:flex;gap:8px;align-items:center;font-size:var(--fs-md);margin-bottom:4px}
 
 /* ---- Legibility and decluttering (Nov 15) ---- */
-.small{font-size:var(--fs-base)}
-.hero .eyebrow,.fof .k,.dims .dk,.h-sub{font-family:var(--body);font-size:var(--fs-base);font-weight:700;letter-spacing:.01em;text-transform:none}
+.small{font-size:var(--fs-base)}.fof .k,.dims .dk,.h-sub{font-family:var(--body);font-size:var(--fs-base);font-weight:700;letter-spacing:.01em;text-transform:none}
 .fof .k{color:var(--accent-text)}
 .dossier .src,.src-card .m,.mapgrid .col,.mono{font-family:var(--body);font-size:var(--fs-base)}
 .src-card .m{color:var(--muted)}
@@ -352,11 +329,9 @@ nav.tabs button[aria-current="page"] svg{color:var(--ink)}
 .iconbtn.on{color:var(--ink)}
 .banner.demo{background:var(--surface);border:1px solid var(--line)}
 .cl.open{border-color:var(--line-strong)}
-.cl-top svg{color:var(--muted)}
 .btn.ghost{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
 .src-card .acts button{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
-details.sources>summary::after{color:var(--muted)}
-.fof .k,.hero .eyebrow,.dims .dk{font-family:var(--body);letter-spacing:0;text-transform:none;font-weight:700;font-size:var(--fs-base)}
+details.sources>summary::after{color:var(--muted)}.fof .k,.dims .dk{font-family:var(--body);letter-spacing:0;text-transform:none;font-weight:700;font-size:var(--fs-base)}
 .fof .k{color:var(--accent-text)}
 .brief .ask b{text-transform:none;letter-spacing:0;font-size:var(--fs-base)}
 .rhero{display:flex;gap:14px;align-items:center;padding:6px 0 10px}.rhero svg{color:var(--accent)}.rh-t{font-size:var(--fs-xl);font-weight:800;line-height:1.25;margin-bottom:2px}
@@ -402,15 +377,12 @@ nav.tabs{background:var(--surface);border-top:1px solid var(--line)}
 /* Type: Inter for reading (ss04: clear I/l/1, plain zero), Inter's display cut for titles and the wordmark */
 body{font-family:var(--body);font-optical-sizing:auto;font-feature-settings:"ss04" 1}
 h1,h2,.route-h h1,header.top h1,.title,.rh-t,.fof .q,.item .t{font-family:var(--display);font-feature-settings:normal;letter-spacing:-.015em}
-header.top h1{letter-spacing:-.035em}
-/* Three voices: the source speaks in Plex Mono, the rep writes by hand */
-.src-card .h .site,.src-card .m,.fm-source{font-family:var(--mono);font-size:var(--fs-base);letter-spacing:0;text-transform:none}
+header.top h1{letter-spacing:-.035em}/* Three voices: the source speaks in Plex Mono, the rep writes by hand */
+.src-card .h .site,.src-card .m{font-family:var(--mono);font-size:var(--fs-base);letter-spacing:0;text-transform:none}
 .rep-note{font-family:var(--hand);font-size:var(--fs-2xl);line-height:1.15;color:var(--accent-text);font-weight:600}
 /* Type scale: 13 · 14 · 16 · 17 · 18 · 30 */
 .small,.muted.small{font-size:var(--fs-sm)}
-nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{font-size:var(--fs-2xl);flex-shrink:0}.quick-header[aria-current=page]{color:var(--accent-text)}.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.quick-cell{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:12px;text-align:left;min-height:76px;cursor:pointer;min-width:0}.quick-cell small{display:block;color:var(--muted);font-size:var(--fs-sm)}.quick-cell strong{display:block;font-size:var(--fs-base);overflow-wrap:anywhere}.quick-cell[aria-expanded=true]{border-color:var(--accent)}.quick-detail{padding:12px;border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:12px}.quick-detail .src{overflow-wrap:anywhere}.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.quick-actions .btn{flex:1}.row-hours{display:block;color:var(--muted);font-size:var(--fs-sm);margin-top:3px}.group-h button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px}.quick-header{min-width:44px}@media(max-width:390px){header.top{gap:3px;padding-inline:10px}header.top .sync{font-size:var(--fs-xs)}header.top h1{font-size:var(--fs-lg)}.quick-header{min-width:40px}.research-tool button{width:40px;height:40px}}
-
-.quick-cell small,.row-hours{font-size:var(--fs-sm)} header.top .center button{width:44px;height:44px}header.top .center svg{width:32px;height:32px}
+nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.quick-actions .btn{flex:1}.group-h button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px}@media(max-width:390px){header.top{gap:3px;padding-inline:10px}header.top .sync{font-size:var(--fs-xs)}header.top h1{font-size:var(--fs-lg)}} header.top .center button{width:44px;height:44px}header.top .center svg{width:32px;height:32px}
 
 /* Map view */
 .route-mode-toggle{display:flex;gap:6px;padding:10px 14px 0}
@@ -663,17 +635,6 @@ const DIMS = {
   behavior:{t:"Participation", d:"Programs, investments, community involvement"},
   energy:{t:"Energy experience", d:"Outages, comfort, costs, energy projects"}
 };
-function researchLinks(a){
-  const nm = a.name ? `"${a.name.replace(/^Example · /,"")}"` : "", place=[a.city, "NC"].filter(Boolean).join(" ");
-  const g = q => "https://www.google.com/search?q="+encodeURIComponent(q);
-  return {
-    business: g(`${nm} ${place} opened OR "new ownership" OR relocated OR expansion`),
-    people: g(`${nm} ${place} owner OR founder OR "general manager"`),
-    infrastructure: g(`"${a.addr||""}" ${a.city||""} permit HVAC OR mechanical OR "rooftop unit"`),
-    behavior: g(`${nm} ${place} chamber OR sponsor OR "energy efficiency" OR grant OR award`),
-    energy: g(`${nm} ${place} reviews "AC" OR hot OR "power outage" OR "lost power"`)
-  };
-}
 const ACCESS_TIMING = new Set(["dm_absent","followup"]);
 
 /* ============ Utils ============ */
@@ -1429,7 +1390,7 @@ function applyLoaded(loaded){
   // Restore last tab and open account from this browser session
   try{
     const saved = JSON.parse(sessionStorage.getItem("fieldmind.ui")||"null");
-    if(saved && !S.demo){
+    if(saved){
       UI.prepBatch=S.meta.batches?.some(b=>b.id===saved.prepBatch)?saved.prepBatch:"";
       UI.routeDate=/^\d{4}-\d{2}-\d{2}$/.test(saved.routeDate) && saved.routeDate>=todayStr()?saved.routeDate:null;
       if(UI.prepBatch || UI.routeDate) render();
@@ -1623,22 +1584,9 @@ function viewAccounts(){
   if(ordered.length>400) html += `<div class="empty small">Showing the first 400. Search to narrow down.</div>`;
   return html;
 }
-function viewReturns(){
-  const list = returnsList();
-  if(!list.length) return `<div class="empty">No returns scheduled. When you log a follow-up or an absent decision-maker, set a return date and it lands here.</div>`;
-  const groups = {overdue:[], today:[], upcoming:[]};
-  list.forEach(r=> (r.overdue?groups.overdue:r.due?groups.today:groups.upcoming).push(r));
-  const label = {overdue:"Overdue", today:"Today", upcoming:"Upcoming"};
-  let html="";
-  for(const k of ["overdue","today","upcoming"]){
-    if(!groups[k].length) continue;
-    html += `<div class="section-h"><h2>${label[k]}</h2><span class="muted">${groups[k].length}</span></div><div class="list">${groups[k].map(r=>accountRow(r.id, `<span class="pill ${k==="overdue"?"bad":k==="today"?"warn":""}">${fmtDate(r.date)}${r.time?" "+esc(r.time):""}</span>${r.kind==="confirmed"?'<span class="pill good">Confirmed</span>':r.kind==="vague"?'<span class="pill">Vague</span>':r.kind==="window"?'<span class="pill info">Window</span>':""}${r.note?`<span class="pill">${esc(r.note.slice(0,40))}</span>`:""}`)).join("")}</div>`;
-  }
-  return html;
-}
 
 function benchmarkHtml(){
-  const ids=Object.keys(S.accounts); if(!ids.length || S.demo) return "";
+  const ids=Object.keys(S.accounts); if(!ids.length) return "";
   const br=ids.filter(id=>S.notes[id]?.brief), N=br.length;
   const pct=(k)=> N? Math.round(k/N*100)+"%" : "–";
   const occ=br.filter(id=>S.notes[id].brief.profile?.occupancy?.status==="found").length;
@@ -1701,21 +1649,13 @@ function viewInsightsBase(quality=""){
   html += `<details class="fold"><summary>Settings and backup</summary><div class="inner stack">
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
     <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
-    ${S.demo?"":`<button class="btn danger" data-act="wipe">Delete all data</button>`}
+    <button class="btn danger" data-act="wipe">Delete all data</button>
   </div></details>`;
   return html;
 }
 
 /* ============ Route ============ */
 const MARK = `<svg viewBox="0 0 120 120" aria-hidden="true" style="width:28px;height:28px;flex:none"><use href="#brain-mark"/></svg>`;
-const PIN = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zm0-9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>`;
-function routeLabel(ids){
-  const zips={}; ids.forEach(id=>{ const z=(S.accounts[id].zip||"").slice(0,5); if(z) zips[z]=(zips[z]||0)+1; });
-  const top=Object.entries(zips).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(", ");
-  const mimo = ids.some(id=>S.accounts[id].list==="mimo");
-  return [mimo?"MIMO list":"Approved list", top].filter(Boolean).join(" · ");
-}
-function likelyActive(id){ const p=S.notes[id]?.brief?.profile; return !!p && (p.occupancy?.status==="found" || p.hours?.status==="found"); }
 function routeHoursResearch(ids, date, now){
   return ids.filter(id=>{
     const hours = stopHours(id,date,now);
@@ -2011,7 +1951,7 @@ const Inbox = {
     this.items=this.items.filter(x=>!done.includes(x)); this.queued=left; render();
   },
   async accept(){
-    if(this.accepting || S.demo) return;
+    if(this.accepting) return;
     this.accepting=true;
     try{
       const ready=this.items.filter(inboxReady);
@@ -2174,7 +2114,7 @@ function wiseHost(){
   return host?.schema===WISE_SCHEMA && typeof host.authorize==="function" && typeof host.exchange==="function"?host:null;
 }
 function wiseAllowed(id){
-  return !!S.accounts[id] && !S.demo && !S.accounts[id].suppressed && deactivationInfo(id)?.eligible!==false;
+  return !!S.accounts[id] && !S.accounts[id].suppressed && deactivationInfo(id)?.eligible!==false;
 }
 function wiseRecap(response,packet){
   const keys=(obj,names)=>obj && typeof obj==="object" && !Array.isArray(obj) && Object.keys(obj).length===names.length && names.every(k=>Object.hasOwn(obj,k));
@@ -2293,22 +2233,6 @@ function openAccount(id){
   openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn primary" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Log visit</button>`,
     {account:id, brand:true, head:`<button class="iconbtn ${n.today?"on":""}" id="sheetStar" data-star="${esc(id)}" aria-label="Save for today">${starSvg(n.today)}</button><button class="iconbtn" data-act="editacct" data-id="${esc(id)}" aria-label="Edit account"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`});
 }
-function quickIntelligence(id){
- const a=S.accounts[id],n=note(id),b=n.brief||{},p={...b.profile,hours:publishedHours(n)},d=b.decision||{},t=b.thermostats;
- const val=f=>f?.value||"Unknown"; const field=f=>f?fieldHtml(f):"<span class='muted'>Not established</span>";
- const last=n.visits[n.visits.length-1];
- const cells=[
- ["hours","Hours",val(p.hours),field(p.hours)+"<p class='small muted'>Recorded hours do not establish after-hours activity, HVAC operation or current open status.</p>"],
- ["owner","People",n.dm?.name||val(p.owner),field(p.owner)+drow("Structure",field(p.structure))+drow("Decision route",esc(ROUTES[d.route]||"Unknown"))+drow("Best time",esc(n.dm?.best||d.when||"Unknown"))],
- ["property","Property",val(p.property),field(p.property)+drow("Occupancy",field(p.occupancy))],
- ["equipment","Equipment",t?`Estimated ${t.low}–${t.high||t.low}`:devicesOf(a).length?"Historical equipment":"Unknown",field(p.hvac)+drow("Historical devices",esc(devicesOf(a).join(", ")||"None recorded"))+"<p class='small muted'>Historical equipment is not current compatibility.</p>"],
- ["program","Program",a.list==="mimo"?"MIMO history":"Verify participation",esc(b.askFirst||"Current enrollment and offer suitability not established.")+"<p class='small muted'>Confirm current participation and program rules before recommending an offer.</p>"],
- ["history","History",`${n.visits.length} visits`,n.visits.length?n.visits.slice().reverse().map(v=>visitCard(id,v)).join(""):"No visits recorded."],
- ["energy","Energy",p.electrical?.value||"Not established",tabEnergy(id)],
- ["followup","Follow-up",n.ret?.date?fmtDate(n.ret.date):"None scheduled",n.ret?esc([n.ret.date,n.ret.time,n.ret.note].filter(Boolean).join(" · ")):"No recorded return commitment."]];
- const selected=cells.find(c=>c[0]===UI.quick);
- return `<div class="quick-grid">${cells.map(c=>`<button class="quick-cell" data-quick="${c[0]}" aria-expanded="${UI.quick===c[0]}"><small>${c[1]} ↗</small><strong>${esc(clip(c[2],90))}</strong></button>`).join("")}</div>${selected?`<div class="quick-detail"><h3>${selected[1]}</h3>${selected[3]}<div class="quick-actions"><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn" data-act="evidence" data-id="${esc(id)}">Add finding</button></div></div>`:""}`;
-}
 function accountBody(id){
   const a=S.accounts[id], n=note(id), b=n.brief, pos=clusterPos(id);
   const addr=[a.addr,a.city].filter(Boolean).join(" · ");
@@ -2323,7 +2247,7 @@ function accountBody(id){
     `</div>`;
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
   if(a.addr && !savedPin(id)) h+=`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`;
-  if(!S.demo && a.list==="mimo") h+=`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`;
+  if(a.list==="mimo") h+=`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`;
   const discovery=discoveryOf(a);
   if(discovery.kind==="assisted") h+=`<p class="small">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
   const center=currentCenter(id);
@@ -2507,11 +2431,6 @@ function fieldHtml(f){
   const st=ST_LABEL[f.status]?f.status:"not_checked";
   return `<span class="st ${st}">${ST_LABEL[st]}</span>${f.value?esc(f.value):""}${f.source||f.date?`<div class="src">${safeHttpUrl(f.link)?`<a href="${esc(safeHttpUrl(f.link))}" target="_blank" rel="noopener">${esc(f.source||"Source")}</a>`:esc(f.source||"")}${f.date?" · "+fmtDate(f.date):""}</div>`:""}`;
 }
-function evidenceCard(id,e){
-  if(e.disputed) return `<div class="ev contradicts" style="opacity:.85"><div class="spread"><span class="claim"><s>${esc(e.claim)}</s></span><span class="pill bad">Disputed</span></div><div class="small" style="margin-top:4px"><b>Field correction ${fmtDate(todayStr(new Date(e.disputed.at)))}:</b> ${esc(e.disputed.note)}</div><div class="meta">Original source: ${esc(e.source)}${safeHttpUrl(e.link)?` · <a href="${esc(safeHttpUrl(e.link))}" target="_blank" rel="noopener">open</a>`:""}</div><div class="act"><button class="btn ghost" data-act="undispute" data-id="${esc(id)}" data-ev="${esc(e.id)}">Undo</button></div></div>`;
-  const meta = [esc(e.source), e.date?fmtDate(e.date):"", e.retrievedAt?"checked "+fmtDate(todayStr(new Date(e.retrievedAt))):e.researchedAt?"researched "+fmtDate(todayStr(new Date(e.researchedAt))):"", e.time==="unknown"?"Current applicability unknown":e.time==="current"?"Current":"Historical", e.basis==="inferred"?"Inferred":"From a source", LEVEL[e.level]||"", e.verified?"Verified in field":"Needs field verification"].filter(Boolean).join(" · ");
-  return `<div class="ev ${esc(e.rel)}"><div class="spread"><span class="claim">${esc(e.claim)}</span><span class="pill ${e.rel==="supports"?"good":e.rel==="contradicts"?"bad":e.rel==="mixed"?"warn":""}">${esc(RELEVANCE[e.rel]||"")}</span></div>${e.detail?`<div class="small" style="margin-top:4px">${esc(e.sourceExcerpt||e.detail)}</div>`:""}<div class="meta">Source: ${meta}</div>${safeHttpUrl(e.link)?`<div class="small"><a href="${esc(safeHttpUrl(e.link))}" target="_blank" rel="noopener">Open source</a></div>`:""}<div class="act">${e.verified?"":`<button class="btn ghost" data-act="verify" data-id="${esc(id)}" data-ev="${esc(e.id)}">Mark verified</button>`}<button class="btn ghost" data-act="dispute" data-id="${esc(id)}" data-ev="${esc(e.id)}">Wrong?</button><button class="btn ghost" data-act="editev" data-id="${esc(id)}" data-ev="${esc(e.id)}">Edit</button></div></div>`;
-}
 function openDispute(id, evId){
   const ev = note(id).evidence.find(x=>x.id===evId); if(!ev) return;
   openSheet("What did you find?", ()=>`<div class="stack"><div class="card small"><b>Finding:</b> ${esc(ev.claim)}<div class="muted">Source: ${esc(ev.source)}</div></div><div class="field"><label for="dnote">What you saw or were told</label><textarea id="dnote" placeholder="Barbershop moved to Ste 141; Ste 139 is empty"></textarea><span class="hint">The original stays on record, marked wrong.</span></div></div>`,
@@ -2594,7 +2513,7 @@ function openVisit(id, opts={}){
     try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
     catch(e){ Object.assign(n,before); for(const key of Object.keys(n)) if(!Object.hasOwn(before,key)) delete n[key]; toast("Visit could not be saved. Retry when ready."); return; }
     finally{ savingVisit=false; commitmentWrites.delete(id); }
-    toast(S.demo?"Logged (examples aren't saved)":"Visit saved");
+    toast("Visit saved");
     openAccount(id);
   };
 }
@@ -2716,12 +2635,11 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
       b.discovery=selectedAnchor?{kind:"assisted",anchorId:selectedAnchor}:{kind:choice==="independent"?"independent":"unknown"};
     }
     if(!b.name){ toast("Add a business name."); return; }
-    if(!id && !S.demo){
+    if(!id){
       const existing=S.accounts[accountId(b)]?.id || matchAccount(b,S.accounts);
       if(existing){ toast("That business is already in your list."); openAccount(existing); return; }
     }
     const before=S;
-    if(S.demo && !id) startReal();
     S={...S, accounts:{...S.accounts}};
     let key = id;
     if(id){ S.accounts[id] = {...S.accounts[id], ...b}; }
@@ -2740,7 +2658,7 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
     UI.sheet=null; $("#sheet").hidden=true; render();
   };
 }
-function startReal(){ S = {accounts:{}, notes:{}, meta:{target:Number(S.meta.target)||200}, demo:false}; }
+function startReal(){ S = {accounts:{}, notes:{}, meta:{target:Number(S.meta.target)||200}, demo:false}; } // fresh workspace (tests and "Delete all data")
 
 /* ---- Import ---- */
 function openImport(){
@@ -2785,7 +2703,6 @@ function openImport(){
     const incoming = rowsToAccounts(I.rows, I.map, I.list, batch);
     if(!incoming.length){ toast("No rows had a name or address."); return; }
     const before = S;
-    if(S.demo) startReal();
     const r = mergeImport(S.accounts, incoming);
     S = {...S, accounts:r.accounts, meta:{...S.meta}};
     S.meta.lastImport = {rows:r.rows, premises:r.premises, shared:r.shared, at:new Date().toISOString()};
@@ -2807,7 +2724,6 @@ function openImport(){
 async function importResearch(obj){
   const v = validateResearch(obj);
   if(!v.ok){ showImportReport({errors:v.errors, warnings:v.warnings, fatal:true}); return; }
-  if(S.demo){ toast("Import your list first. Research only attaches to businesses already on your list."); return; }
   const ids=[...new Set(v.premises.map(p=>matchAccount(p.match,S.accounts)).filter(Boolean))];
   const staged={};
   for(const id of ids) if(S.notes[id]) staged[id]=structuredClone(S.notes[id]);
@@ -3205,7 +3121,7 @@ async function attachLiveResearch(){
         if(JSON.stringify(saved?.notes?.[r.id])!==JSON.stringify(S.notes[r.id]))throw Error("The brief could not be saved on this device.");
       }
     }
-    r.state="saved";UI.briefTab="overview";openAccount(r.id);toast(S.demo?"Saved to the examples only.":"Findings saved.");
+    r.state="saved";UI.briefTab="overview";openAccount(r.id);toast("Findings saved.");
   }catch(error){if(previous)S.notes[r.id]=previous;else delete S.notes[r.id];r.error="Save failed. Your draft is still available; retry saving. "+error.message;refreshLiveResearch();}
   finally{r.saving=false;}
 }
@@ -3318,7 +3234,6 @@ function pinStyle(id){
   const st=accountStatus(id), s=PIN_STYLES[st.k]||PIN_STYLES.new;
   return {...s, todayVisit: visitedToday(id)};
 }
-function pinColor(id){ return pinStyle(id).fill; }
 
 function pinVisible(id){
   const sf=UI.mapStatusFilter;

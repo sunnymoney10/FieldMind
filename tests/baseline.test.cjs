@@ -273,14 +273,6 @@ test('applyLoaded restores open account from sessionStorage',()=>{
   a.run(`applyLoaded({accounts:S.accounts,notes:S.notes,meta:{}})`);
   assert.equal(a.run(`UI.sheet?.account`),'x','account sheet should be reopened on reload');
 });
-test('applyLoaded does not restore state for demo workspace',()=>{
-  const a=app();
-  a.run(`sessionStorage.setItem('fieldmind.ui', JSON.stringify({tab:'saves',openId:null}));
-    S.demo=true;`);
-  a.run(`applyLoaded(null)`);
-  assert.notEqual(a.run(`UI.tab`),'saves','demo should not restore saved tab');
-});
-
 test('search with no match returns empty',()=>{
   const a=searchSetup();
   a.run(`UI.q='zzznomatch';`);

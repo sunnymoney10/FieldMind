@@ -12,10 +12,10 @@ test('all source/profile render paths suppress unsafe links, preserve safe links
  const a=app();a.run(`S.accounts.x={id:'x',name:'Synthetic'}; note('x').evidence=[];`);
  for(const link of ['javascript:alert(1)','data:text/html,evil','https://example.com/evidence']){
   a.set('link',link);a.run(`E={id:'e',source:'Synthetic',claim:'Finding',link,rel:'neutral',basis:'observed'};note('x').evidence=[E]`);
-  for(const code of ["sourcesBody('x')","evidenceCard('x',E)","evidenceCard('x',{...E,disputed:{note:'Correction',at:'2026-11-15'}})","fieldHtml({status:'found',value:'Fact',source:'Synthetic',link})"]){const out=a.run(code);assert.equal(out.includes('href="'+link+'"'),link.startsWith('https:'),code);}
+  for(const code of ["sourcesBody('x')","fieldHtml({status:'found',value:'Fact',source:'Synthetic',link})"]){const out=a.run(code);assert.equal(out.includes('href="'+link+'"'),link.startsWith('https:'),code);}
  }
 });
-test('legacy rendering escapes class attributes and visit numeric fields from backups',()=>{const a=app();a.set('payload',payload);assert.ok(!a.run(`visitCard('x',{result:'other',at:'2026-11-15',minutes:payload,gates:[]})`).includes(payload));assert.ok(!a.run(`evidenceCard('x',{id:'e',rel:'" onclick="evil',claim:'Synthetic'})`).includes('class="ev " onclick='));});
+test('legacy rendering escapes class attributes and visit numeric fields from backups',()=>{const a=app();a.set('payload',payload);assert.ok(!a.run(`visitCard('x',{result:'other',at:'2026-11-15',minutes:payload,gates:[]})`).includes(payload));});
 test('CSV blocks formulas including whitespace/control prefixes and preserves ordinary values',()=>{
  const a=app();for(const value of ['=1+1','+cmd','-1+2','@SUM(1)','  =1','\t=1','\r=1','\n=1']){a.set('value',value);const out=a.run('csvCell(value)');assert.ok(out.startsWith("'")||out.startsWith('"\''),JSON.stringify(value));}
  a.set('value','Synthetic, "Bakery"');assert.equal(a.run('csvCell(value)'),'"Synthetic, ""Bakery"""');assert.equal(a.run('csvCell(12.5)'),'12.5');

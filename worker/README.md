@@ -5,7 +5,7 @@
     python3 worker/fmworker.py rules runs/<dir>          # model-free claim drafts from retrieval.jsonl
     python3 worker/fmworker.py build runs/<dir> [--as-of YYYY-MM-DD]
     python3 tests/test_worker.py                         # synthetic rule tests
-    python3 tests/test_app_import.py                     # imports runs/live-001 into reference/app-copy.html
+    python3 scripts/app_import_check.py [run_dir]       # imports a run's research into the real app (index.html)
 
 `runs/live-001` is the live Videri Chocolate Factory run (public business, not on any MIMO list).
 `adapters/oss_retriever.py` is the SearXNG + Crawl4AI retrieval adapter (written, not yet run).

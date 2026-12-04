@@ -31,7 +31,7 @@ The check step applies these rules:
 
 **Tests:**
 - 22 synthetic unit tests: `tests/test_worker.py`, 22/22 pass.
-- An import test against an isolated copy of the app: `tests/test_app_import.py`, PASS.
+- An import check against the real app: `scripts/app_import_check.py` (manual; needs a run folder).
   - The research file validates against the v2 schema with 0 errors.
   - It matched 1 of 1 premises and the brief shows the occupant.
   - It rendered 16 source links.
