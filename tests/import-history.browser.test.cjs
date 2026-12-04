@@ -43,7 +43,7 @@ test('list updates survive reload and a failed local save can be retried',async(
     await page.locator('[data-mode="list"]').click();
     const rows=page.locator('#view [data-open]');
     assert.equal(await rows.count(),2);
-    for(const t of await rows.allInnerTexts()) assert.match(t,/Don't contact/);
+    for(const t of await rows.allTextContents()) assert.match(t,/Don't contact/); // textContent: off-screen rows skip layout (content-visibility)
     await page.locator('[data-open]',{hasText:'Synthetic New Tenant'}).click();
     assert.equal(await page.locator('[data-act="visit"]').isDisabled(),true);
     assert.equal(await page.locator('[data-act="liveresearch"]').isDisabled(),true);
