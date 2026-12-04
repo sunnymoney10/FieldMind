@@ -123,3 +123,67 @@ test('a day route keeps the nearest 60 open stops',()=>{
   assert.equal(a.run('ROUTE_MAX'),60);
   assert.equal(a.run('planRoute([34.999,-78], c.slice(0,ROUTE_MAX)).length'),60);
 });
+
+test('address search parses map-service results into street, city and ZIP',()=>{
+  const a=app();
+  const r=a.run(`parsePlaces([{lat:'35.1',lon:'-78.3',display_name:'100, Example Road, Sample Town, NC, 28000, United States',name:'',address:{house_number:'100',road:'Example Road',town:'Sample Town',postcode:'28000-1234',state:'North Carolina'}},
+    {lat:'x',lon:'1'}, {lat:'35.2',lon:'-78.4',name:'Synthetic Diner',address:{road:'Main St',city:'Sample City'}}])`);
+  assert.equal(r.length,2,'bad coordinates are dropped');
+  assert.equal(r[0].street,'100 Example Road'); assert.equal(r[0].city,'Sample Town'); assert.equal(r[0].zip,'28000'); assert.equal(r[0].name,'');
+  assert.equal(r[1].name,'Synthetic Diner'); assert.equal(r[1].city,'Sample City');
+  assert.equal(a.run('parsePlaces(null).length'),0);
+});
+
+test('search on your list ranks name matches before address matches',()=>{
+  const a=app();
+  a.run(`S.accounts={a:{id:'a',name:'Oak Cafe',addr:'1 Elm St'},b:{id:'b',name:'Elm Bakery',addr:'2 Oak Ave'},c:{id:'c',name:'Cafe Oak',addr:'3 Pine St'},d:{id:'d',name:'Pine Shop',addr:'4 Pine St'}};`);
+  assert.deepEqual(JSON.parse(a.run(`JSON.stringify(localMatches('oak'))`)),['a','c','b']);
+  assert.deepEqual(JSON.parse(a.run(`JSON.stringify(localMatches('o'))`)),[],'one letter is not a search');
+});
+
+test('Google Maps links carry at most 3 waypoints and chain end to start',()=>{
+  const a=app();
+  const links=JSON.parse(a.run(`JSON.stringify(mapsLegLinks(['Base','S1','S2','S3','S4','S5','S6','Base']))`));
+  assert.equal(links.length,2);
+  const q=u=>Object.fromEntries(new URL(u).searchParams);
+  assert.equal(q(links[0]).origin,'Base'); assert.equal(q(links[0]).destination,'S4'); assert.equal(q(links[0]).waypoints,'S1|S2|S3');
+  assert.equal(q(links[1]).origin,'S4'); assert.equal(q(links[1]).destination,'Base'); assert.equal(q(links[1]).waypoints,'S5|S6');
+  for(const u of links){ assert.ok(u.length<2048); assert.ok(q(u).waypoints.split('|').length<=3); }
+  assert.equal(JSON.parse(a.run(`JSON.stringify(mapsLegLinks(['A','B']))`)).length,1);
+});
+
+test('install runs group pending enrollments by date, route from the base, and share no account data',()=>{
+  const a=app();
+  a.run(`S.accounts={};S.notes={};S.meta={installer:{name:'Synthetic Installer',place:'Sample Town, NC',ll:[35.0,-78.3]}};
+    const mk=(id,lat,res,install,extra={})=>{ S.accounts[id]={id,name:'Synthetic '+id,addr:id+' Main St',city:'Sample City',zip:'28000',acct:'9999000'+id.length,contact:'Private Person',...extra}; if(lat) note(id).geo={lat,lng:-78.3}; note(id).visits.push({id:'v'+id,at:'2026-11-01T12:00:00Z',result:res,sub:'',gates:[],install,kw:3,level:'50'}); };
+    mk('far',35.30,'optin','2030-01-08'); mk('near',35.05,'optin','2030-01-08'); mk('mid',35.15,'optin','2030-01-08');
+    mk('nodate',35.1,'optin',''); mk('nomap',null,'optin','2030-01-08'); mk('past',35.1,'optin','2020-01-01'); mk('no',35.1,'not_interested','');
+    mk('sup',35.1,'optin','2030-01-08',{suppressed:true});`);
+  const runs=JSON.parse(a.run(`JSON.stringify(installRuns('2026-12-04'))`));
+  assert.deepEqual(runs.map(r=>r.date),['2030-01-08',''],'dated runs first, unscheduled last');
+  assert.deepEqual(runs[0].ids,['near','mid','far'],'ordered outward from the base');
+  assert.deepEqual(runs[0].unplaced,['nomap']);
+  assert.ok(runs[0].miles>40 && runs[0].miles<45, String(runs[0].miles));
+  const text=a.run(`installRunText(installRuns('2026-12-04')[0])`);
+  assert.match(text,/^Install run · /);
+  assert.match(text,/1\. Synthetic near — near Main St, Sample City, 28000 · 3 kW · 50% level/);
+  assert.match(text,/Not on the map yet:\n- Synthetic nomap/);
+  assert.match(text,/origin=Sample\+Town%2C\+NC|origin=Sample%20Town%2C%20NC/);
+  assert.doesNotMatch(text,/9999000|Private Person/,'no account numbers or contact names');
+  assert.doesNotMatch(text,/Synthetic (past|no|sup)\b/);
+});
+
+test('the installer is a user setting, never a constant in this public repo',()=>{
+  // S.meta.installer is only ever built from the rep's own form input.
+  const assigns=[...html.matchAll(/installer\s*[:=]\s*\{[^}]*\}/g)].map(m=>m[0]);
+  assert.deepEqual(assigns,['installer={name, place, ll}'],'only the settings form writes it');
+});
+
+test('stop geocoding drops suite and unit, which the free geocoder often fails on',async()=>{
+  const a=app(); const seen=[];
+  a.set('fetch',async u=>{ seen.push(new URL(u).searchParams.get('q')); return {ok:true,json:async()=>[]}; });
+  a.run(`S.demo=true;S.accounts={x:{id:'x',name:'Synthetic',addr:'412 Example Pkwy, Ste 3',city:'Raleigh',zip:'27606'},y:{id:'y',name:'Synthetic 2',addr:'9 Main St #200',city:'Garner'}};S.notes={};`);
+  await a.run(`geocodeAccount('x')`); await a.run(`geocodeAccount('y')`);
+  assert.deepEqual(seen,['412 Example Pkwy, Raleigh, NC, 27606','9 Main St, Garner, NC']);
+  assert.equal(a.run(`S.notes.x.geoMiss>''`),true,'a miss is remembered so it is not retried every visit');
+});

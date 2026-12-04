@@ -422,7 +422,8 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{f
 .route-mode-toggle.compact{padding:0;gap:0;flex-shrink:0}
 .route-mode-toggle.compact button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:0}
 .route-mode-toggle.compact button:first-child{border-radius:var(--r-pill) 0 0 var(--r-pill)}.route-mode-toggle.compact button:last-child{border-radius:0 var(--r-pill) var(--r-pill) 0;border-left:0}
-#fm-map.popup-open .fm-card{display:none}
+#fm-map.drawing .fm-search,#fm-map.drawing .fm-legend,#fm-map.drawing .fm-toolbar{display:none}
+#fm-map.popup-open .fm-card,#fm-map.popup-open .fm-loc,#fm-map.popup-open .fm-legend,#fm-map.popup-open .fm-areas{display:none}
 .fm-stats span{white-space:nowrap}
 #view.map-active{overflow:hidden!important;padding:0!important;display:flex;flex-direction:column}
 #view.map-active>*{flex-shrink:0}
@@ -447,7 +448,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{f
 .fq-line{background:#fff!important;border:1px solid #D6D1C6!important;color:#1C2022!important}
 .pin-quick:active,.fq-line:active{transform:scale(.97)}
 .fm-ov{position:absolute;z-index:900;font-family:var(--body)}
-.fm-legend{top:10px;left:10px;background:rgba(28,32,34,.9);backdrop-filter:blur(6px);border-radius:var(--r);padding:8px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.fm-legend{top:64px;left:10px;background:rgba(28,32,34,.9);backdrop-filter:blur(6px);border-radius:var(--r);padding:8px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .fm-leg-h{font-size:var(--fs-xs);color:#BAC3C5;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 2px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fm-leg-clear{background:none;border:0;color:#DCEF55;font:600 var(--fs-xs) var(--body);text-transform:none;letter-spacing:0;cursor:pointer;padding:0 10px;min-height:44px}
 .fm-leg-row{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:#F1EBDF;font:500 var(--fs-sm) var(--body);padding:5px 6px;min-height:44px;border-radius:var(--r-sm);cursor:pointer;text-align:left}
@@ -456,11 +457,33 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{f
 .fm-leg-row.on{background:rgba(220,239,85,.16)}.fm-leg-row.dim{opacity:.45}
 .fm-legend.mini{padding:0 4px;min-width:0}.fm-leg-mini{display:flex;gap:8px;align-items:center;background:none;border:0;color:#F1EBDF;font:700 var(--fs-sm) var(--body);min-height:44px;padding:0 8px;cursor:pointer}.fm-leg-mini i{display:inline-block;width:10px;height:10px;border-radius:var(--r-full);margin-right:4px;border:1.5px solid rgba(255,255,255,.5);vertical-align:-1px;font-style:normal}
 .fm-leg-hide{background:none;border:0;color:#BAC3C5;font:600 var(--fs-xs) var(--body);cursor:pointer;padding:0 10px;min-height:44px;text-transform:none;letter-spacing:0}
-.fm-toolbar{right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.fm-toolbar{right:10px;top:64px;display:flex;flex-direction:column;gap:6px}
 .fm-toolbar button{width:50px;height:50px;border-radius:var(--r);background:rgba(28,32,34,.92);color:#F1EBDF;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .fm-toolbar small{font-size:10px;font-weight:600}
+.fm-toolbar button b{position:absolute;margin:-30px -30px 0 0;background:#FF3D8C;color:#fff;font:700 10px/16px var(--body);min-width:16px;height:16px;border-radius:var(--r-pill);padding:0 4px}
+.fm-search{position:absolute;z-index:960;top:10px;left:10px;right:10px;font-family:var(--body)}
+.fm-search form{display:flex;background:#fff;border-radius:var(--r-pill);box-shadow:0 2px 10px rgba(0,0,0,.22);overflow:hidden}
+.fm-search input{flex:1;min-width:0;border:0;background:none;font:16px var(--body);padding:0 14px;min-height:44px;color:#1C2022}
+.fm-search input:focus{outline:none}.fm-search form:focus-within{box-shadow:0 0 0 2px #1C2022,0 2px 10px rgba(0,0,0,.22)}
+.fm-search form button{border:0;background:#1C2022;color:#DCEF55;font:600 var(--fs-sm) var(--body);padding:0 16px;min-height:44px;cursor:pointer}
+.fm-search form button.x{background:none;color:#5d6574;padding:0 12px}
+.fm-sr{margin-top:6px;background:#fff;border-radius:var(--r);box-shadow:0 4px 18px rgba(0,0,0,.25);overflow:hidden;max-height:50vh;overflow-y:auto}
+.fm-sr button{display:block;width:100%;text-align:left;border:0;border-top:1px solid #ECE8DF;background:#fff;padding:10px 14px;min-height:44px;font:var(--fs-sm)/1.3 var(--body);color:#1C2022;cursor:pointer}
+.fm-sr button:first-child{border-top:0}.fm-sr button b{display:block;font-size:var(--fs-base)}.fm-sr button span{color:#5d6574}
+.fm-sr .h{padding:8px 14px 2px;font:700 var(--fs-xs) var(--body);letter-spacing:.05em;text-transform:uppercase;color:#5d6574}
+.fm-sr .msg{padding:12px 14px;font-size:var(--fs-sm);color:#5d6574}
+.fm-pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#FF3D8C;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.fm-base{width:30px;height:30px;border-radius:var(--r-sm);background:#1C2022;color:#DCEF55;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.fm-loc{top:118px;left:10px;right:70px;background:#fff;border-radius:var(--r);padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.22);display:flex;align-items:center;gap:10px;font-size:var(--fs-sm);color:#1C2022}
+.fm-loc span{flex:1;line-height:1.3}.fm-loc button{min-height:44px;border-radius:var(--r-sm);border:0;background:#1C2022;color:#DCEF55;font:600 var(--fs-sm) var(--body);padding:0 12px;cursor:pointer;white-space:nowrap}
+.fm-loc button.x{background:none;color:#5d6574;padding:0 8px}
+.fm-rnum.inst{background:#FF3D8C;color:#fff}
+.fm-runs .fm-run{border:1px solid #E4DDCF;border-radius:var(--r-sm);padding:8px;margin-bottom:6px}
+.fm-runs .fm-run b{display:block;font-size:var(--fs-sm)}.fm-runs .fm-run span{display:block;font-size:var(--fs-xs);color:#5d6574;margin:2px 0 6px}
+.fm-runs .fm-run div{display:flex;gap:6px}.fm-runs .fm-run div button{flex:1;min-height:44px;border-radius:var(--r-sm);border:1px solid #D6D1C6;background:#fff;font:600 var(--fs-sm) var(--body);cursor:pointer;color:#1C2022}
+.fm-runs .fm-run div button.pri{background:#1C2022;color:#DCEF55;border-color:#1C2022}
 .fm-toolbar button[aria-pressed="true"]{background:#DCEF55;color:#1C2022}
-.fm-areas{top:64px;left:10px;width:min(280px,calc(100% - 84px));background:#fff;border-radius:var(--r);padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-height:60%;overflow:auto}
+.fm-areas{top:64px;left:10px;width:min(300px,calc(100% - 84px));z-index:950;background:#fff;border-radius:var(--r);padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-height:60%;overflow:auto}
 .fm-areas .fm-leg-h{color:#5d6574}
 .fm-area{display:flex;gap:4px;margin-bottom:6px;border-radius:var(--r-sm);border:1px solid #E4DDCF}
 .fm-area.on{border-color:#FF3D8C}
@@ -1311,6 +1334,10 @@ function viewInsightsBase(quality=""){
 
   html += `<div class="section-h"><h2>Your list</h2></div><div class="row"><button class="btn" data-act="import">Import list</button><button class="btn" data-act="add">Add account</button></div>`;
   html += quality;
+  const inst=S.meta.installer;
+  html += `<div class="section-h"><h2>Installer</h2></div>` + (inst
+    ? `<div class="card spread"><div><b>${esc(inst.name||"Installer")}</b><div class="muted small">Works from ${esc(inst.place)}${inst.ll?"":" · location not found yet"}</div></div><button class="btn" data-act="instedit">Change</button></div>`
+    : `<div class="card"><p class="small muted" style="margin:0 0 8px">Add who installs your enrollments and the town they work from. Install runs on the map start and end there.</p><button class="btn" data-act="instedit">Add installer</button></div>`);
   html += `<details class="fold"><summary>Settings and backup</summary><div class="inner stack">
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
     <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
@@ -1988,8 +2015,8 @@ function openSiteHours(id){
 }
 
 /* ---- Account add/edit ---- */
-function openAccountForm(id){
-  const a = id ? {...S.accounts[id]} : {name:"",addr:"",city:"",zip:"",acct:"",phone:"",contact:"",bizType:"",device:"",list:"approved"};
+function openAccountForm(id, preset={}){
+  const a = id ? {...S.accounts[id]} : {name:"",addr:"",city:"",zip:"",acct:"",phone:"",contact:"",bizType:"",device:"",list:"approved", ...(preset.fields||{})};
   const body = () => `<form id="aform" class="stack" onsubmit="return false">
     ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}
     <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}</div></details>
@@ -2005,6 +2032,7 @@ function openAccountForm(id){
     if(id){ S.accounts[id] = {...S.accounts[id], ...b}; }
     else { b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true; if(S.accounts[b.id]){ toast("That account is already in your list."); openAccount(b.id); return; } S.accounts[b.id]=b; key=b.id; }
     try{ await Store.saveAccounts(); }catch(e){ return; }
+    if(!id && preset.geo){ note(key).geo={...preset.geo, src:"map search"}; try{ await Store.saveNote(key); }catch(e){} clearSearchPin(); }
     UI.sheet=null; openAccount(key);
   };
   UI.delAcct = async () => {
@@ -2186,6 +2214,11 @@ document.addEventListener("click", async e => {
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
   else if(act==="add") openAccountForm(null);
   else if(act==="routeall"){ UI.routeShowAll=true; render(); }
+  else if(act==="instedit") openInstallerForm();
+  else if(act==="instsave") UI.saveInstaller?.();
+  else if(act==="instdel") UI.delInstaller?.();
+  else if(act==="closesheet") closeSheet();
+  else if(act==="locsteps") openLocationHelp();
   else if(act==="editacct") openAccountForm(id);
   else if(act==="sitehours") openSiteHours(id);
   else if(act==="savesitehours") UI.saveSiteHours();
@@ -2415,7 +2448,7 @@ function loadLeaflet(cb){
 
 // ---- Map state ----
 let _fmMap=null, _fmIds=[], _pinLayers={}, _clusterLayer=null, _routeLayer=null, _terrLayer=null, _drawLayer=null, _fmView=null;
-let _gpsMarker=null, _gpsAccCircle=null, _gpsWatch=null, _gpsLast=null, _gpsWanted=false;
+let _gpsMarker=null, _gpsAccCircle=null, _gpsWatch=null, _gpsLast=null, _gpsWanted=false, _gpsFollow=false, _searchPin=null, _baseLayer=null;
 const CLUSTER_MIN_ZOOM = 15, CLUSTER_MIN_PINS = 30, ROUTE_MAX = 60;
 
 const PIN_STYLES = {
@@ -2459,6 +2492,7 @@ function pinPopupHtml(id){
     <div class="fp-meta">${esc([a.addr,a.city].filter(Boolean).join(", "))}${bizType?" · "+esc(bizType):""}</div>
     ${lastLine}
     <div class="fp-hours" style="color:${hoursColor}">${esc(hours.label)}</div>
+    ${st.k==="enrolled" && S.meta.installer?.ll && geoOf(id) ? `<div class="fp-meta">${geoDist(S.meta.installer.ll, geoOf(id)).toFixed(0)} mi from ${esc(S.meta.installer.name||"installer")}'s base${v?.install?` · install ${esc(fmtDate(v.install))}`:""}</div>` : ""}
     ${brief?`<div class="fp-brief">${esc(clip(brief,120))}</div>`:""}
     <div class="fp-grid">
       <button class="pin-quick fq-good" data-pinid="${esc(id)}" data-pinact="optin">✓ Enrolled</button>
@@ -2524,7 +2558,7 @@ function mapRefresh(){
     if(m._fmKey!==key){ m._fmKey=key; m.setRadius(Math.round(9*ps.rm)); m.setStyle({color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op}); }
   }
   const vis=_fmIds.filter(id=>_pinLayers[id] && pinVisible(id));
-  const drawing=!!UI.drawing, onRoute=new Set(UI.mapRoute?.ids||[]);
+  const drawing=!!UI.drawing, onRoute=new Set([...(UI.mapRoute?.ids||[]), ...(UI.mapInstall ? (installRuns().find(r=>r.date===UI.mapInstall.date)?.ids||[]) : [])]);
   _clusterLayer.clearLayers();
   const show=new Set();
   // While outlining an area, pins ignore taps so every tap lands as a corner
@@ -2545,6 +2579,7 @@ function mapRefresh(){
     const on=_fmMap.hasLayer(m);
     if(show.has(id) && !on) m.addTo(_fmMap); else if(!show.has(id) && on) _fmMap.removeLayer(m);
   }
+  _fmMap.getContainer().classList.toggle("drawing", drawing);
   drawTerritories(); drawRoute(); buildOverlays();
 }
 
@@ -2570,11 +2605,22 @@ function planMapRoute(){
   const ids=planRoute(_gpsLast, capped);
   UI.mapRoute={ids, of:cands.length}; saveRoute();
   mapRefresh();
-  _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {padding:[56,56], maxZoom:16});
+  _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
 function _center(){ const c=_fmMap.getCenter(); return [c.lat,c.lng]; }
 function drawRoute(){
   _routeLayer.clearLayers();
+  const inst=S.meta.installer;
+  if(inst?.ll){
+    L.marker(inst.ll,{icon:L.divIcon({className:"", iconSize:[30,30], html:`<div class="fm-base"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></div>`}), keyboard:false, zIndexOffset:400})
+      .bindTooltip(`${esc(inst.name||"Installer")} · ${esc(inst.place)}`, {direction:"top", offset:[0,-14], className:"fm-tip"}).addTo(_routeLayer);
+    const run = UI.mapInstall ? installRuns().find(r=>r.date===UI.mapInstall.date) : null;
+    if(run && run.ids.length){
+      const lls=run.ids.map(geoOf);
+      L.polyline([inst.ll, ...lls, inst.ll], {color:"#FF3D8C", weight:3, opacity:.8, dashArray:"2 7", interactive:false}).addTo(_routeLayer);
+      run.ids.forEach((id,i)=>{ const mk=L.marker(geoOf(id),{icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,26], html:`<div class="fm-rnum inst">${i+1}</div>`}), zIndexOffset:500}); mk.on("click",()=>_pinLayers[id]?.openPopup()); _routeLayer.addLayer(mk); });
+    }
+  }
   const ids=UI.mapRoute?.ids||[]; if(!ids.length) return;
   const lls=ids.map(geoOf).filter(Boolean);
   L.polyline((_gpsLast?[_gpsLast]:[]).concat(lls), {color:"#1C2022", weight:3, opacity:.65, dashArray:"6 8", interactive:false}).addTo(_routeLayer);
@@ -2651,27 +2697,53 @@ function buildOverlays(){
   const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const tb=_overlay(`
     <button data-tool="add" aria-label="Add business">${ic('<path d="M12 5v14M5 12h14"/>')}<small>Add</small></button>
-    <button data-tool="areas" aria-label="Areas" aria-pressed="${!!UI.mapAreasOpen}">${ic('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')}<small>Areas</small></button>
+    ${S.meta.installer?(()=>{ const n=pendingInstalls().length; return `<button data-tool="installs" aria-label="Install runs${n?", "+n+" waiting":""}" aria-pressed="${UI.mapPanel==="installs"||!!UI.mapInstall}">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}${n?`<b>${n}</b>`:""}<small>Installs</small></button>`; })():""}
+    <button data-tool="areas" aria-label="Areas" aria-pressed="${UI.mapPanel==="areas"}">${ic('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')}<small>Areas</small></button>
     <button data-tool="route" aria-label="${routing?"End route":"Plan route"}" aria-pressed="${routing}">${ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>')}<small>${routing?"End":"Route"}</small></button>
-    <button data-tool="gps" aria-label="Locate me" aria-pressed="${!!_gpsWatch}">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".35"/>')}<small>Me</small></button>`, "fm-toolbar");
+    <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".35"/>')}<small>Me</small></button>`, "fm-toolbar");
   tb.querySelector('[data-tool="add"]').addEventListener("click",()=>openAccountForm(null));
-  tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); });
+  tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(UI.locState==="denied"){ openLocationHelp(); return; } _gpsFollow=true; if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); buildOverlays(); });
+  tb.querySelector('[data-tool="installs"]')?.addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="installs"?null:"installs"; buildOverlays(); });
   tb.querySelector('[data-tool="route"]').addEventListener("click",()=>{ if(UI.mapRoute?.ids?.length){ UI.mapRoute=null; saveRoute(); mapRefresh(); } else { _startGPS(); planMapRoute(); } });
-  tb.querySelector('[data-tool="areas"]').addEventListener("click",()=>{ UI.mapAreasOpen=!UI.mapAreasOpen; buildOverlays(); });
+  tb.querySelector('[data-tool="areas"]').addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="areas"?null:"areas"; buildOverlays(); });
 
   // Areas panel
-  if(UI.mapAreasOpen){
+  if(UI.mapPanel==="installs"){
+    const inst=S.meta.installer||{}, runs=installRuns();
+    const body = !inst.ll ? `<p class="fm-area-empty">Couldn't place ${esc(inst.place||"the installer's town")} on the map. Update it in More → Installer.</p>`
+      : runs.length ? runs.map((r,i)=>`<div class="fm-run"><b>${r.date?esc(fmtDate(r.date)):"No install date yet"}</b><span>${r.ids.length+r.unplaced.length} stop${r.ids.length+r.unplaced.length===1?"":"s"}${r.miles?` · ~${Math.round(r.miles)} mi loop from ${esc(inst.place)}`:""}${r.unplaced.length?` · ${r.unplaced.length} not on map`:""}</span><div><button data-run-map="${i}" ${r.ids.length?"":"disabled"}>Show</button><button class="pri" data-run-send="${i}">Send</button></div></div>`).join("")
+      : `<p class="fm-area-empty">No enrollments waiting for install.</p>`;
+    const panel=_overlay(`<div class="fm-leg-h">Installs · ${esc(inst.name||"Installer")}</div>${body}`, "fm-areas fm-runs");
+    panel.querySelectorAll("[data-run-map]").forEach(b=>b.addEventListener("click",()=>{ const r=runs[+b.dataset.runMap]; UI.mapInstall={date:r.date}; UI.mapPanel=null; mapRefresh(); const lls=r.ids.map(geoOf).concat([inst.ll]); _fmMap.fitBounds(L.latLngBounds(lls),{paddingTopLeft:[24,130], paddingBottomRight:[76,190]}); }));
+    panel.querySelectorAll("[data-run-send]").forEach(b=>b.addEventListener("click",()=>shareRun(runs[+b.dataset.runSend])));
+  }
+  if(UI.mapPanel==="areas"){
     const terrs=S.meta.territories||[];
     const list=terrs.map(t=>{ const p=territoryProgress(t,ids), on=UI.mapTerritory===t.id;
       return `<div class="fm-area${on?" on":""}"><button class="fm-area-main" data-focus="${esc(t.id)}"><b>${esc(t.name)}</b><span>${p.worked} of ${p.total} worked · ${p.enrolled} enrolled</span><em style="--p:${p.pct}%"></em></button><button class="fm-area-x" data-del="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">✕</button></div>`; }).join("");
     const panel=_overlay(`<div class="fm-leg-h">Areas</div>${list||`<p class="fm-area-empty">Outline the blocks you'll work, then route inside them.</p>`}<button class="fm-draw-btn" data-draw>+ Draw an area</button>`, "fm-areas");
     panel.querySelectorAll("[data-focus]").forEach(b=>b.addEventListener("click",()=>{ const id=b.dataset.focus; UI.mapTerritory = UI.mapTerritory===id?null:id; const t=terrs.find(x=>x.id===id); if(UI.mapTerritory && t) _fmMap.fitBounds(L.latLngBounds(t.pts),{padding:[40,40]}); mapRefresh(); }));
     panel.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>deleteTerritory(b.dataset.del)));
-    panel.querySelector("[data-draw]").addEventListener("click",()=>{ UI.drawing={pts:[]}; UI.mapAreasOpen=false; UI.mapTerritory=null; mapRefresh(); });
+    panel.querySelector("[data-draw]").addEventListener("click",()=>{ UI.drawing={pts:[]}; UI.mapPanel=null; UI.mapTerritory=null; mapRefresh(); });
   }
 
-  // Bottom card: drawing > route > stats
-  if(UI.drawing){
+  // Live-location prompt (only until location is on or the rep dismisses it)
+  if(!_gpsWatch && !UI.locDismissed && !UI.drawing && ["prompt","unknown","denied"].includes(UI.locState)){
+    const denied=UI.locState==="denied";
+    const c=_overlay(`<span>${denied?"Location is blocked for FieldMind on this phone.":"See your live location on the map."}</span><button data-l="go">${denied?"How to fix":"Turn on"}</button><button class="x" data-l="x" aria-label="Dismiss">✕</button>`, "fm-loc");
+    c.querySelector('[data-l="go"]').addEventListener("click",()=>{ if(denied) openLocationHelp(); else { _gpsFollow=true; _startGPS(); } });
+    c.querySelector('[data-l="x"]').addEventListener("click",()=>{ UI.locDismissed=true; buildOverlays(); });
+  }
+
+  // Bottom card: drawing > install run > route > stats
+  const instRun = UI.mapInstall ? installRuns().find(r=>r.date===UI.mapInstall.date) : null;
+  if(UI.mapInstall && !instRun) UI.mapInstall=null;
+  if(instRun && !UI.drawing){
+    const c=_overlay(`<div class="fm-card-k">Install run · ${esc(S.meta.installer?.name||"Installer")}</div><div class="fm-card-t">${instRun.date?esc(fmtDate(instRun.date)):"No install date yet"} · ${instRun.ids.length} stop${instRun.ids.length===1?"":"s"}</div><div class="fm-card-s">~${Math.round(instRun.miles)} mi loop from ${esc(S.meta.installer?.place||"base")}, straight-line</div>
+      <div class="fm-card-b"><button class="pri" data-i="send">Send</button><button data-i="close">Close</button></div>`, "fm-card");
+    c.querySelector('[data-i="send"]').addEventListener("click",()=>shareRun(instRun));
+    c.querySelector('[data-i="close"]').addEventListener("click",()=>{ UI.mapInstall=null; mapRefresh(); });
+  } else if(UI.drawing){
     const n=UI.drawing.pts.length;
     const c=_overlay(`<div class="fm-card-t">Tap the map at each corner</div><div class="fm-card-s">${n} point${n===1?"":"s"}${n>=3?" · ready to save":""}</div>
       <div class="fm-card-b"><button data-d="undo" ${n?"":"disabled"}>Undo</button><button data-d="cancel">Cancel</button><button data-d="save" class="pri" ${n>=3?"":"disabled"}>Save area</button></div>`, "fm-card");
@@ -2707,8 +2779,14 @@ function _startGPS(){
       _gpsAccCircle=L.circle(_gpsLast,{radius:accuracy, color:"#1C2022", weight:1, fillColor:"#1C2022", fillOpacity:.06, interactive:false}).addTo(_fmMap);
       _gpsMarker=L.circleMarker(_gpsLast,{radius:7, color:"#fff", weight:3, fillColor:"#1C2022", fillOpacity:1, interactive:false, className:"fm-gps"}).addTo(_fmMap);
     } else { _gpsMarker.setLatLng(_gpsLast); _gpsAccCircle.setLatLng(_gpsLast).setRadius(accuracy); }
+    UI.locState="granted";
     if(first){ if(!UI.mapRoute) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),15)); mapRefresh(); }
-  }, ()=>{ if(_gpsWatch!=null) navigator.geolocation.clearWatch(_gpsWatch); _gpsWatch=null; _gpsWanted=false; toast("Couldn't get your location. Check location permission."); buildOverlays(); }, {enableHighAccuracy:true, maximumAge:15000, timeout:20000});
+    else if(_gpsFollow) _fmMap.panTo(_gpsLast, {animate:true});
+  }, err=>{
+    if(_gpsWatch!=null) navigator.geolocation.clearWatch(_gpsWatch); _gpsWatch=null; _gpsWanted=false; _gpsFollow=false;
+    if(err && err.code===1){ UI.locState="denied"; UI.locDismissed=false; } else toast("Couldn't get a location fix. Try again outside or near a window.");
+    buildOverlays();
+  }, {enableHighAccuracy:true, maximumAge:15000, timeout:20000});
 }
 function _stopGPS(){
   if(_gpsWatch!=null && typeof navigator!=="undefined"){ navigator.geolocation.clearWatch(_gpsWatch); }
@@ -2734,7 +2812,8 @@ async function drainGeocodeQueue(){
   _geoDraining=false;
 }
 async function geocodeAccount(id){
-  const a=S.accounts[id], q=[a.addr, a.city, a.state||"NC", a.zip].filter(Boolean).join(", ");
+  const a=S.accounts[id], street=String(a.addr||"").replace(/\s*,?\s*(?:\b(?:ste|suite|unit|bldg|building|apt)\b\.?|#).*$/i,"").trim();
+  const q=[street, a.city, a.state||"NC", a.zip].filter(Boolean).join(", ");
   if(!a.addr) return;
   const resp=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`);
   if(!resp.ok) return;
@@ -2745,6 +2824,186 @@ async function geocodeAccount(id){
   n.geo={lat, lng, src:"nominatim"};
   Store.saveNote(id).catch(()=>{});
   if(_fmMap){ const first=!Object.keys(_pinLayers).length; addPinToMap(id); if(first) _fmMap.setView([lat,lng],15); }
+}
+
+// ---- Address and stop search (Nominatim: one request per search, never per keystroke) ----
+async function geocodeQuery(q, limit=5){
+  let vb="";
+  if(_fmMap){ const b=_fmMap.getBounds().pad(2); vb=`&viewbox=${b.getWest().toFixed(4)},${b.getNorth().toFixed(4)},${b.getEast().toFixed(4)},${b.getSouth().toFixed(4)}`; }
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${limit}&countrycodes=us${vb}&q=${encodeURIComponent(q)}`);
+  if(!r.ok) throw Error("lookup "+r.status);
+  return parsePlaces(await r.json());
+}
+function parsePlaces(data){
+  return (Array.isArray(data)?data:[]).map(d=>{
+    const a=d.address||{}, lat=+d.lat, lng=+d.lon; if(!isFinite(lat)||!isFinite(lng)) return null;
+    const street=[a.house_number,a.road].filter(Boolean).join(" ");
+    return {ll:[lat,lng], street, city:a.city||a.town||a.village||a.hamlet||a.suburb||"", zip:String(a.postcode||"").slice(0,5), state:a.state||"",
+      label:String(d.display_name||""), name: d.name && d.name!==a.road && d.name!==street ? String(d.name) : ""};
+  }).filter(Boolean);
+}
+function localMatches(q, max=5){
+  const t=String(q||"").trim().toLowerCase(); if(t.length<2) return [];
+  const out=[];
+  for(const id of Object.keys(S.accounts)){
+    const a=S.accounts[id], name=(a.name||"").toLowerCase(), addr=(a.addr||"").toLowerCase();
+    const s = name.startsWith(t)?0 : addr.startsWith(t)?1 : name.includes(t)?2 : addr.includes(t)?3 : -1;
+    if(s>=0) out.push([s,id]);
+  }
+  return out.sort((a,b)=>a[0]-b[0]).slice(0,max).map(x=>x[1]);
+}
+function buildSearch(host){
+  const box=document.createElement("div"); box.className="fm-search";
+  box.innerHTML=`<form role="search"><input type="search" enterkeyhint="search" placeholder="Search an address or business" aria-label="Search an address or business" autocomplete="off"><button type="button" class="x" hidden aria-label="Clear search">✕</button><button type="submit">Search</button></form><div class="fm-sr" hidden></div>`;
+  L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
+  host.appendChild(box);
+  const inp=box.querySelector("input"), sr=box.querySelector(".fm-sr"), x=box.querySelector(".x");
+  const show=html=>{ sr.innerHTML=html; sr.hidden=!html; };
+  const stopRow=id=>{ const a=S.accounts[id]; return `<button type="button" data-stop="${esc(id)}"><b>${esc(a.name||"(no name)")}</b><span>${esc([a.addr,a.city].filter(Boolean).join(", "))}${geoOf(id)?"":" · no map location yet"}</span></button>`; };
+  inp.addEventListener("input",()=>{
+    const q=inp.value.trim(); x.hidden=!q; if(!q){ show(""); return; }
+    const m=localMatches(q);
+    show((m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Looks up the address</span></button>`);
+  });
+  x.addEventListener("click",()=>{ inp.value=""; x.hidden=true; show(""); clearSearchPin(); inp.focus(); });
+  let places=[];
+  const lookup=async()=>{
+    const q=inp.value.trim(); if(!q) return;
+    inp.blur(); show(`<div class="msg" role="status">Looking up “${esc(q)}”…</div>`);
+    try{
+      places=await geocodeQuery(q);
+      if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div>`); return; }
+      if(places.length===1){ show(""); dropSearchPin(places[0]); return; }
+      show(`<div class="h">Places</div>`+places.map((p,i)=>`<button type="button" data-place="${i}"><b>${esc(p.name||p.street||p.label.split(",")[0])}</b><span>${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</span></button>`).join(""));
+    }catch(e){ show(`<div class="msg" role="status">Couldn't look that up. Check your signal and try again.</div>`); }
+  };
+  box.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); lookup(); });
+  sr.addEventListener("click",e=>{
+    const s=e.target.closest("[data-stop]"); if(s){ show(""); inp.blur(); goToStop(s.dataset.stop); return; }
+    const pl=e.target.closest("[data-place]"); if(pl){ show(""); dropSearchPin(places[+pl.dataset.place]); return; }
+    if(e.target.closest("[data-geo]")) lookup();
+  });
+}
+function goToStop(id){
+  const ll=geoOf(id);
+  if(!ll){ toast("No map location for this stop yet. Looking it up now."); enqueueGeocode(id); openAccount(id); return; }
+  if(!pinVisible(id)){ UI.mapStatusFilter="all"; UI.mapTerritory=null; }
+  _gpsFollow=false;
+  _fmMap.setView(ll, Math.max(_fmMap.getZoom(), CLUSTER_MIN_ZOOM+2));
+  mapRefresh(); setTimeout(()=>_pinLayers[id]?.openPopup(), 300);
+}
+function clearSearchPin(){ if(_searchPin && _fmMap) _fmMap.removeLayer(_searchPin); _searchPin=null; }
+function nearestStop(ll, maxMiles=0.04){ // ~200 ft
+  let best=null, bd=maxMiles;
+  for(const id of Object.keys(S.accounts)){ const g=geoOf(id); if(!g) continue; const d=geoDist(g,ll); if(d<=bd){ bd=d; best=id; } }
+  return best;
+}
+function dropSearchPin(p){
+  if(!_fmMap || !p) return;
+  clearSearchPin(); _gpsFollow=false;
+  const near=nearestStop(p.ll), title=p.name||p.street||p.label.split(",")[0];
+  _searchPin=L.marker(p.ll,{icon:L.divIcon({className:"", iconSize:[30,30], iconAnchor:[15,30], popupAnchor:[0,-30], html:'<div class="fm-pin"></div>'}), zIndexOffset:1000, title}).addTo(_fmMap);
+  _searchPin.bindPopup(()=>`<div class="fp"><div class="fp-name">${esc(title)}</div><div class="fp-meta">${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</div>
+    ${_gpsLast?`<div class="fp-meta">${geoDist(_gpsLast,p.ll).toFixed(1)} mi from you</div>`:""}
+    ${near?`<div class="fp-brief">Already on your list: <b>${esc(S.accounts[near].name||"")}</b></div>`:""}
+    <div class="fp-row">${near?`<button class="pin-quick fq-good" data-sp="open" data-id="${esc(near)}">Open stop</button>`:`<button class="pin-quick fq-good" data-sp="add">Add business here</button>`}<a class="fq-line" href="${esc(navUrl(p.ll))}" target="_blank" rel="noopener">Directions</a></div>
+    <div class="fp-row" style="margin-top:6px">${near?`<button class="fq-line" data-sp="add">Add another here</button>`:""}<button class="fq-line" data-sp="clear">Remove pin</button></div></div>`,
+    {maxWidth:290, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,120]});
+  _searchPin.on("popupopen",e=>{
+    e.popup.getElement()?.querySelectorAll("[data-sp]").forEach(b=>b.addEventListener("click",ev=>{
+      ev.stopPropagation(); const a=b.dataset.sp;
+      if(a==="clear") clearSearchPin();
+      else if(a==="open"){ _fmMap.closePopup(); goToStop(b.dataset.id); }
+      else openAccountForm(null,{fields:{name:p.name||"", addr:p.street||"", city:p.city||"", zip:p.zip||""}, geo:{lat:p.ll[0], lng:p.ll[1]}});
+    }));
+  });
+  _fmMap.setView(p.ll, 18);
+  setTimeout(()=>_searchPin?.openPopup(), 250);
+}
+
+// ---- Live location permission ----
+async function locPermission(){
+  try{ if(navigator.permissions?.query){ const s=await navigator.permissions.query({name:"geolocation"}); s.onchange=()=>{ UI.locState=s.state; if(s.state==="granted") _startGPS(); else buildOverlays(); }; return s.state; } }catch(e){}
+  return "unknown";
+}
+function openLocationHelp(){
+  openSheet("Turn on your location", ()=>`<div class="stack small">
+    <p style="margin:0">FieldMind uses your location only on this phone, to draw your dot and plan routes from where you are. It isn't saved or sent anywhere.</p>
+    <div class="card"><b>iPhone (Safari or the home-screen app)</b><ol style="margin:6px 0 0 18px;padding:0">
+      <li>Open <b>Settings → Privacy &amp; Security → Location Services</b> and turn it on.</li>
+      <li>In the same list, tap <b>Safari Websites</b> and choose <b>While Using the App</b>.</li>
+      <li>Back in Safari, tap <b>aA</b> in the address bar → <b>Website Settings</b> → <b>Location</b> → <b>Allow</b>.</li>
+      <li>Reload FieldMind and tap <b>Me</b> on the map.</li></ol></div>
+    <div class="card"><b>Android (Chrome)</b><ol style="margin:6px 0 0 18px;padding:0">
+      <li>Pull down from the top and make sure <b>Location</b> is on.</li>
+      <li>In Chrome, tap the icon left of the web address → <b>Permissions</b> → <b>Location</b> → <b>Allow</b>.</li>
+      <li>Reload FieldMind and tap <b>Me</b> on the map.</li></ol></div>
+    <div class="card"><b>Opened inside the Claude app?</b><p style="margin:6px 0 0">The Claude app may not pass your location through. Open FieldMind in Safari or Chrome instead, at <b>sunnymoney10.github.io/FieldMind</b>, and add it to your home screen.</p></div>
+  </div>`, `<button class="btn primary" data-act="closesheet">Done</button>`);
+}
+
+// ---- Installer and install runs (who and where come from the rep's own settings, never the code) ----
+function openInstallerForm(){
+  const i=S.meta.installer||{};
+  openSheet("Installer", ()=>`<form id="iform" class="stack" onsubmit="return false">
+    <div class="field"><label for="i_name">Name</label><input id="i_name" name="name" autocomplete="off" value="${esc(i.name||"")}"></div>
+    <div class="field"><label for="i_place">Works from (town or address)</label><input id="i_place" name="place" autocomplete="off" value="${esc(i.place||"")}"></div>
+    <p class="small muted" style="margin:0">Saved with your FieldMind data. Install runs start and end here. Only the town or address is looked up on the map service.</p>
+  </form>`, `${S.meta.installer?`<button class="btn danger" data-act="instdel">Remove</button>`:""}<button class="btn primary" data-act="instsave">Save</button>`);
+  UI.saveInstaller = async () => {
+    const fd=new FormData($("#iform")), name=String(fd.get("name")||"").trim(), place=String(fd.get("place")||"").trim();
+    if(!place){ toast("Add the town they work from."); return; }
+    let ll=null; try{ const r=await geocodeQuery(place,1); if(r[0]) ll=r[0].ll; }catch(e){}
+    S.meta.installer={name, place, ll};
+    try{ await Store.saveMeta(); }catch(e){ return; }
+    toast(ll?"Installer saved.":"Saved. Couldn't find that place on the map yet; try a fuller address.");
+    closeSheet();
+  };
+  UI.delInstaller = async () => { delete S.meta.installer; UI.mapInstall=null; try{ await Store.saveMeta(); }catch(e){} closeSheet(); };
+}
+function pendingInstalls(today=todayStr()){
+  return Object.keys(S.accounts).filter(id=>{ const v=lastVisit(id); return v && v.result==="optin" && (!v.install || v.install>=today) && !S.accounts[id].suppressed; });
+}
+function installRuns(today=todayStr()){
+  const base=S.meta.installer?.ll, groups={};
+  for(const id of pendingInstalls(today)){ const d=lastVisit(id).install||""; (groups[d]=groups[d]||[]).push(id); }
+  return Object.keys(groups).sort((a,b)=>a===""?1:b===""?-1:a.localeCompare(b)).map(date=>{
+    const ids=groups[date], placed=ids.filter(id=>geoOf(id)), unplaced=ids.filter(id=>!geoOf(id));
+    const order = base ? planRoute(base, placed.map(id=>({id, ll:geoOf(id)}))) : planRoute(null, placed.map(id=>({id, ll:geoOf(id)})));
+    const lls=order.map(geoOf);
+    const miles = lls.length ? (base ? pathMiles(base,lls)+geoDist(lls[lls.length-1],base) : pathMiles(null,lls)) : 0;
+    return {date, ids:order, unplaced, miles};
+  });
+}
+function stopAddress(id){ const a=S.accounts[id]; return [a.addr, a.city, [a.state, a.zip].filter(Boolean).join(" ")].filter(Boolean).join(", "); }
+// Google Maps links: at most 3 waypoints each (the limit when a link opens in a phone browser)
+function mapsLegLinks(points){
+  const enc=p=>encodeURIComponent(Array.isArray(p)?p[0].toFixed(6)+","+p[1].toFixed(6):String(p));
+  const links=[]; let i=0;
+  while(i<points.length-1){
+    const end=Math.min(i+4, points.length-1), wp=points.slice(i+1,end);
+    links.push(`https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${enc(points[i])}&destination=${enc(points[end])}${wp.length?"&waypoints="+wp.map(enc).join("%7C"):""}`);
+    i=end;
+  }
+  return links;
+}
+// What goes to the installer: business name, address, kW and level. Never account numbers or contacts.
+function installRunText(run){
+  const inst=S.meta.installer||{}, n=run.ids.length+run.unplaced.length;
+  const lines=[`Install run · ${run.date?fmtDate(run.date):"No install date yet"} · ${n} stop${n===1?"":"s"}${run.miles?` · about ${Math.round(run.miles)} mi loop, straight-line`:""}`, ""];
+  run.ids.forEach((id,i)=>{ const a=S.accounts[id], v=lastVisit(id)||{};
+    lines.push(`${i+1}. ${a.name||"(no name)"} — ${stopAddress(id)}${v.kw?` · ${v.kw} kW`:""}${v.level?` · ${v.level}% level`:""}`); });
+  if(run.unplaced.length){ lines.push("", "Not on the map yet:"); run.unplaced.forEach(id=>lines.push(`- ${S.accounts[id].name||"(no name)"} — ${stopAddress(id)}`)); }
+  const start = inst.place || (run.ids[0] ? stopAddress(run.ids[0]) : "");
+  const pts = run.ids.length ? [start, ...run.ids.map(stopAddress), ...(inst.place?[inst.place]:[])] : [];
+  const links = pts.length>1 ? mapsLegLinks(pts) : [];
+  if(links.length){ lines.push("", links.length===1?"Directions:":`Directions in ${links.length} parts:`); links.forEach((u,i)=>lines.push(links.length===1?u:`Part ${i+1}: ${u}`)); }
+  return lines.join("\n");
+}
+async function shareRun(run){
+  const text=installRunText(run);
+  if(navigator.share){ try{ await navigator.share({title:"Install run", text}); return; }catch(e){ if(e && e.name==="AbortError") return; } }
+  copyText(text, `Install run copied. Paste it into a text to ${S.meta.installer?.name||"your installer"}.`);
 }
 
 // ---- Init ----
@@ -2775,11 +3034,14 @@ function initMap(ids){
     if(!_fmView && placed.length) _fmMap.fitBounds(L.latLngBounds(placed.map(geoOf)), {padding:[40,40], maxZoom:15});
     _fmMap.on("zoomend", ()=>mapRefresh());
     _fmMap.on("moveend", ()=>{ const c=_fmMap.getCenter(); _fmView={c:[c.lat,c.lng], z:_fmMap.getZoom()}; });
+    buildSearch(mapEl);
+    _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
+    locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
     _fmMap.on("click", e=>{ if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
     _fmMap.on("popupclose", ()=>mapEl.classList.remove("popup-open"));
     _fmMap.on("popupopen", e=>{
       mapEl.classList.add("popup-open");
-      e.popup.getElement()?.querySelectorAll(".pin-quick").forEach(b=>b.addEventListener("click", ev=>{ ev.stopPropagation(); logQuickDisposition(b.dataset.pinid, b.dataset.pinact); }));
+      e.popup.getElement()?.querySelectorAll(".pin-quick[data-pinid]").forEach(b=>b.addEventListener("click", ev=>{ ev.stopPropagation(); logQuickDisposition(b.dataset.pinid, b.dataset.pinact); }));
     });
     if(_gpsWanted || UI.mapRoute) _startGPS();
     mapRefresh();
