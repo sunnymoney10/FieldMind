@@ -229,6 +229,54 @@ test('search matches return reason',()=>{
   })`);
   assert.deepEqual([...ids],['a2'],'should match a2 via return reason');
 });
+// ---- Reload state preservation ----
+test('setTab saves tab to sessionStorage',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'1 Test',city:'Durham'};`);
+  a.run(`setTab('search')`);
+  const saved=JSON.parse(a.run(`sessionStorage.getItem('fieldmind.ui')`));
+  assert.equal(saved.tab,'search');
+});
+test('openSheet with account saves openId to sessionStorage',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'1 Test',city:'Durham'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:null,dm:{}};`);
+  a.run(`openAccount('x')`);
+  const saved=JSON.parse(a.run(`sessionStorage.getItem('fieldmind.ui')`));
+  assert.equal(saved.openId,'x');
+});
+test('closeSheet clears openId in sessionStorage',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'1 Test',city:'Durham'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:null,dm:{}};`);
+  a.run(`openAccount('x')`);
+  a.run(`UI.sheet=null; $("#sheet") && ($("#sheet").hidden=true); saveUiState();`);
+  const saved=JSON.parse(a.run(`sessionStorage.getItem('fieldmind.ui')`));
+  assert.equal(saved.openId,null,'openId should be null after sheet closes');
+});
+test('applyLoaded restores tab from sessionStorage',()=>{
+  const a=app();
+  a.run(`sessionStorage.setItem('fieldmind.ui', JSON.stringify({tab:'saves',openId:null}));`);
+  a.run(`const data={accounts:{x:{id:'x',name:'S',addr:'1',city:'D'}},notes:{},meta:{}};
+    applyLoaded(data);`);
+  assert.equal(a.run(`UI.tab`),'saves','tab should be restored from sessionStorage');
+});
+test('applyLoaded restores open account from sessionStorage',()=>{
+  const a=app();
+  a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'1 Test',city:'Durham'};
+    S.notes.x={visits:[],evidence:[],today:false,ret:null,dm:{}};
+    sessionStorage.setItem('fieldmind.ui', JSON.stringify({tab:'search',openId:'x'}));`);
+  a.run(`applyLoaded({accounts:S.accounts,notes:S.notes,meta:{}})`);
+  assert.equal(a.run(`UI.sheet?.account`),'x','account sheet should be reopened on reload');
+});
+test('applyLoaded does not restore state for demo workspace',()=>{
+  const a=app();
+  a.run(`sessionStorage.setItem('fieldmind.ui', JSON.stringify({tab:'saves',openId:null}));
+    S.demo=true;`);
+  a.run(`applyLoaded(null)`);
+  assert.notEqual(a.run(`UI.tab`),'saves','demo should not restore saved tab');
+});
+
 test('search with no match returns empty',()=>{
   const a=searchSetup();
   a.run(`UI.q='zzznomatch';`);

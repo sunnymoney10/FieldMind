@@ -964,6 +964,14 @@ function applyLoaded(loaded){
     S = {accounts:loaded.accounts, notes:loaded.notes||{}, meta:{target:200, ...(loaded.meta||{})}, demo:false};
   }
   render();
+  // Restore last tab and open account from this browser session
+  try{
+    const saved = JSON.parse(sessionStorage.getItem("fieldmind.ui")||"null");
+    if(saved && !S.demo){
+      if(saved.tab && saved.tab !== UI.tab) setTab(saved.tab);
+      if(saved.openId && S.accounts[saved.openId]) openAccount(saved.openId);
+    }
+  }catch(e){}
 }
 
 /* ============ Example workspace (not saved) ============ */
@@ -1002,7 +1010,8 @@ function loadDemo(){
 
 /* ============ Rendering ============ */
 const tabPositions={};
-function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); }
+function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null})); }catch(e){} }
+function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 
 function render(){
@@ -1671,6 +1680,7 @@ function sourcesBody(id){
 /* ============ Sheets ============ */
 function openSheet(title, bodyFn, footHtml, opts={}){
   UI.sheet = {title, bodyFn, footHtml, refresh(){ $("#sheetBody").innerHTML = bodyFn(); }, ...opts};
+  if(opts.account) saveUiState();
   $("#sheetTitle").innerHTML = opts.brand ? `<span style="display:inline-flex;align-items:center;gap:8px">${MARK}FieldMind</span>` : esc(title);
   $("#sheetHead").innerHTML = opts.head || "";
   $("#sheetBody").innerHTML = bodyFn();
@@ -1678,7 +1688,7 @@ function openSheet(title, bodyFn, footHtml, opts={}){
   $("#sheet").hidden=false; $("#sheetBody").scrollTop=0;
   opts.onOpen && opts.onOpen();
 }
-function closeSheet(){ const back = UI.sheet && UI.sheet.back; UI.sheet=null; $("#sheet").hidden=true; if(back) back(); else render(); }
+function closeSheet(){ const back = UI.sheet && UI.sheet.back; UI.sheet=null; $("#sheet").hidden=true; saveUiState(); if(back) back(); else render(); }
 $("#sheetBack").addEventListener("click", closeSheet);
 
 const ST_LABEL={found:"Found",not_found:"Not found",not_checked:"Not checked",conflict:"Conflicting"};
