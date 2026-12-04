@@ -1,0 +1,41 @@
+# Data boundary
+
+FieldMind holds what a rep can say out loud in a parking lot: who the business is, where it is, when to go back, and what's publicly known about it. Nothing from a utility list beyond that.
+
+## What FieldMind keeps
+
+| Kept | Where it comes from |
+|---|---|
+| Business name and address (street, city, state, ZIP) | The list, the rep, or public research |
+| List membership (which import, MIMO or approved) | The list |
+| Contact holds: do-not-contact, and the date a stop is eligible again | Derived from the list's status and date columns at import. Only the status text and date are stored. |
+| Visit log, outcomes, follow-up dates and notes | The rep |
+| Research findings, each with its public source and date | Public sources (Google listing, website, state records, permits). Everything FieldMind finds publicly may be kept, shown on the business's card, and shared, including with WiseGuy. |
+| Phone and contact name | Only when the rep types them in and they match the business's Google listing or card (`publicContact: true`). Public research may also find them. |
+| Installer name and base town | The rep's own settings. Never in code. |
+
+## What FieldMind never keeps
+
+- Account, premise, service-point, meter, device or serial numbers
+- Usage, demand, rates, tariffs, bill amounts or balances
+- Phone numbers, emails or names that came from a utility list or another system and aren't confirmed public
+- Any other column from a list file
+
+## Where it's enforced (index.html, "Data boundary")
+
+| Path | What happens |
+|---|---|
+| List import | The column picker offers only name, address, city, ZIP and business type. Each row is reduced to `{Company, Status, Created, _batch}` (`redactRow`). Phone and contact columns are never mapped. |
+| Record keys | `accountId` = `n-` + hash(name, address, ZIP). Never an account or premise number. A new tenant at an address is a separate stop; a hold at that address carries to it (`holdFrom: "address"`). |
+| Saved data from before this rule | `redactWorkspace` runs on every load: drops disallowed fields, re-keys stops that were keyed by an account number, merges two numbers for one business into one stop, blanks those numbers anywhere they were typed (`[redacted]`), and deletes storage entries named after them. Running it again changes nothing. |
+| Research files | `validateResearch` passes everything through `redactInbound` first. Research matches by its `ref` code or by name + address, never by account number. |
+| WiseGuy handoff (future) | Must call `redactInbound` before anything is stored. Allowed in: business name and address, outcome and follow-up date/notes, public contact details with their source. Everything else is dropped. |
+| Exports | The visit CSV has no account column. Install runs share name, address, kW and level only. |
+| Python pilot | Reads the list on the rep's computer; groups rows in memory and writes only ref, name and address. `ref_of` is built from name + address exactly as the app builds it. |
+
+Tests: `tests/data-boundary.test.cjs`, plus the import, re-import and reload tests in `tests/baseline.test.cjs` and `tests/import-history.browser.test.cjs`, and `worker/tests/test_pilot.py`.
+
+## Known follow-ups
+
+- `domain/` (not yet wired into the app) models a `utilityAccount` with a `reference`. That conflicts with this rule and must be removed or reduced to a hold before `domain/` is connected.
+- Research requests copied before this change carry codes made from the old keys. Results for them stay unresolved on import, by design, so stale research is never attached to the wrong stop. Re-copy the request.

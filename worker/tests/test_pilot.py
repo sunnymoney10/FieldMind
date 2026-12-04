@@ -5,6 +5,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "pilot"))
 import pilot as P  # noqa: E402
 
 FX = os.path.join(HERE, "fixtures", "fx_list.csv")
+# Codes the app computes for these synthetic rows (node: refOf(accountId(row))). Built from name + address only.
+ALPHA, NEW_TENANT, SUPPRESSED, PLAIN = "rasdz33", "r8ud216", "r1c0vn7", "rhkofmc"
 
 
 class Prepare(unittest.TestCase):
@@ -14,10 +16,13 @@ class Prepare(unittest.TestCase):
 
     def test_one_folder_per_premise_and_suppressed_skipped(self):
         self.assertEqual(len(self.made), 3)
-        self.assertEqual([s["ref"] for s in self.skipped], [P.ref_of("9000000003")])
+        self.assertEqual([s["ref"] for s in self.skipped], [SUPPRESSED])
 
     def test_ref_matches_app(self):
-        self.assertEqual(P.ref_of("9000000004"), "r1mvlv0")  # value the app computes (see worker tests)
+        self.assertEqual(P.ref_of("FIXTURE Alpha Dental LLC", "100 TEST AVE STE 1", "27604"), ALPHA)
+        self.assertEqual(P.ref_of("FIXTURE Plain Office LLC", "400 SAMPLE RD STE 4", "27604"), PLAIN)
+        self.assertEqual(P.ref_of("fixture alpha dental llc", "100 Test Avenue Suite 1", "27604"), ALPHA, "same folding as the app")
+        self.assertEqual(sorted(self.made), sorted([ALPHA, NEW_TENANT, PLAIN]))
 
     def test_no_identifiers_written(self):
         blob = ""
@@ -28,7 +33,7 @@ class Prepare(unittest.TestCase):
             self.assertNotIn(bad, blob)
 
     def test_suite_and_history(self):
-        p = json.load(open(os.path.join(self.d, P.ref_of("9000000002"), "prospect.json")))
+        p = json.load(open(os.path.join(self.d, NEW_TENANT, "prospect.json")))
         self.assertEqual(p["address"]["suite"], "Ste 2")
         self.assertEqual(p["address"]["number"], "200")
         self.assertEqual(p["listed_name"], "FIXTURE New Tenant Bakery LLC")
@@ -36,8 +41,8 @@ class Prepare(unittest.TestCase):
 
     def test_limit_and_only(self):
         d = tempfile.mkdtemp()
-        made, _ = P.prepare(FX, d, only={P.ref_of("9000000004")})
-        self.assertEqual(made, [P.ref_of("9000000004")])
+        made, _ = P.prepare(FX, d, only={PLAIN})
+        self.assertEqual(made, [PLAIN])
         d = tempfile.mkdtemp()
         made, _ = P.prepare(FX, d, limit=1)
         self.assertEqual(len(made), 1)

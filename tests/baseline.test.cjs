@@ -5,11 +5,11 @@ test('same street address with different supplied accounts remains separate',()=
 test('suites remain distinct with supplied identifiers',()=>{const a=setup();assert.equal(a.run('new Set(fixtures.suites.map(accountId)).size'),2);});
 test('repeated identical imports do not duplicate accounts or detach notes',()=>{const a=setup();assert.equal(a.run(`incoming=rowsToAccounts(fixtures.mimoRows,guessMap(fixtures.mimoRows[0]),'mimo','b1');S.accounts=mergeImport({},incoming).accounts;id=Object.keys(S.accounts)[0];note(id).evidence.push({id:'retained'});S.accounts=mergeImport(S.accounts,incoming).accounts;Object.keys(S.accounts).length`),1);assert.equal(a.run('note(id).evidence[0].id'),'retained');assert.equal(a.run('S.accounts[id].suppressed'),true);});
 test('suppression survives research import and suppressed records are excluded from research requests',()=>{const a=setup();a.run(`S.accounts.x={id:'x',name:'Synthetic',suppressed:true};v={premises:[{match:{id:'x'},researched_at:'2026-11-15',claims:[]}]};applyResearch(v,S.accounts,S.notes)`);assert.equal(a.run('S.accounts.x.suppressed'),true);assert.ok(!a.run(`researchRequest(['x'])`).includes('\n- '));});
-test('historical MIMO records expose historical equipment and account context',()=>{const a=setup();a.run(`incoming=rowsToAccounts(fixtures.mimoRows,guessMap(fixtures.mimoRows[0]),'mimo','b1');S.accounts=mergeImport({},incoming).accounts;id=Object.keys(S.accounts)[0]`);assert.equal(a.run('entityModel(id).devices[0].device'),'Synthetic Legacy Thermostat');assert.ok(a.run('tabOverview(id)').includes('Not evidence of current equipment or eligibility'));});
+test('historical MIMO records keep prior participation and names, never equipment or account numbers',()=>{const a=setup();a.run(`incoming=rowsToAccounts(fixtures.mimoRows,guessMap(fixtures.mimoRows[0]),'mimo','b1');S.accounts=mergeImport({},incoming).accounts;id=Object.keys(S.accounts)[0]`);assert.equal(a.run('entityModel(id).devices.length'),0);assert.equal(a.run('entityModel(id).accounts.length'),0);assert.equal(a.run('S.accounts[id].list'),'mimo');assert.equal(a.run('entityModel(id).names[0]'),'Synthetic Former Tenant');const stored=a.run('JSON.stringify(S.accounts)');for(const x of ['SYN-P3','SYN-HIST','Synthetic Legacy Thermostat','Premise ID','Utility Account Number'])assert.ok(!stored.includes(x),x);});
 test('contradictory research keeps conflict signals and links between claims',()=>{const a=setup();a.run(`S.accounts.x={id:'x',...fixtures.suites[0]};v=validateResearch(fixtures.contradictoryResearch);v.premises[0].match.addr=fixtures.suites[0].addr;applyResearch(v,S.accounts,S.notes)`);assert.equal(a.run(`readiness('x').k`),'check');assert.equal(a.run(`note('x').evidence.length`),2);assert.equal(a.run(`note('x').evidence[0].conflictsWith[0]===note('x').evidence[1].id`),true);});
 // Known defects are executable characterizations, NOT acceptance of desired behavior.
 test('building-only research stays unresolved across suites',()=>{const a=setup();assert.equal(a.run(`accounts={first:fixtures.suites[0],second:fixtures.suites[1]};matchAccount({name:'Synthetic Suite Tenant',addr:'100 Fictional Plaza'},accounts)`),null);});
-test('re-import retains historical equipment, source rows, aliases and contact restrictions',()=>{
+test('re-import keeps list history and contact holds without equipment or account numbers',()=>{
   const a=setup();
   a.run(`
     const original=rowsToAccounts(fixtures.mimoRows,guessMap(fixtures.mimoRows[0]),'mimo','one');
@@ -18,17 +18,21 @@ test('re-import retains historical equipment, source rows, aliases and contact r
     const snapshot=JSON.stringify(first);
     S.accounts=mergeImport(first,[...update,...update]).accounts;
     S.accounts=mergeImport(S.accounts,[...update,...update]).accounts;
-    const id=original[0].id, saved=S.accounts[id];
+    globalThis.oldId=original[0].id; globalThis.newId=update[0].id; globalThis.snap=snapshot===JSON.stringify(first);
   `);
-  assert.equal(a.run('saved.sourceRows.length'),3);
-  assert.equal(a.run('saved.sourceRows[2]._batch'),'one');
-  assert.equal(a.run('snapshot===JSON.stringify(first)'),true);
-  assert.equal(a.run('update[0].sourceRows.length'),1);
-  assert.equal(a.run('saved.altNames.includes(original[0].name)'),true);
-  assert.equal(a.run('saved.suppressed'),true);
-  assert.equal(a.run('devicesOf(saved)[0]'),'Synthetic Legacy Thermostat');
-  assert.equal(a.run('researchRequest([id]).includes(saved.name)'),false);
-  assert.equal(a.run('readiness(id).k'),'suppressed');
+  assert.equal(a.run('snap'),true,'merge does not mutate its input');
+  assert.notEqual(a.run('oldId'),a.run('newId'),'a new tenant is its own stop');
+  assert.equal(a.run('S.accounts[oldId].sourceRows.length'),1);
+  assert.equal(a.run('S.accounts[newId].sourceRows.length'),2,'a row repeated within one file keeps its multiplicity; importing the file again adds none');
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(Object.keys(S.accounts[oldId].sourceRows[0]).sort())')),['Company','Created','Status','_batch']);
+  assert.equal(a.run('S.accounts[oldId].suppressed'),true);
+  assert.equal(a.run('S.accounts[newId].suppressed'),true,'a hold at the address carries to the new tenant');
+  assert.equal(a.run('S.accounts[newId].holdFrom'),'address');
+  assert.equal(a.run('readiness(newId).k'),'suppressed');
+  assert.ok(a.run('entityModel(newId).names.includes("Synthetic Former Tenant")'),'earlier names at the address');
+  assert.equal(a.run('researchRequest([newId]).includes("Synthetic New Tenant")'),false);
+  const stored=a.run('JSON.stringify(S.accounts)');
+  for(const x of ['SYN-P3','SYN-HIST','SYN-NEXT','Synthetic Legacy Thermostat']) assert.ok(!stored.includes(x),x);
 });
 test('a legacy restriction without source rows survives an active update',()=>{
   const a=setup();
@@ -38,7 +42,7 @@ test('a legacy restriction without source rows survives an active update',()=>{
     mergeImport({[id]:{id,suppressed:true}},incoming).accounts[id].suppressed
   `),true);
 });
-test('KNOWN RISK: successive and simultaneous account changes both split premise identity',()=>{const a=setup();for(const kind of ['successiveAccounts','simultaneousAccounts']){a.set('kind',kind);assert.equal(a.run(`new Set(fixtures[kind].accounts.map(x=>accountId({acct:x.ref,addr:'300 Fictional Way'}))).size`),2);}});
+test('one business with a new or second account number stays one stop (keys never use account numbers)',()=>{const a=setup();for(const kind of ['successiveAccounts','simultaneousAccounts']){a.set('kind',kind);assert.equal(a.run(`new Set(fixtures[kind].accounts.map(x=>accountId({name:'Synthetic Shop',acct:x.ref,addr:'300 Fictional Way'}))).size`),1);}assert.doesNotMatch(a.run(`accountId({name:'Synthetic Shop',acct:'SYN-123',addr:'300 Fictional Way'})`),/SYN|123/);});
 test('visual tokens and primary workflows remain present',()=>{for(const text of ['--bg:#F1EBDF','--accent:#FF3D8C','--signal:#DCEF55','--bg:#1C2022','function openBriefMe','function openImport','function openSources','function openVisit'])assert.ok(html.includes(text),text);});
 
 // Disposition outcomes: location_issue and not_eligible mark accounts closed

@@ -38,12 +38,17 @@ test('list updates survive reload and a failed local save can be retried',async(
     await page.locator('#q').waitFor();
     await page.reload();
     await page.waitForFunction(()=>Store.mode==='local' && !S.demo);
-    const row=page.locator('[data-open]');
-    assert.equal(await row.count(),1);
-    assert.match(await row.innerText(),/Don't contact/);
-    await row.click();
+    // Stops are keyed by name + address: the former and the new tenant are separate stops at one address,
+    // and the do-not-contact hold at that address carries to the new tenant.
+    const rows=page.locator('[data-open]');
+    assert.equal(await rows.count(),2);
+    for(const t of await rows.allInnerTexts()) assert.match(t,/Don't contact/);
+    await page.locator('[data-open]',{hasText:'Synthetic New Tenant'}).click();
     assert.equal(await page.locator('[data-act="visit"]').isDisabled(),true);
     assert.equal(await page.locator('[data-act="liveresearch"]').isDisabled(),true);
-    assert.deepEqual(await page.evaluate(()=>[S.meta.batches.length,Object.values(S.accounts)[0].sourceRows.length]),[2,2]);
+    assert.equal(await page.evaluate(()=>S.meta.batches.length),2);
+    // Nothing from the list but names, addresses and holds is kept on the device
+    const stored=await page.evaluate(()=>localStorage.getItem('fieldmind.v1'));
+    for(const secret of ['SYN-P3','SYN-HIST','SYN-NEXT','Synthetic Legacy Thermostat']) assert.ok(!stored.includes(secret),secret);
   }finally{await browser.close();}
 });

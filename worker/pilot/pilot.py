@@ -30,9 +30,19 @@ def fnv(s):
     return out
 
 
-def ref_of(premise_id):
-    """Same code the app puts in research requests: r + fnv("fm:a-<premise>")[:6]."""
-    return "r" + fnv("fm:a-" + str(premise_id).strip())[:6]
+def norm(s):
+    """Port of the app's norm(): lower case, punctuation to spaces, common street words and suite words folded."""
+    s = re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
+    for long, short in (("street", "st"), ("avenue", "ave"), ("road", "rd"), ("drive", "dr"), ("boulevard", "blvd")):
+        s = re.sub(rf"\b({long})\b", short, s)
+    return re.sub(r"\b(suite|ste|unit)\b", "ste", s)
+
+
+def ref_of(name, address, zip_code):
+    """Same code the app puts on a stop, built from business name + address only (never a premise or account number):
+    app id = "n-" + fnv(norm(name)|norm(address)|norm(zip)); ref = "r" + fnv("fm:" + id)[:6]."""
+    app_id = "n-" + fnv(f"{norm(name)}|{norm(address)}|{norm(zip_code)}")
+    return "r" + fnv("fm:" + app_id)[:6]
 
 
 def col(row, *names):
@@ -65,14 +75,14 @@ def prepare(csv_path, out_dir, only=None, limit=None):
         if pid:
             by_premise.setdefault(pid, []).append(r)
     made, skipped = [], []
-    for pid, rs in by_premise.items():
-        ref = ref_of(pid)
+    for pid, rs in by_premise.items():  # grouping by premise happens in memory only; the ID is never written
+        rs.sort(key=lambda r: col(r, "Prospect Created", "Created"), reverse=True)
+        newest = rs[0]
+        ref = ref_of(col(newest, "Company Name", "Name"), col(newest, "Service Address", "Address"), col(newest, "ZIP", "Zip"))
         if only and ref not in only:
             continue
         if any(SUPPRESS_RE.search(col(r, "Prospect Status", "Status")) for r in rs):
             skipped.append({"ref": ref, "reason": "suppressed or ineligible on the list"}); continue
-        rs.sort(key=lambda r: col(r, "Prospect Created", "Created"), reverse=True)
-        newest = rs[0]
         num, street, suite = split_address(col(newest, "Service Address", "Address"), col(newest, "Street Number"), col(newest, "Street Name"))
         names = []
         for r in rs:

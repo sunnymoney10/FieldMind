@@ -618,7 +618,9 @@ const uid = () => Math.random().toString(36).slice(2,10)+Date.now().toString(36)
 const norm = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
   .replace(/\b(street)\b/g,"st").replace(/\b(avenue)\b/g,"ave").replace(/\b(road)\b/g,"rd").replace(/\b(drive)\b/g,"dr").replace(/\b(boulevard)\b/g,"blvd").replace(/\b(suite|ste|unit)\b/g,"ste");
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
-function accountId(a){ return a.acct ? "a-"+String(a.acct).replace(/[^A-Za-z0-9]/g,"").slice(0,60) : "n-"+hash(norm(a.name)+"|"+norm(a.addr)+"|"+norm(a.zip)); }
+// Stops are keyed by business name + address. Never by an account, premise or meter number.
+function accountId(a){ return "n-"+hash(norm(a.name)+"|"+norm(a.addr)+"|"+norm(a.zip)); }
+const addrKey = a => norm(a?.addr)+"|"+norm(a?.zip);
 
 function parseCSV(text){
   text = text.replace(/^﻿/,"");
@@ -641,15 +643,15 @@ const FIELDS = [
   {k:"addr", t:"Street address", re:/(service\s*addr|address|street|addr)/i},
   {k:"city", t:"City", re:/city|town/i},
   {k:"zip", t:"ZIP", re:/zip|postal/i},
-  {k:"acct", t:"Account number", re:/(account\s*(no|num|#|id)|acct|premise\s*id|^account$)/i},
-  {k:"phone", t:"Phone", re:/phone|tel/i},
-  {k:"contact", t:"Contact name", re:/contact/i},
-  {k:"device", t:"Device (previous occupant)", re:/device|thermostat|equipment/i},
-  {k:"bizType", t:"Business type", re:/(type|category|naics|sic|segment)/i}
+  {k:"bizType", t:"Business type", re:/(type|category|naics|sic|segment)/i},
+  // Public contact details only: typed in by the rep from the business's Google listing or card. Never read from a list.
+  {k:"phone", t:"Public phone (as on Google or their card)", list:false},
+  {k:"contact", t:"Public contact name (as on their card)", list:false}
 ];
 function guessMap(headers){
   const map={}, used=new Set();
   for(const f of FIELDS){
+    if(f.list===false) continue;
     const i = headers.findIndex((h,ix)=>!used.has(ix) && f.re.test(h));
     if(i>-1){ map[f.k]=i; used.add(i); }
   }
@@ -659,14 +661,12 @@ function rowsToAccounts(rows, map, list, batch){
   const headers = rows[0], out=[];
   for(const r of rows.slice(1)){
     const a = {list};
-    for(const f of FIELDS){ if(map[f.k]!=null && map[f.k]>-1) a[f.k] = (r[map[f.k]]||"").trim(); }
+    for(const f of FIELDS){ if(f.list!==false && map[f.k]!=null && map[f.k]>-1) a[f.k] = (r[map[f.k]]||"").trim(); }
     if(!a.name && !a.addr) continue;
-    const extra={}; headers.forEach((h,i)=>{ if(!Object.values(map).includes(i) && (r[i]||"").trim()) extra[h.trim().slice(0,40)] = r[i].trim().slice(0,200); });
-    if(Object.keys(extra).length) a.extra = extra;
     a.id = accountId(a);
-    const stCol = headers.findIndex(h=>/status/i.test(h));
-    a.listStatus = stCol>-1 ? String(r[stCol]||"").trim() : "";
-    a.sourceRows = [Object.assign(Object.fromEntries(headers.map((h,i)=>[String(h).trim()||("Column "+(i+1)), String(r[i]??"").trim()])), batch?{_batch:batch}:{})];
+    const full = Object.fromEntries(headers.map((h,i)=>[String(h).trim()||("Column "+(i+1)), String(r[i]??"").trim()]));
+    a.sourceRows = [redactRow(full, batch)];
+    a.listStatus = a.sourceRows[0].Status;
     out.push(a);
   }
   return out;
@@ -703,7 +703,9 @@ function mergeImport(existing, incoming){
     if(seen.has(a.id)){ res.dupInFile++; continue; }
     const previous = existing[a.id];
     a.sourceRows = retainedRows(rowsById[a.id], previous?.sourceRows);
-    a.suppressed = !!previous?.suppressed || a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
+    const heldHere = Object.values(next).some(x=>x.id!==a.id && x.suppressed && addrKey(x)===addrKey(a) && norm(a.addr));
+    a.suppressed = !!previous?.suppressed || heldHere || a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
+    if(heldHere && !previous?.suppressed) a.holdFrom = "address";
     a.origin = "list";
     seen.add(a.id);
     const alts = [...new Set([...(namesById[a.id]||[]), previous?.name, ...(previous?.altNames||[])])].filter(n=>n && n!==a.name);
@@ -713,6 +715,100 @@ function mergeImport(existing, incoming){
     else { next[a.id] = {...a, importedAt: new Date().toISOString()}; res.added++; }
   }
   return {accounts:next, ...res};
+}
+
+/* ============ Data boundary ============
+   FieldMind keeps: business names and addresses, list membership, contact holds (do-not-contact and the
+   eligible-again date), the rep's own visit and follow-up log, research from public sources (with its sources),
+   and contact details the rep confirms are public (as on the business's Google listing or card).
+   FieldMind never keeps: account, premise, meter or device numbers, usage, rates, bill amounts, or contact details
+   that came from a utility list or another system. Everything entering FieldMind passes through here. */
+const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","publicContact","batches"]);
+const IDENT_KEY_RE = /acct|^account$|account[_\s-]*(no|num|number|id|ref|#)|utility[_\s-]*account|premise[_\s-]*(id|no|num|number|#)|meter|device[_\s-]*(id|no|num|number|serial)|serial|esiid|service[_\s-]*(id|point)|customer[_\s-]*(no|num|number|id|#)|usage|kwh|consumption|rate[_\s-]*(code|class|schedule)|tariff|bill|balance|ssn|tax[_\s-]*id|\bein\b/i;
+// One list row becomes: business name, status and date (for holds), and which import it came from. Nothing else.
+function redactRow(row, batch){
+  const r = row || {};
+  const pick = res => { for(const re of res){ const k=Object.keys(r).find(k=>k!=="_batch" && re.test(k) && !IDENT_KEY_RE.test(k)); if(k) return String(r[k]??"").trim(); } return ""; };
+  const out = { Company: pick([/company|business|dba/i, /customer\s*name|premise\s*name|^name$/i]), Status: pick([/status/i, /suppress/i]), Created: pick([/created|date/i]) };
+  const b = batch || r._batch; if(b) out._batch = b;
+  return out;
+}
+function redactAccount(a){
+  const out = {};
+  for(const [k,v] of Object.entries(a||{})) if(ACCOUNT_KEYS.has(k)) out[k]=v;
+  if(Array.isArray(out.sourceRows)) out.sourceRows = out.sourceRows.map(r=>redactRow(r));
+  if(out.sourceRows?.length) out.listStatus = out.sourceRows[0].Status||"";
+  if(!out.publicContact){ delete out.phone; delete out.contact; } // list-supplied contacts are not confirmed public
+  return out;
+}
+// Blank any known identifier that was typed or pasted into free text.
+function scrubText(value, secrets){
+  if(!secrets.length) return value;
+  let s = JSON.stringify(value);
+  for(const x of secrets) s = s.split(x).join("[redacted]");
+  return JSON.parse(s);
+}
+// Strip identifier fields from anything arriving from outside (research files, a WiseGuy handoff).
+// Public research content is kept; only fields named like identifiers, and known identifier values, are removed.
+function redactInbound(obj, secrets=[]){
+  const walk = v => Array.isArray(v) ? v.map(walk) : v && typeof v==="object" ? Object.fromEntries(Object.entries(v).filter(([k])=>!IDENT_KEY_RE.test(k)).map(([k,x])=>[k,walk(x)])) : v;
+  return scrubText(walk(obj), secrets);
+}
+// One-time clean-up of data saved before the boundary: drops identifiers, re-keys stops that were keyed by an
+// account number, merges duplicates, and blanks those numbers wherever they were typed into notes.
+function redactWorkspace(state){
+  const res = {changed:false, renamed:{}, removedIds:[], dropped:0, merged:0};
+  const secrets = new Set();
+  for(const [id,a] of Object.entries(state.accounts||{})){
+    if(a.acct) secrets.add(String(a.acct).trim());
+    for(const r of a.sourceRows||[]) for(const [k,v] of Object.entries(r||{})) if(/acct|account|premise|meter|device/i.test(k) && String(v||"").trim().length>=4) secrets.add(String(v).trim());
+    for(const k of Object.keys(a.extra||{})) if(/acct|account|premise|meter/i.test(k) && String(a.extra[k]).trim().length>=4) secrets.add(String(a.extra[k]).trim());
+    if(/^a-/.test(id)) secrets.add(id.slice(2));
+  }
+  const list = [...secrets].filter(x=>x.length>=4).sort((x,y)=>y.length-x.length);
+  const next = {};
+  for(const [id,a] of Object.entries(state.accounts||{})){
+    const clean = redactAccount(a);
+    if(JSON.stringify(clean)!==JSON.stringify(a)){ res.changed=true; res.dropped++; }
+    const nid = /^a-/.test(id) ? accountId(clean) : id;
+    clean.id = nid;
+    if(nid!==id){ res.renamed[id]=nid; res.changed=true; }
+    if(next[nid]){ // two numbers for one business: merge
+      const x=next[nid]; res.merged++;
+      x.sourceRows=[...(x.sourceRows||[]), ...(clean.sourceRows||[])];
+      x.suppressed = !!(x.suppressed||clean.suppressed);
+      x.altNames=[...new Set([...(x.altNames||[]), ...(clean.altNames||[])])].filter(n=>n!==x.name);
+      if(!x.altNames.length) delete x.altNames;
+    } else next[nid]=clean;
+  }
+  const notes = {};
+  for(const [id,n] of Object.entries(state.notes||{})){
+    const nid = res.renamed[id] || id, scrubbed = scrubText(n, list);
+    if(JSON.stringify(scrubbed)!==JSON.stringify(n)) res.changed=true;
+    if(nid!==id) res.removedIds.push(id);
+    if(notes[nid]){ const x=notes[nid];
+      for(const k of ["visits","evidence","changes"]) if(Array.isArray(scrubbed[k])) x[k]=[...(x[k]||[]), ...scrubbed[k]];
+      for(const k of ["brief","ret","geo","dm"]) if(!x[k] && scrubbed[k]) x[k]=scrubbed[k];
+      x.today = !!(x.today||scrubbed.today);
+    } else notes[nid]=scrubbed;
+  }
+  const before = JSON.parse(JSON.stringify(state.meta||{}));
+  if(before.route?.ids) before.route.ids = before.route.ids.map(i=>res.renamed[i]||i); // re-key before blanking
+  const meta = scrubText(before, list);
+  if(JSON.stringify(meta)!==JSON.stringify(state.meta||{})) res.changed=true;
+  state.accounts=next; state.notes=notes; state.meta=meta;
+  res.secrets = list.length;
+  return res;
+}
+async function persistRedaction(res){
+  try{
+    await Store.saveAccounts();
+    if(Store.mode==="cloud"){
+      for(const id of Object.keys(S.notes)) await Store.saveNote(id);
+      for(const old of res.removedIds) await Store.deleteNote(old); // storage entries named after an account number
+    }
+    Store.saveMeta && await Store.saveMeta();
+  }catch(e){ console.warn("redaction save", e); }
 }
 
 /* ============ Domain model ============
@@ -738,10 +834,11 @@ function entityModel(id){
   const devices={}; recs.forEach(r=>{ if(!r.device) return; const x=devices[r.device]||(devices[r.device]={device:r.device, accounts:[], names:[]}); if(r.account && !x.accounts.includes(r.account)) x.accounts.push(r.account); if(r.company && !x.names.includes(r.company)) x.names.push(r.company); });
   if(!recs.length && a.device) devices[a.device]={device:a.device, accounts:[], names:[]};
   const names=[]; byTime.forEach(r=>{ if(r.company && !names.includes(r.company)) names.push(r.company); }); if(!names.length && a.name) names.push(a.name);
+  if(norm(a.addr)) for(const x of Object.values(S.accounts)) if(x.id!==id && addrKey(x)===addrKey(a) && x.name && !names.includes(x.name)) names.push(x.name);
   const batches=[...new Set(recs.map(r=>r.batch).filter(Boolean))].map(b=>(S.meta.batches||[]).find(x=>x.id===b)||{id:b});
   const occ=S.notes[id]?.brief?.occupant;
   const current = occ && occ.name && (occ.status==="verified"||occ.status==="found") ? occ : null;
-  return { premise:{id:a.acct||id, address:[a.addr,a.city,a.zip].filter(Boolean).join(", ")}, records:recs, names, listedName:names[0]||a.name||"", accounts:acctList, succession:acctList.length>1, devices:Object.values(devices), batches, occupant:occ||null, currentOccupant:current, origin:a.origin||"list", suppressed:!!a.suppressed, listStatus:a.listStatus||"" };
+  return { premise:{id, address:[a.addr,a.city,a.zip].filter(Boolean).join(", ")}, records:recs, names, listedName:names[0]||a.name||"", accounts:acctList, succession:acctList.length>1, devices:Object.values(devices), batches, occupant:occ||null, currentOccupant:current, origin:a.origin||"list", suppressed:!!a.suppressed, listStatus:a.listStatus||"" };
 }
 const devicesOf = a => { const m = S.accounts[a.id] ? entityModel(a.id) : null; const d = m ? m.devices.map(x=>x.device) : []; return d.length? d : (a.device?[a.device]:[]); };
 
@@ -772,6 +869,7 @@ function convertV1(obj){
           observed_at:(at||"").slice(0,10), effective_date:e.date||null, excerpt:e.detail||"", dimension:e.dim })) }; }) };
 }
 function validateResearch(obj){
+  obj = redactInbound(obj);
   const errors=[], warnings=[], premises=[];
   if(!obj || typeof obj!=="object" || Array.isArray(obj)) return {ok:false, errors:["This isn't a FieldMind research file."], warnings, premises};
   let src=obj;
@@ -823,11 +921,10 @@ function matchAccount(m, accounts){
     .replace(/\bavenue\b/g,"ave").replace(/\broad\b/g,"rd")
     .replace(/\bdrive\b/g,"dr").replace(/\bboulevard\b/g,"blvd");
   const named = clean(m.name), street = address(m.addr);
-  const identified = !!(m.ref || m.id || m.acct);
+  const identified = !!(m.ref || m.id);
   if(!identified && !(named && street)) return null;
   const candidates = Object.entries(accounts).filter(([id,a])=>{
     if(m.ref && refOf(id)!==m.ref || m.id && id!==m.id) return false;
-    if(m.acct && String(a.acct||"")!==String(m.acct)) return false;
     if(named && clean(a.name)!==named) return false;
     if(m.city && clean(a.city)!==clean(m.city) || m.zip && clean(a.zip)!==clean(m.zip)) return false;
     return true;
@@ -1074,6 +1171,8 @@ const Store = {
 function applyLoaded(loaded){
   if(loaded && loaded.accounts && Object.keys(loaded.accounts).length){
     S = {accounts:loaded.accounts, notes:loaded.notes||{}, meta:{target:200, ...(loaded.meta||{})}, demo:false};
+    const red = redactWorkspace(S);
+    if(red.changed) persistRedaction(red);
   }
   render();
   // Restore last tab and open account from this browser session
@@ -1258,7 +1357,7 @@ function viewAccounts(){
       const dmText=[n?.dm?.name,n?.dm?.role,n?.dm?.best].filter(Boolean).join(" ");
       const briefText=[n?.brief?.story?.summary,n?.brief?.occupant?.name,(n?.brief?.watchouts||[]).join(" ")].filter(Boolean).join(" ");
       const retText=[n?.ret?.note,n?.ret?.reason].filter(Boolean).join(" ");
-      if(!norm([a.name,a.addr,a.city,a.zip,a.acct,a.bizType,visitText,evidenceText,dmText,briefText,retText].join(" ")).includes(q)) return false;
+      if(!norm([a.name,a.addr,a.city,a.zip,a.bizType,visitText,evidenceText,dmText,briefText,retText].join(" ")).includes(q)) return false;
     }
     return true;
   });
@@ -1790,10 +1889,8 @@ function tabNotes(id){
     ${m.devices.length?drow("Historical devices", m.devices.map(x=>`${esc(x.device)}${x.accounts.length?` · account <span class="mono">${esc(show?x.accounts.join(", "):x.accounts.map(mask).join(", "))}</span>`:""}`).join("<br>")+`<div class="src">Previous occupant. Not current equipment.</div>`):""}
     ${drow("Current occupant", m.currentOccupant?`${esc(m.currentOccupant.name)} <span class="chip ok">${esc(m.currentOccupant.status)}</span>`:(m.occupant&&m.occupant.name?`${esc(m.occupant.name)} <span class="chip line">${esc(m.occupant.status)}</span>`:"Not established"))}
   </div></section>`;
-  if(a.acct) h += `<div class="small muted">Premise <span class="mono">${esc(show?a.acct:mask(a.acct))}</span> <button class="btn ghost" style="min-height:28px;padding:2px 6px" data-act="reveal" data-id="${esc(id)}">${show?"Hide":"Show"} IDs</button></div>`;
   const rows = a.sourceRows||[];
   if(rows.length) h += `<details class="card small"><summary>List records (${rows.length})</summary>${rows.map((r,i)=>`<div class="mapgrid" style="margin-top:10px;padding-top:8px;${i?"border-top:1px solid var(--line)":""}">${Object.entries(r).filter(([k])=>k!=="_batch").map(([k,v])=>`<span class="col">${esc(k)}</span><span class="${SENSITIVE.test(k)?"mono":""}">${esc(SENSITIVE.test(k)&&!show?mask(v):v)||'<span class="muted">—</span>'}</span>`).join("")}</div>`).join("")}<div class="muted" style="margin-top:8px">Original rows, unchanged. Repeated rows for this premise are kept, not merged away.</div></details>`;
-  else if(a.extra) h += `<details class="card small"><summary>Other list columns</summary><div class="mapgrid" style="margin-top:8px">${Object.entries(a.extra).map(([k,v])=>`<span class="col">${esc(k)}</span><span>${esc(SENSITIVE.test(k)&&!show?mask(v):v)}</span>`).join("")}</div></details>`;
   return h;
 }
 
@@ -2026,6 +2123,7 @@ function openAccountForm(id, preset={}){
   UI.saveAcct = async () => {
     const fd=new FormData($("#aform")); const b={}; FIELDS.forEach(f=>b[f.k]=(fd.get(f.k)||"").toString().trim());
     if(!id){ b.list="rep"; b.origin="rep"; }
+    if(b.phone||b.contact) b.publicContact=true; // the rep typed it from Google or their card
     if(!b.name){ toast("Add a business name."); return; }
     if(S.demo) startReal();
     let key = id;
@@ -2055,7 +2153,7 @@ function openImport(){
       const headers=I.rows[0];
       h += `<div class="card stack"><h3>${esc(I.fileName||"Pasted rows")} · ${I.rows.length-1} rows</h3>
         <div class="field"><span class="lab">Which list is this?</span><div class="opts"><label class="opt"><input type="radio" name="ilist" value="approved" ${I.list==="approved"?"checked":""}><span>Approved list</span></label><label class="opt"><input type="radio" name="ilist" value="mimo" ${I.list==="mimo"?"checked":""}><span>MIMO list</span></label></div><span class="hint">On a MIMO list the device column describes the previous occupant's equipment.</span></div>
-        <div class="field"><span class="lab">Match your columns</span><div class="mapgrid">${FIELDS.map(f=>`<label for="m_${f.k}">${f.t}</label><select id="m_${f.k}" data-map="${f.k}"><option value="-1">Not in this file</option>${headers.map((hd,i)=>`<option value="${i}" ${I.map[f.k]===i?"selected":""}>${esc(hd||"Column "+(i+1))}</option>`).join("")}</select>`).join("")}</div><span class="hint">Columns you don't match are kept under “Other columns”.</span></div>
+        <div class="field"><span class="lab">Match your columns</span><div class="mapgrid">${FIELDS.filter(f=>f.list!==false).map(f=>`<label for="m_${f.k}">${f.t}</label><select id="m_${f.k}" data-map="${f.k}"><option value="-1">Not in this file</option>${headers.map((hd,i)=>`<option value="${i}" ${I.map[f.k]===i?"selected":""}>${esc(hd||"Column "+(i+1))}</option>`).join("")}</select>`).join("")}</div><span class="hint">Columns you don't match are kept under “Other columns”.</span></div>
         <div class="small muted">First row preview: ${esc((I.rows[1]||[]).slice(0,5).join(" · "))}</div></div>`;
     }
     return h+`</div>`;
@@ -2144,11 +2242,11 @@ function showImportReport(r){
 
 /* ---- Backup / export ---- */
 function visitsCSV(){
-  const cols=["date","time","business","address","city","zip","account","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes"];
+  const cols=["date","time","business","address","city","zip","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes"];
   const q = csvCell;
   const lines=[cols.join(",")];
   for(const v of allVisits()){ const a=S.accounts[v.accountId], d=new Date(v.at);
-    lines.push([todayStr(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, a.name, a.addr, a.city, a.zip, a.acct, a.list, OUTCOMES[v.result]?.label, OUTCOMES[v.result]?.official, v.sub&&SUBS[v.result]?SUBS[v.result].opts[v.sub]:"", (v.gates||[]).join(" "), v.minutes, v.level||"", v.kw||"", v.install||"", v.notes].map(q).join(","));
+    lines.push([todayStr(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, a.name, a.addr, a.city, a.zip, a.list, OUTCOMES[v.result]?.label, OUTCOMES[v.result]?.official, v.sub&&SUBS[v.result]?SUBS[v.result].opts[v.sub]:"", (v.gates||[]).join(" "), v.minutes, v.level||"", v.kw||"", v.install||"", v.notes].map(q).join(","));
   }
   return lines.join("\n");
 }

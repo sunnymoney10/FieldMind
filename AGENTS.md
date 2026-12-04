@@ -16,6 +16,8 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 - Research imports must never auto-approve prospects or remove suppression flags.
 - Do not open, process, or commit real MIMO lists or customer data.
 - Do not print secrets, tokens, or customer identifiers to logs or test output.
+- **FieldMind itself never stores utility identifiers** (see `docs/data-boundary.md`). It keeps only business names and addresses, contact holds (do-not-contact, eligible-again date), the rep's visit and follow-up log, public research with sources, and contact details the rep confirms are public (as on the business's Google listing or card). Account, premise, meter and device numbers, usage, rates, and contacts from a list are dropped at import and stripped from anything arriving from outside, including a WiseGuy handoff.
+- Stops are keyed by business name + address. Never derive any key or code from an account or premise number.
 
 ## Working rules
 
