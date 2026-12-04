@@ -514,6 +514,62 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{f
 .fm-terr-label::before{display:none}
 @media (prefers-reduced-motion:no-preference){.fm-gps{animation:fmpulse 2s ease-out infinite}}
 @keyframes fmpulse{0%{stroke-opacity:1;stroke-width:3}70%{stroke-opacity:.2;stroke-width:10}100%{stroke-opacity:1;stroke-width:3}}
+
+/* ===== Apple HIG layer (Dec 2026): calm chrome, content first, standard iOS proportions =====
+   Nav bar: mark + up to three icon buttons. Large titles live in content. Rows: title, subtitle, one quiet detail.
+   Grouped cards without heavy borders. Single-choice lists with a checkmark. Tab bar ≈ 49pt + safe area. */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+header.top{gap:2px!important;min-height:52px;padding:4px 8px 4px 14px!important;border-bottom:.5px solid var(--line)}
+header.top .logo{width:30px;height:30px;margin-right:auto}
+header.top .sync{display:grid;place-items:center;width:44px;height:44px;background:none;border:0;padding:0;cursor:pointer;margin:0}
+header.top .sync .dot{width:9px;height:9px}
+header.top .iconbtn{width:44px;height:44px}
+header.top .center{display:contents}
+header.top .center button{width:44px!important;height:44px!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:var(--r-sm)!important;margin:0!important;padding:0;display:grid;place-items:center;cursor:pointer}
+header.top .center svg{width:28px!important;height:28px!important}
+.slim-banner{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:6px 6px 6px 14px;border-radius:var(--r);background:var(--accent-soft);color:var(--ink);font-size:var(--fs-sm)}
+.slim-banner span{flex:1;line-height:1.3}
+.slim-banner button{min-height:44px;border:0;background:none;color:var(--accent-text);font:600 var(--fs-sm) var(--body);padding:0 10px;cursor:pointer;white-space:nowrap}
+.slim-banner.warn{background:var(--warn-soft)}.slim-banner.warn button{color:var(--warn)}
+.route-h h1{font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.section-h h2{font-size:var(--fs-xl);letter-spacing:-.01em}
+/* rows */
+.item{padding:11px 12px 11px 16px!important;gap:12px!important;align-items:center;min-height:64px}
+.item .t{font-size:var(--fs-lg);font-weight:650;line-height:1.25}
+.item .s{font-size:var(--fs-md);color:var(--muted)}
+.stop-hours{display:block!important;font-weight:500!important;font-size:var(--fs-sm)!important;margin:2px 0 1px!important;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal!important}
+.stop-hours.warn{color:var(--warn)}
+.item .pills{gap:4px;margin-top:6px}
+.item .pill{font-size:var(--fs-xs);font-weight:600;padding:2px 8px;line-height:16px;min-height:0}
+.item .stripe{width:3px;border-radius:2px;align-self:stretch}
+/* cards */
+.tile,.card{border:0!important;box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
+.tile .l{font-size:var(--fs-sm);color:var(--muted);line-height:1.35}
+.fof,.fof.attn,.fof.ok{border:0!important;box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)!important;border-radius:var(--r)!important;padding:14px 16px!important}
+.fof .k{font-size:var(--fs-sm)!important;font-weight:600!important}
+.fof .q{font-size:var(--fs-lg)!important;line-height:1.35!important}
+.hero .chips:empty{display:none}
+.hero h1{font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.hero-actions .btn{min-height:44px;font-size:var(--fs-sm)!important;padding:0 14px!important;border-radius:var(--r-pill)}
+/* single-choice lists: full-width rows with a checkmark (visit form, sub-outcomes) */
+.opts{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:0!important;background:var(--surface);border-radius:var(--r);overflow:hidden;box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
+.opt{display:block}
+.opt span{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:48px;border:0!important;border-top:.5px solid var(--line)!important;border-radius:0!important;background:none!important;padding:12px 16px!important;font-size:var(--fs-md)!important;font-weight:500!important;color:var(--ink)!important;box-sizing:border-box}
+.opt:first-child span{border-top:0!important}
+.opt input:checked + span{color:var(--ink)!important;font-weight:600!important;background:none!important}
+.opt input:checked + span::after{content:"";width:18px;height:18px;flex-shrink:0;margin-left:12px;background:var(--accent-text);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.opt input:focus-visible + span{outline:2px solid var(--ink)!important;outline-offset:-2px!important}
+.field .lab{font-size:var(--fs-sm);font-weight:600;color:var(--muted);text-transform:none;margin:0 4px 6px;display:block}
+.hero{padding-bottom:12px!important}
+#sheetBody .panel{padding-top:14px!important;margin-top:4px!important}
+.hero-actions a.btn{text-decoration:none!important}
+.fof .pill,.fof .chip,.hero .chip{max-width:100%;white-space:normal;height:auto;line-height:1.3}
+.slim-banner{background:var(--surface)!important;box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
+.slim-banner.warn{background:var(--warn-soft)!important}
+/* tab bar */
+nav.tabs button{font-size:var(--fs-xs)!important;font-weight:500;gap:3px;padding-top:6px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current="page"]{font-weight:600}
 </style>
 </head>
 <body>
@@ -522,9 +578,9 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{f
 <div class="app">
   <header class="top">
     <svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#brain-mark"/></svg>
-    <h1>FieldMind</h1>
-    <div class="sync" id="sync"><span class="dot" id="syncDot"></span><span id="syncText">Loading</span></div>
-    <button class="iconbtn" data-tab="search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>    <button class="iconbtn" data-tab="more" aria-label="More tools"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="center"><button data-act="briefme" aria-label="Research and import"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#brain-mark"/></svg></button></div>  </header>
+    <h1 class="sr-only">FieldMind</h1>
+    <button class="sync" id="sync" type="button" aria-label="Sync status: Loading"><span class="dot" id="syncDot"></span><span id="syncText" class="sr-only">Loading</span></button>
+    <button class="iconbtn" data-tab="search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>    <button class="iconbtn" data-tab="more" aria-label="More tools"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="center"><button data-act="briefme" aria-label="Research and import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></button></div>  </header>
   <main id="view"></main>
   <nav class="tabs" aria-label="Sections">
     <button data-tab="route" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Explore</button>
@@ -1101,7 +1157,7 @@ function stats(month){
 /* ============ Persistence ============ */
 const Store = {
   mode:"demo", db:null, uid:null, queues:{},
-  setSync(state, text){ $("#syncDot").className = "dot "+(state||""); $("#syncText").textContent = text; $("#sync").classList.toggle("ok-quiet", state==="ok"); },
+  setSync(state, text){ $("#syncDot").className = "dot "+(state||""); $("#syncText").textContent = text; $("#sync").setAttribute("aria-label","Sync status: "+text); $("#sync").title=text; $("#sync").classList.toggle("ok-quiet", state==="ok"); },
   async init(){
     let timer = setTimeout(()=>{ if(this.mode==="demo"&&!this.ready) this.useLocal("Couldn't reach cloud storage. Saving on this device."); }, 10000);
     try{
@@ -1235,8 +1291,8 @@ function render(){
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
 }
 function topBanner(){
-  if(S.demo) return `<div class="banner demo" style="margin-bottom:12px"><div><b>Example accounts.</b> Nothing here is saved.<div style="margin-top:10px"><button class="btn primary" data-act="import">Import your list</button></div></div></div>`;
-  if(Store.mode==="local" && Store.localMsg) return `<div class="banner warn" style="margin-bottom:12px">${esc(Store.localMsg)} Copy a backup in More now and then.</div>`;
+  if(S.demo) return `<div class="slim-banner"><span>Example data. Nothing is saved.</span><button data-act="import">Import your list</button></div>`;
+  if(Store.mode==="local" && Store.localMsg) return `<div class="slim-banner warn"><span>Saved on this phone only.</span><button data-act="backup">Back up</button></div>`;
   return "";
 }
 const KEEP_UP=new Set(["LLC","PLLC","INC","NC","DBA","HVAC","II","III","IV","USA","PC","PA","LP","LLP","BBQ","YMCA","CPA","DDS","MD","NE","NW","SE","SW","DNC"]);
@@ -1314,8 +1370,8 @@ function stopHours(id, date = todayStr(), now = new Date()){
   return {hasDay:true,label, rank:fit ? 0 : 1, notice:fit ? (site.cooling === "runs" ? "AC runs after closing" : "Needs scheduled pre-cooling") : overlap};
 }
 function stopHoursLine(id, date, now){
-  const hours = stopHours(id,date,now);
-  return `<span class="stop-hours ${hours.rank >= 2 ? "warn" : ""}">${esc(hours.label)}</span>${hours.notice? `<span class="s" style="display:block">${esc(hours.notice)}</span>` : ""}`;
+  const hours = stopHours(id,date,now), short = String(hours.label).split(" · ")[0];
+  return `<span class="stop-hours ${hours.rank >= 2 ? "warn" : ""}" title="${esc(hours.label)}">${esc(short)}</span>`;
 }
 const starSvg = on => `<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
 
@@ -1326,9 +1382,9 @@ function viewToday(){
   const planned = Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
   const todayVisits = allVisits().filter(v=>todayStr(new Date(v.at))===todayStr());
   const byZip = {}; planned.forEach(id=>{ const z=S.accounts[id].zip||"No ZIP"; (byZip[z]=byZip[z]||[]).push(id); });
-  let html = `<div class="tiles">
+  let html = `<div class="route-h"><h1>Today</h1></div><div class="tiles">
     <div class="tile"><div class="n">${st.kw.toFixed(1)}<span class="muted" style="font-size:var(--fs-md)"> / ${tgt} kW</span></div><div class="l">This month</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
-    <div class="tile"><div class="n">${st.perHour?st.perHour.toFixed(2):"–"}</div><div class="l">Opt-ins per logged visit hour (${st.optins} opt-in${st.optins===1?"":"s"}, ${st.hours.toFixed(1)} h)</div></div>
+    <div class="tile"><div class="n">${st.optins}<span class="muted" style="font-size:var(--fs-md)"> opt-in${st.optins===1?"":"s"}</span></div><div class="l">${st.hours.toFixed(1)} h of visits this month</div></div>
   </div>`;
   html += `<div class="section-h"><h2>Returns due</h2><span class="muted">${due.length}</span></div>`;
   html += due.length ? `<div class="list">${due.map(r=>accountRow(r.id, `<span class="pill ${r.overdue?"bad":"warn"}">${r.overdue?"Overdue "+fmtDate(r.date):"Today"}${r.time?" "+esc(r.time):""}</span>${r.kind==="confirmed"?'<span class="pill good">Confirmed</span>':r.kind==="vague"?'<span class="pill">Vague</span>':""}`)).join("")}</div>` : `<div class="card muted small">No returns due today.</div>`;
@@ -1770,10 +1826,11 @@ function accountBody(id){
   const a=S.accounts[id], n=note(id), b=n.brief, pos=clusterPos(id);
   const addr=[a.addr,a.city].filter(Boolean).join(" · ");
   const m=entityModel(id), cur=m.currentOccupant, other=m.names.filter(x=>!cur||x!==cur.name);
-  const mapsUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([a.name,a.addr,a.city].filter(Boolean).join(" "));
+  const dest=[a.addr,a.city,[a.state,a.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")||a.name||"";
+  const mapsUrl= geoOf(id) ? navUrl(geoOf(id)) : (/iPhone|iPad|iPod/.test(typeof navigator!=="undefined"&&navigator.userAgent||"") ? "https://maps.apple.com/?daddr=" : "https://www.google.com/maps/dir/?api=1&destination=")+encodeURIComponent(dest);
   const addrLine=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "));
   const heroActions=`<div class="hero-actions" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">`+
-    `<a class="btn" href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Navigate</a>`+
+    `<a class="btn" href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>Directions</a>`+
     (a.phone?`<a class="btn" href="tel:${esc(a.phone.replace(/[^+\d]/g,""))}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.9 19.9 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 2 .7 2.9a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.2-1.2a2 2 0 012.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0122 16.9z"/></svg>Call ${esc(a.phone)}</a>`:"") +
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
@@ -1911,7 +1968,7 @@ function sourceItems(id){
 }
 function openSources(id){
   UI.srcFilter="all";
-  openSheet("", ()=>sourcesBody(id), `<button class="btn" data-act="evidence" data-id="${esc(id)}">Add a finding</button>`, {brand:true, back:()=>openAccount(id)});
+  openSheet("Sources", ()=>sourcesBody(id), `<button class="btn" data-act="evidence" data-id="${esc(id)}">Add a finding</button>`, {brand:true, back:()=>openAccount(id)});
 }
 function sourcesBody(id){
   const a=S.accounts[id], n=note(id), b=n.brief, items=sourceItems(id);
@@ -1934,7 +1991,7 @@ function sourcesBody(id){
 function openSheet(title, bodyFn, footHtml, opts={}){
   UI.sheet = {title, bodyFn, footHtml, refresh(){ $("#sheetBody").innerHTML = bodyFn(); }, ...opts};
   if(opts.account) saveUiState();
-  $("#sheetTitle").innerHTML = opts.brand ? `<span style="display:inline-flex;align-items:center;gap:8px">${MARK}FieldMind</span>` : esc(title);
+  $("#sheetTitle").innerHTML = esc(title || (opts.account ? nice(S.accounts[opts.account]?.name||"") : ""));
   $("#sheetHead").innerHTML = opts.head || "";
   $("#sheetBody").innerHTML = bodyFn();
   const f=$("#sheetFoot"); f.hidden=!footHtml; f.innerHTML=footHtml||"";
@@ -3020,8 +3077,9 @@ function dropSearchPin(p){
 }
 
 // ---- Live location permission ----
+let _permStatus=null; // kept so the browser doesn't drop the change listener
 async function locPermission(){
-  try{ if(navigator.permissions?.query){ const s=await navigator.permissions.query({name:"geolocation"}); s.onchange=()=>{ UI.locState=s.state; if(s.state==="granted") _startGPS(); else buildOverlays(); }; return s.state; } }catch(e){}
+  try{ if(navigator.permissions?.query){ const s=_permStatus=await navigator.permissions.query({name:"geolocation"}); s.onchange=()=>{ UI.locState=s.state; if(s.state==="granted") _startGPS(); else buildOverlays(); }; return s.state; } }catch(e){}
   return "unknown";
 }
 function openLocationHelp(){
@@ -3151,6 +3209,7 @@ function initMap(ids){
 loadDemo();
 render();
 Store.init();
+$("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from More.":"Example data. Nothing is saved."));
 if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
