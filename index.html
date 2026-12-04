@@ -885,6 +885,84 @@ function discoveryOf(a){
   if(!a?.manual && (a?.list==="approved" || a?.list==="mimo")) return {kind:"assigned"};
   return {kind:"unknown"};
 }
+const PARTICIPATION_TYPES = {
+  new_enrollment:"New enrollment", existing:"Existing participation confirmed",
+  upgrade:"Cycling upgrade", byok:"BYOK added", installation:"Installation completed"
+};
+const CAPACITY_FIELDS = {gross:"Gross estimated", incremental:"Verified incremental", credited:"Credited"};
+function participationRows(){
+  const rows=[];
+  for(const [accountId,n] of Object.entries(S.notes)){
+    if(!S.accounts[accountId] || !Array.isArray(n.participation)) continue;
+    for(const event of n.participation){
+      if(event && Object.hasOwn(PARTICIPATION_TYPES,event.kind) && /^\d{4}-\d{2}-\d{2}$/.test(event.date)) rows.push({accountId,event});
+    }
+  }
+  return rows;
+}
+function participationSummary(rows){
+  const counts={}, capacity={};
+  for(const {event} of rows){
+    counts[event.kind]=(counts[event.kind]||0)+1;
+    for(const key of Object.keys(CAPACITY_FIELDS)){
+      const value=event.capacity?.[key];
+      if(Number.isFinite(value) && value>=0) capacity[key]=(capacity[key]??0)+value;
+    }
+  }
+  return {counts,capacity};
+}
+const participationSaves=new Set();
+function openParticipation(id,visitId,eventId){
+  const n=note(id), previous=(n.participation||[]).find(e=>e.id===eventId);
+  const visit=visitId && n.visits.find(v=>v.id===visitId);
+  if(!S.accounts[id] || (eventId && !previous) || (visitId && !visit)) return;
+  const key=previous?.id||uid(), back=()=>{UI.briefTab="notes";openAccount(id);};
+  const body=()=>`<form id="pform" class="stack" onsubmit="return false">
+    <div class="field"><label for="participationKind">Participation outcome</label><select id="participationKind" name="kind" required><option value="">Choose outcome</option>${Object.entries(PARTICIPATION_TYPES).map(([k,t])=>`<option value="${k}" ${previous?.kind===k?"selected":""}>${t}</option>`).join("")}</select></div>
+    <label>Outcome date<input type="date" name="date" required max="${todayStr()}" value="${esc(previous?.date||todayStr())}"></label>
+    <label>What changed?<textarea name="detail" maxlength="500" placeholder="For example, cycling changed from 30% to 50%">${esc(previous?.detail||"")}</textarea></label>
+    <details class="fold" ${previous?.capacity && Object.keys(previous.capacity).length?"open":""}><summary>Capacity and evidence</summary><div class="inner stack">
+    <p class="small muted">Record kW attributable to this outcome. Count shared equipment once per measure. Leave unknown amounts blank.</p>
+    ${Object.entries(CAPACITY_FIELDS).map(([k,t])=>`<label>${t} kW<input type="number" name="${k}" step="any" min="0" value="${esc(previous?.capacity?.[k]??"")}"></label>${k==="gross"?"":`<label>${t} kW source<input name="${k}Source" maxlength="160" value="${esc(previous?.sources?.[k]||"")}" placeholder="Record type and date"></label>`}`).join("")}
+    </div></details></form>`;
+  openSheet(previous?"Edit participation outcome":"Record participation outcome",body,'<button class="btn primary" data-act="saveparticipation">Save outcome</button>',{back});
+  UI.saveParticipation=async()=>{
+    if(participationSaves.has(id)) return;
+    const form=$("#pform");
+    if(!form || !form.reportValidity()) return;
+    const fd=new FormData(form), kind=fd.get("kind");
+    if(!Object.hasOwn(PARTICIPATION_TYPES,kind)) return;
+    const capacity={}, sources={};
+    for(const k of Object.keys(CAPACITY_FIELDS)){
+      if(fd.get(k)==="") continue;
+      capacity[k]=Number(fd.get(k));
+      if(!Number.isFinite(capacity[k]) || capacity[k]<0) return;
+      if(k!=="gross"){
+        sources[k]=String(fd.get(k+"Source")||"").trim();
+        if(!sources[k]){toast("Add the source for "+CAPACITY_FIELDS[k].toLowerCase()+" kW.");form.elements[k+"Source"].focus();return;}
+      }
+    }
+    const event={id:key,kind,date:fd.get("date"),detail:String(fd.get("detail")||"").trim(),capacity,sources,
+      discovery:previous?.discovery || (visit ? visit.discovery || {kind:"unknown"} : {...discoveryOf(S.accounts[id])}),
+      visitId:previous?.visitId || visitId || null,recordedAt:previous?.recordedAt||new Date().toISOString()};
+    const before=n.participation;
+    n.participation=previous ? before.map(e=>e.id===key?event:e) : [...(before||[]),event];
+    participationSaves.add(id);
+    try{if(await Store.saveNote(id)===false) throw Error("Not saved");}
+    catch(e){if(before) n.participation=before; else delete n.participation; toast("Outcome could not be saved. Retry when ready.");return;}
+    finally{participationSaves.delete(id);}
+    if($("#pform")===form) back();
+  };
+}
+function participationCSV(){
+  const cols=["event_id","business_id","business","visit_id","outcome_date","participation_outcome","discovery_source","anchor_id","gross_estimated_kw","verified_incremental_kw","incremental_source","credited_kw","credit_source","detail"];
+  const lines=[cols.join(",")];
+  for(const {accountId,event:e} of participationRows()){
+    lines.push([e.id,accountId,S.accounts[accountId].name,e.visitId,e.date,e.kind,e.discovery?.kind||"unknown",e.discovery?.anchorId,
+      e.capacity?.gross,e.capacity?.incremental,e.sources?.incremental,e.capacity?.credited,e.sources?.credited,e.detail].map(csvCell).join(","));
+  }
+  return lines.join("\n");
+}
 function stats(month){
   const vs = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
@@ -1204,7 +1282,8 @@ function benchmarkHtml(){
 }
 function viewInsights(){ const q=benchmarkHtml(); return viewInsightsBase(q); }
 function viewInsightsBase(quality=""){
-  const months = [...new Set(allVisits().map(v=>todayStr(new Date(v.at)).slice(0,7)))].sort().reverse();
+  const events=participationRows();
+  const months = [...new Set([...allVisits().map(v=>todayStr(new Date(v.at)).slice(0,7)),...events.map(r=>r.event.date.slice(0,7))])].sort().reverse();
   const cur = todayStr().slice(0,7); if(!months.includes(cur)) months.unshift(cur);
   UI.month = UI.month && months.includes(UI.month) ? UI.month : cur;
   const st = stats(UI.month), tgt=Number(S.meta.target)||200;
@@ -1212,7 +1291,7 @@ function viewInsightsBase(quality=""){
   let html = `<div class="route-h"><h1>More</h1></div><div class="row" style="margin-bottom:12px"><select id="monthSel" aria-label="Month" style="width:auto">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
   <div class="tiles">
     <div class="tile"><div class="n">${st.perHour?st.perHour.toFixed(2):"–"}</div><div class="l">Opt-ins per logged visit hour</div></div>
-    <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">Rep-recorded kW of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
+    <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">Rep-recorded visit kW of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="tile"><div class="n">${st.visits}</div><div class="l">Visits</div></div>
   </div>`;
   html += `<div class="section-h"><h2>Outcomes</h2></div><div class="card"><div class="bars">`;
@@ -1224,6 +1303,12 @@ function viewInsightsBase(quality=""){
     html += `<div class="bar"><div class="lbl"><span>${OUTCOMES[k].label}</span><span class="mono">${b.n} · ${pct.toFixed(0)}%</span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${subs?`<div class="sub">${subs}</div>`:""}</div>`;
   }
   html += `</div></div>`;
+  const monthly=events.filter(r=>r.event.date.startsWith(UI.month));
+  if(monthly.length){
+    const {counts,capacity}=participationSummary(monthly);
+    html+=`<div class="section-h"><h2>Participation outcomes</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
+      ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>drow(label+" kW",Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):"Unrecorded")).join("")}</div>`;
+  }
   if(st.visits) html += `<div class="section-h"><h2>Discovery source</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(DISCOVERY_LABELS[kind],row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
 
 
@@ -1231,7 +1316,7 @@ function viewInsightsBase(quality=""){
   html += quality;
   html += `<details class="fold"><summary>Settings and backup</summary><div class="inner stack">
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
-    <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
+    <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
     ${S.demo?"":`<button class="btn danger" data-act="wipe">Delete all data</button>`}
   </div></details>`;
   return html;
@@ -1665,6 +1750,10 @@ function tabNotes(id){
   }
   if(n.dm && (n.dm.name||n.dm.best)) h += `<div class="card small"><b>Decision-maker:</b> ${esc(n.dm.name||"Unknown")}${n.dm.role?` (${esc(n.dm.role)})`:""}${n.dm.best?`<br><b>Best time:</b> ${esc(n.dm.best)}`:""}</div>`;
   h += `<section><h3 class="h-sub">Visits · ${n.visits.length}</h3>${n.visits.length?`<div class="timeline">${n.visits.slice().reverse().map(v=>visitCard(id,v)).join("")}</div>`:`<div class="card small muted">No visits yet.</div>`}</section>`;
+  const events=n.participation||[];
+  h+=`<section><h3 class="h-sub">Participation outcomes · ${events.length}</h3><button class="btn" data-act="participation" data-id="${esc(id)}">Record outcome</button>
+    ${events.slice().reverse().map(e=>`<div class="visit"><b>${esc(PARTICIPATION_TYPES[e.kind]||"Outcome")}</b> · ${esc(e.date)}${e.detail?`<p>${esc(e.detail)}</p>`:""}
+      <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-event="${esc(e.id)}">Review outcome</button></div>`).join("")}</section>`;
   const show = UI.reveal===id;
   const m = entityModel(id), fmtD = d => d? d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}) : "date unknown";
   h += `<section><h3 class="h-sub">The record</h3><div class="brief dossier">
@@ -1749,7 +1838,7 @@ function openDispute(id, evId){
 }
 function visitCard(id,v){
   const o=OUTCOMES[v.result]||OUTCOMES.other, sub = v.sub && SUBS[v.result] ? SUBS[v.result].opts[v.sub] : "";
-  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${esc(v.minutes||0)} min on site · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
+  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${esc(v.minutes||0)} min on site · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
 }
 
 /* ---- Visit form ---- */
@@ -2069,10 +2158,10 @@ function visitsCSV(){
   }
   return lines.join("\n");
 }
-async function exportCSV(){
-  const csv=visitsCSV(), name=`fieldmind-visits-${todayStr()}.csv`;
+async function exportCSV(participation=false){
+  const csv=participation?participationCSV():visitsCSV(), name=`fieldmind-${participation?"participation":"visits"}-${todayStr()}.csv`;
   try{ const dl = window.claude && await window.claude.use("downloads"); if(dl){ await dl.save({filename:name, data:csv}); return; } }catch(e){ if(e && e.code && e.code!=="capability_disabled") { /* declined */ return; } }
-  copyText(csv, "Visits copied as CSV. Paste into a spreadsheet.");
+  copyText(csv, participation?"Participation outcomes copied as CSV.":"Visits copied as CSV. Paste into a spreadsheet.");
 }
 async function copyText(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }catch(e){ openSheet("Copy this", ()=>`<textarea style="min-height:60vh" readonly>${esc(t)}</textarea>`, ""); } }
 function openRestore(){
@@ -2149,6 +2238,9 @@ document.addEventListener("click", async e => {
   else if(act==="clearret"){ note(id).ret=null; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); }
   else if(act==="markattempted"){ const r=note(id).ret; if(r){ r.attempts=(r.attempts||0)+1; r.status="attempted"; r.lastAttemptAt=new Date().toISOString(); await Store.saveNote(id).catch(()=>{}); toast("Marked attempted"); UI.sheet.refresh(); } }
   else if(act==="delvisit"){ if(await ask("Delete this visit?","Your stats will update.")){ const n=note(id); n.visits=n.visits.filter(v=>v.id!==b.dataset.v); await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
+  else if(act==="participation") openParticipation(id,b.dataset.v,b.dataset.event);
+  else if(act==="saveparticipation") await UI.saveParticipation();
+  else if(act==="exportparticipation") exportCSV(true);
   else if(act==="savevisit") UI.saveVisit();
   else if(act==="saveev") UI.saveEv();
   else if(act==="delev") UI.delEv();
