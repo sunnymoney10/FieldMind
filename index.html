@@ -412,7 +412,16 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{f
 .route-mode-toggle button{flex:1;padding:7px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:var(--fs-sm);cursor:pointer;transition:background .15s,color .15s}
 .route-mode-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 #view.map-active{overflow:hidden!important;padding:0!important}
-#fm-map{width:100%;height:100%;z-index:1}
+#fm-map{width:100%;height:100%;z-index:1;position:relative}
+/* Slightly desaturate tiles so colorful pins stand out */
+.fm-map-tiles{filter:saturate(0.7) brightness(0.95)}
+/* Tooltip */
+.fm-tip{background:#1C2022;color:#F1EBDF;border:none;border-radius:6px;font-size:12px;padding:4px 8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.fm-tip::before{display:none}
+/* Popup */
+.fm-pin-popup .leaflet-popup-content-wrapper{border-radius:12px;padding:0;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.2)}
+.fm-pin-popup .leaflet-popup-content{margin:14px 14px 12px;width:auto!important}
+.fm-pin-popup .leaflet-popup-tip-container{margin-top:-1px}
 </style>
 </head>
 <body>
@@ -797,7 +806,7 @@ function researchRequest(ids, hoursOnly = false){
 
 /* ============ State ============ */
 let S = { accounts:{}, notes:{}, meta:{target:200}, demo:false };
-let UI = { tab:"route", routeMode:"map", routeHoursFilter:"all", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
+let UI = { tab:"route", routeMode:"map", routeHoursFilter:"all", mapStatusFilter:"all", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
 const note = id => S.notes[id] || (S.notes[id] = {today:false, evidence:[], visits:[], ret:null, dm:{}});
 const lastVisit = id => { const v = S.notes[id]?.visits; return v && v.length ? v[v.length-1] : null; };
 
@@ -2255,29 +2264,70 @@ function loadLeaflet(cb){
 }
 
 let _fmMap = null, _fmMapIds = null, _pinLayers = {};
-const PIN_COLORS = { new:"#5D6574", visited:"#454D5C", returning:"#1B6B5A", enrolled:"#DCEF55", closed:"#9A3324", mimo:"#FF3D8C" };
+// Status → { fill, border, radius multiplier, opacity }
+const PIN_STYLES = {
+  new:       { fill:"#8fa1b3", border:"#fff", rm:1,    op:0.9 },
+  visited:   { fill:"#5d6f80", border:"#fff", rm:1,    op:0.9 },
+  returning: { fill:"#1B6B5A", border:"#fff", rm:1.2,  op:1   },
+  enrolled:  { fill:"#DCEF55", border:"#1C2022", rm:1.2, op:1 },
+  closed:    { fill:"#9A3324", border:"#fff", rm:0.85, op:0.5 },
+  mimo:      { fill:"#FF3D8C", border:"#fff", rm:1.1,  op:1   },
+};
+const PIN_LABEL = {
+  new:"Not visited", visited:"Visited", returning:"Return scheduled",
+  enrolled:"Enrolled", closed:"Not eligible", mimo:"Priority"
+};
 
-function pinColor(id){
+function pinStyle(id){
   const st = accountStatus(id);
-  if(PIN_COLORS[st.k]) return PIN_COLORS[st.k];
-  return PIN_COLORS.new;
+  const s = PIN_STYLES[st.k] || PIN_STYLES.new;
+  // Visited today gets a bright outer ring
+  const v = lastVisit(id);
+  const isToday = v && todayStr(new Date(v.at)) === todayStr();
+  return { ...s, todayVisit: isToday };
 }
+function pinColor(id){ return pinStyle(id).fill; }
 
 function pinPopupHtml(id){
   const a = S.accounts[id];
+  const n = S.notes[id];
   const hours = stopHours(id, todayStr(), new Date());
-  const hoursHtml = `<div style="font-size:var(--fs-xs);color:${hours.rank>=2?"var(--warn)":"var(--muted)"};margin:2px 0 6px">${esc(hours.label)}</div>`;
-  return `<div style="min-width:200px;font-family:var(--body)">
-    <div style="font-weight:700;font-size:var(--fs-base);margin-bottom:2px">${esc(a.name||"(no name)")}</div>
-    <div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:4px">${esc([a.addr,a.city].filter(Boolean).join(", "))}</div>
-    ${hoursHtml}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
-      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="optin" style="background:var(--good);color:#fff;border:none;border-radius:var(--r-sm);padding:6px 4px;font-size:var(--fs-xs);font-weight:700;cursor:pointer">✓ Enrolled</button>
-      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="not_interested" style="background:var(--line);color:var(--ink);border:none;border-radius:var(--r-sm);padding:6px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">✕ Not interested</button>
-      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="dm_absent" style="background:var(--warn-soft);color:var(--warn);border:none;border-radius:var(--r-sm);padding:6px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">↩ No answer</button>
-      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="followup" style="background:var(--accent-soft);color:var(--accent-text);border:none;border-radius:var(--r-sm);padding:6px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">→ Come back</button>
+  const st = accountStatus(id);
+  const pstyle = pinStyle(id);
+  const v = lastVisit(id);
+  const brief = n?.brief?.story?.summary;
+  const bizType = a.bizType || "";
+
+  // Status pill color
+  const pillBg = pstyle.fill, pillFg = st.k==="enrolled" ? "#1C2022" : "#fff";
+
+  // Last visit line
+  let lastLine = "";
+  if(v){
+    const when = new Date(v.at);
+    const daysAgo = Math.round((Date.now()-when)/86400000);
+    const whenLabel = daysAgo===0?"Today":daysAgo===1?"Yesterday":`${daysAgo}d ago`;
+    lastLine = `<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:4px">${whenLabel} · ${OUTCOMES[v.result]?.label||v.result}</div>`;
+  }
+
+  const hoursColor = hours.rank===0?"#1B6B5A":hours.rank<=1?"#5d6f80":hours.rank<=3?"#7A5410":"#9A3324";
+
+  return `<div style="min-width:220px;max-width:260px;font-family:var(--body)">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:3px">
+      <div style="font-weight:700;font-size:var(--fs-base);line-height:1.2">${esc(a.name||"(no name)")}</div>
+      <span style="flex-shrink:0;background:${pillBg};color:${pillFg};font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px;white-space:nowrap">${PIN_LABEL[st.k]||st.t}</span>
     </div>
-    <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="open" style="width:100%;background:none;border:1px solid var(--line);border-radius:var(--r-sm);padding:5px;font-size:var(--fs-xs);color:var(--ink);cursor:pointer">Open full record →</button>
+    <div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:2px">${esc([a.addr,a.city].filter(Boolean).join(", "))}${bizType?` · ${esc(bizType)}`:""}</div>
+    ${lastLine}
+    <div style="font-size:var(--fs-xs);color:${hoursColor};margin-bottom:${brief?"6px":"8px"};font-weight:500">${esc(hours.label)}</div>
+    ${brief?`<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:8px;line-height:1.4;border-left:2px solid var(--line);padding-left:6px">${esc(brief.slice(0,110))}${brief.length>110?"…":""}</div>`:""}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
+      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="optin" style="background:#1B6B5A;color:#fff;border:none;border-radius:var(--r-sm);padding:7px 4px;font-size:var(--fs-xs);font-weight:700;cursor:pointer">✓ Enrolled</button>
+      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="not_interested" style="background:#f0f0ee;color:#454D5C;border:none;border-radius:var(--r-sm);padding:7px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">✕ Not interested</button>
+      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="dm_absent" style="background:#F7E9CF;color:#7A5410;border:none;border-radius:var(--r-sm);padding:7px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">↩ No answer</button>
+      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="followup" style="background:#FBE3EE;color:#B3195C;border:none;border-radius:var(--r-sm);padding:7px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">↗ Come back</button>
+    </div>
+    <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="open" style="width:100%;background:none;border:1px solid #ddd;border-radius:var(--r-sm);padding:6px;font-size:var(--fs-xs);color:#333;cursor:pointer;font-weight:500">Open full record →</button>
   </div>`;
 }
 async function logQuickDisposition(id, act){
@@ -2292,24 +2342,34 @@ async function logQuickDisposition(id, act){
   if(act === "not_interested") n.ret = null;
   n.today = false;
   try{ await Store.saveNote(id); }catch(e){ toast("Save failed — check storage."); return; }
-  // Refresh pin color
-  if(_pinLayers[id]){ _pinLayers[id].setStyle({fillColor:pinColor(id)}); }
-  if(_fmMap) _fmMap.closePopup();
+  // Refresh pin appearance (color + size for new status)
+  if(_pinLayers[id]){
+    const ps = pinStyle(id);
+    _pinLayers[id].setStyle({fillColor:ps.fill, fillOpacity:ps.op, radius: Math.round(9*ps.rm), color: ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2});
+    _applyPinFilter(id);
+  }
+  if(_fmMap){ _fmMap.closePopup(); _buildMapOverlay(Object.keys(S.accounts)); }
   toast(OUTCOMES[act]?.label || "Logged");
 }
 function addPinToMap(id, lat, lng){
   if(!_fmMap) return;
   if(_pinLayers[id]){ _fmMap.removeLayer(_pinLayers[id]); delete _pinLayers[id]; }
-  const a = S.accounts[id];
-  const color = pinColor(id);
+  const ps = pinStyle(id);
+  const BASE_R = 9;
   const marker = typeof L !== "undefined" ? L.circleMarker([lat,lng],{
-    radius:9, color:"#fff", weight:2, fillColor:color, fillOpacity:0.95
+    radius: Math.round(BASE_R * ps.rm),
+    color: ps.todayVisit ? "#DCEF55" : ps.border,
+    weight: ps.todayVisit ? 3 : 2,
+    fillColor: ps.fill,
+    fillOpacity: ps.op,
+    opacity: 1,
   }) : null;
   if(!marker) return;
-  const popup = L.popup({maxWidth:260, className:"fm-pin-popup"}).setContent(()=>pinPopupHtml(id));
+  const a = S.accounts[id];
+  marker.bindTooltip(esc(a.name||""), {direction:"top", offset:[0,-6], className:"fm-tip"});
+  const popup = L.popup({maxWidth:280, minWidth:240, className:"fm-pin-popup"}).setContent(()=>pinPopupHtml(id));
   marker.bindPopup(popup);
   marker.on("popupopen", () => {
-    // Wire quick-disposition buttons inside the popup (Leaflet renders into DOM)
     setTimeout(()=>{
       document.querySelectorAll(".pin-quick").forEach(btn => {
         btn.addEventListener("click", e => {
@@ -2321,6 +2381,8 @@ function addPinToMap(id, lat, lng){
   });
   marker.addTo(_fmMap);
   _pinLayers[id] = marker;
+  // Apply status-filter visibility
+  _applyPinFilter(id);
 }
 
 let _geoQueue = [], _geoDraining = false;
@@ -2363,35 +2425,164 @@ async function geocodeAccount(id){
   }
 }
 
+// --- Map overlay helpers ---
+
+let _gpsMarker = null, _gpsAccCircle = null, _gpsWatch = null;
+
+function _applyPinFilter(id){
+  const marker = _pinLayers[id];
+  if(!marker) return;
+  const sf = UI.mapStatusFilter;
+  if(sf === "all"){ marker.setStyle({opacity:1, fillOpacity: pinStyle(id).op}); return; }
+  const st = accountStatus(id).k;
+  const show = sf === "unvisited" ? (st==="new"||st==="mimo") :
+               sf === "return"    ? (st==="returning") :
+               sf === "done"      ? (st==="visited"||st==="enrolled"||st==="closed") : true;
+  marker.setStyle({opacity: show?1:0.12, fillOpacity: show? pinStyle(id).op : 0.08});
+}
+
+function _applyAllPinFilters(){
+  for(const id of Object.keys(_pinLayers)) _applyPinFilter(id);
+}
+
+function _buildMapOverlay(ids){
+  if(!_fmMap) return;
+  // Remove old overlays
+  document.querySelectorAll(".fm-map-overlay").forEach(el=>el.remove());
+
+  const today = todayStr();
+  let nEnrolled=0, nVisitedToday=0, nRemaining=0;
+  for(const id of ids){
+    const st = accountStatus(id).k;
+    const v = lastVisit(id);
+    const visitedToday = v && todayStr(new Date(v.at))===today;
+    if(st==="enrolled") nEnrolled++;
+    if(visitedToday) nVisitedToday++;
+    if(st==="new"||st==="mimo") nRemaining++;
+  }
+
+  // Stats strip (bottom of map)
+  const strip = document.createElement("div");
+  strip.className = "fm-map-overlay";
+  strip.style.cssText = "position:absolute;bottom:28px;left:50%;transform:translateX(-50%);z-index:900;display:flex;gap:1px;border-radius:20px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.25);font-family:var(--body)";
+  const stat = (val, label, bg, fg) => `<div style="background:${bg};color:${fg};padding:7px 14px;text-align:center;min-width:60px"><div style="font-size:17px;font-weight:800;line-height:1">${val}</div><div style="font-size:10px;opacity:.8;margin-top:1px">${label}</div></div>`;
+  strip.innerHTML = stat(nRemaining,"remaining","#1C2022","#F1EBDF") + stat(nVisitedToday,"today","#454D5C","#F1EBDF") + stat(nEnrolled,"enrolled","#DCEF55","#1C2022");
+  document.getElementById("fm-map")?.appendChild(strip);
+
+  // Legend (top-right)
+  const legend = document.createElement("div");
+  legend.className = "fm-map-overlay";
+  legend.style.cssText = "position:absolute;top:10px;right:10px;z-index:900;background:rgba(28,32,34,.88);backdrop-filter:blur(6px);border-radius:10px;padding:8px 10px;font-family:var(--body);min-width:130px;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+  const statusCounts = {};
+  for(const id of ids){ const k=accountStatus(id).k; statusCounts[k]=(statusCounts[k]||0)+1; }
+  const rows = Object.entries(PIN_STYLES).filter(([k])=>statusCounts[k]).map(([k,s])=>`
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;cursor:pointer" data-sf="${k==="new"||k==="mimo"?"unvisited":k==="returning"?"return":k==="visited"||k==="enrolled"||k==="closed"?"done":"all"}">
+      <div style="width:10px;height:10px;border-radius:50%;background:${s.fill};flex-shrink:0;border:1.5px solid rgba(255,255,255,.4)"></div>
+      <span style="font-size:11px;color:#e0ddd8;flex:1">${PIN_LABEL[k]}</span>
+      <span style="font-size:11px;color:#8fa1b3;font-weight:600">${statusCounts[k]||0}</span>
+    </div>`).join("");
+  legend.innerHTML = `<div style="font-size:10px;color:#8fa1b3;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Status</div>${rows}`;
+  legend.querySelectorAll("[data-sf]").forEach(row=>{
+    row.addEventListener("click", e=>{
+      e.stopPropagation();
+      const sf = row.dataset.sf;
+      UI.mapStatusFilter = UI.mapStatusFilter===sf?"all":sf;
+      _applyAllPinFilters();
+      _buildMapOverlay(ids); // refresh legend highlight
+    });
+  });
+  document.getElementById("fm-map")?.appendChild(legend);
+
+  // Locate-me button (bottom-right, above Leaflet zoom)
+  const locBtn = document.createElement("button");
+  locBtn.className = "fm-map-overlay";
+  locBtn.style.cssText = "position:absolute;bottom:80px;right:10px;z-index:900;width:36px;height:36px;border-radius:8px;background:rgba(28,32,34,.9);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)";
+  locBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F1EBDF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".3"/></svg>`;
+  locBtn.setAttribute("aria-label", "Locate me");
+  locBtn.addEventListener("click", e=>{ e.stopPropagation(); _startGPS(); });
+  document.getElementById("fm-map")?.appendChild(locBtn);
+}
+
+function _startGPS(){
+  if(!navigator.geolocation){ toast("Location not available on this device."); return; }
+  if(_gpsWatch) return; // already watching
+  _gpsWatch = navigator.geolocation.watchPosition(pos=>{
+    if(!_fmMap) return;
+    const {latitude:lat, longitude:lng, accuracy} = pos.coords;
+    if(!_gpsMarker){
+      _gpsMarker = L.circleMarker([lat,lng],{radius:7,color:"#fff",weight:2,fillColor:"#4A90E2",fillOpacity:1,zIndexOffset:1000}).addTo(_fmMap);
+      _gpsAccCircle = L.circle([lat,lng],{radius:accuracy,color:"#4A90E2",weight:1,fillColor:"#4A90E2",fillOpacity:0.08}).addTo(_fmMap);
+      _fmMap.setView([lat,lng], Math.max(_fmMap.getZoom(), 14));
+    } else {
+      _gpsMarker.setLatLng([lat,lng]);
+      _gpsAccCircle.setLatLng([lat,lng]).setRadius(accuracy);
+    }
+  }, ()=>toast("Could not get your location."), {enableHighAccuracy:true,maximumAge:10000});
+}
+
+function _stopGPS(){
+  if(_gpsWatch){ navigator.geolocation.clearWatch(_gpsWatch); _gpsWatch=null; }
+  if(_gpsMarker && _fmMap){ _fmMap.removeLayer(_gpsMarker); _fmMap.removeLayer(_gpsAccCircle); _gpsMarker=null; _gpsAccCircle=null; }
+}
+
 function initMap(ids){
   if(UI.tab !== "route" || UI.routeMode === "list") return;
   const el = document.getElementById("fm-map");
   if(!el) return;
-  // Make #view overflow:hidden so the map fills it
   const view = $("#view");
   try{ if(view) view.classList?.add("map-active"); }catch(e){}
 
   loadLeaflet(()=>{
     if(!document.getElementById("fm-map")) return; // navigated away
-    if(_fmMap && _fmMapIds === ids.join(",")){ return; } // already built for same set
-    if(_fmMap){ _fmMap.remove(); _fmMap=null; _pinLayers={}; }
-    _fmMapIds = ids.join(",");
+    const idsKey = ids.join(",");
+    if(_fmMap && _fmMapIds === idsKey){
+      // Same set, just refresh overlays (status may have changed)
+      _buildMapOverlay(ids);
+      _applyAllPinFilters();
+      return;
+    }
+    if(_fmMap){ _stopGPS(); _fmMap.remove(); _fmMap=null; _pinLayers={}; }
+    _fmMapIds = idsKey;
     const mapEl = document.getElementById("fm-map");
     if(!mapEl) return;
-    _fmMap = L.map(mapEl, {zoomControl:true}).setView([35.7,-78.6],10);
+    _fmMap = L.map(mapEl, {
+      zoomControl: true,
+      attributionControl: true,
+    }).setView([35.7,-78.6], 11);
+
+    // Dark-tinted tile layer for better pin contrast
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
       attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom:19
+      maxZoom:19,
+      className:"fm-map-tiles"
     }).addTo(_fmMap);
+
+    // Move zoom control to bottom-left so legend has top-right
+    _fmMap.zoomControl.setPosition("bottomleft");
+
     // Add cached pins immediately
     const cached = ids.filter(id=>S.notes[id]?.geo);
     cached.forEach(id=>addPinToMap(id, S.notes[id].geo.lat, S.notes[id].geo.lng));
     if(cached.length){
       const bounds = cached.map(id=>[S.notes[id].geo.lat, S.notes[id].geo.lng]);
-      _fmMap.fitBounds(bounds, {padding:[24,24], maxZoom:15});
+      _fmMap.fitBounds(bounds, {padding:[32,32], maxZoom:15});
     }
-    // Queue geocoding for the rest
-    ids.filter(id=>!S.notes[id]?.geo).forEach(id=>enqueueGeocode(id));
+
+    // Build overlays after pins are placed
+    _buildMapOverlay(ids);
+
+    // Queue geocoding for the rest; rebuild overlay after each batch
+    const uncached = ids.filter(id=>!S.notes[id]?.geo);
+    uncached.forEach(id=>enqueueGeocode(id));
+    if(uncached.length){
+      // Rebuild stats strip once geocoding drains
+      const rebuildInterval = setInterval(()=>{
+        if(!_geoDraining){ clearInterval(rebuildInterval); _buildMapOverlay(ids); }
+      }, 2000);
+    }
+
+    // Teardown: stop GPS when user navigates away from map
+    _fmMap.on("remove", ()=>_stopGPS());
   });
 }
 
