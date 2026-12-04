@@ -105,3 +105,21 @@ test('fonts are self-hosted: no Google Fonts request and every face file exists'
   const sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
   for(const [,,file] of faces) assert.ok(sw.includes('./'+file),'service worker caches '+file);
 });
+
+test('long route lists draw the first 200 stops and offer the rest',()=>{
+  const a=app();
+  a.run(`S.demo=false;S.accounts={};S.notes={};for(let i=0;i<250;i++){S.accounts['s'+i]={id:'s'+i,name:'Synthetic '+i,addr:(i+1)+' Oak St',ord:i};}
+    UI.tab='route';UI.routeMode='list';UI.routeHoursFilter='all';UI.routeShowAll=false;`);
+  const out=a.run('viewRoute()');
+  assert.equal((out.match(/class="item"/g)||[]).length,200);
+  assert.match(out,/Show all 250 stops/);
+  a.run('UI.routeShowAll=true');
+  assert.equal((a.run('viewRoute()').match(/class="item"/g)||[]).length,250);
+});
+
+test('a day route keeps the nearest 60 open stops',()=>{
+  const a=app();
+  a.run(`globalThis.c=Array.from({length:150},(_,i)=>({id:'r'+i,ll:[35+i*0.001,-78]}));`);
+  assert.equal(a.run('ROUTE_MAX'),60);
+  assert.equal(a.run('planRoute([34.999,-78], c.slice(0,ROUTE_MAX)).length'),60);
+});

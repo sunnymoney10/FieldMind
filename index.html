@@ -309,6 +309,8 @@ body{font-size:var(--fs-md);line-height:1.5}
 .item .pills{margin-top:8px}
 .pill,.chip{font-size:var(--fs-base);padding:4px 10px}
 .list{border-radius:var(--r-md)}
+/* Long lists: the browser skips layout and paint for rows that are off screen */
+.list>.item{content-visibility:auto;contain-intrinsic-size:auto 112px}
 .section-h{margin:28px 2px 10px}
 .section-h h2{font-size:var(--fs-xl)}
 .route-h{margin-bottom:16px}
@@ -1107,7 +1109,7 @@ function render(){
   const r = returnsList().filter(x=>x.overdue||x.due).length;
   const badge=$("#retBadge"); badge.hidden=!r; badge.textContent=r;
   v.innerHTML = topBanner() + ({route:viewRoute, search:viewAccounts, saves:viewSaves, more:viewInsights, today:viewToday, accounts:viewAccounts}[UI.tab]||viewRoute)();
-  try{ v.classList.toggle("map-active", !!document.getElementById("fm-map")); }catch(e){}
+  try{ const hasMap=!!document.getElementById("fm-map"); v.classList.toggle("map-active", hasMap); if(!hasMap && _fmMap){ _fmMap.closePopup(); _stopGPS(); } }catch(e){} // map stays built; GPS pauses while it is off screen
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
 }
 function topBanner(){
@@ -1334,6 +1336,7 @@ function routeHoursResearch(ids, date, now){
     return !hours.hasDay && hours.rank !== 5;
   });
 }
+const ROUTE_LIST_CAP = 200;
 function routeFilterIds(ids, date, now){
   const hf = UI.routeHoursFilter;
   if(hf === "open") return ids.filter(id => { const r = stopHours(id,date,now).rank; return r <= 1; });
@@ -1378,20 +1381,25 @@ function viewRoute(){
   const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted"];
   const groups = titles.map(() => []);
   for(const id of ids) groups[stopHours(id,date,now).rank].push(id);
+  // Long lists: draw the first ROUTE_LIST_CAP rows (in priority order), then offer the rest
+  let budget = UI.routeShowAll ? Infinity : ROUTE_LIST_CAP, shown = 0;
   groups.forEach((group, rank) => {
-    if(!group.length) return;
+    if(!group.length || budget<=0) return;
     h += `<section class="route-tier"><div class="section-h"><h2>${titles[rank]}</h2><span class="muted">${group.length}</span></div>`;
     let singles = [];
     const list = items => `<div class="list">${items.map(id=>accountRow(id,"",date,now)).join("")}</div>`;
     const flush = () => { if(singles.length){ h += list(singles); singles = []; } };
     for(const c of clusters(group)){
-      if(c.ids.length === 1){ singles.push(c.ids[0]); continue; }
+      if(budget<=0) break;
+      const take = c.ids.slice(0, budget); budget -= take.length; shown += take.length;
+      if(take.length === 1 && c.ids.length === 1){ singles.push(take[0]); continue; }
       flush();
-      h += `<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span class="muted">${c.ids.length} stops</span></div>` + list(c.ids);
+      h += `<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span class="muted">${c.ids.length} stops</span></div>` + list(take);
     }
     flush();
     h += "</section>";
   });
+  if(shown < ids.length) h += `<div style="padding:0 14px 24px"><button class="btn" data-act="routeall" style="width:100%">Show all ${ids.length} stops</button><p class="muted small" style="margin-top:6px">Showing the first ${shown}. Search finds any stop.</p></div>`;
   return h;
 }
 function viewSaves(){
@@ -2177,6 +2185,7 @@ document.addEventListener("click", async e => {
   }
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
   else if(act==="add") openAccountForm(null);
+  else if(act==="routeall"){ UI.routeShowAll=true; render(); }
   else if(act==="editacct") openAccountForm(id);
   else if(act==="sitehours") openSiteHours(id);
   else if(act==="savesitehours") UI.saveSiteHours();
@@ -2335,7 +2344,9 @@ function planRoute(start, stops){
   if(!cur){ order.push(rem.shift()); cur=order[0].ll; }
   while(rem.length){ let bi=0, bd=Infinity; rem.forEach((s,i)=>{ const d=geoDist(cur,s.ll); if(d<bd){bd=d;bi=i;} }); const s=rem.splice(bi,1)[0]; order.push(s); cur=s.ll; }
   const P = start ? [{ll:start, id:null}, ...order] : order.slice(); // P[0] is the fixed anchor
-  const d=(i,j)=>geoDist(P[i].ll,P[j].ll);
+  P.forEach((s,i)=>s.k=i); const N=P.length, D=new Float64Array(N*N);
+  for(let i=0;i<N;i++) for(let j=i+1;j<N;j++) D[i*N+j]=D[j*N+i]=geoDist(P[i].ll,P[j].ll);
+  const d=(i,j)=>D[P[i].k*N+P[j].k];
   let improved=true, passes=0;
   while(improved && passes++<40){
     improved=false;
@@ -2405,7 +2416,7 @@ function loadLeaflet(cb){
 // ---- Map state ----
 let _fmMap=null, _fmIds=[], _pinLayers={}, _clusterLayer=null, _routeLayer=null, _terrLayer=null, _drawLayer=null, _fmView=null;
 let _gpsMarker=null, _gpsAccCircle=null, _gpsWatch=null, _gpsLast=null, _gpsWanted=false;
-const CLUSTER_MIN_ZOOM = 15, CLUSTER_MIN_PINS = 30;
+const CLUSTER_MIN_ZOOM = 15, CLUSTER_MIN_PINS = 30, ROUTE_MAX = 60;
 
 const PIN_STYLES = {
   new:       { fill:"#8fa1b3", border:"#fff",    rm:1,    op:0.9 },
@@ -2483,7 +2494,8 @@ async function logQuickDisposition(id, act){
 function makePin(id){
   const ll=geoOf(id); if(!ll) return null;
   const ps=pinStyle(id);
-  const m=L.circleMarker(ll,{radius:Math.round(9*ps.rm), color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op, opacity:1});
+  const m=L.circleMarker(ll,{radius:Math.round(9*ps.rm), color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op, opacity:1, interactive:!UI.drawing});
+  m._fmKey=ps.fill+ps.todayVisit;
   m.bindTooltip(esc(S.accounts[id].name||""), {direction:"top", offset:[0,-6], className:"fm-tip"});
   m.bindPopup(()=>pinPopupHtml(id), {maxWidth:290, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,180]});
   return m;
@@ -2503,19 +2515,24 @@ function clusterIcon(ids){
 }
 function mapRefresh(){
   if(!_fmMap) return;
-  // restyle existing pins (status may have changed)
-  for(const id of Object.keys(_pinLayers)){
-    const ps=pinStyle(id), m=_pinLayers[id];
-    m.setRadius(Math.round(9*ps.rm)); m.setStyle({color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op});
+  // Keep pins in step with the data: add pins for stops that gained a location,
+  // and restyle only pins whose status changed (setStyle is the expensive part).
+  for(const id of _fmIds){
+    let m=_pinLayers[id];
+    if(!m){ if(geoOf(id)){ m=makePin(id); if(m) _pinLayers[id]=m; } continue; }
+    const ps=pinStyle(id), key=ps.fill+ps.todayVisit;
+    if(m._fmKey!==key){ m._fmKey=key; m.setRadius(Math.round(9*ps.rm)); m.setStyle({color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op}); }
   }
   const vis=_fmIds.filter(id=>_pinLayers[id] && pinVisible(id));
-  const routing=!!(UI.mapRoute?.ids?.length), drawing=!!UI.drawing;
+  const drawing=!!UI.drawing, onRoute=new Set(UI.mapRoute?.ids||[]);
   _clusterLayer.clearLayers();
   const show=new Set();
   // While outlining an area, pins ignore taps so every tap lands as a corner
   for(const m of Object.values(_pinLayers)) if(m.options.interactive===drawing){ m.options.interactive=!drawing; if(_fmMap.hasLayer(m)){ _fmMap.removeLayer(m); m.addTo(_fmMap); } }
-  if(!routing && !drawing && _fmMap.getZoom()<CLUSTER_MIN_ZOOM && vis.length>CLUSTER_MIN_PINS){
-    const pts=vis.map(id=>{ const p=_fmMap.latLngToLayerPoint(_pinLayers[id].getLatLng()); return {id,x:p.x,y:p.y}; });
+  if(!drawing && _fmMap.getZoom()<CLUSTER_MIN_ZOOM && vis.length>CLUSTER_MIN_PINS){
+    // Route stops always stay as single pins so the route reads clearly
+    vis.forEach(id=>{ if(onRoute.has(id)) show.add(id); });
+    const pts=vis.filter(id=>!onRoute.has(id)).map(id=>{ const p=_fmMap.latLngToLayerPoint(_pinLayers[id].getLatLng()); return {id,x:p.x,y:p.y}; });
     for(const c of gridClusters(pts)){
       if(c.ids.length<3){ c.ids.forEach(id=>show.add(id)); continue; }
       const ll=_fmMap.layerPointToLatLng([c.x,c.y]);
@@ -2547,9 +2564,11 @@ function loadRoute(){
 function planMapRoute(){
   const cands=_fmIds.filter(id=>pinVisible(id) && routeCandidate(id)).map(id=>({id, ll:geoOf(id)}));
   if(!cands.length){ toast("No open, unworked stops in view. Clear a filter or pick another area."); return; }
-  const capped=cands.length>150 ? cands.sort((a,b)=>geoDist(_gpsLast||_center(),a.ll)-geoDist(_gpsLast||_center(),b.ll)).slice(0,150) : cands;
+  // A day's route: the ROUTE_MAX nearest open stops (from you, or from the map centre)
+  const from=_gpsLast||_center();
+  const capped=cands.length>ROUTE_MAX ? cands.map(c=>({...c, dd:geoDist(from,c.ll)})).sort((a,b)=>a.dd-b.dd).slice(0,ROUTE_MAX) : cands;
   const ids=planRoute(_gpsLast, capped);
-  UI.mapRoute={ids}; saveRoute();
+  UI.mapRoute={ids, of:cands.length}; saveRoute();
   mapRefresh();
   _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {padding:[56,56], maxZoom:16});
 }
@@ -2662,7 +2681,7 @@ function buildOverlays(){
   } else if(routing){
     const r=UI.mapRoute, id=r.ids[0], a=S.accounts[id], ll=geoOf(id);
     const dist=_gpsLast&&ll ? geoDist(_gpsLast,ll) : null, left=pathMiles(_gpsLast, r.ids.map(geoOf).filter(Boolean));
-    const c=_overlay(`<div class="fm-card-k">Next · 1 of ${r.ids.length}${dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:""} · ${left<10?left.toFixed(1):Math.round(left)} mi route</div>
+    const c=_overlay(`<div class="fm-card-k">Next · 1 of ${r.ids.length}${r.of>r.ids.length?` (nearest of ${r.of})`:""}${dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:""} · ${left<10?left.toFixed(1):Math.round(left)} mi route</div>
       <div class="fm-card-t">${esc(a?.name||"")}</div><div class="fm-card-s">${esc([a?.addr,a?.city].filter(Boolean).join(", "))} · ${esc(stopHours(id).label)}</div>
       <div class="fm-card-b"><a class="pri" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">Navigate</a><button data-r="here">I'm here</button><button data-r="skip">Skip</button></div>`, "fm-card");
     c.querySelector('[data-r="here"]').addEventListener("click",()=>{ _fmMap.setView(ll, Math.max(_fmMap.getZoom(),17)); setTimeout(()=>_pinLayers[id]?.openPopup(),250); });
@@ -2693,6 +2712,7 @@ function _startGPS(){
 }
 function _stopGPS(){
   if(_gpsWatch!=null && typeof navigator!=="undefined"){ navigator.geolocation.clearWatch(_gpsWatch); }
+  if(_fmMap){ if(_gpsMarker) _fmMap.removeLayer(_gpsMarker); if(_gpsAccCircle) _fmMap.removeLayer(_gpsAccCircle); }
   _gpsWatch=null; _gpsMarker=null; _gpsAccCircle=null;
 }
 
@@ -2734,7 +2754,15 @@ function initMap(ids){
   try{ $("#view")?.classList?.add("map-active"); }catch(e){}
   loadLeaflet(()=>{
     const mapEl=document.getElementById("fm-map"); if(!mapEl) return;
-    if(_fmMap){ if(_fmMap.getContainer()===mapEl && _fmIds.join()===ids.join()){ mapRefresh(); return; } _stopGPS(); _fmMap.remove(); _fmMap=null; _pinLayers={}; }
+    if(_fmMap){
+      if(_fmIds.join()===ids.join()){ // same stops: put the existing map back instead of rebuilding it
+        const box=_fmMap.getContainer();
+        if(box!==mapEl){ mapEl.replaceWith(box); _fmMap.invalidateSize({pan:false}); }
+        if(_gpsWanted || UI.mapRoute) _startGPS();
+        mapRefresh(); return;
+      }
+      _stopGPS(); _fmMap.remove(); _fmMap=null; _pinLayers={};
+    }
     _fmIds=ids.slice();
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
     _fmMap=L.map(mapEl,{zoomControl:true, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
@@ -2745,7 +2773,7 @@ function initMap(ids){
     ids.forEach(id=>{ const m=makePin(id); if(m) _pinLayers[id]=m; });
     const placed=Object.keys(_pinLayers);
     if(!_fmView && placed.length) _fmMap.fitBounds(L.latLngBounds(placed.map(geoOf)), {padding:[40,40], maxZoom:15});
-    _fmMap.on("zoomend", mapRefresh);
+    _fmMap.on("zoomend", ()=>mapRefresh());
     _fmMap.on("moveend", ()=>{ const c=_fmMap.getCenter(); _fmView={c:[c.lat,c.lng], z:_fmMap.getZoom()}; });
     _fmMap.on("click", e=>{ if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
     _fmMap.on("popupclose", ()=>mapEl.classList.remove("popup-open"));

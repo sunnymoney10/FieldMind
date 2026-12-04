@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-04T16:24:10.206Z",
+  "runs": 5,
+  "note": "ms, median, includes 2 frames (~33 ms floor); headless Chrome 390x844; synthetic stops",
+  "rows": [
+    {
+      "stops": 500,
+      "cpu": "1x",
+      "openMap": 31,
+      "zoomRecluster": 38,
+      "quickDisposition": 33,
+      "planRoute": 38,
+      "listView": 31,
+      "backToMap": 40
+    },
+    {
+      "stops": 500,
+      "cpu": "4x",
+      "openMap": 91,
+      "zoomRecluster": 69,
+      "quickDisposition": 72,
+      "planRoute": 150,
+      "listView": 76,
+      "backToMap": 95
+    },
+    {
+      "stops": 2000,
+      "cpu": "1x",
+      "openMap": 38,
+      "zoomRecluster": 73,
+      "quickDisposition": 40,
+      "planRoute": 99,
+      "listView": 31,
+      "backToMap": 72
+    },
+    {
+      "stops": 2000,
+      "cpu": "4x",
+      "openMap": 91,
+      "zoomRecluster": 186,
+      "quickDisposition": 84,
+      "planRoute": 289,
+      "listView": 123,
+      "backToMap": 410
+    }
+  ]
+}
