@@ -411,17 +411,81 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-header{f
 .route-mode-toggle{display:flex;gap:6px;padding:10px 14px 0}
 .route-mode-toggle button{flex:1;padding:7px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:var(--fs-sm);cursor:pointer;transition:background .15s,color .15s}
 .route-mode-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-#view.map-active{overflow:hidden!important;padding:0!important}
-#fm-map{width:100%;height:100%;z-index:1;position:relative}
-/* Slightly desaturate tiles so colorful pins stand out */
-.fm-map-tiles{filter:saturate(0.7) brightness(0.95)}
-/* Tooltip */
-.fm-tip{background:#1C2022;color:#F1EBDF;border:none;border-radius:6px;font-size:12px;padding:4px 8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.map-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;overflow-x:auto;scrollbar-width:none}
+.map-bar::-webkit-scrollbar{display:none}
+.map-bar .chips{margin:0;flex-wrap:nowrap;gap:6px}.map-bar .chip{white-space:nowrap;min-height:44px}
+.route-mode-toggle.compact{padding:0;gap:0;flex-shrink:0}
+.route-mode-toggle.compact button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:0}
+.route-mode-toggle.compact button:first-child{border-radius:var(--r-pill) 0 0 var(--r-pill)}.route-mode-toggle.compact button:last-child{border-radius:0 var(--r-pill) var(--r-pill) 0;border-left:0}
+#fm-map.popup-open .fm-card{display:none}
+.fm-stats span{white-space:nowrap}
+#view.map-active{overflow:hidden!important;padding:0!important;display:flex;flex-direction:column}
+#view.map-active>*{flex-shrink:0}
+#fm-map{width:100%;height:100%;z-index:1;position:relative;background:#E9E4D8}
+#view.map-active>#fm-map{flex:1 1 0;height:auto;min-height:260px}
+.fm-map-tiles{filter:saturate(.7) brightness(.97)}
+.fm-tip{background:#1C2022;color:#F1EBDF;border:0;border-radius:var(--r-sm);font-size:var(--fs-sm);padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .fm-tip::before{display:none}
-/* Popup */
-.fm-pin-popup .leaflet-popup-content-wrapper{border-radius:12px;padding:0;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.2)}
-.fm-pin-popup .leaflet-popup-content{margin:14px 14px 12px;width:auto!important}
-.fm-pin-popup .leaflet-popup-tip-container{margin-top:-1px}
+.fm-pin-popup .leaflet-popup-content-wrapper{border-radius:var(--r);padding:0;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+.fm-pin-popup .leaflet-popup-content{margin:14px 14px 12px;width:auto!important;font-family:var(--body);color:#1C2022}
+.fp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:3px}
+.fp-name{font-weight:700;font-size:var(--fs-md);line-height:1.25}
+.fp-num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:var(--r-full);background:#1C2022;color:#DCEF55;font-size:var(--fs-xs);margin-right:6px;vertical-align:1px}
+.fp-pill{flex-shrink:0;font-size:var(--fs-xs);font-weight:700;padding:2px 8px;border-radius:var(--r-pill);white-space:nowrap}
+.fp-meta{font-size:var(--fs-sm);color:#5d6574;margin-bottom:2px}
+.fp-hours{font-size:var(--fs-sm);font-weight:600;margin:2px 0 8px}
+.fp-brief{font-size:var(--fs-sm);color:#454D5C;line-height:1.4;border-left:2px solid #DCEF55;padding-left:8px;margin-bottom:10px}
+.fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.fp-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pin-quick,.fq-line{min-height:44px;border:0;border-radius:var(--r-sm);font:600 var(--fs-sm)/1.1 var(--body);cursor:pointer;padding:6px 4px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.fq-good{background:#1B6B5A;color:#fff}.fq-plain{background:#ECE8DF;color:#1C2022}.fq-warn{background:#F7E9CF;color:#6A4A0E}.fq-accent{background:#FBE3EE;color:#B3195C}
+.fq-line{background:#fff!important;border:1px solid #D6D1C6!important;color:#1C2022!important}
+.pin-quick:active,.fq-line:active{transform:scale(.97)}
+.fm-ov{position:absolute;z-index:900;font-family:var(--body)}
+.fm-legend{top:10px;left:10px;background:rgba(28,32,34,.9);backdrop-filter:blur(6px);border-radius:var(--r);padding:8px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.fm-leg-h{font-size:var(--fs-xs);color:#BAC3C5;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 2px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fm-leg-clear{background:none;border:0;color:#DCEF55;font:600 var(--fs-xs) var(--body);text-transform:none;letter-spacing:0;cursor:pointer;padding:0 10px;min-height:44px}
+.fm-leg-row{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:#F1EBDF;font:500 var(--fs-sm) var(--body);padding:5px 6px;min-height:44px;border-radius:var(--r-sm);cursor:pointer;text-align:left}
+.fm-leg-row i{width:11px;height:11px;border-radius:var(--r-full);border:1.5px solid rgba(255,255,255,.5);flex-shrink:0}
+.fm-leg-row span{flex:1}.fm-leg-row b{color:#BAC3C5;font-weight:600}
+.fm-leg-row.on{background:rgba(220,239,85,.16)}.fm-leg-row.dim{opacity:.45}
+.fm-legend.mini{padding:0 4px;min-width:0}.fm-leg-mini{display:flex;gap:8px;align-items:center;background:none;border:0;color:#F1EBDF;font:700 var(--fs-sm) var(--body);min-height:44px;padding:0 8px;cursor:pointer}.fm-leg-mini i{display:inline-block;width:10px;height:10px;border-radius:var(--r-full);margin-right:4px;border:1.5px solid rgba(255,255,255,.5);vertical-align:-1px;font-style:normal}
+.fm-leg-hide{background:none;border:0;color:#BAC3C5;font:600 var(--fs-xs) var(--body);cursor:pointer;padding:0 10px;min-height:44px;text-transform:none;letter-spacing:0}
+.fm-toolbar{right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.fm-toolbar button{width:50px;height:50px;border-radius:var(--r);background:rgba(28,32,34,.92);color:#F1EBDF;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.fm-toolbar small{font-size:10px;font-weight:600}
+.fm-toolbar button[aria-pressed="true"]{background:#DCEF55;color:#1C2022}
+.fm-areas{top:64px;left:10px;width:min(280px,calc(100% - 84px));background:#fff;border-radius:var(--r);padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-height:60%;overflow:auto}
+.fm-areas .fm-leg-h{color:#5d6574}
+.fm-area{display:flex;gap:4px;margin-bottom:6px;border-radius:var(--r-sm);border:1px solid #E4DDCF}
+.fm-area.on{border-color:#FF3D8C}
+.fm-area-main{flex:1;background:none;border:0;text-align:left;padding:8px;cursor:pointer;font-family:var(--body);color:#1C2022;min-height:44px}
+.fm-area-main b{display:block;font-size:var(--fs-sm)}.fm-area-main span{display:block;font-size:var(--fs-xs);color:#5d6574;margin:2px 0 5px}
+.fm-area-main em{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,#1B6B5A var(--p),#ECE8DF var(--p))}
+.fm-area-x{background:none;border:0;color:#9A3324;width:44px;min-height:44px;cursor:pointer;font-size:var(--fs-sm)}
+.fm-area-empty{font-size:var(--fs-sm);color:#5d6574;margin:4px 2px 8px;line-height:1.4}
+.fm-draw-btn{width:100%;min-height:44px;border-radius:var(--r-sm);border:1px dashed #1C2022;background:#F1EBDF;font:600 var(--fs-sm) var(--body);cursor:pointer;color:#1C2022}
+.fm-stats{bottom:22px;left:50%;transform:translateX(-50%);display:flex;border-radius:var(--r-pill);overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.28)}
+.fm-stats div{padding:7px 14px;text-align:center;min-width:64px}.fm-stats b{display:block;font-size:var(--fs-lg);font-weight:800;line-height:1}.fm-stats span{font-size:10px;opacity:.85}
+.fm-stats .s1{background:#1C2022;color:#F1EBDF}.fm-stats .s2{background:#454D5C;color:#F1EBDF}.fm-stats .s3{background:#DCEF55;color:#1C2022}
+.fm-card{left:62px;right:72px;bottom:16px;background:#fff;border-radius:var(--r-md);padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.28);color:#1C2022}
+.fm-card-k{font-size:var(--fs-xs);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#B3195C;margin-bottom:2px}
+.fm-card-t{font-weight:700;font-size:var(--fs-md);line-height:1.2}
+.fm-card-s{font-size:var(--fs-sm);color:#5d6574;margin:2px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm-card-b{display:flex;gap:6px}
+.fm-card-b button,.fm-card-b a{flex:1;min-height:44px;border-radius:var(--r-sm);border:1px solid #D6D1C6;background:#fff;font:600 var(--fs-sm) var(--body);color:#1C2022;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.fm-card-b .pri{background:#1C2022;color:#DCEF55;border-color:#1C2022}
+.fm-card-b button:disabled{opacity:.4;cursor:default}
+.fm-cluster{border-radius:var(--r-full);display:grid;place-items:center;position:relative;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.fm-cluster::before{content:"";position:absolute;inset:5px;border-radius:var(--r-full);background:#1C2022}
+.fm-cluster span{position:relative;color:#F1EBDF;font:800 var(--fs-sm) var(--body)}
+.fm-cluster i{position:absolute;bottom:-6px;right:-8px;background:#DCEF55;color:#1C2022;font:700 10px var(--body);font-style:normal;padding:1px 5px;border-radius:var(--r-pill)}
+.fm-rnum{width:22px;height:22px;border-radius:var(--r-full);background:#1C2022;color:#F1EBDF;font:800 11px/22px var(--body);text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.fm-rnum.next{background:#FF3D8C;color:#fff;transform:scale(1.2)}
+.fm-terr-label{background:rgba(255,255,255,.85);border:0;border-radius:var(--r-pill);color:#B3195C;font:700 var(--fs-xs) var(--body);box-shadow:none;padding:2px 8px}
+.fm-terr-label::before{display:none}
+@media (prefers-reduced-motion:no-preference){.fm-gps{animation:fmpulse 2s ease-out infinite}}
+@keyframes fmpulse{0%{stroke-opacity:1;stroke-width:3}70%{stroke-opacity:.2;stroke-width:10}100%{stroke-opacity:1;stroke-width:3}}
 </style>
 </head>
 <body>
@@ -1040,6 +1104,7 @@ function render(){
   const r = returnsList().filter(x=>x.overdue||x.due).length;
   const badge=$("#retBadge"); badge.hidden=!r; badge.textContent=r;
   v.innerHTML = topBanner() + ({route:viewRoute, search:viewAccounts, saves:viewSaves, more:viewInsights, today:viewToday, accounts:viewAccounts}[UI.tab]||viewRoute)();
+  try{ v.classList.toggle("map-active", !!document.getElementById("fm-map")); }catch(e){}
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
 }
 function topBanner(){
@@ -1280,14 +1345,17 @@ function viewRoute(){
   const ids = routeFilterIds(allIds, date, now);
   const openCount = allIds.filter(id => stopHours(id,date,now).rank <= 1).length;
   const priorityCount = allIds.filter(id => stopHours(id,date,now).rank === 0).length;
-  let h = inboxBanner() + `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length}${hf!=="all"?" of "+allIds.length:""} stop${allIds.length===1?"":"s"}</span></div>`;
-  h += `<div class="route-mode-toggle"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
-  h += `<div class="chips" role="group" aria-label="Hours filter" style="padding:0 14px">`;
-  h += `<button class="chip" data-hf="all" aria-pressed="${hf==="all"}">All <span class="muted">${allIds.length}</span></button>`;
-  h += `<button class="chip" data-hf="open" aria-pressed="${hf==="open"}">Open now <span class="muted">${openCount}</span></button>`;
-  if(priorityCount) h += `<button class="chip" data-hf="priority" aria-pressed="${hf==="priority"}">Priority <span class="muted">${priorityCount}</span></button>`;
-  h += `</div>`;
-  h+=`<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
+  const toggle = `<div class="route-mode-toggle${mode==="map"?" compact":""}"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
+  const chips = `<button class="chip" data-hf="all" aria-pressed="${hf==="all"}">All <span class="muted">${allIds.length}</span></button><button class="chip" data-hf="open" aria-pressed="${hf==="open"}">Open now <span class="muted">${openCount}</span></button>${priorityCount?`<button class="chip" data-hf="priority" aria-pressed="${hf==="priority"}">Priority <span class="muted">${priorityCount}</span></button>`:""}`;
+  let h = inboxBanner();
+  if(mode === "map"){
+    // Map mode: one compact row so the map gets the screen
+    h += `<div class="map-bar">${toggle}<div class="chips" role="group" aria-label="Hours filter">${chips}</div></div>`;
+  } else {
+    h += `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length}${hf!=="all"?" of "+allIds.length:""} stop${allIds.length===1?"":"s"}</span></div>` + toggle;
+    h += `<div class="chips" role="group" aria-label="Hours filter" style="padding:0 14px">${chips}</div>`;
+    h += `<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button></div>`;
+  }
   if(!allIds.length) return h + `<div class="empty">Import your list from More to see your route.</div>`;
   if(allIds.length && !ids.length) return h + `<div class="empty">No stops match the current filter.</div>`;
 
@@ -2246,343 +2314,445 @@ async function attachLiveResearch(){
 }
 
 /* ============ Map ============ */
+/* Zero-run-cost map: vendored Leaflet 1.9.4 (BSD-2), OSM raster tiles (viewed only, never prefetched),
+   on-device clustering, route planning and territories. No paid APIs. */
+
+// ---- Pure geometry (tested in tests/map.test.cjs) ----
+const _rad = d => d*Math.PI/180;
+function geoDist(a, b){ // miles between [lat,lng] pairs
+  const dLat=_rad(b[0]-a[0]), dLng=_rad(b[1]-a[1]);
+  const h=Math.sin(dLat/2)**2 + Math.cos(_rad(a[0]))*Math.cos(_rad(b[0]))*Math.sin(dLng/2)**2;
+  return 2*3958.8*Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function pathMiles(start, pts){ let d=0, cur=start||pts[0]; for(const p of pts){ if(cur) d+=geoDist(cur,p); cur=p; } return d; }
+// Open-path route: nearest neighbour, then 2-opt. stops = [{id, ll:[lat,lng]}]; start optional [lat,lng].
+function planRoute(start, stops){
+  if(!stops.length) return [];
+  const rem=stops.slice(), order=[]; let cur=start;
+  if(!cur){ order.push(rem.shift()); cur=order[0].ll; }
+  while(rem.length){ let bi=0, bd=Infinity; rem.forEach((s,i)=>{ const d=geoDist(cur,s.ll); if(d<bd){bd=d;bi=i;} }); const s=rem.splice(bi,1)[0]; order.push(s); cur=s.ll; }
+  const P = start ? [{ll:start, id:null}, ...order] : order.slice(); // P[0] is the fixed anchor
+  const d=(i,j)=>geoDist(P[i].ll,P[j].ll);
+  let improved=true, passes=0;
+  while(improved && passes++<40){
+    improved=false;
+    for(let i=1;i<P.length-1;i++) for(let k=i+1;k<P.length;k++){
+      const tail=k+1<P.length;
+      const delta=d(i-1,k)+(tail?d(i,k+1):0)-d(i-1,i)-(tail?d(k,k+1):0);
+      if(delta < -1e-9){ const seg=P.slice(i,k+1).reverse(); P.splice(i,seg.length,...seg); improved=true; }
+    }
+  }
+  return (start ? P.slice(1) : P).map(s=>s.id);
+}
+function pointInPolygon(pt, poly){ // pt [lat,lng], poly [[lat,lng],...]
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const [yi,xi]=poly[i], [yj,xj]=poly[j];
+    if(((yi>pt[0])!==(yj>pt[0])) && (pt[1] < (xj-xi)*(pt[0]-yi)/((yj-yi)||1e-12)+xi)) inside=!inside;
+  }
+  return inside;
+}
+// Screen-space grid clustering. pts = [{id,x,y}] → [{ids,x,y}] (x,y = mean of members).
+function gridClusters(pts, cell=56){
+  const g=new Map();
+  for(const p of pts){ const k=Math.floor(p.x/cell)+":"+Math.floor(p.y/cell); (g.get(k)||g.set(k,[]).get(k)).push(p); }
+  return [...g.values()].map(m=>({ids:m.map(p=>p.id), x:m.reduce((s,p)=>s+p.x,0)/m.length, y:m.reduce((s,p)=>s+p.y,0)/m.length}));
+}
+const geoOf = id => { const g=S.notes[id]?.geo; return g && isFinite(g.lat) && isFinite(g.lng) ? [g.lat,g.lng] : null; };
+const visitedToday = id => { const v=lastVisit(id); return !!(v && todayStr(new Date(v.at))===todayStr()); };
+function territoryIds(t, ids=Object.keys(S.accounts)){ return ids.filter(id=>{ const ll=geoOf(id); return ll && pointInPolygon(ll, t.pts); }); }
+function territoryProgress(t, ids){
+  const inside=territoryIds(t, ids), worked=inside.filter(id=>accountStatus(id).k!=="new").length;
+  return {total:inside.length, worked, pct: inside.length? Math.round(100*worked/inside.length) : 0, enrolled: inside.filter(id=>accountStatus(id).k==="enrolled").length};
+}
+function territoryName(pts, ids=Object.keys(S.accounts)){
+  const inside=ids.filter(id=>{ const ll=geoOf(id); return ll && pointInPolygon(ll, pts); });
+  const streets={}; inside.forEach(id=>{ const s=parseAddr(S.accounts[id].addr).street; if(s) streets[s]=(streets[s]||0)+1; });
+  const top=Object.entries(streets).sort((a,b)=>b[1]-a[1])[0];
+  return top ? top[0]+" area" : "Area "+((S.meta.territories||[]).length+1);
+}
+function routeCandidate(id, now=new Date()){
+  const a=S.accounts[id]; if(!a || !geoOf(id)) return false;
+  if(a.suppressed || readiness(id).k==="locked_out") return false;
+  const k=accountStatus(id).k; if(k==="enrolled"||k==="closed") return false;
+  if(visitedToday(id)) return false;
+  return stopHours(id, todayStr(now), now).rank <= 3;
+}
+
+// ---- Leaflet loading: local vendored copy first, public CDN only as fallback ----
 let _leafletLoaded = false, _leafletLoading = false, _leafletCallbacks = [];
 function loadLeaflet(cb){
-  if(_leafletLoaded){ cb(); return; }
+  if(_leafletLoaded || typeof L !== "undefined"){ _leafletLoaded=true; cb(); return; }
   _leafletCallbacks.push(cb);
   if(_leafletLoading) return;
   _leafletLoading = true;
-  const css = document.createElement("link");
-  css.rel = "stylesheet";
-  css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-  document.head.appendChild(css);
-  const js = document.createElement("script");
-  js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-  js.onload = ()=>{ _leafletLoaded=true; _leafletLoading=false; _leafletCallbacks.forEach(f=>f()); _leafletCallbacks=[]; };
-  js.onerror = ()=>{ _leafletLoading=false; _leafletCallbacks=[]; toast("Map library failed to load. Check your connection."); };
-  document.head.appendChild(js);
+  const sources = [["vendor/leaflet/leaflet.css","vendor/leaflet/leaflet.js"],["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"]];
+  const tryAt = i => {
+    if(i>=sources.length){ _leafletLoading=false; _leafletCallbacks=[]; toast("Map couldn't load. The list view still works."); return; }
+    const [cssHref, jsSrc] = sources[i];
+    const css=document.createElement("link"); css.rel="stylesheet"; css.href=cssHref; document.head.appendChild(css);
+    const js=document.createElement("script"); js.src=jsSrc;
+    js.onload=()=>{ _leafletLoaded=true; _leafletLoading=false; const cbs=_leafletCallbacks; _leafletCallbacks=[]; cbs.forEach(f=>f()); };
+    js.onerror=()=>{ css.remove(); js.remove(); tryAt(i+1); };
+    document.head.appendChild(js);
+  };
+  tryAt(0);
 }
 
-let _fmMap = null, _fmMapIds = null, _pinLayers = {};
-// Status → { fill, border, radius multiplier, opacity }
+// ---- Map state ----
+let _fmMap=null, _fmIds=[], _pinLayers={}, _clusterLayer=null, _routeLayer=null, _terrLayer=null, _drawLayer=null, _fmView=null;
+let _gpsMarker=null, _gpsAccCircle=null, _gpsWatch=null, _gpsLast=null, _gpsWanted=false;
+const CLUSTER_MIN_ZOOM = 15, CLUSTER_MIN_PINS = 30;
+
 const PIN_STYLES = {
-  new:       { fill:"#8fa1b3", border:"#fff", rm:1,    op:0.9 },
-  visited:   { fill:"#5d6f80", border:"#fff", rm:1,    op:0.9 },
-  returning: { fill:"#1B6B5A", border:"#fff", rm:1.2,  op:1   },
-  enrolled:  { fill:"#DCEF55", border:"#1C2022", rm:1.2, op:1 },
-  closed:    { fill:"#9A3324", border:"#fff", rm:0.85, op:0.5 },
-  mimo:      { fill:"#FF3D8C", border:"#fff", rm:1.1,  op:1   },
+  new:       { fill:"#8fa1b3", border:"#fff",    rm:1,    op:0.9 },
+  visited:   { fill:"#5d6f80", border:"#fff",    rm:1,    op:0.9 },
+  returning: { fill:"#1B6B5A", border:"#fff",    rm:1.2,  op:1   },
+  enrolled:  { fill:"#DCEF55", border:"#1C2022", rm:1.2,  op:1   },
+  closed:    { fill:"#9A3324", border:"#fff",    rm:0.85, op:0.5 },
+  mimo:      { fill:"#FF3D8C", border:"#fff",    rm:1.1,  op:1   },
 };
-const PIN_LABEL = {
-  new:"Not visited", visited:"Visited", returning:"Return scheduled",
-  enrolled:"Enrolled", closed:"Not eligible", mimo:"Priority"
-};
+const PIN_LABEL = { new:"Not visited", visited:"Visited", returning:"Return scheduled", enrolled:"Enrolled", closed:"Not eligible", mimo:"Priority" };
+const STATUS_GROUP = k => k==="new"||k==="mimo" ? "unvisited" : k==="returning" ? "return" : "done";
 
 function pinStyle(id){
-  const st = accountStatus(id);
-  const s = PIN_STYLES[st.k] || PIN_STYLES.new;
-  // Visited today gets a bright outer ring
-  const v = lastVisit(id);
-  const isToday = v && todayStr(new Date(v.at)) === todayStr();
-  return { ...s, todayVisit: isToday };
+  const st=accountStatus(id), s=PIN_STYLES[st.k]||PIN_STYLES.new;
+  return {...s, todayVisit: visitedToday(id)};
 }
 function pinColor(id){ return pinStyle(id).fill; }
 
-function pinPopupHtml(id){
-  const a = S.accounts[id];
-  const n = S.notes[id];
-  const hours = stopHours(id, todayStr(), new Date());
-  const st = accountStatus(id);
-  const pstyle = pinStyle(id);
-  const v = lastVisit(id);
-  const brief = n?.brief?.story?.summary;
-  const bizType = a.bizType || "";
-
-  // Status pill color
-  const pillBg = pstyle.fill, pillFg = st.k==="enrolled" ? "#1C2022" : "#fff";
-
-  // Last visit line
-  let lastLine = "";
-  if(v){
-    const when = new Date(v.at);
-    const daysAgo = Math.round((Date.now()-when)/86400000);
-    const whenLabel = daysAgo===0?"Today":daysAgo===1?"Yesterday":`${daysAgo}d ago`;
-    lastLine = `<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:4px">${whenLabel} · ${OUTCOMES[v.result]?.label||v.result}</div>`;
+function pinVisible(id){
+  const sf=UI.mapStatusFilter;
+  if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
+  if(UI.mapTerritory){
+    const t=(S.meta.territories||[]).find(x=>x.id===UI.mapTerritory), ll=geoOf(id);
+    if(t && (!ll || !pointInPolygon(ll, t.pts))) return false;
   }
+  return true;
+}
 
+// ---- Popup + quick disposition ----
+function pinPopupHtml(id){
+  const a=S.accounts[id], n=S.notes[id], hours=stopHours(id, todayStr(), new Date()), st=accountStatus(id), ps=pinStyle(id), v=lastVisit(id);
+  const brief=n?.brief?.story?.summary, bizType=a.bizType||"";
+  const pillFg = st.k==="enrolled" ? "#1C2022" : "#fff";
+  let lastLine="";
+  if(v){ const days=Math.round((Date.now()-new Date(v.at))/86400000); lastLine=`<div class="fp-meta">${days===0?"Today":days===1?"Yesterday":days+"d ago"} · ${esc(OUTCOMES[v.result]?.label||v.result)}</div>`; }
   const hoursColor = hours.rank===0?"#1B6B5A":hours.rank<=1?"#5d6f80":hours.rank<=3?"#7A5410":"#9A3324";
-
-  return `<div style="min-width:220px;max-width:260px;font-family:var(--body)">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:3px">
-      <div style="font-weight:700;font-size:var(--fs-base);line-height:1.2">${esc(a.name||"(no name)")}</div>
-      <span style="flex-shrink:0;background:${pillBg};color:${pillFg};font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px;white-space:nowrap">${PIN_LABEL[st.k]||st.t}</span>
-    </div>
-    <div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:2px">${esc([a.addr,a.city].filter(Boolean).join(", "))}${bizType?` · ${esc(bizType)}`:""}</div>
+  const ri = (UI.mapRoute?.ids||[]).indexOf(id);
+  return `<div class="fp">
+    <div class="fp-top"><div class="fp-name">${ri>-1?`<span class="fp-num">${ri+1}</span>`:""}${esc(a.name||"(no name)")}</div><span class="fp-pill" style="background:${ps.fill};color:${pillFg}">${esc(PIN_LABEL[st.k]||st.t)}</span></div>
+    <div class="fp-meta">${esc([a.addr,a.city].filter(Boolean).join(", "))}${bizType?" · "+esc(bizType):""}</div>
     ${lastLine}
-    <div style="font-size:var(--fs-xs);color:${hoursColor};margin-bottom:${brief?"6px":"8px"};font-weight:500">${esc(hours.label)}</div>
-    ${brief?`<div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:8px;line-height:1.4;border-left:2px solid var(--line);padding-left:6px">${esc(brief.slice(0,110))}${brief.length>110?"…":""}</div>`:""}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
-      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="optin" style="background:#1B6B5A;color:#fff;border:none;border-radius:var(--r-sm);padding:7px 4px;font-size:var(--fs-xs);font-weight:700;cursor:pointer">✓ Enrolled</button>
-      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="not_interested" style="background:#f0f0ee;color:#454D5C;border:none;border-radius:var(--r-sm);padding:7px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">✕ Not interested</button>
-      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="dm_absent" style="background:#F7E9CF;color:#7A5410;border:none;border-radius:var(--r-sm);padding:7px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">↩ No answer</button>
-      <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="followup" style="background:#FBE3EE;color:#B3195C;border:none;border-radius:var(--r-sm);padding:7px 4px;font-size:var(--fs-xs);font-weight:600;cursor:pointer">↗ Come back</button>
+    <div class="fp-hours" style="color:${hoursColor}">${esc(hours.label)}</div>
+    ${brief?`<div class="fp-brief">${esc(clip(brief,120))}</div>`:""}
+    <div class="fp-grid">
+      <button class="pin-quick fq-good" data-pinid="${esc(id)}" data-pinact="optin">✓ Enrolled</button>
+      <button class="pin-quick fq-plain" data-pinid="${esc(id)}" data-pinact="not_interested">✕ Not interested</button>
+      <button class="pin-quick fq-warn" data-pinid="${esc(id)}" data-pinact="dm_absent">↩ No answer</button>
+      <button class="pin-quick fq-accent" data-pinid="${esc(id)}" data-pinact="followup">↗ Come back</button>
     </div>
-    <button class="pin-quick" data-pinid="${esc(id)}" data-pinact="open" style="width:100%;background:none;border:1px solid #ddd;border-radius:var(--r-sm);padding:6px;font-size:var(--fs-xs);color:#333;cursor:pointer;font-weight:500">Open full record →</button>
+    <div class="fp-row"><button class="pin-quick fq-line" data-pinid="${esc(id)}" data-pinact="open">Open full record</button><a class="fq-line" href="${esc(navUrl(geoOf(id)))}" target="_blank" rel="noopener">Directions</a></div>
   </div>`;
 }
+function navUrl(ll){
+  if(!ll) return "#";
+  const ios = typeof navigator!=="undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent||"");
+  return ios ? `https://maps.apple.com/?daddr=${ll[0]},${ll[1]}` : `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}`;
+}
 async function logQuickDisposition(id, act){
-  const _a = S.accounts[id];
-  if(_a && (_a.suppressed || readiness(id).k === "locked_out")){ toast("Account not eligible for contact."); return; }
-  if(act === "open"){ openAccount(id); return; }
-  if(act === "optin"){ openVisit(id); return; } // needs level/kw — open full form
-  const n = note(id);
-  const subMap = { dm_absent:"nobody", not_interested:"no_reason", followup:"vague" };
-  const v = {id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", gates:[], minutes:0, notes:""};
-  n.visits.push(v);
-  if(act === "not_interested") n.ret = null;
-  n.today = false;
-  try{ await Store.saveNote(id); }catch(e){ toast("Save failed — check storage."); return; }
-  // Refresh pin appearance (color + size for new status)
-  if(_pinLayers[id]){
-    const ps = pinStyle(id);
-    _pinLayers[id].setStyle({fillColor:ps.fill, fillOpacity:ps.op, radius: Math.round(9*ps.rm), color: ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2});
-    _applyPinFilter(id);
-  }
-  if(_fmMap){ _fmMap.closePopup(); _buildMapOverlay(Object.keys(S.accounts)); }
+  const _a=S.accounts[id];
+  if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Account not eligible for contact."); return; }
+  if(act==="open"){ openAccount(id); return; }
+  if(act==="optin"){ openVisit(id); return; } // enrollment needs level and kW
+  const n=note(id), subMap={dm_absent:"nobody", not_interested:"no_reason", followup:"vague"};
+  n.visits.push({id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", gates:[], minutes:0, notes:""});
+  if(act==="not_interested") n.ret=null;
+  n.today=false;
+  try{ await Store.saveNote(id); }catch(e){ toast("Save failed. Check storage."); return; }
+  if(_fmMap) _fmMap.closePopup();
+  routeDrop(id);
+  mapRefresh();
   toast(OUTCOMES[act]?.label || "Logged");
 }
-function addPinToMap(id, lat, lng){
+
+// ---- Pins and clusters ----
+function makePin(id){
+  const ll=geoOf(id); if(!ll) return null;
+  const ps=pinStyle(id);
+  const m=L.circleMarker(ll,{radius:Math.round(9*ps.rm), color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op, opacity:1});
+  m.bindTooltip(esc(S.accounts[id].name||""), {direction:"top", offset:[0,-6], className:"fm-tip"});
+  m.bindPopup(()=>pinPopupHtml(id), {maxWidth:290, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,180]});
+  return m;
+}
+function addPinToMap(id){ // kept for the geocoder: create or restyle one pin, then redraw
   if(!_fmMap) return;
   if(_pinLayers[id]){ _fmMap.removeLayer(_pinLayers[id]); delete _pinLayers[id]; }
-  const ps = pinStyle(id);
-  const BASE_R = 9;
-  const marker = typeof L !== "undefined" ? L.circleMarker([lat,lng],{
-    radius: Math.round(BASE_R * ps.rm),
-    color: ps.todayVisit ? "#DCEF55" : ps.border,
-    weight: ps.todayVisit ? 3 : 2,
-    fillColor: ps.fill,
-    fillOpacity: ps.op,
-    opacity: 1,
-  }) : null;
-  if(!marker) return;
-  const a = S.accounts[id];
-  marker.bindTooltip(esc(a.name||""), {direction:"top", offset:[0,-6], className:"fm-tip"});
-  const popup = L.popup({maxWidth:280, minWidth:240, className:"fm-pin-popup"}).setContent(()=>pinPopupHtml(id));
-  marker.bindPopup(popup);
-  marker.on("popupopen", () => {
-    setTimeout(()=>{
-      document.querySelectorAll(".pin-quick").forEach(btn => {
-        btn.addEventListener("click", e => {
-          e.stopPropagation();
-          logQuickDisposition(btn.dataset.pinid, btn.dataset.pinact);
-        });
-      });
-    }, 0);
-  });
-  marker.addTo(_fmMap);
-  _pinLayers[id] = marker;
-  // Apply status-filter visibility
-  _applyPinFilter(id);
+  const m=makePin(id); if(m) _pinLayers[id]=m;
+  mapRefresh();
+}
+function clusterIcon(ids){
+  const done=ids.filter(id=>accountStatus(id).k!=="new").length, pct=Math.round(100*done/ids.length);
+  const enrolled=ids.filter(id=>accountStatus(id).k==="enrolled").length;
+  const size = ids.length>=50?54 : ids.length>=15?46 : 38;
+  return L.divIcon({className:"", iconSize:[size,size], html:
+    `<div class="fm-cluster" style="width:${size}px;height:${size}px;background:conic-gradient(#DCEF55 0 ${pct}%, rgba(143,161,179,.55) ${pct}% 100%)"><span>${ids.length}</span>${enrolled?`<i>${enrolled}✓</i>`:""}</div>`});
+}
+function mapRefresh(){
+  if(!_fmMap) return;
+  // restyle existing pins (status may have changed)
+  for(const id of Object.keys(_pinLayers)){
+    const ps=pinStyle(id), m=_pinLayers[id];
+    m.setRadius(Math.round(9*ps.rm)); m.setStyle({color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op});
+  }
+  const vis=_fmIds.filter(id=>_pinLayers[id] && pinVisible(id));
+  const routing=!!(UI.mapRoute?.ids?.length), drawing=!!UI.drawing;
+  _clusterLayer.clearLayers();
+  const show=new Set();
+  // While outlining an area, pins ignore taps so every tap lands as a corner
+  for(const m of Object.values(_pinLayers)) if(m.options.interactive===drawing){ m.options.interactive=!drawing; if(_fmMap.hasLayer(m)){ _fmMap.removeLayer(m); m.addTo(_fmMap); } }
+  if(!routing && !drawing && _fmMap.getZoom()<CLUSTER_MIN_ZOOM && vis.length>CLUSTER_MIN_PINS){
+    const pts=vis.map(id=>{ const p=_fmMap.latLngToLayerPoint(_pinLayers[id].getLatLng()); return {id,x:p.x,y:p.y}; });
+    for(const c of gridClusters(pts)){
+      if(c.ids.length<3){ c.ids.forEach(id=>show.add(id)); continue; }
+      const ll=_fmMap.layerPointToLatLng([c.x,c.y]);
+      const cm=L.marker(ll,{icon:clusterIcon(c.ids), keyboard:true, title:c.ids.length+" stops"});
+      cm.on("click",()=>{ const b=L.latLngBounds(c.ids.map(id=>_pinLayers[id].getLatLng())); _fmMap.fitBounds(b,{padding:[48,48], maxZoom:CLUSTER_MIN_ZOOM+1}); });
+      _clusterLayer.addLayer(cm);
+    }
+  } else vis.forEach(id=>show.add(id));
+  for(const [id,m] of Object.entries(_pinLayers)){
+    const on=_fmMap.hasLayer(m);
+    if(show.has(id) && !on) m.addTo(_fmMap); else if(!show.has(id) && on) _fmMap.removeLayer(m);
+  }
+  drawTerritories(); drawRoute(); buildOverlays();
 }
 
-let _geoQueue = [], _geoDraining = false;
+// ---- Route ----
+function routeDrop(id){
+  const r=UI.mapRoute; if(!r) return;
+  const i=r.ids.indexOf(id); if(i<0) return;
+  r.ids.splice(i,1); saveRoute();
+  if(!r.ids.length){ UI.mapRoute=null; saveRoute(); toast("Route complete."); }
+}
+function saveRoute(){ S.meta.route = UI.mapRoute ? {date:todayStr(), ids:UI.mapRoute.ids.slice()} : null; Store.saveMeta().catch(()=>{}); }
+function loadRoute(){
+  const r=S.meta.route;
+  UI.mapRoute = r && r.date===todayStr() ? {ids:r.ids.filter(id=>S.accounts[id] && !visitedToday(id))} : null;
+  if(UI.mapRoute && !UI.mapRoute.ids.length) UI.mapRoute=null;
+}
+function planMapRoute(){
+  const cands=_fmIds.filter(id=>pinVisible(id) && routeCandidate(id)).map(id=>({id, ll:geoOf(id)}));
+  if(!cands.length){ toast("No open, unworked stops in view. Clear a filter or pick another area."); return; }
+  const capped=cands.length>150 ? cands.sort((a,b)=>geoDist(_gpsLast||_center(),a.ll)-geoDist(_gpsLast||_center(),b.ll)).slice(0,150) : cands;
+  const ids=planRoute(_gpsLast, capped);
+  UI.mapRoute={ids}; saveRoute();
+  mapRefresh();
+  _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {padding:[56,56], maxZoom:16});
+}
+function _center(){ const c=_fmMap.getCenter(); return [c.lat,c.lng]; }
+function drawRoute(){
+  _routeLayer.clearLayers();
+  const ids=UI.mapRoute?.ids||[]; if(!ids.length) return;
+  const lls=ids.map(geoOf).filter(Boolean);
+  L.polyline((_gpsLast?[_gpsLast]:[]).concat(lls), {color:"#1C2022", weight:3, opacity:.65, dashArray:"6 8", interactive:false}).addTo(_routeLayer);
+  ids.forEach((id,i)=>{
+    const ll=geoOf(id); if(!ll) return;
+    const mk=L.marker(ll,{icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,26], html:`<div class="fm-rnum${i===0?" next":""}">${i+1}</div>`}), zIndexOffset:500});
+    mk.on("click",()=>_pinLayers[id]?.openPopup());
+    _routeLayer.addLayer(mk);
+  });
+}
+
+// ---- Territories ----
+function drawTerritories(){
+  _terrLayer.clearLayers();
+  for(const t of S.meta.territories||[]){
+    const focus=UI.mapTerritory===t.id, pr=territoryProgress(t, _fmIds);
+    const poly=L.polygon(t.pts,{color:"#FF3D8C", weight:focus?3:2, dashArray:focus?null:"4 6", fillColor:"#FF3D8C", fillOpacity:focus?0.07:0.03, interactive:false, pane:"fmTerr"});
+    poly.bindTooltip(`${esc(t.name)} · ${pr.worked}/${pr.total}`, {permanent:true, direction:"center", className:"fm-terr-label"});
+    _terrLayer.addLayer(poly);
+  }
+  if(UI.drawing?.pts.length){
+    const pts=UI.drawing.pts;
+    (pts.length>=3 ? L.polygon(pts,{color:"#1C2022", weight:2, dashArray:"3 5", fillOpacity:.06, interactive:false}) : L.polyline(pts,{color:"#1C2022", weight:2, dashArray:"3 5", interactive:false})).addTo(_terrLayer);
+    pts.forEach(p=>L.circleMarker(p,{radius:5, color:"#1C2022", weight:2, fillColor:"#DCEF55", fillOpacity:1, interactive:false}).addTo(_terrLayer));
+  }
+}
+async function saveTerritory(){
+  const pts=UI.drawing?.pts||[];
+  if(pts.length<3){ toast("Tap at least 3 corners."); return; }
+  const t={id:uid(), name:territoryName(pts), pts:pts.map(p=>[+p[0].toFixed(6), +p[1].toFixed(6)]), at:new Date().toISOString()};
+  S.meta.territories=(S.meta.territories||[]).concat(t);
+  UI.drawing=null; UI.mapTerritory=t.id;
+  try{ await Store.saveMeta(); }catch(e){}
+  const pr=territoryProgress(t,_fmIds);
+  toast(`${t.name}: ${pr.total} stop${pr.total===1?"":"s"} inside`);
+  mapRefresh();
+}
+async function deleteTerritory(id){
+  const t=(S.meta.territories||[]).find(x=>x.id===id); if(!t) return;
+  if(!(await ask("Delete "+t.name+"?","Stops and visits stay. Only the outline is removed."))) return;
+  S.meta.territories=S.meta.territories.filter(x=>x.id!==id);
+  if(UI.mapTerritory===id) UI.mapTerritory=null;
+  try{ await Store.saveMeta(); }catch(e){}
+  mapRefresh();
+}
+
+// ---- Overlays (legend, toolbar, bottom card, areas panel) ----
+function _overlay(html, cls){
+  const el=document.createElement("div"); el.className="fm-ov "+cls; el.innerHTML=html;
+  L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
+  document.getElementById("fm-map")?.appendChild(el); return el;
+}
+function buildOverlays(){
+  const host=document.getElementById("fm-map"); if(!host) return;
+  host.querySelectorAll(".fm-ov").forEach(el=>el.remove());
+  const ids=_fmIds, today=todayStr();
+  const counts={}; ids.forEach(id=>{ const k=accountStatus(id).k; counts[k]=(counts[k]||0)+1; });
+
+  // Legend: compact pill by default; expanded rows filter the map
+  const sf=UI.mapStatusFilter||"all", keys=Object.keys(PIN_STYLES).filter(k=>counts[k]);
+  if(!UI.mapLegendOpen){
+    const leg=_overlay(`<button class="fm-leg-mini" aria-label="Show status legend" aria-expanded="false">${keys.map(k=>`<span><i style="background:${PIN_STYLES[k].fill}"></i>${counts[k]}</span>`).join("")}${sf!=="all"?"<span>· filtered</span>":""}</button>`, "fm-legend mini");
+    leg.querySelector("button").addEventListener("click",()=>{ UI.mapLegendOpen=true; buildOverlays(); });
+  } else {
+    const rows=keys.map(k=>{ const g=STATUS_GROUP(k), on=sf===g;
+      return `<button class="fm-leg-row${on?" on":""}${sf!=="all"&&!on?" dim":""}" data-sf="${g}" aria-pressed="${on}"><i style="background:${PIN_STYLES[k].fill}"></i><span>${PIN_LABEL[k]}</span><b>${counts[k]}</b></button>`; }).join("");
+    const leg=_overlay(`<div class="fm-leg-h"><span>Show</span><span>${sf!=="all"?`<button data-sf="all" class="fm-leg-clear">All</button>`:""}<button class="fm-leg-hide" aria-label="Collapse legend">Hide</button></span></div>${rows}`, "fm-legend");
+    leg.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = b.dataset.sf==="all"||UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; mapRefresh(); }));
+    leg.querySelector(".fm-leg-hide").addEventListener("click",()=>{ UI.mapLegendOpen=false; buildOverlays(); });
+  }
+
+  // Toolbar (bottom-right)
+  const routing=!!UI.mapRoute?.ids?.length;
+  const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const tb=_overlay(`
+    <button data-tool="add" aria-label="Add business">${ic('<path d="M12 5v14M5 12h14"/>')}<small>Add</small></button>
+    <button data-tool="areas" aria-label="Areas" aria-pressed="${!!UI.mapAreasOpen}">${ic('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')}<small>Areas</small></button>
+    <button data-tool="route" aria-label="${routing?"End route":"Plan route"}" aria-pressed="${routing}">${ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>')}<small>${routing?"End":"Route"}</small></button>
+    <button data-tool="gps" aria-label="Locate me" aria-pressed="${!!_gpsWatch}">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".35"/>')}<small>Me</small></button>`, "fm-toolbar");
+  tb.querySelector('[data-tool="add"]').addEventListener("click",()=>openAccountForm(null));
+  tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); });
+  tb.querySelector('[data-tool="route"]').addEventListener("click",()=>{ if(UI.mapRoute?.ids?.length){ UI.mapRoute=null; saveRoute(); mapRefresh(); } else { _startGPS(); planMapRoute(); } });
+  tb.querySelector('[data-tool="areas"]').addEventListener("click",()=>{ UI.mapAreasOpen=!UI.mapAreasOpen; buildOverlays(); });
+
+  // Areas panel
+  if(UI.mapAreasOpen){
+    const terrs=S.meta.territories||[];
+    const list=terrs.map(t=>{ const p=territoryProgress(t,ids), on=UI.mapTerritory===t.id;
+      return `<div class="fm-area${on?" on":""}"><button class="fm-area-main" data-focus="${esc(t.id)}"><b>${esc(t.name)}</b><span>${p.worked} of ${p.total} worked · ${p.enrolled} enrolled</span><em style="--p:${p.pct}%"></em></button><button class="fm-area-x" data-del="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">✕</button></div>`; }).join("");
+    const panel=_overlay(`<div class="fm-leg-h">Areas</div>${list||`<p class="fm-area-empty">Outline the blocks you'll work, then route inside them.</p>`}<button class="fm-draw-btn" data-draw>+ Draw an area</button>`, "fm-areas");
+    panel.querySelectorAll("[data-focus]").forEach(b=>b.addEventListener("click",()=>{ const id=b.dataset.focus; UI.mapTerritory = UI.mapTerritory===id?null:id; const t=terrs.find(x=>x.id===id); if(UI.mapTerritory && t) _fmMap.fitBounds(L.latLngBounds(t.pts),{padding:[40,40]}); mapRefresh(); }));
+    panel.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>deleteTerritory(b.dataset.del)));
+    panel.querySelector("[data-draw]").addEventListener("click",()=>{ UI.drawing={pts:[]}; UI.mapAreasOpen=false; UI.mapTerritory=null; mapRefresh(); });
+  }
+
+  // Bottom card: drawing > route > stats
+  if(UI.drawing){
+    const n=UI.drawing.pts.length;
+    const c=_overlay(`<div class="fm-card-t">Tap the map at each corner</div><div class="fm-card-s">${n} point${n===1?"":"s"}${n>=3?" · ready to save":""}</div>
+      <div class="fm-card-b"><button data-d="undo" ${n?"":"disabled"}>Undo</button><button data-d="cancel">Cancel</button><button data-d="save" class="pri" ${n>=3?"":"disabled"}>Save area</button></div>`, "fm-card");
+    c.querySelector('[data-d="undo"]').addEventListener("click",()=>{ UI.drawing.pts.pop(); mapRefresh(); });
+    c.querySelector('[data-d="cancel"]').addEventListener("click",()=>{ UI.drawing=null; mapRefresh(); });
+    c.querySelector('[data-d="save"]').addEventListener("click",saveTerritory);
+  } else if(routing){
+    const r=UI.mapRoute, id=r.ids[0], a=S.accounts[id], ll=geoOf(id);
+    const dist=_gpsLast&&ll ? geoDist(_gpsLast,ll) : null, left=pathMiles(_gpsLast, r.ids.map(geoOf).filter(Boolean));
+    const c=_overlay(`<div class="fm-card-k">Next · 1 of ${r.ids.length}${dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:""} · ${left<10?left.toFixed(1):Math.round(left)} mi route</div>
+      <div class="fm-card-t">${esc(a?.name||"")}</div><div class="fm-card-s">${esc([a?.addr,a?.city].filter(Boolean).join(", "))} · ${esc(stopHours(id).label)}</div>
+      <div class="fm-card-b"><a class="pri" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">Navigate</a><button data-r="here">I'm here</button><button data-r="skip">Skip</button></div>`, "fm-card");
+    c.querySelector('[data-r="here"]').addEventListener("click",()=>{ _fmMap.setView(ll, Math.max(_fmMap.getZoom(),17)); setTimeout(()=>_pinLayers[id]?.openPopup(),250); });
+    c.querySelector('[data-r="skip"]').addEventListener("click",()=>{ r.ids.push(r.ids.shift()); saveRoute(); mapRefresh(); });
+  } else {
+    let rem=0, vt=0, en=0;
+    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; const v=lastVisit(id); if(v && todayStr(new Date(v.at))===today) vt++; });
+    const stat=(v,l,cls)=>`<div class="${cls}"><b>${v}</b><span>${l}</span></div>`;
+    _overlay(stat(rem,"to knock","s1")+stat(vt,"today","s2")+stat(en,"enrolled","s3"), "fm-stats");
+  }
+}
+
+// ---- GPS ----
+function _startGPS(){
+  if(typeof navigator==="undefined" || !navigator.geolocation){ toast("Location isn't available on this device."); return; }
+  _gpsWanted=true;
+  if(_gpsWatch!=null) return;
+  _gpsWatch=navigator.geolocation.watchPosition(pos=>{
+    if(!_fmMap) return;
+    const {latitude:lat, longitude:lng, accuracy}=pos.coords, first=!_gpsLast;
+    _gpsLast=[lat,lng];
+    if(!_gpsMarker){
+      _gpsAccCircle=L.circle(_gpsLast,{radius:accuracy, color:"#1C2022", weight:1, fillColor:"#1C2022", fillOpacity:.06, interactive:false}).addTo(_fmMap);
+      _gpsMarker=L.circleMarker(_gpsLast,{radius:7, color:"#fff", weight:3, fillColor:"#1C2022", fillOpacity:1, interactive:false, className:"fm-gps"}).addTo(_fmMap);
+    } else { _gpsMarker.setLatLng(_gpsLast); _gpsAccCircle.setLatLng(_gpsLast).setRadius(accuracy); }
+    if(first){ if(!UI.mapRoute) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),15)); mapRefresh(); }
+  }, ()=>{ if(_gpsWatch!=null) navigator.geolocation.clearWatch(_gpsWatch); _gpsWatch=null; _gpsWanted=false; toast("Couldn't get your location. Check location permission."); buildOverlays(); }, {enableHighAccuracy:true, maximumAge:15000, timeout:20000});
+}
+function _stopGPS(){
+  if(_gpsWatch!=null && typeof navigator!=="undefined"){ navigator.geolocation.clearWatch(_gpsWatch); }
+  _gpsWatch=null; _gpsMarker=null; _gpsAccCircle=null;
+}
+
+// ---- Geocoding (free Nominatim; 1 request/sec, results cached on the stop) ----
+let _geoQueue=[], _geoDraining=false;
 function enqueueGeocode(id){
-  if(!S.accounts[id]) return;
-  if(S.notes[id]?.geo) return; // cached
-  if(_geoQueue.includes(id)) return;
+  if(!S.accounts[id] || geoOf(id) || S.notes[id]?.geoMiss || _geoQueue.includes(id)) return;
   _geoQueue.push(id);
   if(!_geoDraining) drainGeocodeQueue();
 }
 async function drainGeocodeQueue(){
-  _geoDraining = true;
+  _geoDraining=true;
   while(_geoQueue.length){
-    const id = _geoQueue.shift();
-    if(!S.accounts[id]){ continue; }
-    if(S.notes[id]?.geo){ addPinToMap(id, S.notes[id].geo.lat, S.notes[id].geo.lng); continue; }
-    try{ await geocodeAccount(id); }catch(e){ /* skip */ }
-    await new Promise(r=>setTimeout(r,1100)); // Nominatim 1 req/sec
+    const id=_geoQueue.shift();
+    if(!S.accounts[id] || geoOf(id)) continue;
+    try{ await geocodeAccount(id); }catch(e){ /* offline or refused: try again next visit */ }
+    await new Promise(r=>setTimeout(r,1100));
   }
-  _geoDraining = false;
+  _geoDraining=false;
 }
 async function geocodeAccount(id){
-  const a = S.accounts[id];
-  const q = [a.addr, a.city, a.zip].filter(Boolean).join(", ");
-  if(!q) return;
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`;
-  const resp = await fetch(url, {headers:{"User-Agent":"FieldMind/1.0"}});
+  const a=S.accounts[id], q=[a.addr, a.city, a.state||"NC", a.zip].filter(Boolean).join(", ");
+  if(!a.addr) return;
+  const resp=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`);
   if(!resp.ok) return;
-  const data = await resp.json();
-  if(!data.length) return;
-  const lat = parseFloat(data[0].lat), lng = parseFloat(data[0].lon);
-  if(isNaN(lat)||isNaN(lng)) return;
-  if(!S.notes[id]) S.notes[id] = {};
-  S.notes[id].geo = {lat, lng};
-  Store.saveNotes();
-  addPinToMap(id, lat, lng);
-  if(_fmMap && _pinLayers[id]){
-    const bounds = Object.values(_pinLayers).map(m=>m.getLatLng ? m.getLatLng() : null).filter(Boolean);
-    if(bounds.length) _fmMap.fitBounds(bounds.map(b=>[b.lat,b.lng]), {padding:[24,24], maxZoom:15});
-  }
+  const data=await resp.json(), n=note(id);
+  if(!data.length){ n.geoMiss=todayStr(); Store.saveNote(id).catch(()=>{}); return; }
+  const lat=parseFloat(data[0].lat), lng=parseFloat(data[0].lon);
+  if(!isFinite(lat)||!isFinite(lng)) return;
+  n.geo={lat, lng, src:"nominatim"};
+  Store.saveNote(id).catch(()=>{});
+  if(_fmMap){ const first=!Object.keys(_pinLayers).length; addPinToMap(id); if(first) _fmMap.setView([lat,lng],15); }
 }
 
-// --- Map overlay helpers ---
-
-let _gpsMarker = null, _gpsAccCircle = null, _gpsWatch = null;
-
-function _applyPinFilter(id){
-  const marker = _pinLayers[id];
-  if(!marker) return;
-  const sf = UI.mapStatusFilter;
-  if(sf === "all"){ marker.setStyle({opacity:1, fillOpacity: pinStyle(id).op}); return; }
-  const st = accountStatus(id).k;
-  const show = sf === "unvisited" ? (st==="new"||st==="mimo") :
-               sf === "return"    ? (st==="returning") :
-               sf === "done"      ? (st==="visited"||st==="enrolled"||st==="closed") : true;
-  marker.setStyle({opacity: show?1:0.12, fillOpacity: show? pinStyle(id).op : 0.08});
-}
-
-function _applyAllPinFilters(){
-  for(const id of Object.keys(_pinLayers)) _applyPinFilter(id);
-}
-
-function _buildMapOverlay(ids){
-  if(!_fmMap) return;
-  // Remove old overlays
-  document.querySelectorAll(".fm-map-overlay").forEach(el=>el.remove());
-
-  const today = todayStr();
-  let nEnrolled=0, nVisitedToday=0, nRemaining=0;
-  for(const id of ids){
-    const st = accountStatus(id).k;
-    const v = lastVisit(id);
-    const visitedToday = v && todayStr(new Date(v.at))===today;
-    if(st==="enrolled") nEnrolled++;
-    if(visitedToday) nVisitedToday++;
-    if(st==="new"||st==="mimo") nRemaining++;
-  }
-
-  // Stats strip (bottom of map)
-  const strip = document.createElement("div");
-  strip.className = "fm-map-overlay";
-  strip.style.cssText = "position:absolute;bottom:28px;left:50%;transform:translateX(-50%);z-index:900;display:flex;gap:1px;border-radius:20px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.25);font-family:var(--body)";
-  const stat = (val, label, bg, fg) => `<div style="background:${bg};color:${fg};padding:7px 14px;text-align:center;min-width:60px"><div style="font-size:17px;font-weight:800;line-height:1">${val}</div><div style="font-size:10px;opacity:.8;margin-top:1px">${label}</div></div>`;
-  strip.innerHTML = stat(nRemaining,"remaining","#1C2022","#F1EBDF") + stat(nVisitedToday,"today","#454D5C","#F1EBDF") + stat(nEnrolled,"enrolled","#DCEF55","#1C2022");
-  document.getElementById("fm-map")?.appendChild(strip);
-
-  // Legend (top-right)
-  const legend = document.createElement("div");
-  legend.className = "fm-map-overlay";
-  legend.style.cssText = "position:absolute;top:10px;right:10px;z-index:900;background:rgba(28,32,34,.88);backdrop-filter:blur(6px);border-radius:10px;padding:8px 10px;font-family:var(--body);min-width:130px;box-shadow:0 2px 8px rgba(0,0,0,.3)";
-  const statusCounts = {};
-  for(const id of ids){ const k=accountStatus(id).k; statusCounts[k]=(statusCounts[k]||0)+1; }
-  const rows = Object.entries(PIN_STYLES).filter(([k])=>statusCounts[k]).map(([k,s])=>`
-    <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;cursor:pointer" data-sf="${k==="new"||k==="mimo"?"unvisited":k==="returning"?"return":k==="visited"||k==="enrolled"||k==="closed"?"done":"all"}">
-      <div style="width:10px;height:10px;border-radius:50%;background:${s.fill};flex-shrink:0;border:1.5px solid rgba(255,255,255,.4)"></div>
-      <span style="font-size:11px;color:#e0ddd8;flex:1">${PIN_LABEL[k]}</span>
-      <span style="font-size:11px;color:#8fa1b3;font-weight:600">${statusCounts[k]||0}</span>
-    </div>`).join("");
-  legend.innerHTML = `<div style="font-size:10px;color:#8fa1b3;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Status</div>${rows}`;
-  legend.querySelectorAll("[data-sf]").forEach(row=>{
-    row.addEventListener("click", e=>{
-      e.stopPropagation();
-      const sf = row.dataset.sf;
-      UI.mapStatusFilter = UI.mapStatusFilter===sf?"all":sf;
-      _applyAllPinFilters();
-      _buildMapOverlay(ids); // refresh legend highlight
-    });
-  });
-  document.getElementById("fm-map")?.appendChild(legend);
-
-  // Locate-me button (bottom-right, above Leaflet zoom)
-  const locBtn = document.createElement("button");
-  locBtn.className = "fm-map-overlay";
-  locBtn.style.cssText = "position:absolute;bottom:80px;right:10px;z-index:900;width:36px;height:36px;border-radius:8px;background:rgba(28,32,34,.9);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)";
-  locBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F1EBDF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".3"/></svg>`;
-  locBtn.setAttribute("aria-label", "Locate me");
-  locBtn.addEventListener("click", e=>{ e.stopPropagation(); _startGPS(); });
-  document.getElementById("fm-map")?.appendChild(locBtn);
-}
-
-function _startGPS(){
-  if(!navigator.geolocation){ toast("Location not available on this device."); return; }
-  if(_gpsWatch) return; // already watching
-  _gpsWatch = navigator.geolocation.watchPosition(pos=>{
-    if(!_fmMap) return;
-    const {latitude:lat, longitude:lng, accuracy} = pos.coords;
-    if(!_gpsMarker){
-      _gpsMarker = L.circleMarker([lat,lng],{radius:7,color:"#fff",weight:2,fillColor:"#4A90E2",fillOpacity:1,zIndexOffset:1000}).addTo(_fmMap);
-      _gpsAccCircle = L.circle([lat,lng],{radius:accuracy,color:"#4A90E2",weight:1,fillColor:"#4A90E2",fillOpacity:0.08}).addTo(_fmMap);
-      _fmMap.setView([lat,lng], Math.max(_fmMap.getZoom(), 14));
-    } else {
-      _gpsMarker.setLatLng([lat,lng]);
-      _gpsAccCircle.setLatLng([lat,lng]).setRadius(accuracy);
-    }
-  }, ()=>toast("Could not get your location."), {enableHighAccuracy:true,maximumAge:10000});
-}
-
-function _stopGPS(){
-  if(_gpsWatch){ navigator.geolocation.clearWatch(_gpsWatch); _gpsWatch=null; }
-  if(_gpsMarker && _fmMap){ _fmMap.removeLayer(_gpsMarker); _fmMap.removeLayer(_gpsAccCircle); _gpsMarker=null; _gpsAccCircle=null; }
-}
-
+// ---- Init ----
 function initMap(ids){
-  if(UI.tab !== "route" || UI.routeMode === "list") return;
-  const el = document.getElementById("fm-map");
-  if(!el) return;
-  const view = $("#view");
-  try{ if(view) view.classList?.add("map-active"); }catch(e){}
-
+  if(UI.tab!=="route" || UI.routeMode==="list") return;
+  const el=document.getElementById("fm-map"); if(!el) return;
+  try{ $("#view")?.classList?.add("map-active"); }catch(e){}
   loadLeaflet(()=>{
-    if(!document.getElementById("fm-map")) return; // navigated away
-    const idsKey = ids.join(",");
-    if(_fmMap && _fmMapIds === idsKey){
-      // Same set, just refresh overlays (status may have changed)
-      _buildMapOverlay(ids);
-      _applyAllPinFilters();
-      return;
-    }
-    if(_fmMap){ _stopGPS(); _fmMap.remove(); _fmMap=null; _pinLayers={}; }
-    _fmMapIds = idsKey;
-    const mapEl = document.getElementById("fm-map");
-    if(!mapEl) return;
-    _fmMap = L.map(mapEl, {
-      zoomControl: true,
-      attributionControl: true,
-    }).setView([35.7,-78.6], 11);
-
-    // Dark-tinted tile layer for better pin contrast
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
-      attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom:19,
-      className:"fm-map-tiles"
-    }).addTo(_fmMap);
-
-    // Move zoom control to bottom-left so legend has top-right
+    const mapEl=document.getElementById("fm-map"); if(!mapEl) return;
+    if(_fmMap){ if(_fmMap.getContainer()===mapEl && _fmIds.join()===ids.join()){ mapRefresh(); return; } _stopGPS(); _fmMap.remove(); _fmMap=null; _pinLayers={}; }
+    _fmIds=ids.slice();
+    if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
+    _fmMap=L.map(mapEl,{zoomControl:true, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     _fmMap.zoomControl.setPosition("bottomleft");
-
-    // Add cached pins immediately
-    const cached = ids.filter(id=>S.notes[id]?.geo);
-    cached.forEach(id=>addPinToMap(id, S.notes[id].geo.lat, S.notes[id].geo.lng));
-    if(cached.length){
-      const bounds = cached.map(id=>[S.notes[id].geo.lat, S.notes[id].geo.lng]);
-      _fmMap.fitBounds(bounds, {padding:[32,32], maxZoom:15});
-    }
-
-    // Build overlays after pins are placed
-    _buildMapOverlay(ids);
-
-    // Queue geocoding for the rest; rebuild overlay after each batch
-    const uncached = ids.filter(id=>!S.notes[id]?.geo);
-    uncached.forEach(id=>enqueueGeocode(id));
-    if(uncached.length){
-      // Rebuild stats strip once geocoding drains
-      const rebuildInterval = setInterval(()=>{
-        if(!_geoDraining){ clearInterval(rebuildInterval); _buildMapOverlay(ids); }
-      }, 2000);
-    }
-
-    // Teardown: stop GPS when user navigates away from map
-    _fmMap.on("remove", ()=>_stopGPS());
+    _fmMap.createPane("fmTerr").style.zIndex=350;
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}).addTo(_fmMap);
+    _terrLayer=L.layerGroup().addTo(_fmMap); _clusterLayer=L.layerGroup().addTo(_fmMap); _routeLayer=L.layerGroup().addTo(_fmMap);
+    ids.forEach(id=>{ const m=makePin(id); if(m) _pinLayers[id]=m; });
+    const placed=Object.keys(_pinLayers);
+    if(!_fmView && placed.length) _fmMap.fitBounds(L.latLngBounds(placed.map(geoOf)), {padding:[40,40], maxZoom:15});
+    _fmMap.on("zoomend", mapRefresh);
+    _fmMap.on("moveend", ()=>{ const c=_fmMap.getCenter(); _fmView={c:[c.lat,c.lng], z:_fmMap.getZoom()}; });
+    _fmMap.on("click", e=>{ if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
+    _fmMap.on("popupclose", ()=>mapEl.classList.remove("popup-open"));
+    _fmMap.on("popupopen", e=>{
+      mapEl.classList.add("popup-open");
+      e.popup.getElement()?.querySelectorAll(".pin-quick").forEach(b=>b.addEventListener("click", ev=>{ ev.stopPropagation(); logQuickDisposition(b.dataset.pinid, b.dataset.pinact); }));
+    });
+    if(_gpsWanted || UI.mapRoute) _startGPS();
+    mapRefresh();
+    ids.filter(id=>!geoOf(id)).forEach(enqueueGeocode);
   });
 }
 
@@ -2590,6 +2760,7 @@ function initMap(ids){
 loadDemo();
 render();
 Store.init();
+if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>
