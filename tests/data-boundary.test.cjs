@@ -95,3 +95,44 @@ test('exports and on-screen text carry no account column or premise number',()=>
   assert.doesNotMatch(html,/Premise <span class="mono">/,'no premise-number display');
   assert.doesNotMatch(html,/Other list columns/,'raw list columns are never shown');
 });
+
+test('map pins and discovery snapshots survive legacy anchor migration and a local reload',()=>{
+  const a=app(); legacyState(a);
+  a.run(`const business=S.accounts['n-keep'];
+    business.pin={lat:35.7,lon:-77.9,serial:'SER-4444'};
+    business.discovery={kind:'assisted',anchorId:'a-7700112299',acct:'7700112233'};
+    S.notes['n-keep'].geo={lat:35,lng:-78};
+    S.notes['n-keep'].visits=[{id:'visit',discovery:{...business.discovery}}];
+    const primary=S.notes['a-7700112233'], duplicate=S.notes['a-7700112299'];
+    primary.participation=[{id:'first',kind:'upgrade',discovery:{kind:'independent'}}];
+    duplicate.participation=[...primary.participation,{id:'second',kind:'byok',discovery:{...business.discovery}}];
+    S.accounts=Object.fromEntries(Object.entries(S.accounts).reverse());
+    redactWorkspace(S);
+    Store.ready=true;
+    Store.saveLocal();
+    const serialized=localStorage.getItem('fieldmind.v1');
+    S=JSON.parse(serialized);
+    globalThis.anchor=Object.keys(S.accounts).find(id=>id!=='n-keep');`);
+  const anchor=a.run('anchor');
+  const saved=JSON.parse(a.run('serialized'));
+  for(const secret of [...SECRETS,'7700112299']) assert.ok(!JSON.stringify(saved).includes(secret));
+  assert.deepEqual(saved.accounts['n-keep'].pin,{lat:35.7,lon:-77.9});
+  assert.deepEqual(JSON.parse(a.run("JSON.stringify(geoOf('n-keep'))")),[35.7,-77.9]);
+  const source={kind:'assisted',anchorId:anchor};
+  assert.deepEqual(saved.accounts['n-keep'].discovery,source);
+  assert.deepEqual(saved.notes['n-keep'].visits[0].discovery,source);
+  assert.deepEqual(saved.notes[anchor].participation.map(e=>e.discovery),[{kind:'independent'},source]);
+  assert.equal(a.run('redactWorkspace(S).changed'),false);
+});
+
+test('invalid pin falls back to cached position and missing anchor keeps only the discovery category',()=>{
+  const a=app(); legacyState(a);
+  a.run(`S.accounts['n-keep'].pin={lat:91,lon:0};
+    S.accounts['n-keep'].discovery={kind:'assisted',anchorId:'a-deleted-synthetic'};
+    S.notes['n-keep'].geo={lat:0,lng:0};
+    redactWorkspace(S);`);
+  const record=JSON.parse(a.run("JSON.stringify(S.accounts['n-keep'])"));
+  assert.equal(record.pin,undefined);
+  assert.deepEqual(record.discovery,{kind:'assisted'});
+  assert.deepEqual(JSON.parse(a.run("JSON.stringify(geoOf('n-keep'))")),[0,0]);
+});

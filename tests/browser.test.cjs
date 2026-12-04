@@ -25,3 +25,34 @@ test('browser: mobile workflows and hostile imported evidence',async()=>{
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('mobile boot migrates a saved discovery once and restores its map destination after reload', async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.route('**/*',route=>route.request().url()==='https://fieldmind.test/'
+      ? route.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')})
+      : route.abort());
+    await page.addInitScript(()=>{
+      if(localStorage.getItem('fieldmind.v1')) return;
+      localStorage.setItem('fieldmind.v1',JSON.stringify({
+        accounts:{
+          found:{id:'found',name:'Synthetic Annex',addr:'2 Example Lane',pin:{lat:35.5,lon:-77.5},discovery:{kind:'assisted',anchorId:'a-OLD1000'}},
+          'a-OLD1000':{id:'a-OLD1000',name:'Synthetic Anchor',addr:'1 Example Lane',list:'mimo'}
+        },notes:{found:{visits:[],evidence:[]}},meta:{}
+      }));
+    });
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local' && !localStorage.getItem('fieldmind.v1').includes('OLD1000'));
+    const before=await page.evaluate(()=>localStorage.getItem('fieldmind.v1'));
+    await page.reload();
+    await page.waitForFunction(()=>Store.mode==='local' && S.accounts.found);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('fieldmind.v1')),before);
+    assert.deepEqual(await page.evaluate(()=>geoOf('found')),[35.5,-77.5]);
+    assert.equal(await page.evaluate(()=>S.accounts[S.accounts.found.discovery.anchorId].name),'Synthetic Anchor');
+    await page.locator('header button[data-tab="search"]').click();
+    await page.locator('#q').fill('Synthetic Annex');
+    await page.locator('[data-open="found"]').click();
+    assert.ok(await page.locator('a[href*="35.5"][href*="77.5"]').count()>0);
+  }finally{await browser.close();}
+});

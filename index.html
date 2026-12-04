@@ -813,12 +813,27 @@ function redactRow(row, batch){
   const b = batch || r._batch; if(b) out._batch = b;
   return out;
 }
-function redactAccount(a){
+function confirmedMapPin(pin){
+  return Number.isFinite(pin?.lat) && Math.abs(pin.lat)<=90 && Number.isFinite(pin.lon) && Math.abs(pin.lon)<=180
+    ? {lat:pin.lat,lon:pin.lon} : null;
+}
+function cleanDiscovery(source,accounts,renamed){
+  if(!source || !["assigned","assisted","independent","unknown"].includes(source.kind)) return null;
+  const result={kind:source.kind};
+  if(source.kind==="assisted" && typeof source.anchorId==="string" && Object.hasOwn(accounts,source.anchorId)){
+    result.anchorId=renamed[source.anchorId] || source.anchorId;
+  }
+  return result;
+}
+function redactAccount(a,accounts,renamed){
   const out = {};
   for(const [k,v] of Object.entries(a||{})) if(ACCOUNT_KEYS.has(k)) out[k]=v;
   if(Array.isArray(out.sourceRows)) out.sourceRows = out.sourceRows.map(r=>redactRow(r));
   if(out.sourceRows?.length) out.listStatus = out.sourceRows[0].Status||"";
   if(!out.publicContact){ delete out.phone; delete out.contact; } // list-supplied contacts are not confirmed public
+  const pin=confirmedMapPin(a.pin), discovery=cleanDiscovery(a.discovery,accounts,renamed);
+  if(pin) out.pin=pin;
+  if(discovery) out.discovery=discovery;
   return out;
 }
 // Blank any known identifier that was typed or pasted into free text.
@@ -843,19 +858,24 @@ function redactWorkspace(state){
     if(a.acct) secrets.add(String(a.acct).trim());
     for(const r of a.sourceRows||[]) for(const [k,v] of Object.entries(r||{})) if(/acct|account|premise|meter|device/i.test(k) && String(v||"").trim().length>=4) secrets.add(String(v).trim());
     for(const k of Object.keys(a.extra||{})) if(/acct|account|premise|meter/i.test(k) && String(a.extra[k]).trim().length>=4) secrets.add(String(a.extra[k]).trim());
-    if(/^a-/.test(id)) secrets.add(id.slice(2));
+    if(/^a-/.test(id)){
+      secrets.add(id.slice(2));
+      res.renamed[id]=accountId(a);
+    }
   }
   const list = [...secrets].filter(x=>x.length>=4).sort((x,y)=>y.length-x.length);
   const next = {};
   for(const [id,a] of Object.entries(state.accounts||{})){
-    const clean = redactAccount(a);
+    const clean = redactAccount(a,state.accounts,res.renamed);
     if(JSON.stringify(clean)!==JSON.stringify(a)){ res.changed=true; res.dropped++; }
-    const nid = /^a-/.test(id) ? accountId(clean) : id;
+    const nid = res.renamed[id] || id;
     clean.id = nid;
-    if(nid!==id){ res.renamed[id]=nid; res.changed=true; }
+    if(nid!==id) res.changed=true;
     if(next[nid]){ // two numbers for one business: merge
       const x=next[nid]; res.merged++;
       x.sourceRows=[...(x.sourceRows||[]), ...(clean.sourceRows||[])];
+      if(!x.pin && clean.pin) x.pin=clean.pin;
+      if((!x.discovery || x.discovery.kind==="unknown") && clean.discovery) x.discovery=clean.discovery;
       x.suppressed = !!(x.suppressed||clean.suppressed);
       x.altNames=[...new Set([...(x.altNames||[]), ...(clean.altNames||[])])].filter(n=>n!==x.name);
       if(!x.altNames.length) delete x.altNames;
@@ -863,11 +883,28 @@ function redactWorkspace(state){
   }
   const notes = {};
   for(const [id,n] of Object.entries(state.notes||{})){
-    const nid = res.renamed[id] || id, scrubbed = scrubText(n, list);
+    const nid = res.renamed[id] || id;
+    const prepared={...n};
+    for(const k of ["visits","participation"]){
+      if(!Array.isArray(n[k])) continue;
+      prepared[k]=n[k].map(event=>{
+        if(!event?.discovery) return event;
+        return {...event,discovery:cleanDiscovery(event.discovery,state.accounts,res.renamed)||{kind:"unknown"}};
+      });
+    }
+    const scrubbed = scrubText(prepared, list);
     if(JSON.stringify(scrubbed)!==JSON.stringify(n)) res.changed=true;
     if(nid!==id) res.removedIds.push(id);
     if(notes[nid]){ const x=notes[nid];
       for(const k of ["visits","evidence","changes"]) if(Array.isArray(scrubbed[k])) x[k]=[...(x[k]||[]), ...scrubbed[k]];
+      if(Array.isArray(scrubbed.participation)){
+        const events=x.participation||[], known=new Set(events.map(e=>e.id).filter(Boolean));
+        x.participation=[...events,...scrubbed.participation.filter(e=>{
+          if(e.id && known.has(e.id)) return false;
+          if(e.id) known.add(e.id);
+          return true;
+        })];
+      }
       for(const k of ["brief","ret","geo","dm"]) if(!x[k] && scrubbed[k]) x[k]=scrubbed[k];
       x.today = !!(x.today||scrubbed.today);
     } else notes[nid]=scrubbed;
@@ -2676,7 +2713,12 @@ function gridClusters(pts, cell=56){
   for(const p of pts){ const k=Math.floor(p.x/cell)+":"+Math.floor(p.y/cell); (g.get(k)||g.set(k,[]).get(k)).push(p); }
   return [...g.values()].map(m=>({ids:m.map(p=>p.id), x:m.reduce((s,p)=>s+p.x,0)/m.length, y:m.reduce((s,p)=>s+p.y,0)/m.length}));
 }
-const geoOf = id => { const g=S.notes[id]?.geo; return g && isFinite(g.lat) && isFinite(g.lng) ? [g.lat,g.lng] : null; };
+const geoOf = id => {
+  const pin=confirmedMapPin(S.accounts[id]?.pin);
+  if(pin) return [pin.lat,pin.lon];
+  const g=S.notes[id]?.geo;
+  return g && isFinite(g.lat) && isFinite(g.lng) ? [g.lat,g.lng] : null;
+};
 const visitedToday = id => { const v=lastVisit(id); return !!(v && todayStr(new Date(v.at))===todayStr()); };
 function territoryIds(t, ids=Object.keys(S.accounts)){ return ids.filter(id=>{ const ll=geoOf(id); return ll && pointInPolygon(ll, t.pts); }); }
 function territoryProgress(t, ids){
