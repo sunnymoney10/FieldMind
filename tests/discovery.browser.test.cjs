@@ -75,3 +75,40 @@ test('nearby pins share a marker and invalid coordinates stay in the route list'
   assert.match(map,/2 pinned · 1 without coordinates/);
   assert.doesNotMatch(map,/NaN|Infinity/);
 });
+
+test('offline Explore avoids address disclosure and looks up only the confirmed stop',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage();
+    const searches=[],maps=[];
+    await page.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(url.host==='fieldmind.test') return route.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+      if(url.host==='nominatim.openstreetmap.org'){
+        searches.push(url.searchParams.get('q'));
+        return route.fulfill({json:[{lat:'35.0',lon:'-78.0'}]});
+      }
+      if(/unpkg|tile.openstreetmap/.test(url.host)) maps.push(url.host);
+      return route.abort();
+    });
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{
+      startReal();
+      S.accounts.s={id:'s',name:'Synthetic Studio',addr:'12 Example Way',city:'Exampleville',zip:'00000'};
+      render();
+    });
+    await page.locator('#view [data-open="s"]').click();
+    await page.getByText('Look up map coordinates',{exact:true}).click();
+    await page.locator('#modalNo').click();
+    assert.deepEqual(searches,[]);
+    assert.deepEqual(maps,[]);
+    await page.getByText('Look up map coordinates',{exact:true}).click();
+    await page.locator('#modalYes').click();
+    await page.waitForFunction(()=>S.notes.s?.geo?.source==='Nominatim');
+    assert.deepEqual(searches,['12 Example Way, Exampleville, 00000']);
+    await page.reload();
+    await page.waitForFunction(()=>savedPin('s')?.lon===-78);
+    assert.deepEqual(maps,[]);
+  }finally{await browser.close();}
+});
