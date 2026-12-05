@@ -243,3 +243,39 @@ test('workday: switching activity closes the running block and drops zero-length
   assert.deepEqual(es,[['drive',72],['break',48]],'the zero-minute field tap is dropped; every block is closed');
   assert.equal(a.run(`runningEntry('2030-01-08')`),null);
 });
+
+test('one-tap field visits keep original source and close the callback once across a double tap',async()=>{
+  const a=app();
+  a.run(`S.accounts={s:{id:'s',name:'Synthetic Studio',discovery:{kind:'assisted',anchorId:'anchor'}}};
+    S.notes={}; const n=note('s'); n.ret={commitmentId:'call',date:'2030-02-01',kind:'window'};
+    let release; Store.saveNote=()=>new Promise(resolve=>{release=resolve;});
+    let action; toast=(message,value)=>{action=value};`);
+  const saving=a.run("logQuickDisposition('s','not_interested')");
+  await a.run("logQuickDisposition('s','not_interested')");
+  a.run('release(true)'); await saving;
+  a.run("S.accounts.s.discovery.kind='independent'");
+  assert.equal(a.run("n.visits.length"),1);
+  assert.equal(a.run("n.visits[0].discovery.kind+'/'+n.visits[0].discovery.anchorId"),'assisted/anchor');
+  assert.equal(a.run('n.commitmentHistory[0].visitId===n.visits[0].id'),true);
+  assert.equal(a.run("n.commitmentHistory[0].action"),'closed');
+  a.run('Store.saveNote=async()=>false');await a.run('action.fn()');
+  assert.equal(a.run('action.label'),'Retry undo');
+  assert.equal(a.run('n.ret===null && n.visits.length===1 && n.commitmentHistory.length===1'),true);
+  a.run('Store.saveNote=async()=>true');await a.run('action.fn()');
+  assert.equal(a.run("n.ret.commitmentId==='call' && !n.visits.length && !n.commitmentHistory"),true);
+});
+
+test('quick Undo preserves a linked outcome and a subsequent independent callback',async()=>{
+  const a=app();
+  a.run(`S.accounts={s:{id:'s',name:'Synthetic Shop',discovery:{kind:'independent'}}};
+    S.notes={}; const n=note('s'); let undo; toast=(message,action)=>{if(action)undo=action.fn}; Store.saveNote=async()=>true;`);
+  await a.run("logQuickDisposition('s','dm_absent')");
+  assert.equal(a.run("n.visits[0].discovery.kind"),'independent');
+  a.run("n.participation=[{visitId:n.visits[0].id,kind:'upgrade'}]");
+  await a.run('undo()');
+  assert.equal(a.run('n.visits.length'),1);
+  a.run("n.participation=[]; n.ret={commitmentId:'later'}");
+  await a.run('undo()');
+  assert.equal(a.run('n.ret.commitmentId'),'later');
+  assert.equal(a.run('n.visits.length'),0);
+});
