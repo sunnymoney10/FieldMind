@@ -4205,9 +4205,12 @@ function buildSearch(host){
           let found=null;
           for(const n of [2,1,3]){ if(core.length<=n) continue;
             const tail=core.slice(-n).join(" ");
-            if(n>1 && !/\b(nc|sc|va|ga|tn)$/i.test(tail) && n!==2) continue;
+            if(/^(nc|sc|va|ga|tn|usa?)$/i.test(tail)) continue; // a state alone isn't a town
+            if(n===3 && !/\b(nc|sc|va|ga|tn)$/i.test(tail)) continue;
             show(`<div class="msg" role="status">Looking for ${esc(tail)}…</div>`);
-            const hit=(await geocodeQuery(tail,3,true).catch(()=>[])).find(p=>p.area && p.ring);
+            const town=tail.toLowerCase().replace(/\s+(nc|sc|va|ga|tn)$/,"");
+            const cands=(await geocodeQuery(tail,8,true).catch(()=>[])).filter(p=>p.area && p.ring);
+            const hit=cands.find(p=>(p.name||p.city||"").toLowerCase()===town) || cands[0];
             if(hit){ found={what:core.slice(0,-n).join(" ").toLowerCase(), whatRaw:core.slice(0,-n).join(" "), where:tail, area:hit}; break; }
           }
           if(found) pq={...pq, what:found.what, whatRaw:found.whatRaw, where:found.where, raw:q, _area:{name:found.area.name||found.area.city||found.where, ring:found.area.ring, source:"OpenStreetMap"}};
@@ -4456,7 +4459,7 @@ async function saveAreaAsTerritory(){
   const pr=territoryProgress(t,_fmIds); toast(`Saved ${t.name} · ${pr.total} stop${pr.total===1?"":"s"} inside`);
 }
 // The main Overpass server is often overloaded; public mirrors answer the same query.
-const OVERPASS_HOSTS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const OVERPASS_HOSTS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.private.coffee/api/interpreter"];
 async function fetchBusinesses(bounds){
   const b=`${bounds.getSouth().toFixed(5)},${bounds.getWest().toFixed(5)},${bounds.getNorth().toFixed(5)},${bounds.getEast().toFixed(5)}`;
   const ql=`[out:json][timeout:25];(
@@ -4470,8 +4473,10 @@ nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
 );out center tags 600;`;
   let j=null;
   for(const host of OVERPASS_HOSTS){
-    try{ const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql)});
-      if(r.ok){ j=await r.json(); break; } }catch(e){}
+    const ctl=typeof AbortController!=="undefined"?new AbortController():null, t=ctl&&setTimeout(()=>ctl.abort(),15000);
+    try{ const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:ctl?.signal});
+      if(r.ok){ const x=await r.json(); if(Array.isArray(x?.elements)){ j=x; break; } } }catch(e){}
+    finally{ if(t) clearTimeout(t); }
   }
   if(!j) throw Error("overpass unavailable");
   return (j.elements||[]).map(e=>{
@@ -4574,7 +4579,8 @@ function renderFinder(){
   const scope=B.pq.where&&B.pq.where!=="me" ? (A?.name||B.pq.where) : A?.name || (B.pq.where==="me"?"near you":"in this area");
   let body;
   if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p>`;
-  else if(B.error) body=`<p class="ff-msg" role="status">Couldn't reach OpenStreetMap. Try again in a minute.</p>`;
+  else if(B.error){ const named=B.pq.named||(!B.pq.cat&&!B.pq.generic&&B.pq.what);
+    body=`<p class="ff-msg" role="status">OpenStreetMap's business search is busy. Try again in a minute.</p><div class="ff-acts"><button data-fr="retry">Try again</button>${named?`<button class="pri" data-fr="addnamed">Add “${esc(clip(B.pq.whatRaw||B.pq.what,20))}”</button>`:""}<a class="ffa-link" href="${esc(googleSearchUrl(B.pq.raw))}" target="_blank" rel="noopener">Google Maps</a></div>`; }
   else if(!list.length){
     const named=B.pq.named||(!B.pq.cat&&!B.pq.generic&&B.pq.what);
     body=`<p class="ff-msg">${B.items.length?(named?`OpenStreetMap doesn't list “${esc(B.pq.what)}” here.`:"Nothing matches these filters."):"OpenStreetMap has no matching businesses here."}</p>
@@ -4605,6 +4611,7 @@ function finderClick(e){
   const a=fr.dataset.fr, i=UI.biz?.items?.[+fr.dataset.i];
   if(a==="close"){ UI.biz=null; clearArea(); return; }
   if(a==="savearea") return saveAreaAsTerritory();
+  if(a==="retry"){ const pq=UI.biz?.pq; if(pq) return runBizSearch(UI.mapArea?.ring?{...pq,_area:UI.mapArea}:pq); return; }
   if(a==="addnamed"){ const B=UI.biz, A=UI.mapArea, where=String(B?.pq?.where||"");
     const zip=(where.match(/\b\d{5}\b/)||B.pq.raw.match(/\b\d{5}\b/)||[""])[0];
     const city=/^\d{5}$/.test(where)?"":nice(where.replace(/,?\s*(nc|sc|va|ga|tn)$/i,"").trim()) || (A?.name&&!/^ZIP /.test(A.name)?A.name:"");
@@ -4655,7 +4662,7 @@ async function drawUtilityLayer(){
   if(!S.meta.showUtility) return;
   try{ const polys=await utilityPolys();
     if(!S.meta.showUtility || !_fmMap) return;
-    polys.forEach(p=>L.polygon(p,{color:"#1F5FA8", weight:3, fillColor:"#2F6FB3", fillOpacity:.14, interactive:false}).addTo(_utilLayer));
+    polys.forEach(p=>L.polygon(p,{color:"#1F5FA8", weight:3, fillColor:"#2F6FB3", fillOpacity:.2, interactive:false}).addTo(_utilLayer));
     const c=_fmMap.getCenter(), inside=inUtility([c.lat,c.lng]);
     toast(inside ? `Shaded blue: ${utilityName()} serves this area. Unshaded holes are towns or co-ops it doesn't serve.` : `${utilityName()} doesn't serve the center of this view. Its area is shaded blue.`);
   }catch(e){ toast(`Couldn't load the ${utilityName()} service area right now.`); }
