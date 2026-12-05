@@ -4980,7 +4980,7 @@ function arcExportLayer(url,opts){
 }
 function satLabelLayers(){
   return [
-    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer",{show:"show:8,9,2,3,29,30,31,32,33,16,17,18,20,21", minZoom:13, maxZoom:20, className:"fm-sat-labels", attribution:'Roads and names: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>, U.S. Census TIGER'}),
+    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer",{show:"show:8,9,2,3,29,30,31,32,33,16,17,18,20,21", minZoom:14, maxZoom:20, className:"fm-sat-labels", attribution:'Roads and names: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>, U.S. Census TIGER'}),
     arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer",{show:"show:1,2,3", minZoom:9, maxZoom:16, className:"fm-sat-labels"})
   ];
 }
@@ -5307,9 +5307,9 @@ const _bizCache=new Map();
 async function fetchBusinesses(bounds){
   const key=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(v=>v.toFixed(3)).join(",");
   if(_bizCache.has(key)) return _bizCache.get(key).map(i=>({...i}));
-  let out=null;
-  for(let attempt=0; attempt<2 && !out; attempt++){
-    try{ out=await fetchBusinessesOnce(bounds); }catch(e){ if(attempt===0) await new Promise(r=>setTimeout(r,4000)); else throw e; }
+  let out=null; const t0=Date.now();
+  for(let attempt=0; attempt<2 && !out; attempt++){ // one quick retry when every server refused at once; never after a slow failure
+    try{ out=await fetchBusinessesOnce(bounds); }catch(e){ if(attempt===0 && Date.now()-t0<8000) await new Promise(r=>setTimeout(r,2500)); else throw e; }
   }
   _bizCache.set(key,out); if(_bizCache.size>20) _bizCache.delete(_bizCache.keys().next().value);
   return out.map(i=>({...i}));
@@ -5325,13 +5325,17 @@ nwr["name"]["amenity"~"^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|
 nwr["name"]["tourism"~"^(hotel|motel|guest_house)$"](${b});
 nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
 );out center tags 600;`;
+  // Ask the main server first and bring in a mirror every 1.5 s until one answers; the first answer wins and the
+  // rest are cancelled. The whole search gives up after 20 s instead of waiting on each busy server in turn.
+  const ctl=typeof AbortController!=="undefined"?new AbortController():null, t=setTimeout(()=>ctl?.abort(),20000);
+  const ask=async(host,wait)=>{
+    if(wait) await new Promise((ok,no)=>{ const w=setTimeout(ok,wait); ctl?.signal.addEventListener("abort",()=>{ clearTimeout(w); no(Error("cancelled")); }); });
+    const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:ctl?.signal});
+    if(!r.ok) throw Error("busy "+r.status); const x=await r.json(); if(!Array.isArray(x?.elements)) throw Error("bad answer"); return x;
+  };
   let j=null;
-  for(const host of OVERPASS_HOSTS){
-    const ctl=typeof AbortController!=="undefined"?new AbortController():null, t=ctl&&setTimeout(()=>ctl.abort(),15000);
-    try{ const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:ctl?.signal});
-      if(r.ok){ const x=await r.json(); if(Array.isArray(x?.elements)){ j=x; break; } } }catch(e){}
-    finally{ if(t) clearTimeout(t); }
-  }
+  try{ j=await Promise.any(OVERPASS_HOSTS.map((h,i)=>ask(h,i*1500))); }catch(e){}
+  finally{ clearTimeout(t); ctl?.abort(); }
   if(!j) throw Error("overpass unavailable");
   return (j.elements||[]).map(e=>{
     const t=e.tags||{}, lat=e.lat??e.center?.lat, lng=e.lon??e.center?.lon; if(!isFinite(lat)||!isFinite(lng)) return null;
@@ -5605,7 +5609,7 @@ function renderFinder(){
   const title=(f.local&&!B.pq.generic?"Local ":"")+(f.sub ? (f.local?f.sub.label.toLowerCase():f.sub.label) : B.pq.generic||!B.pq.what ? (f.local?"Local businesses":"Businesses") : (B.pq.whatRaw||B.pq.what.replace(/^./,c=>c.toUpperCase())).replace(/^Local /i,""));
   const scope=B.pq.where&&B.pq.where!=="me" ? (A?.name||B.pq.where) : A?.name || (B.pq.where==="me"?"near you":"in this area");
   let body;
-  if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p>`;
+  if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p><div class="ff-acts"><button data-fr="close">Cancel</button></div>`;
   else if(B.error){ const named=B.pq.named||(!B.pq.cat&&!B.pq.generic&&B.pq.what);
     body=`<p class="ff-msg" role="status">OpenStreetMap's business search is busy. Try again in a minute.</p><div class="ff-acts"><button data-fr="retry">Try again</button>${named?`<button class="pri" data-fr="addnamed">Add “${esc(clip(B.pq.whatRaw||B.pq.what,20))}”</button>`:""}<a class="ffa-link" href="${esc(googleSearchUrl(B.pq.raw))}" target="_blank" rel="noopener">Google Maps</a></div>`; }
   else if(!list.length){

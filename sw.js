@@ -2,7 +2,7 @@
    Caches only this site's own files (the app, vendored Leaflet and fonts) so FieldMind opens with no signal.
    Map tiles, geocoding and every other cross-origin request pass straight through and are never stored:
    the OpenStreetMap tile policy does not allow offline use of tile.openstreetmap.org. */
-const CACHE = "fieldmind-shell-v4";
+const CACHE = "fieldmind-shell-v5";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./terms.html", "./privacy.html",
   "./legal.css", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/favicon.svg",

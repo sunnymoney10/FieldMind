@@ -89,3 +89,29 @@ test('pull a list by kind and hours, route it, plan tomorrow, call from the card
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 });
+
+test('a hung OpenStreetMap server doesn\'t hold up the search: a mirror answers',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.route('**/*',r=>{
+      const u=new URL(r.request().url());
+      if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+      const vendored=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
+      if(vendored){ const f=path.join(__dirname,'..',vendored[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); }
+      if(u.host==='overpass-api.de') return; // never answers
+      if(/overpass/.test(u.host)) return r.fulfill({contentType:'application/json',body:JSON.stringify(OSM)});
+      return r.abort();
+    });
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{startReal();S.meta.showBizPins=false;render();});
+    await page.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map'));
+    await page.evaluate(()=>_fmMap.setView([35.781,-78.639],16,{animate:false}));
+    const t0=Date.now();
+    await page.evaluate(()=>runBizSearch(parseMapQuery('nail salons')));
+    await page.waitForFunction(()=>UI.biz && !UI.biz.loading,null,{timeout:8000});
+    assert.ok(Date.now()-t0<5000, `answered in ${Date.now()-t0} ms`);
+    assert.equal(await page.evaluate(()=>bizFiltered().length),2);
+  } finally { await browser.close(); }
+});
