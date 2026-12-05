@@ -731,7 +731,7 @@ const SUBS = {
   not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"Gas heat / no eligible cooling", equipment:"Incompatible equipment", other:"Other — explain in notes"}},
   dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour"}},
   followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"Vague “come back sometime”", busy:"Decision-maker busy right now", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours"}},
-  unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
+  unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
   not_interested:{q:"What was behind it?", opts:{incentive:"Incentive not worth it", comfort:"Comfort concerns", distrust:"Distrust of utility programs", landlord:"Landlord / corporate decides", no_reason:"No reason given", other:"Something else"}}
 };
 const RETURNABLE = new Set(["dm_absent","followup","temp_closed","wrong_suite","cannot_find","landlord","busy"]);
@@ -3658,16 +3658,23 @@ async function logQuickDisposition(id, act){
   }});
 }
 
-// Talking points paraphrased from Duke Energy's public EnergyWise Business video (Mar 2024). Confirm
-// current amounts with the program before quoting them; they can change.
+// Talking points from Duke Energy's EnergyWise Business FAQ (checked December 2026) and program video.
+// Amounts change; the card says when they were checked.
 function programCard(){
   return `<details class="fof prog"><summary><span class="k">EnergyWise Business in 30 seconds</span></summary><ul>
-    <li>Free programmable Wi-Fi thermostat, installed at no cost.</li>
-    <li>Summer: on the hottest days Duke eases the central AC for a few hours. Most businesses say they don't notice. Yearly bill credits per thermostat, based on the reduction level chosen.</li>
-    <li>Winter (optional): $30 in bill credits per kW reduced below baseline during high-demand events. Duke adjusts it, or they do it themselves after an alert.</li>
-    <li>Bonus: control heating and cooling from a phone, tablet or computer.</li>
-    <li>Needs central AC and Wi-Fi for the thermostat.</li></ul>
-    <p class="small muted">From Duke Energy's EnergyWise Business video (2024). Confirm current credit amounts before quoting.</p></details>`;
+    <li>Free smart Wi-Fi thermostat, installed and supported at no cost.</li>
+    <li>Summer (May–Sept): on peak days Duke cycles the AC compressor for up to 4 hours; the fan keeps running. Bill credit per thermostat each year: $100 at 50% cycling, $150 at 75%.</li>
+    <li>Two overrides a season: call ahead or during the event.</li>
+    <li>Winter (optional): $50 per average kW reduced, paid by check in May. Duke signals the equipment, or they cut use themselves after an alert.</li>
+    <li>Control the thermostat from a phone or computer.</li>
+    <li>It isn't a bill-savings program: the credits are the reward and the regular bill shouldn't change.</li></ul>
+    <div class="k" style="margin-top:6px">Quick fit check</div><ul>
+    <li>Central AC or heat pump, with password-protected Wi-Fi.</li>
+    <li>Every comfort AC unit gets enrolled, at the same level.</li>
+    <li>Not eligible: direct digital controls or one multi-thermostat system, window or room units only, strip heat only.</li>
+    <li>Leased space: the occupant enrolls; the landlord may need to sign a tenant authorization form.</li>
+    <li>Winter option: not if they're already in another demand response program.</li></ul>
+    <p class="small muted">Duke Energy EnergyWise Business FAQ, checked December 2026. Questions: 866-821-8423.</p></details>`;
 }
 function quickLogRow(id){
   const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
@@ -4221,17 +4228,17 @@ function hoursStatusAt(h, when=new Date()){
   return (Number(c.slice(0,2))*60+Number(c.slice(3)))-(when.getHours()*60+when.getMinutes())<=60 ? "soon" : "open";
 }
 // Rush is an estimate from the type of business and the clock. No free source has live busyness.
-// EnergyWise Business pays per thermostat (summer) and per kW of heating or cooling reduced (winter),
-// so the signal is central heating and cooling load, not refrigeration. Type-based guess only.
+// EnergyWise Business summer credits are per thermostat (every comfort AC unit must be enrolled), so the
+// signal is several central AC or heat-pump units. Big buildings with direct digital controls or a single
+// multi-zone system, and lodging with room units, are not eligible, so they are left out. Type-based guess only.
 function energyHeavy(tags){
-  const t=tags.shop||tags.amenity||tags.tourism||tags.leisure||tags.office||tags.healthcare||"";
-  if(/^(place_of_worship|community_centre)$/.test(t)) return "Large space, several zones";
-  if(/^(fitness_centre|sports_centre)$/.test(t)) return "Large space, long hours";
-  if(/^(hotel|motel|guest_house)$/.test(t)) return "Many rooms and zones";
-  if(/^(supermarket|department_store|furniture|hardware|doityourself|car)$/.test(t)) return "Big floor area";
+  const t=tags.shop||tags.amenity||tags.leisure||tags.office||tags.healthcare||"";
+  if(/^(place_of_worship|community_centre)$/.test(t)) return "Several units likely";
   if(/^(clinic|doctors|dentist|veterinary|childcare|kindergarten)$/.test(t) || tags.healthcare) return "Several rooms, daytime use";
-  if(/^(restaurant|food_court)$/.test(t)) return "Dining room plus kitchen heat";
+  if(/^(fitness_centre|sports_centre)$/.test(t)) return "Open floor, long hours";
+  if(/^(restaurant|food_court)$/.test(t)) return "Dining room plus kitchen";
   if(tags.office) return "Office suites";
+  if(/^(furniture|hardware|car|clothes|variety_store|second_hand)$/.test(t)) return "Showroom floor";
   return "";
 }
 function likelyRush(tags, when=new Date()){
@@ -4404,7 +4411,7 @@ function renderFinder(){
   else if(!list.length) body=`<p class="ff-msg">${B.items.length?"Nothing matches these filters.":"OpenStreetMap has no matching businesses here."} <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Search Google Maps</a></p>`;
   else body=`<ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}</span></div><button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
-    <div class="ff-chips">${chip("local","Local only",f.local)}${chip("heavy","Bigger HVAC",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+    <div class="ff-chips">${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });

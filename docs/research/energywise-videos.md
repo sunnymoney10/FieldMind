@@ -24,3 +24,14 @@ Residential, but the framing works for business conversations:
 ## Used in the app
 - Business screen: "EnergyWise Business in 30 seconds" talking points (paraphrased; confirm current credit amounts before quoting).
 - Map finder: the "Bigger HVAC" filter, because credits follow thermostats and heating and cooling load, not refrigeration.
+
+## Current terms (Duke EnergyWise Business FAQ, checked December 4, 2026)
+https://www.duke-energy.com/business/products/energywise-business/faq
+
+The 2024 video is out of date on amounts.
+- Summer: cycling at 50% ($100 per device per year) or 75% ($150). The 30% level no longer appears. Events last at most 4 hours; the compressor cycles, the fan keeps running. Two overrides per season by calling 866-821-8423; more than two forfeits the next credit or ends enrollment.
+- Winter: $50 per average kW reduced across the season (raised from $30 in 2025), paid by check in May. Events Oct-Apr, no more than 40 hours a season. Not allowed alongside another demand response program.
+- Eligible: nonresidential Duke customer, central AC or heat pump, password-protected Wi-Fi. All comfort AC units must be enrolled at the same level.
+- Not eligible: direct digital control or multiple-thermostat systems, window or room units only, strip heat only.
+- Leased space: the occupant enrolls; the owner may need to sign a Tenant Authorization Form. An owner can approve installation, but tenants enroll separately.
+- Bills: Duke says the regular bill should not change because of events. Pitch the credits, not savings.
