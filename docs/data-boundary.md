@@ -11,7 +11,9 @@ FieldMind holds what a rep can say out loud in a parking lot: who the business i
 | Contact holds: do-not-contact, and the date a stop is eligible again | Derived from the list's status and date columns at import. Only the status text and date are stored. |
 | Visit log, outcomes, follow-up dates and notes | The rep |
 | Research findings, each with its public source and date | Public sources (Google listing, website, state records, permits). Everything FieldMind finds publicly may be kept, shown on the business's card, and shared, including with WiseGuy. |
-| Phone and contact name | Only when the rep types them in and they match the business's Google listing or card (`publicContact: true`). Public research may also find them. |
+| Phone and contact name | Only when the rep types them in and they match the business's Google listing or card (`publicContact: true`). Public research may also find them. A business added from the map brings the phone, email and website it publishes on OpenStreetMap. |
+| The rep's own number for a business (`myPhone`, `myPhoneFrom: card \| owner`) | Typed by the rep from the business's card, or given to the rep by the owner or manager at the door. Shown first on the card with Call. Never from a list: `redactAccount` drops it unless the rep confirmed it (`publicContact: true`). |
+| Planned routes (`meta.route`, `meta.planned[date]`) | Stop ids only, for today and for later days. A later day's plan becomes that morning's route. |
 | Installer name and base town | The rep's own settings. Never in code. |
 
 ## What FieldMind never keeps

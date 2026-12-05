@@ -29,7 +29,29 @@ Everything on the Map tab runs in the browser on free, open components. No API k
 | Installer and install runs | You → Tools → Installer: a name and the town they work from (stored in the rep's data, never in code; this repo is public). Enrollments waiting for install are grouped by install date and ordered out from the base and back. Send shares name, address, kW and level plus Google Maps links (≤3 waypoints each, the phone-browser limit). Never account numbers or contacts. | |
 | Offline shell | `sw.js` caches this site's own files (app + Leaflet). Cross-origin requests pass through untouched. | Registered only on https and never inside Claude artifacts. |
 
-Pure helpers (`parseMapQuery`, `parseOsmHours`, `hoursStatusAt`, `likelyRush`, `inUtility`, `simplifyRing`, `geoDist`, `planRoute`, `pointInPolygon`, `gridClusters`, `territoryProgress`, `routeCandidate`) are covered by `tests/map.test.cjs`.
+Pure helpers (`parseMapQuery`, `parseOsmHours`, `hoursStatusAt`, `likelyRush`, `inUtility`, `simplifyRing`, `geoDist`, `planRoute`, `planTimedRoute`, `hoursFit`, `openStatusLine`, `pointInPolygon`, `gridClusters`, `territoryProgress`, `routeCandidate`) are covered by `tests/map.test.cjs` and `tests/pull-list.test.cjs`; the pull-a-list flow by `tests/pull-list.browser.test.cjs`.
+
+## Pull a list and route it
+
+Search the map the way you'd say it: "locally owned nail salons", "barbershops open at 1", "local businesses that close by 3 in 27601", "smoke shops near me", "nail salons open tomorrow". `parseMapQuery` reads:
+
+- **Kind**: a category (`BIZ_CATS`) and, when named, a narrower kind (`BIZ_SUBTYPES`: nail salons, barbershops, smoke and vape shops, pizza and so on). "Barbershops" is a salon, not retail.
+- **Local**: "local", "locally owned or operated", "independent", "family owned", "non-chain". Chains are places OpenStreetMap tags with a brand.
+- **When**: "open at 1" (1–6 with no AM or PM reads as afternoon), "closes by 3", "tomorrow", a weekday. The results panel has the same three controls (Day · Open at · Closes by). Places with no posted hours are left out of an hours filter; "+ N with no posted hours" adds them back.
+
+From the results:
+
+- **Route these** adds every result to your list (up to 60, nearest first; one already on the list is matched, never duplicated, and keeps its holds) and makes the route. For today it's on the map now. For another day it's saved (`meta.planned[date]`) and becomes that morning's route. Today's glance shows it.
+- **Add all to my list** adds them without a route. Both have Undo.
+- Routes respect hours (`planTimedRoute`): about 20 mph plus 10 minutes a door, places closing soonest come first, one that would be closed when you'd arrive is skipped ahead to, and ones you can't reach in time go last. With no hours it's the plain nearest route.
+
+On a business's card (a map pin, or a stop on your list):
+
+- The hours line says when it next opens: "Closed today · Open tomorrow 10 AM–6 PM". **Hours this week** shows the week.
+- **Add to today's route**, or when it's closed today, **Plan for tomorrow** (the next day it opens). A stop already on a route says so.
+- Numbers and links: **your number** first (from their card or the owner, added with **+ Add a number**), then the listed number, email and website, each with Call, Email or Open. The Call button in the bottom row uses your number when there is one.
+
+Hours, phone, email and website come from OpenStreetMap, which is free and can be missing or out of date. Google's own listing data needs a paid Google Places API key, and Google's terms don't allow keeping it; the card links to the business on Google Maps to compare.
 
 ## Not built, and why
 - **Offline base map:** needs self-hosted tiles (for example a Protomaps PMTiles extract of the service area). Free to host on GitHub Pages only if the extract stays under the 100 MB file limit; worth doing once the service area is fixed.
