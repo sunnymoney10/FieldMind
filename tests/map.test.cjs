@@ -299,3 +299,11 @@ test('lodging and big-box stores are not flagged: room units and building contro
   assert.match(html,/\$100 at 50% cycling, \$150 at 75%/);
   assert.match(html,/\$50 per average kW/);
 });
+
+test('enrollment records thermostats and shows the summer credit',()=>{
+  const a=app();
+  assert.equal(a.run(`creditHint("75",3)`),'About $450 a year in summer credits ($150 × 3).');
+  assert.equal(a.run(`creditHint("50",2)`),'About $200 a year in summer credits ($100 × 2).');
+  assert.match(a.run(`creditHint("",3)`),/Pick a level/);
+  assert.match(a.run(`visitsCSV()`),/,devices$/m);
+});

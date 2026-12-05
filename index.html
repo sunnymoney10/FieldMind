@@ -728,10 +728,10 @@ const OUTCOMES = {
 };
 const SUBS = {
   location_issue:{q:"What is the site issue?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", cannot_find:"Could not locate business", temp_closed:"Temporarily closed — revisit, not permanently closed"}},
-  not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"Gas heat / no eligible cooling", equipment:"Incompatible equipment", other:"Other — explain in notes"}},
+  not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"Gas heat / no eligible cooling", equipment:"Incompatible equipment", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", other:"Other — explain in notes"}},
   dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour"}},
   followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"Vague “come back sometime”", busy:"Decision-maker busy right now", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours"}},
-  unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
+  unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
   not_interested:{q:"What was behind it?", opts:{incentive:"Incentive not worth it", comfort:"Comfort concerns", distrust:"Distrust of utility programs", landlord:"Landlord / corporate decides", no_reason:"No reason given", other:"Something else"}}
 };
 const RETURNABLE = new Set(["dm_absent","followup","temp_closed","wrong_suite","cannot_find","landlord","busy"]);
@@ -805,7 +805,8 @@ const FIELDS = [
   {k:"bizType", t:"Business type", re:/(type|category|naics|sic|segment)/i},
   // Public contact details only: typed in by the rep from the business's Google listing or card. Never read from a list.
   {k:"phone", t:"Public phone (as on Google or their card)", list:false},
-  {k:"contact", t:"Public contact name (as on their card)", list:false}
+  {k:"contact", t:"Public contact name (as on their card)", list:false},
+  {k:"email", t:"Public email (as on their site or card)", list:false}
 ];
 function guessMap(headers){
   const map={}, used=new Set();
@@ -883,7 +884,7 @@ function mergeImport(existing, incoming){
    and contact details the rep confirms are public (as on the business's Google listing or card).
    FieldMind never keeps: account, premise, meter or device numbers, usage, rates, bill amounts, or contact details
    that came from a utility list or another system. Everything entering FieldMind passes through here. */
-const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","publicContact","batches","discovery","pin"]);
+const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","email","publicContact","batches","discovery","pin"]);
 const IDENT_KEY_RE = /acct|^account$|account[_\s-]*(no|num|number|id|ref|#)|utility[_\s-]*account|premise[_\s-]*(id|no|num|number|#)|meter|device[_\s-]*(id|no|num|number|serial)|serial|esiid|service[_\s-]*(id|point)|customer[_\s-]*(no|num|number|id|#)|usage|kwh|consumption|rate[_\s-]*(code|class|schedule)|tariff|bill|balance|ssn|tax[_\s-]*id|\bein\b/i;
 // One list row becomes: business name, status and date (for holds), and which import it came from. Nothing else.
 function redactRow(row, batch){
@@ -1624,7 +1625,11 @@ const Store = {
     try{ await this.q(key, fn); }
     catch(e){ console.warn(e); this.setSync("warn","Not saved"); toast(e && e.code==="quota_exceeded" ? "Storage is full. Delete old accounts and try again." : "Couldn't save that change. Check your connection and try again."); throw e; }
   },
-  saveLocal(){ if(!this.ready) return false; try{ localStorage.setItem("fieldmind.v1", JSON.stringify({accounts:S.accounts, notes:S.notes, meta:S.meta})); return true; }catch(e){ toast("This browser won't keep data. Use Copy backup in More."); return false; } },
+  saveLocal(){ if(!this.ready) return false; const data=JSON.stringify({accounts:S.accounts, notes:S.notes, meta:S.meta});
+    try{ localStorage.setItem("fieldmind.v1", data); return true; }
+    catch(e){ // map caches are disposable: drop them before giving up on the rep's data
+      try{ Object.keys(localStorage).filter(k=>k.startsWith("fieldmind.utility.")).forEach(k=>localStorage.removeItem(k)); localStorage.setItem("fieldmind.v1", data); return true; }
+      catch(e2){ toast("This browser won't keep data. Use Copy backup in More."); return false; } } },
   async saveAccounts(){
     fieldSearchIndex=null;
     if(S.demo) return;
@@ -2756,6 +2761,7 @@ function openSheet(title, bodyFn, footHtml, opts={}){
   $("#sheet").hidden=false; $("#sheetBody").scrollTop=0;
   opts.onOpen && opts.onOpen();
 }
+function dismissSheet(){ UI.sheet=null; $("#sheet").hidden=true; $("#sheetBody").innerHTML=""; $("#sheetFoot").innerHTML=""; saveUiState(); render(); }
 function closeSheet(){ const back = UI.sheet && UI.sheet.back; UI.sheet=null; $("#sheet").hidden=true; saveUiState(); if(back) back(); else render(); }
 $("#sheetBack").addEventListener("click", closeSheet);
 
@@ -2772,20 +2778,21 @@ function openDispute(id, evId){
 }
 function visitCard(id,v){
   const o=OUTCOMES[v.result]||OUTCOMES.other, sub = v.sub && SUBS[v.result] ? SUBS[v.result].opts[v.sub] : "";
-  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${esc(v.minutes||0)} min on site · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
+  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.devices?` · ${esc(v.devices)} thermostat${v.devices==1?"":"s"}`:""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${esc(v.minutes||0)} min on site · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
 }
 
 /* ---- Visit form ---- */
 function openVisit(id, opts={}){
   const _a=S.accounts[id]; if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Cannot log a visit — account is not eligible for contact."); return; }
   const n=note(id), back=()=>openAccount(id);
-  const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:""};
+  const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:"", devices:""};
   const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
     let h = `<form id="vform" class="stack" onsubmit="return false">
       <div class="field"><span class="lab">What happened?</span>${radios("result", Object.fromEntries(Object.entries(OUTCOMES).filter(([k])=>!["unqualified","other"].includes(k)).map(([k,o])=>[k,o.label])), V.result)}</div>`;
     if(SUBS[V.result]) h += `<div class="field"><span class="lab">${SUBS[V.result].q}</span>${radios("sub", SUBS[V.result].opts, V.sub)}</div>`;
     if(V.result==="optin") h += `<div class="field"><span class="lab">Participation level</span>${radios("level",{"50":"50%","75":"75%"},V.level)}</div>
+      <div class="field"><label for="devices">Thermostats (devices)</label><input id="devices" name="devices" type="number" min="1" step="1" inputmode="numeric" value="${esc(V.devices)}"><span class="hint">${creditHint(V.level,V.devices)}</span></div>
       <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="kw">kW (if known)</label><input id="kw" name="kw" type="number" step="0.1" inputmode="decimal" value="${esc(V.kw)}"></div><div class="field" style="flex:1"><label for="install">Install date</label><input id="install" name="install" type="date" value="${esc(V.install)}"></div></div>`;
     if(V.result){
       const wantsReturn = RETURNABLE.has(V.result) || RETURNABLE.has(V.sub);
@@ -2817,13 +2824,15 @@ function openVisit(id, opts={}){
     const f=$("#vform"); if(!f) return;
     const fd=new FormData(f);
     for(const k of ["result","sub","level","retKind","retMethod","briefUsed","occMatch","routeSeen"]) V[k]=fd.get(k)||"";
-    for(const k of ["kw","install","retDate","retTime","retEnd","retNote","retReason","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
+    for(const k of ["kw","install","devices","retDate","retTime","retEnd","retNote","retReason","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
     V.gates = fd.getAll("gates");
   };
   openSheet("Log visit", body, `<button class="btn primary block" data-act="savevisit">Save visit</button>`, {back, onOpen(){
     const f=$("#sheetBody");
     f.onchange = e => { const prev=V.result; read(); if(e.target.name==="result"||e.target.name==="sub"){ if(e.target.name==="result" && prev!==V.result){ V.sub=""; } if(!V.retKind && V.result==="followup") V.retKind="vague"; f.innerHTML=body(); } };
-    f.oninput = () => read();
+    const credit = () => { const hint=f.querySelector("#devices")?.parentElement?.querySelector(".hint"); if(hint) hint.textContent=creditHint(V.level,V.devices); };
+    f.oninput = () => { read(); credit(); };
+    f.addEventListener("change", credit);
   }});
   let savingVisit=false;
   UI.saveVisit = async () => {
@@ -2833,7 +2842,7 @@ function openVisit(id, opts={}){
     if(SUBS[V.result] && !V.sub){ toast("Pick the detail behind that outcome."); return; }
     const v = {id:uid(), discovery:{...discoveryOf(_a)}, at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:Number(V.minutes)||0, notes:V.notes.trim()};
     if(V.briefUsed||V.occMatch||V.routeSeen) v.fieldCheck = {briefUsed:V.briefUsed||"", occMatch:V.occMatch||"", routeSeen:V.routeSeen||"", briefRoute:n.brief?.decision?.route||"", briefOccupant:n.brief?.occupant?.name||"", briefResearchedAt:n.brief?.researchedAt||""};
-    if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; }
+    if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; v.devices=Math.max(0,Math.round(Number(V.devices)||0))||""; }
     if(V.retEnd && (!V.retDate || V.retKind!=="window" || !V.retTime || V.retEnd<=V.retTime)){
       toast("Choose a dated availability window with an earlier start.");return;
     }
@@ -2847,7 +2856,7 @@ function openVisit(id, opts={}){
     try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
     catch(e){ Object.assign(n,before); for(const key of Object.keys(n)) if(!Object.hasOwn(before,key)) delete n[key]; toast("Visit could not be saved. Retry when ready."); return; }
     finally{ savingVisit=false; commitmentWrites.delete(id); }
-    closeSheet();
+    routeDrop(id); dismissSheet();
     toast("Visit saved", {label:"Open", fn:()=>openAccount(id)});
   };
 }
@@ -2954,7 +2963,7 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
   UI.saveAcct = async () => {
     const fd=new FormData($("#aform")); const b={}; FIELDS.forEach(f=>b[f.k]=(fd.get(f.k)||"").toString().trim());
     if(saving) return;
-    if(b.phone||b.contact) b.publicContact=true; // the rep typed it from Google or their card
+    if(b.phone||b.contact||b.email) b.publicContact=true; // the rep typed it from Google or their card
     const lat=String(fd.get("pinLat")||"").trim(), lon=String(fd.get("pinLon")||"").trim();
     b.pin=null;
     if(lat || lon){
@@ -3209,18 +3218,18 @@ async function downloadText(name, text, fallbackMsg){
 
 /* ---- Backup / export ---- */
 function visitsCSV(){
-  const cols=["date","time","business","address","city","zip","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes","discovery_source","anchor_id"];
+  const cols=["date","time","business","address","city","zip","list","outcome","official_disposition","detail","gates_reached","minutes","participation","kw","install_date","notes","discovery_source","anchor_id","devices"];
   const q = csvCell;
   const lines=[cols.join(",")];
   for(const v of allVisits()){ const a=S.accounts[v.accountId], d=new Date(v.at);
-    lines.push([todayStr(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, a.name, a.addr, a.city, a.zip, a.list, OUTCOMES[v.result]?.label, OUTCOMES[v.result]?.official, v.sub&&SUBS[v.result]?SUBS[v.result].opts[v.sub]:"", (v.gates||[]).join(" "), v.minutes, v.level||"", v.kw||"", v.install||"", v.notes, v.discovery?.kind||"unknown", v.discovery?.anchorId||""].map(q).join(","));
+    lines.push([todayStr(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, a.name, a.addr, a.city, a.zip, a.list, OUTCOMES[v.result]?.label, OUTCOMES[v.result]?.official, v.sub&&SUBS[v.result]?SUBS[v.result].opts[v.sub]:"", (v.gates||[]).join(" "), v.minutes, v.level||"", v.kw||"", v.install||"", v.notes, v.discovery?.kind||"unknown", v.discovery?.anchorId||"", v.devices||""].map(q).join(","));
   }
   return lines.join("\n");
 }
 async function exportCSV(participation=false){
   const csv=participation?participationCSV():visitsCSV(), name=`fieldmind-${participation?"participation":"visits"}-${todayStr()}.csv`;
   try{ const dl = window.claude && await window.claude.use("downloads"); if(dl){ await dl.save({filename:name, data:csv}); return; } }catch(e){ if(e && e.code && e.code!=="capability_disabled") { /* declined */ return; } }
-  copyText(csv, participation?"Participation outcomes copied as CSV.":"Visits copied as CSV. Paste into a spreadsheet.");
+  downloadText(name, csv, participation?"Participation outcomes copied as CSV.":"Visits copied as CSV. Paste into a spreadsheet.");
 }
 async function copyText(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }catch(e){ openSheet("Copy this", ()=>`<textarea style="min-height:60vh" readonly>${esc(t)}</textarea>`, ""); } }
 function openRestore(){
@@ -3648,7 +3657,7 @@ async function logQuickDisposition(id, act){
   try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }catch(e){ n.visits=n.visits.filter(x=>x!==v); Object.assign(n,before); toast("Not saved. Try again."); return; }
   if(_fmMap) _fmMap.closePopup();
   routeDrop(id);
-  if(UI.sheet) closeSheet(); else { mapRefresh(); if(!_fmMap || !document.getElementById?.("fm-map")) render(); }
+  if(UI.sheet) dismissSheet(); else { mapRefresh(); if(!_fmMap || !document.getElementById?.("fm-map")) render(); }
   toast(`${OUTCOMES[act]?.label || "Logged"} · ${clip(nice(S.accounts[id]?.name||""),22)}`, {label:"Undo", fn:async()=>{
     n.visits=n.visits.filter(x=>x.id!==v.id); n.ret=before.ret; n.today=before.today;
     if(routeBefore){ UI.mapRoute={ids:routeBefore}; saveRoute(); }
@@ -3675,6 +3684,13 @@ function programCard(){
     <li>Leased space: the occupant enrolls; the landlord may need to sign a tenant authorization form.</li>
     <li>Winter option: not if they're already in another demand response program.</li></ul>
     <p class="small muted">Duke Energy EnergyWise Business FAQ, checked December 2026. Questions: 866-821-8423.</p></details>`;
+}
+// EnergyWise Business summer credit per device per year (Duke FAQ, checked Dec 2026).
+const SUMMER_CREDIT={"50":100,"75":150};
+function creditHint(level,devices){
+  const d=Math.round(Number(devices)||0), per=SUMMER_CREDIT[level];
+  if(!per) return "Every comfort AC unit gets one. Pick a level to see the summer credit.";
+  return d>0 ? `About $${(per*d).toLocaleString()} a year in summer credits ($${per} × ${d}).` : `$${per} per thermostat per year at ${level}%.`;
 }
 function quickLogRow(id){
   const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
@@ -4099,9 +4115,12 @@ function setBaseLayer(kind){
   if(!_fmMap) return;
   if(_baseLayer) _fmMap.removeLayer(_baseLayer);
   _baseLayer = kind==="sat"
-    ? L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"})
+    ? L.layerGroup([
+        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"}),
+        L.tileLayer.wms("https://services.nconemap.gov/secure/services/Imagery/Orthoimagery_Latest/ImageServer/WMSServer",{layers:"0", format:"image/jpeg", transparent:false, version:"1.1.1", minZoom:12, maxZoom:19, className:"fm-sat-tiles", bounds:[[33.69,-84.45],[36.64,-75.39]]})
+      ])
     : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"});
-  _baseLayer.addTo(_fmMap); _baseLayer.bringToBack();
+  _baseLayer.addTo(_fmMap); _baseLayer.eachLayer ? _baseLayer.eachLayer(l=>l.bringToBack?.()) : _baseLayer.bringToBack();
 }
 function redrawArea(){ const a=UI.mapArea; if(!a || !_finderLayers()) return; _areaLayer.clearLayers(); if(a.ring) L.polygon(a.ring,{color:"#E5484D", weight:3, dashArray:"6 6", fillColor:"#C8175F", fillOpacity:.06, interactive:false}).addTo(_areaLayer); }
 function setMapSearch(open){
@@ -4297,6 +4316,8 @@ async function saveAreaAsTerritory(){
   UI.mapTerritory=t.id; clearArea(); mapRefresh();
   const pr=territoryProgress(t,_fmIds); toast(`Saved ${t.name} · ${pr.total} stop${pr.total===1?"":"s"} inside`);
 }
+// The main Overpass server is often overloaded; public mirrors answer the same query.
+const OVERPASS_HOSTS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
 async function fetchBusinesses(bounds){
   const b=`${bounds.getSouth().toFixed(5)},${bounds.getWest().toFixed(5)},${bounds.getNorth().toFixed(5)},${bounds.getEast().toFixed(5)}`;
   const ql=`[out:json][timeout:25];(
@@ -4308,9 +4329,12 @@ nwr["name"]["amenity"~"^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|
 nwr["name"]["tourism"~"^(hotel|motel|guest_house)$"](${b});
 nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
 );out center tags 600;`;
-  const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql)});
-  if(!r.ok) throw Error("overpass "+r.status);
-  const j=await r.json();
+  let j=null;
+  for(const host of OVERPASS_HOSTS){
+    try{ const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql)});
+      if(r.ok){ j=await r.json(); break; } }catch(e){}
+  }
+  if(!j) throw Error("overpass unavailable");
   return (j.elements||[]).map(e=>{
     const t=e.tags||{}, lat=e.lat??e.center?.lat, lng=e.lon??e.center?.lon; if(!isFinite(lat)||!isFinite(lng)) return null;
     const street=[t["addr:housenumber"],t["addr:street"]].filter(Boolean).join(" ");
@@ -4457,7 +4481,7 @@ function utilityPolys(){
       const ps=geo.type==="Polygon"?[geo.coordinates]:geo.type==="MultiPolygon"?geo.coordinates:[];
       for(const p of ps) polys.push(p.map(r=>r.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]))); }
     if(!polys.length) throw Error("no territory");
-    _utilPolys=polys; try{ localStorage.setItem(key, JSON.stringify({at:Date.now(), polys})); }catch(e){}
+    _utilPolys=polys; try{ const s=JSON.stringify({at:Date.now(), polys}); if(s.length<800000) localStorage.setItem(key, s); }catch(e){}
     return polys;
   }).finally(()=>{ _utilLoading=null; });
   return _utilLoading;
@@ -4492,7 +4516,7 @@ async function loadLmi(bounds){
   const r=await fetch(url); if(!r.ok) throw Error("lmi "+r.status);
   const g=await r.json();
   for(const f of g.features||[]){ const p=f.properties||{}, id=String(p.GEOID||p.geoid||""); if(!id || _lmiKeys.has(id)) continue;
-    let pct=Number(p.LOWMODPCT??p.lowmodpct); if(!isFinite(pct)) continue; if(pct<=1) pct*=100;
+    const pct=Number(p.LOWMODPCT??p.lowmodpct); if(!isFinite(pct)) continue; // HUD publishes a percent (e.g. 83.23)
     const geo=f.geometry, ps=geo?.type==="Polygon"?[geo.coordinates]:geo?.type==="MultiPolygon"?geo.coordinates:[];
     _lmiKeys.add(id); _lmiTracts.push({id, pct:Math.round(pct), polys:ps.map(pl=>pl.map(rg=>rg.map(([x,y])=>[y,x])))}); }
 }
