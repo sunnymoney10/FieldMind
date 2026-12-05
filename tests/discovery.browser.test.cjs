@@ -115,3 +115,29 @@ test('offline Explore avoids address disclosure and looks up only the confirmed 
     assert.deepEqual(maps,[]);
   }finally{await browser.close();}
 });
+
+test('one-tap visits persist attribution and enrollment opens a preselected unsaved form',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.route('**/*',r=>r.request().url()==='https://fieldmind.test/'
+      ?r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')}):r.abort());
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{
+      startReal();
+      S.accounts.anchor={id:'anchor',name:'Synthetic Anchor',addr:'1 Example Way',list:'mimo'};
+      S.accounts.found={id:'found',name:'Synthetic Discovery',addr:'2 Example Way',discovery:{kind:'assisted',anchorId:'anchor'}};
+      openAccount('found');
+    });
+    await page.locator('[data-qlog="dm_absent"]').click();
+    await page.reload();
+    await page.waitForFunction(()=>S.notes.found?.visits.length===1);
+    assert.deepEqual(await page.evaluate(()=>S.notes.found.visits[0].discovery),{kind:'assisted',anchorId:'anchor'});
+    await page.evaluate(()=>openAccount('found'));
+    await page.locator('[data-qlog="optin"]').click();
+    assert.equal(await page.locator('input[name=result][value=optin]').isChecked(),true);
+    assert.equal(await page.evaluate(()=>S.notes.found.visits.length),1);
+    assert.equal(await page.locator('#kw').isVisible(),true);
+  }finally{await browser.close();}
+});

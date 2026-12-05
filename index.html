@@ -2745,7 +2745,7 @@ function visitCard(id,v){
 function openVisit(id, opts={}){
   const _a=S.accounts[id]; if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Cannot log a visit — account is not eligible for contact."); return; }
   const n=note(id), back=()=>openAccount(id);
-  const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:""};
+  const V = {result:opts.result==="optin"?"optin":"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:""};
   const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
     let h = `<form id="vform" class="stack" onsubmit="return false">
@@ -3598,27 +3598,64 @@ function navUrl(ll){
   return ios ? `https://maps.apple.com/?daddr=${ll[0]},${ll[1]}` : `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}`;
 }
 async function logQuickDisposition(id, act){
-  const _a=S.accounts[id];
-  if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Account not eligible for contact."); return; }
+  const account=S.accounts[id];
+  if(!account || commitmentWrites.has(id)) return;
+  if(account.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
   if(act==="open"){ openAccount(id); return; }
-  if(act==="optin"){ openVisit(id); return; } // enrollment needs level and kW
-  const n=note(id), subMap={dm_absent:"nobody", not_interested:"no_reason", followup:"vague"};
-  const before={ret:n.ret, today:n.today}, routeBefore=UI.mapRoute?.ids?.slice()||null;
-  const v={id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", gates:[], minutes:0, notes:""};
-  n.visits.push(v);
-  if(act==="not_interested") n.ret=null;
+  if(act==="optin"){ openVisit(id,{result:"optin"}); return; }
+  const subMap={dm_absent:"nobody", not_interested:"no_reason", followup:"vague"};
+  if(!Object.hasOwn(subMap,act)) return;
+  const n=note(id), before={ret:n.ret,today:n.today,history:n.commitmentHistory};
+  const visit={id:uid(),discovery:{...discoveryOf(account)},at:new Date().toISOString(),result:act,sub:subMap[act],gates:[],minutes:0,notes:""};
+  function restoreCommitment(){
+    n.ret=before.ret;
+    if(before.history===undefined) delete n.commitmentHistory;
+    else n.commitmentHistory=before.history;
+  }
+  commitmentWrites.add(id);
+  n.visits.push(visit);
+  const closed=act==="not_interested" && changeCommitment(n,"closed",null,visit.id);
+  const closedHistory=n.commitmentHistory;
   n.today=false;
-  try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }catch(e){ n.visits=n.visits.filter(x=>x!==v); Object.assign(n,before); toast("Not saved. Try again."); return; }
+  try{
+    if(await Store.saveNote(id)===false) throw Error("Not saved");
+  }catch(e){
+    n.visits=n.visits.filter(v=>v!==visit);
+    if(closed) restoreCommitment();
+    if(!n.today) n.today=before.today;
+    toast("Visit could not be saved. Try again."); return;
+  }finally{ commitmentWrites.delete(id); }
   if(_fmMap) _fmMap.closePopup();
+  const route=UI.mapRoute, position=route?.ids.indexOf(id)??-1;
   routeDrop(id);
+  const remaining=route?.ids.slice();
   if(UI.sheet) closeSheet(); else { mapRefresh(); if(!_fmMap || !document.getElementById?.("fm-map")) render(); }
-  toast(`${OUTCOMES[act]?.label || "Logged"} · ${clip(nice(S.accounts[id]?.name||""),22)}`, {label:"Undo", fn:async()=>{
-    n.visits=n.visits.filter(x=>x.id!==v.id); n.ret=before.ret; n.today=before.today;
-    if(routeBefore){ UI.mapRoute={ids:routeBefore}; saveRoute(); }
-    try{ await Store.saveNote(id); }catch(e){}
+  async function undo(){
+    if(commitmentWrites.has(id) || S.notes[id]!==n || n.visits.at(-1)!==visit ||
+       n.participation?.some(e=>e.visitId===visit.id) || (closed && (n.ret || n.commitmentHistory!==closedHistory))){
+      toast("This visit has newer field work. Open the record to review it."); return;
+    }
+    commitmentWrites.add(id);
+    const savedToday=n.today;
+    n.visits.pop();
+    if(closed) restoreCommitment();
+    if(!savedToday) n.today=before.today;
+    try{
+      if(await Store.saveNote(id)===false) throw Error("Not saved");
+    }catch(e){
+      n.visits.push(visit);
+      if(closed){n.ret=null; n.commitmentHistory=closedHistory;}
+      n.today=savedToday;
+      toast("Undo could not be saved.",{label:"Retry undo",fn:undo}); return;
+    }finally{ commitmentWrites.delete(id); }
+    if(position>=0 && UI.mapRoute===(remaining.length?route:null) && route.ids.length===remaining.length &&
+        remaining.every((stop,i)=>route.ids[i]===stop)){
+      route.ids.splice(position,0,id); UI.mapRoute=route; saveRoute();
+    }
     if(_fmMap && document.getElementById?.("fm-map")) mapRefresh(); else render();
     toast("Undone");
-  }});
+  }
+  toast(`${OUTCOMES[act].label} · ${clip(nice(account.name||""),22)}`,{label:"Undo",fn:undo});
 }
 
 function quickLogRow(id){
