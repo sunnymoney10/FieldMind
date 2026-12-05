@@ -653,6 +653,15 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .fm-search form:focus-within{box-shadow:0 2px 10px rgba(0,0,0,.18)!important}
 .fm-search .fm-cancel{color:var(--tint);text-shadow:none;background:color-mix(in srgb,var(--surface) 92%,transparent);border-radius:12px;padding:0 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 
+
+/* iOS search field (Search tab) */
+.ios-search{position:relative;margin:10px 0 12px!important}
+.ios-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.ios-search .search{width:100%;min-height:44px;padding:0 14px 0 38px!important;border:0!important;border-radius:12px!important;background:var(--surface-2)!important;font-size:17px!important;color:var(--ink);box-shadow:none!important;outline:none!important;-webkit-appearance:none;appearance:none}
+.ios-search .search:focus,.ios-search .search:focus-visible{outline:none!important;box-shadow:none!important;background:var(--surface-2)!important}
+.ios-search .search::placeholder{color:var(--muted)}
+.ios-search .search::-webkit-search-cancel-button{filter:grayscale(1) opacity(.55);cursor:pointer}
+.search-empty{text-align:center;padding:40px 24px;color:var(--muted)}.search-empty p{margin:0 0 14px;font-size:15px;line-height:1.4}
 /* finder: area card and business results */
 .fm-finder{position:absolute;z-index:955;left:8px;right:8px;bottom:8px;max-height:min(58%,460px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:0 -2px 20px rgba(0,0,0,.22);font-family:var(--body);overflow:hidden}
 .fm-finder[hidden]{display:none}
@@ -1899,8 +1908,8 @@ function viewAccounts(){
   const F = [["all","All"],["new","Not visited"],["returning","Returning"],["researched","Briefed"],["enrolled","Enrolled"],["closed","Closed out"]];
   if(counts.mimo && counts.mimo<ids.length) F.push(["mimo","MIMO"]);
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
-  let html = `<div class="searchbar"><input class="search" id="q" type="search" placeholder="Search name, address, notes, contacts…" value="${esc(UI.q)}" aria-label="Search accounts" style="flex:1"></div>`;
-  if(!ids.length) return html + firstRun();
+  let html = `<div class="searchbar ios-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="search" id="q" type="search" placeholder="Name, address, notes, contact" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
+  if(!ids.length) return html + `<div class="search-empty"><p>Nothing to search yet. Your stops, notes and contacts show up here once you add them.</p><button class="btn" data-act="import">Import a list</button></div>`;
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
   if(!filt.length) return html + `<div class="empty">No accounts match.</div>`;
   const ordered = clusters(filt).flatMap(c=>c.ids);
