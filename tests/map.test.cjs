@@ -406,3 +406,38 @@ test('install label carries the date, time, thermostats and support number',()=>
   const l=a.run(`labelHtml('x','install')`);
   assert.match(l,/Thermostat install/); assert.match(l,/3 thermostats/); assert.match(l,/866-821-8423/); assert.match(l,/Sample Rep/);
 });
+
+test('Duke outage feed rows parse, stale rows drop, nearby outages sum',()=>{
+  const a=app();
+  a.run(`globalThis.rows=[{attributes:{AFFECTED_CUSTOMERS:90,START_TIME:"2026-12-05 02:41:21",ETR:"2026-12-05 15:30:00",CAUSE:"Public Accident/Damage",CREW_STATUS:"Assigned",JURISDICTION:"DEC"},geometry:{x:-78.64,y:35.78}},
+    {attributes:{AFFECTED_CUSTOMERS:1,ETR:"2026-11-02 16:45:00"},geometry:{x:-78.64,y:35.781}},
+    {attributes:{AFFECTED_CUSTOMERS:5},geometry:{}}].map(parseOutage);`);
+  assert.equal(a.run('rows[2]'),null,'no geometry, no row');
+  assert.equal(a.run('outageLive(rows[0], new Date(2026,11,5,13,0))'),true);
+  assert.equal(a.run('outageLive(rows[1], new Date(2026,11,5,13,0))'),false,'restore time a month ago is stale');
+  const near=a.run('outagesNear([35.781,-78.641],[rows[0]])');
+  assert.equal(near.length,1);
+  assert.match(a.run('outageLine(outagesNear([35.781,-78.641],[rows[0]]))'),/Power out .* 90 customers .* Public Accident/);
+  assert.equal(a.run('outagesNear([35.9,-78.9],[rows[0]]).length'),0,'far away is ignored');
+  assert.equal(a.run('outageLine([])'),'');
+});
+
+test('city utilities and co-ops mean Duke programs do not apply',()=>{
+  const a=app();
+  assert.equal(a.run('servedByFrom(["City of Sampletown"],[]).duke'),false);
+  assert.equal(a.run('servedByFrom([],["Sample EMC"]).kind'),'cooperative');
+  assert.equal(a.run('servedByFrom([],[]).duke'),null,'no local utility mapped: unknown, not a yes');
+  assert.match(a.run('servedLine(servedByFrom(["City of Sampletown"],[]))'),/not a Duke customer/);
+});
+
+test('shopping-center tenant status puts commitments ahead of visits',()=>{
+  const a=app();
+  a.run(`S.accounts={t1:{id:'t1',name:'A'},t2:{id:'t2',name:'B'},t3:{id:'t3',name:'C',suppressed:true},t4:{id:'t4',name:'D'}};
+    S.notes={t1:{enroll:{stage:'submitted'}}, t2:{ret:{date:'2026-12-01'}, visits:[{result:'callback',at:'2026-11-20T10:00:00'}]}, t4:{}};`);
+  const now='new Date(2026,11,5,13,0)';
+  assert.equal(a.run(`tenantStatus('t1',${now}).k`),'enrolled');
+  assert.equal(a.run(`tenantStatus('t2',${now}).k`),'followup');
+  assert.equal(a.run(`tenantStatus('t2',${now}).tone`),'bad','overdue follow-up');
+  assert.equal(a.run(`tenantStatus('t3',${now}).k`),'hold');
+  assert.equal(a.run(`tenantStatus('t4',${now}).k`),'new');
+});

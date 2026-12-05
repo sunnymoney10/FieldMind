@@ -690,6 +690,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
   .lb-line{font-size:8pt;line-height:1.25}
   .lb-me{font-size:8pt;font-weight:600;margin-top:3pt;border-top:0.5pt solid #000;padding-top:2pt}
 }
+.ctr-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}.ctr-sum div{background:var(--surface);border-radius:10px;padding:8px 6px;text-align:center}
+.ctr-sum b{display:block;font-size:20px}.ctr-sum span{font-size:12px;color:var(--muted)}
 /* enrollment lifecycle */
 .enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
 .enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
@@ -2226,9 +2228,29 @@ function centerDirectory(ids=Object.keys(S.accounts)){
   }
   return centers;
 }
-function centerTenants(center,back){
-  openSheet(center.name,()=>`<p>${esc(center.location)} · ${center.tenants.length} confirmed on this list</p><div class="list">${center.tenants.map(id=>accountRow(id)).join("")}</div>`,"",{back});
+// A shopping center in one place: every tenant's status now, plus the property owner and other tenants nearby.
+function tenantStatus(id, now=new Date()){
+  const n=S.notes[id]||{}, day=WEEKDAYS[now.getDay()], clock=pad(now.getHours())+":"+pad(now.getMinutes());
+  if(S.accounts[id]?.suppressed) return {k:"hold", t:"On hold", tone:""};
+  if(n.enroll) return {k:"enrolled", t:n.enroll.stage==="credit_verified"?"Enrolled · credit verified":`Enrolled · ${STAGE_LABEL[n.enroll.stage]||""}`, tone:"good"};
+  if(n.existing) return {k:"existing", t:`Already in the program${n.existing.level&&n.existing.level!=="unknown"?` · ${n.existing.level}%`:""}`, tone:"good"};
+  if(n.ret?.date) return {k:"followup", t:`Follow-up ${n.ret.date<=todayStr(now)?"due":fmtDate(n.ret.date)}`, tone:n.ret.date<todayStr(now)?"bad":"warn"};
+  const av=scheduledAvailability(id,day,clock), last=(n.visits||[]).at(-1);
+  if(last) return {k:"visited", t:`${OUTCOMES[last.result]?.label||"Visited"} · ${fmtDate(last.at)}`, tone:""};
+  return {k:"new", t:av==="open"?"Not visited · open now":av==="soon"?"Not visited · closes soon":av==="closed"?"Not visited · closed now":"Not visited", tone:av==="open"?"info":""};
 }
+function centerTenants(center,back){
+  const now=new Date(), st=center.tenants.map(id=>tenantStatus(id,now)), count=k=>st.filter(s=>s.k===k).length;
+  const geos=center.tenants.map(geoOf).filter(Boolean);
+  UI.centerGeos=geos;
+  openSheet(center.name,()=>`<p class="small muted" style="margin:0 0 8px">${esc(center.location)}</p>
+    <div class="ctr-sum">${[["Tenants",center.tenants.length],["Not visited",count("new")],["Follow-ups",count("followup")],["Enrolled",count("enrolled")+count("existing")]].map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+    <div class="list">${center.tenants.map((id,i)=>accountRow(id,`<span class="pill ${st[i].tone}">${esc(st[i].t)}</span>`)).join("")}</div>
+    ${geos.length?`<div class="row" style="margin-top:12px"><button class="btn" data-act="centerowner">Property owner</button><button class="btn" data-act="centerfind">Other tenants here</button></div>`:`<p class="small muted">Put a tenant on the map to look up the owner and other tenants.</p>`}`,"",{back});
+}
+function centerBounds(){ const g=UI.centerGeos||[]; if(!g.length) return null;
+  const lat=g.map(x=>x[0]), lng=g.map(x=>x[1]), pad=0.0015;
+  return L.latLngBounds([Math.min(...lat)-pad, Math.min(...lng)-pad],[Math.max(...lat)+pad, Math.max(...lng)+pad]); }
 function openCenterDirectory(){
   const centers=centerDirectory(activeRouteIds(routeDay()));
   openSheet("Shopping centers",()=>`<p>Confirmed tenants on the selected route.</p>${[...centers.values()].map(c=>`<button class="btn block" data-act="showcenter" data-center="${esc(c.id)}">${esc(c.name)} · ${esc(c.location)} (${c.tenants.length})</button>`).join("")||'<p>No confirmed memberships on this route. Open a business to record one.</p>'}`,"");
@@ -2738,7 +2760,8 @@ function accountBody(id){
   }
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
-  h += retSummary(id) + enrollCard(id) + existingCard(id) + (S.notes[id]?.enroll?"":whenToGoCard(id)) + programCard();
+  if(geoOf(id) && navigator.onLine!==false) setTimeout(()=>checkOutageFor(id),0);
+  h += `<div id="outageLine">${_outageById[id] && Date.now()-_outageById[id].at<5*60e3 ? _outageById[id].html : ""}</div>` + retSummary(id) + enrollCard(id) + existingCard(id) + (S.notes[id]?.enroll?"":whenToGoCard(id)) + programCard();
   if(appr) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   if(!b) h += `<div class="fof"><div class="k">Not researched yet</div><div class="q">Tap Research below.</div></div>`;
@@ -3481,6 +3504,11 @@ document.addEventListener("click", async e => {
   else if(act==="reviewcenter") openCenterReview(id);
   else if(act==="savecenter") await UI.saveCenter();
   else if(act==="showcenter") UI.showCenter(b.dataset.center);
+  else if(act==="centerowner"){ const g=UI.centerGeos||[]; if(g.length){ const c=[g.reduce((s,x)=>s+x[0],0)/g.length, g.reduce((s,x)=>s+x[1],0)/g.length]; openParcelAt(c); } }
+  else if(act==="centerfind"){ const g=UI.centerGeos||[]; if(!g.length) return; dismissSheet(); UI.routeMode="map"; setTab("route");
+    let tries=0; const go=()=>{ if(!_fmMap||!document.getElementById("fm-map")){ if(++tries<40) setTimeout(go,100); return; }
+      const bd=centerBounds(); const ring=[[bd.getSouth(),bd.getWest()],[bd.getSouth(),bd.getEast()],[bd.getNorth(),bd.getEast()],[bd.getNorth(),bd.getWest()],[bd.getSouth(),bd.getWest()]];
+      runBizSearch({...parseMapQuery("businesses"), raw:"businesses", _area:{name:"This center", ring, source:"Around the tenants"}}); }; go(); }
   else if(act==="lookuppin") await lookupPin(id);
   else if(act==="nearby") openAccountForm(null,id);
   else if(act==="editacct") openAccountForm(id);
@@ -4317,10 +4345,12 @@ function buildOverlays(){
     const panel=_overlay(`<div class="fm-leg-h">Map</div><div class="fm-seg2"><button data-base="map" aria-pressed="${base==="map"}">Map</button><button data-base="sat" aria-pressed="${base==="sat"}">Satellite</button></div>
       <label class="fm-tog"><input type="checkbox" data-util ${S.meta.showUtility?"checked":""}><span>${esc(utilityName())} service area</span></label>
       <label class="fm-tog"><input type="checkbox" data-lmi ${S.meta.showLmi?"checked":""}><span>Low-to-moderate income tracts (HUD)</span></label>
+      <label class="fm-tog"><input type="checkbox" data-out ${S.meta.showOutages?"checked":""}><span>Power outages now (Duke)</span></label>
       <p class="fm-area-empty"><b>Tip:</b> tap and hold any building for its property owner.</p><p class="fm-area-empty">Satellite: NC OneMap and USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
     panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
     panel.querySelector("[data-util]").addEventListener("change",e=>toggleUtilityLayer(e.target.checked));
     panel.querySelector("[data-lmi]").addEventListener("change",async e=>{ S.meta.showLmi=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(S.meta.showLmi && _fmMap.getZoom()<10) toast("Zoom in to a town to see income tracts."); drawLmiLayer(); });
+    panel.querySelector("[data-out]").addEventListener("change",async e=>{ S.meta.showOutages=e.target.checked; try{ await Store.saveMeta(); }catch(er){} drawOutageLayer(); });
   }
   if(UI.mapPanel==="areas"){
     const terrs=S.meta.territories||[];
@@ -5005,6 +5035,71 @@ async function drawUtilityLayer(){
 
 // ---- Low-to-moderate income tracts (HUD, public). Area context only: it describes the census tract,
 // never the business or its owner, and is never stored on a record. ----
+// ---- Live power outages (Duke Energy's public outage feed, updated about every 20 minutes) ----
+// A rep shouldn't walk into a business that has no power. Points only: no customer data is in this feed.
+const DUKE_OUTAGE_SVC="https://services3.arcgis.com/oX5r75R7mapdoI2F/ArcGIS/rest/services/Duke_Energy_Distribution_Outages_Public/FeatureServer/0/query";
+const DUKE_OUTAGE_MAP="https://outagemap.duke-energy.com/#/current-outages/ncsc";
+let _outages={at:0, key:"", list:[]}, _outLayer=null, _outTimer=null;
+function parseOutage(f){ const a=f.attributes||{}, g=f.geometry||{};
+  if(!isFinite(g.x)||!isFinite(g.y)) return null;
+  return {ll:[g.y,g.x], n:Number(a.AFFECTED_CUSTOMERS)||0, start:a.START_TIME||"", etr:a.ETR||"", cause:a.CAUSE||"", status:a.CREW_STATUS||"", area:a.JURISDICTION||""}; }
+// Duke's times are local wall-clock strings ("2026-12-05 15:30:00"). Drop rows whose restore time passed hours ago: the feed keeps a few stale ones.
+function outageLive(o, now=new Date()){ if(!o.etr) return true; const t=new Date(o.etr.replace(" ","T")); return isNaN(t) || t.getTime() > now.getTime()-6*3600e3; }
+async function loadOutages(bounds){
+  const env=[bounds.getWest(),bounds.getSouth(),bounds.getEast(),bounds.getNorth()].map(v=>v.toFixed(3)).join(",");
+  if(_outages.key===env && Date.now()-_outages.at<5*60e3) return _outages.list;
+  const url=DUKE_OUTAGE_SVC+"?where=1%3D1&geometry="+encodeURIComponent(env)+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=AFFECTED_CUSTOMERS,START_TIME,ETR,CAUSE,CREW_STATUS,JURISDICTION&returnGeometry=true&outSR=4326&resultRecordCount=2000&f=json";
+  const r=await fetch(url); if(!r.ok) throw Error("outages "+r.status);
+  const j=await r.json(); if(j.error) throw Error("outages");
+  const list=(j.features||[]).map(parseOutage).filter(o=>o && outageLive(o));
+  _outages={at:Date.now(), key:env, list}; return list;
+}
+function outagesNear(ll, list, miles=0.75){ return (list||[]).map(o=>({...o, mi:geoDist(ll,o.ll)})).filter(o=>o.mi<=miles).sort((a,b)=>a.mi-b.mi); }
+function fmtEtr(s){ if(!s) return "no estimate yet"; const t=new Date(s.replace(" ","T")); return isNaN(t)?s:t.toLocaleString(undefined,{weekday:"short", hour:"numeric", minute:"2-digit"}); }
+function outageLine(near){ if(!near.length) return ""; const o=near[0], tot=near.reduce((s,x)=>s+x.n,0);
+  return `Power out ${o.mi<0.1?"right here":o.mi.toFixed(1)+" mi away"} · ${tot.toLocaleString()} customer${tot===1?"":"s"} · restore ${fmtEtr(o.etr)}${o.cause?` · ${o.cause}`:""}`; }
+async function drawOutageLayer(){
+  if(!_fmMap) return;
+  if(_outLayer && _outLayer._owner===_fmMap) _outLayer.clearLayers(); else { _outLayer=L.layerGroup().addTo(_fmMap); _outLayer._owner=_fmMap; }
+  if(!S.meta.showOutages) return;
+  let list; try{ list=await loadOutages(_fmMap.getBounds()); }catch(e){ toast("Couldn't reach Duke's outage feed right now."); return; }
+  if(!S.meta.showOutages || !_fmMap) return;
+  _outLayer.clearLayers();
+  for(const o of list){ const r=o.n>2000?14:o.n>500?11:o.n>50?8:6;
+    L.circleMarker(o.ll,{radius:r, color:"#B3261E", weight:1.5, fillColor:"#B3261E", fillOpacity:.35})
+      .bindPopup(`<b>${o.n.toLocaleString()} without power</b><br>Restore: ${esc(fmtEtr(o.etr))}${o.cause?`<br>${esc(o.cause)}`:""}${o.status?`<br>Crew: ${esc(o.status)}`:""}<br><a href="${DUKE_OUTAGE_MAP}" target="_blank" rel="noopener">Duke outage map</a>`).addTo(_outLayer); }
+  if(!list.length && _fmMap.getZoom()>=10) toast("No Duke outages reported in this view.");
+}
+function outageOnMove(){ if(!S.meta.showOutages) return; clearTimeout(_outTimer); _outTimer=setTimeout(drawOutageLayer, 900); }
+// Overview card: check the stop's spot before driving there.
+const _outageById={};
+async function checkOutageFor(id){
+  const ll=geoOf(id); if(!ll) return;
+  const c=_outageById[id]; if(c && Date.now()-c.at<5*60e3) return;
+  try{ const d=0.02, list=await loadOutages({getWest:()=>ll[1]-d, getSouth:()=>ll[0]-d, getEast:()=>ll[1]+d, getNorth:()=>ll[0]+d}); const line=outageLine(outagesNear(ll,list));
+    const html=line?`<div class="card" style="border-left:4px solid var(--bad,#B3261E)"><b>${esc(line)}</b><p class="small muted" style="margin:4px 0 0">From Duke's public outage feed. Call ahead before you drive over. <a href="${DUKE_OUTAGE_MAP}" target="_blank" rel="noopener">Outage map</a></p></div>`:"";
+    _outageById[id]={at:Date.now(), html};
+    const el=document.getElementById("outageLine"); if(el) el.innerHTML=html;
+  }catch(e){}
+}
+// ---- Who supplies power at a spot: city utilities and electric co-ops (NC Commerce map of EIA/HIFLD territories, 2018) ----
+// Inside one of these, the business is not a Duke customer and Duke's programs don't apply. Boundaries are approximate.
+const NC_UTIL_SVC="https://services7.arcgis.com/l4SoFam7pHFLwURB/arcgis/rest/services/Electric_Utility_Service_Areas_V2/FeatureServer/";
+const _servedCache={};
+function servedByFrom(muni, coop){
+  const m=(muni||[])[0], c=(coop||[])[0];
+  if(m) return {kind:"municipal", name:m, duke:false};
+  if(c) return {kind:"cooperative", name:c, duke:false};
+  return {kind:"none", name:"", duke:null};
+}
+async function servedBy(ll){
+  const key=ll.map(v=>v.toFixed(4)).join(","); if(_servedCache[key]) return _servedCache[key];
+  const q=layer=>fetch(NC_UTIL_SVC+layer+"/query?geometry="+encodeURIComponent(ll[1]+","+ll[0])+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=NAME&returnGeometry=false&f=json")
+    .then(r=>{ if(!r.ok) throw Error("util "+r.status); return r.json(); }).then(j=>{ if(j.error) throw Error("util"); return (j.features||[]).map(f=>f.attributes?.NAME).filter(Boolean); });
+  const [muni,coop]=await Promise.all([q(3),q(2)]);
+  return _servedCache[key]=servedByFrom(muni,coop);
+}
+function servedLine(s){ if(!s) return ""; if(s.duke===false) return `${s.name} (${s.kind==="municipal"?"city utility":"co-op"}) · not a Duke customer, so Duke programs don't apply`; return "No city utility or co-op mapped here · likely Duke or another investor-owned utility"; }
 const HUD_LMI_SVC="https://services.arcgis.com/VTyQ9soqVukalItT/arcgis/rest/services/Low_to_Moderate_Income_Population_by_Tract/FeatureServer/4/query";
 let _lmiTracts=[], _lmiKeys=new Set(), _lmiLayer=null, _lmiTimer=null;
 async function loadLmi(bounds){
@@ -5073,9 +5168,11 @@ async function showParcelAt(ll){
   const owner=[a.ownname,a.ownname2].filter(Boolean).join(" & "), occ=ownerOccupancy(a);
   const use=[a.parusedesc&&a.parusedesc.length>2?a.parusedesc:"", a.parusedsc2].filter(Boolean).join(" · ")||a.parusecode;
   const year=Number(a.structyear)>1700?a.structyear:"", sold=String(a.saledatetx||"").slice(0,10);
+  servedBy(ll).then(s=>{ const el=document.getElementById("pr-power"); if(el){ el.hidden=false; el.innerHTML=`<span>Power</span><b${s.duke===false?' style="color:var(--bad,#B3261E)"':""}>${esc(servedLine(s))}</b>`; } }).catch(()=>{});
+  loadOutages({getWest:()=>ll[1]-.02, getSouth:()=>ll[0]-.02, getEast:()=>ll[1]+.02, getNorth:()=>ll[0]+.02}).then(list=>{ const line=outageLine(outagesNear(ll,list)); const el=document.getElementById("pr-out"); if(el && line){ el.hidden=false; el.innerHTML=`<span>Outage</span><b>${esc(line)}</b>`; } }).catch(()=>{});
   ownerParcelCount(a).then(c=>{ const el=document.getElementById("pr-portfolio"); if(el && c>1){ el.hidden=false; el.innerHTML=`<span>Same owner</span><b>${c} parcels in ${esc(a.cntyname)} County</b>`; } });
   box.innerHTML=`<div class="card pr"><div class="pr-h">Property record</div>
-    ${row("Owner of record",owner)}${row("Owner mail",occ)}<div class="pr-r" id="pr-portfolio" hidden></div>${row("Owner type",a.owntype)}${row("Use",use)}${row("Built",year)}${row("Buildings",Number(a.structno)>1?a.structno:"")}${row("Last sale",sold&&sold>"1900"?fmtDate(sold)+" "+sold.slice(0,4):"")}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
+    ${row("Owner of record",owner)}${row("Owner mail",occ)}<div class="pr-r" id="pr-portfolio" hidden></div><div class="pr-r" id="pr-power" hidden></div><div class="pr-r" id="pr-out" hidden></div>${row("Owner type",a.owntype)}${row("Use",use)}${row("Built",year)}${row("Buildings",Number(a.structno)>1?a.structno:"")}${row("Last sale",sold&&sold>"1900"?fmtDate(sold)+" "+sold.slice(0,4):"")}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
     <div class="pr-acts">${owner?`<button class="btn" data-act="copyowner" data-owner="${esc(owner)}">Copy owner</button>`:""}<a class="btn" href="https://www.sosnc.gov/online_services/search" target="_blank" rel="noopener">NC business registry</a></div>
     <p class="small muted" style="margin:8px 0 0">${esc(a.sourceagnt||"County")} records via NC OneMap. Built year is the building's, not the HVAC's. The owner of record is often the landlord, not the business. Search the registry by hand for the registered agent and officials; it doesn't allow automated lookups. Not saved to this stop.</p></div>`;
 }
@@ -5224,6 +5321,8 @@ function initMap(ids){
     if(S.meta.showUtility) drawUtilityLayer();
     if(S.meta.showLmi) drawLmiLayer();
     _fmMap.on("moveend", lmiOnMove);
+    if(S.meta.showOutages) drawOutageLayer();
+    _fmMap.on("moveend", outageOnMove);
     if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });

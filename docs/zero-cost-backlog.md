@@ -19,7 +19,16 @@ Everything here can be built with free public data or on the phone, with no paid
 | 12 | Today at a glance: next timed follow-up, installs today and tomorrow, follow-ups due and overdue, enrollments to submit, customers needing a step, planned stops, field time left | Done (Dec 5) |
 | 13 | Print label (3 x 2 in) for an install or a follow-up through the phone's print sheet, with the rep's name and phone from Settings | Done (Dec 5) |
 | 14 | GPS miles while "Driving" is on: live total on the Workday card, prefilled when the drive ends, editable; only the total is kept; off switch in More → Settings | Done (Dec 5) |
-| 15 | Shopping-center sheet: tenants with hours, status, visits and commitments in one place, plus the parcel owner | Next |
+| 15 | Shopping-center sheet: tenants with hours, status, visits and commitments in one place, plus the parcel owner | Done: counts, tenant status, Property owner, Other tenants here |
 | 16 | Results by area report (income, LMI, and demographics after the fact, never as a targeting filter) | Waiting on the rep's yes |
 
 Not zero-cost or not allowed, so not on the list: live busyness, Google Places data, paid owner lookups (PropStream, Reonomy, Apollo, Openmart), automated NC Secretary of State searches, road-network routing (needs a server), offline base map tiles (needs hosting a large extract).
+
+## Added Dec 2026 from links the user sent
+
+| # | Item | Status |
+|---|---|---|
+| 17 | Power outages now: Duke's public outage feed (ArcGIS "Duke Energy Distribution Outages for public use") as a map layer, a warning on a stop's overview, and a line on the property card | Done |
+| 18 | Who supplies power: NC Commerce map of city utilities and co-ops. Inside one, the business is not a Duke customer | Done (property card) |
+| — | Census business counts by ZIP (the Mango "businesses by ZIP" idea) | Skipped: the Census API now needs a key. The map finder already counts businesses inside a ZIP outline |
+| — | AccessNC community reports, poweroutage.us | Links only: county economic reports and a paid outage API; no field use beyond the Duke feed |
