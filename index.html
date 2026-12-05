@@ -409,6 +409,12 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-map-tiles{filter:saturate(.7) brightness(.97)}
 .fm-tip{background:#1C2022;color:#F1EBDF;border:0;border-radius:var(--r-sm);font-size:var(--fs-sm);padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .fm-tip::before{display:none}
+#fm-map .leaflet-control-attribution{margin:0 6px 6px 0;padding:2px 8px 2px 22px;border-radius:10px;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  font:500 10px/1.5 var(--body);color:#3c4043;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;position:relative}
+#fm-map .leaflet-control-attribution::before{content:"i";position:absolute;left:6px;top:50%;transform:translateY(-50%);width:11px;height:11px;border-radius:50%;border:1.2px solid currentColor;font:700 8px/11px var(--body);text-align:center}
+#fm-map .leaflet-control-attribution.open{max-width:calc(100vw - 80px);white-space:normal;padding:6px 10px 6px 22px}
+#fm-map .leaflet-control-attribution a{color:inherit;text-decoration:none}
+@media (prefers-color-scheme: dark){#fm-map .leaflet-control-attribution{background:rgba(28,32,34,.72);color:#d7d9dc}}
 /* Knock card: one bottom card for stops, businesses and dropped pins */
 .kc{position:absolute;left:8px;right:8px;bottom:8px;z-index:1200;background:var(--surface);color:var(--ink);border-radius:24px;box-shadow:0 14px 44px rgba(0,0,0,.30),0 0 0 1px rgba(0,0,0,.04);padding:8px 16px 16px;max-height:80%;overflow:auto;overscroll-behavior:contain;
   transform:translateY(calc(100% + 24px));transition:transform .34s cubic-bezier(.2,.9,.25,1.08);font-family:var(--body)}
@@ -807,6 +813,10 @@ body:has(#fm-map.finding) .toast{bottom:auto;top:calc(env(safe-area-inset-top) +
 .pr{margin-top:12px}.pr-h{font-weight:700;font-size:17px;margin-bottom:6px}.pr-r{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:.5px solid var(--line);font-size:15px}.pr-r span{color:var(--muted)}.pr-r b{font-weight:600;text-align:right}.pr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #fm-map.searching .fm-finder{display:none}
 #fm-map .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important}
+#fm-map .leaflet-control-zoom{border:0;border-radius:var(--r);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.3);margin:0 0 10px 10px}
+#fm-map .leaflet-control-zoom a{width:50px!important;height:46px!important;line-height:46px!important;background:rgba(28,32,34,.92);color:#F1EBDF;border:0;font-weight:400}
+#fm-map .leaflet-control-zoom a:first-child{border-bottom:1px solid rgba(241,235,223,.14)}
+#fm-map .leaflet-control-zoom a.leaflet-disabled{color:rgba(241,235,223,.35);background:rgba(28,32,34,.92)}
 @media (prefers-color-scheme: dark){.ff-acts button.pri,.fr-acts button.pri{color:#000}}
 </style>
 <body>
@@ -4791,7 +4801,7 @@ function setBaseLayer(kind){
   if(_baseLayer) _fmMap.removeLayer(_baseLayer);
   _baseLayer = kind==="sat"
     ? L.layerGroup([
-        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a> · Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"}),
+        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"}),
         L.tileLayer.wms("https://services.nconemap.gov/secure/services/Imagery/Orthoimagery_Latest/ImageServer/WMSServer",{layers:"0", format:"image/jpeg", transparent:false, version:"1.1.1", minZoom:12, maxZoom:19, className:"fm-sat-tiles", bounds:[[33.69,-84.45],[36.64,-75.39]]}),
         ...(S.meta.satLabels!==false ? satLabelLayers() : [])
       ])
@@ -5589,6 +5599,10 @@ function initMap(ids){
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
     if(!_fmView){ try{ const v=JSON.parse(sessionStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
     _fmMap=L.map(mapEl,{zoomControl:true, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
+    // Credits: one small line in the corner ("ⓘ © OpenStreetMap"); tap it for every source.
+    _fmMap.attributionControl.setPrefix(false);
+    { const ac=_fmMap.attributionControl.getContainer(); ac.setAttribute("role","button"); ac.setAttribute("aria-label","Map credits"); ac.tabIndex=0;
+      ac.addEventListener("click",e=>{ if(e.target.closest("a")) return; ac.classList.toggle("open"); }); }
     _fmMap.zoomControl.setPosition("bottomleft");
     _fmMap.createPane("fmTerr").style.zIndex=350;
     setBaseLayer(S.meta.mapBase||"map");
