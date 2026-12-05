@@ -1716,6 +1716,7 @@ function applyLoaded(loaded,cleaned=false){
   }
   $(".app").inert=false;
   render();
+  placeAllStops();
   // Restore last tab and open account from this browser session
   try{
     const saved = JSON.parse(sessionStorage.getItem("fieldmind.ui")||"null");
@@ -3138,13 +3139,21 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
     const before=S;
     S={...S, accounts:{...S.accounts}};
     let key = id;
-    if(id){ S.accounts[id] = {...S.accounts[id], ...b}; }
+    if(id){
+      const was=S.accounts[id], moved=["addr","city","zip"].some(k=>String(was[k]||"")!==String(b[k]??was[k]??""));
+      if(moved && S.notes[id]){ // new address: drop the old lookup so the stop is placed again
+        delete S.notes[id].geo; delete S.notes[id].geoMiss; Store.saveNote(id).catch(()=>{});
+        if(_fmMap && _pinLayers[id]){ _fmMap.removeLayer(_pinLayers[id]); delete _pinLayers[id]; }
+      }
+      S.accounts[id] = {...was, ...b};
+    }
     else { b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true; S.accounts[b.id]=b; key=b.id; }
     saving=true;
     try{ if(await Store.saveAccounts()===false) throw Error("Not saved"); }
     catch(e){ S=before; toast("Business could not be saved. Retry when ready."); return; }
     finally{ saving=false; }
     if(!id) clearSearchPin();
+    placeAllStops();
     UI.sheet=null; openAccount(key);
   };
   UI.delAcct = async () => {
@@ -3212,8 +3221,9 @@ function openImport(){
       }
     }catch(e){ return; }
     finally{ I.saving=false; }
-    UI.sheet=null; $("#sheet").hidden=true; UI.filter="all"; UI.routeMode="map"; UI.geocodeLater=false; setTab("route");
-    toast(`${r.premises} stop${r.premises===1?"":"s"} imported${r.shared?` · ${r.shared} listed under two names`:""}`);
+    UI.sheet=null; $("#sheet").hidden=true; UI.filter="all"; UI.routeMode="map"; setTab("route");
+    placeAllStops();
+    toast(`${r.premises} stop${r.premises===1?"":"s"} imported${r.shared?` · ${r.shared} listed under two names`:""} · placing pins`);
   };
 }
 
@@ -4370,13 +4380,9 @@ function buildOverlays(){
     c.querySelector('[data-l="x"]').addEventListener("click",()=>{ UI.locDismissed=true; buildOverlays(); });
   }
 
-  // Stops without a location: ask once before sending addresses to OpenStreetMap
-  const unplaced = ids.filter(id=>!geoOf(id) && S.accounts[id]?.addr && !S.notes[id]?.geoMiss).length;
-  if(!UI.drawing && !UI.placingPin && unplaced && !S.meta.geocodeOk && !UI.geocodeLater){
-    const c=_overlay(`<div class="fm-card-t">${unplaced} stop${unplaced===1?" isn't":"s aren't"} on the map yet</div><div class="fm-card-s">Place them? This sends each street address to OpenStreetMap's free lookup, one per second. Nothing else is sent.</div><div class="fm-card-b"><button class="pri" data-g="ok">Place them</button><button data-g="later">Not now</button></div>`, "fm-card");
-    c.querySelector('[data-g="ok"]').addEventListener("click",async()=>{ S.meta.geocodeOk=true; try{ await Store.saveMeta(); }catch(e){} ids.filter(id=>!geoOf(id)).forEach(enqueueGeocode); toast(`Placing ${unplaced} stop${unplaced===1?"":"s"}…`); buildOverlays(); });
-    c.querySelector('[data-g="later"]').addEventListener("click",()=>{ UI.geocodeLater=true; buildOverlays(); });
-    return;
+  // Stops still being placed: say so, without blocking the map
+  if(!UI.drawing && !UI.placingPin && _geoQueue.length){
+    _overlay(`<span>Placing ${_geoQueue.length} stop${_geoQueue.length===1?"":"s"} on the map…</span>`, "fm-loc");
   }
   // Empty map: say why, and offer the next step
   if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length){
@@ -4455,7 +4461,13 @@ function _stopGPS(){
 }
 
 // ---- Geocoding (free Nominatim; 1 request/sec, results cached on the stop) ----
+// Every stop with a street address gets its pin automatically: on import, on add, and on open.
+// Only the street address, city, state and ZIP are sent; never the name or anything from the list.
 let _geoQueue=[], _geoDraining=false;
+function placeAllStops(){
+  if(S.demo || typeof navigator==="undefined" || navigator.onLine===false) return;
+  for(const id of Object.keys(S.accounts)) if(S.accounts[id]?.addr) enqueueGeocode(id);
+}
 function enqueueGeocode(id){
   if(!S.accounts[id] || geoOf(id) || S.notes[id]?.geoMiss || _geoQueue.includes(id)) return;
   _geoQueue.push(id);
@@ -4467,9 +4479,11 @@ async function drainGeocodeQueue(){
     const id=_geoQueue.shift();
     if(!S.accounts[id] || geoOf(id)) continue;
     try{ await geocodeAccount(id); }catch(e){ /* offline or refused: try again next visit */ }
+    if(_fmMap && (_geoQueue.length%10===0)) buildOverlays();
     await new Promise(r=>setTimeout(r,1100));
   }
   _geoDraining=false;
+  if(_fmMap) buildOverlays();
 }
 async function geocodeAccount(id){
   const a=S.accounts[id], street=String(a.addr||"").replace(/\s*,?\s*(?:\b(?:ste|suite|unit|bldg|building|apt)\b\.?|#).*$/i,"").trim();
@@ -5335,7 +5349,7 @@ function initMap(ids){
     });
     if(_gpsWanted || UI.mapRoute) _startGPS();
     mapRefresh();
-    if(S.meta.geocodeOk) ids.filter(id=>!geoOf(id)).forEach(enqueueGeocode);
+    placeAllStops();
   });
 }
 

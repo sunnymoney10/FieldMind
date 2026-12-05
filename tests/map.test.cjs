@@ -204,6 +204,19 @@ test('stop geocoding drops suite and unit, which the free geocoder often fails o
   assert.equal(a.run(`S.notes.x.geoMiss>''`),true,'a miss is remembered so it is not retried every visit');
 });
 
+test('every stop with an address is placed automatically, without a consent prompt',async()=>{
+  const a=app(); const seen=[];
+  a.set('navigator',{onLine:true});
+  a.set('fetch',async u=>{ seen.push(new URL(u).searchParams.get('q')); return {ok:true,json:async()=>[{lat:'35.78',lon:'-78.64'}]}; });
+  a.run(`S.demo=false;S.accounts={x:{id:'x',name:'Synthetic A',addr:'1 Fiction Ln',city:'Raleigh'},y:{id:'y',name:'Synthetic B',addr:'2 Fiction Ln',city:'Garner'},z:{id:'z',name:'No address'}};S.notes={};Store.saveNote=async()=>true;`);
+  a.run('placeAllStops()');
+  await new Promise(r=>setTimeout(r,1400));
+  assert.deepEqual(seen,['1 Fiction Ln, Raleigh, NC','2 Fiction Ln, Garner, NC'].slice(0,seen.length));
+  assert.equal(a.run(`geoOf('x')[0]`),35.78,'first stop pinned with no prompt');
+  assert.doesNotMatch(html,/data-g="ok"|Place them\?/,'no "Place them?" gate before pins appear');
+  a.run('_geoQueue.length=0');
+});
+
 test('workday: one tap per change of activity, totals exclude breaks, miles add up, export has no identifiers',()=>{
   const a=app();
   a.run(`S.demo=true;S.accounts={};S.notes={};S.meta={target:200};
