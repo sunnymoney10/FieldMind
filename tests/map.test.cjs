@@ -307,3 +307,24 @@ test('enrollment records thermostats and shows the summer credit',()=>{
   assert.match(a.run(`creditHint("",3)`),/Pick a level/);
   assert.match(a.run(`visitsCSV()`),/,devices$/m);
 });
+
+test('business names with a category word are looked up by name first',()=>{
+  const a=app();
+  assert.equal(a.run(`parseMapQuery("star beauty world").named`),true);
+  assert.equal(a.run(`parseMapQuery("beauty salons").named`),false);
+  assert.equal(a.run(`parseMapQuery("small business").named`),false);
+  assert.equal(a.run(`parseMapQuery("restaurants open now").named`),false);
+});
+
+test('enrollment lifecycle: agreement is not installation, and each step is dated',async()=>{
+  const a=app();
+  a.run(`S.demo=true;S.accounts={x:{id:'x',name:'Synthetic',addr:'1 Main St'}};S.notes={};toast=()=>{};`);
+  a.run(`startEnrollment(note('x'),{at:'2026-11-01T12:00:00Z',install:'2026-11-10',devices:3,level:'75'})`);
+  assert.equal(a.run(`S.notes.x.enroll.stage`),'install_scheduled');
+  assert.equal(a.run(`enrollAction('x', new Date('2026-11-20T12:00:00')).k`),'confirm_install');
+  await a.run(`advanceEnrollment('x')`);
+  assert.equal(a.run(`S.notes.x.enroll.stage`),'installed');
+  a.run(`S.notes.x.enroll.history.find(h=>h.stage==='installed').at='2026-11-11T12:00:00Z'`);
+  assert.equal(a.run(`enrollAction('x', new Date('2026-12-01T12:00:00'))`),null);
+  assert.equal(a.run(`enrollAction('x', new Date('2027-01-15T12:00:00')).k`),'credit');
+});

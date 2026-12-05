@@ -662,6 +662,17 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .ios-search .search::placeholder{color:var(--muted)}
 .ios-search .search::-webkit-search-cancel-button{filter:grayscale(1) opacity(.55);cursor:pointer}
 .search-empty{text-align:center;padding:40px 24px;color:var(--muted)}.search-empty p{margin:0 0 14px;font-size:15px;line-height:1.4}
+
+/* enrollment lifecycle */
+.enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
+.enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
+.enroll .steps li::before{content:"";position:absolute;left:4px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;border:2px solid var(--line-strong)}
+.enroll .steps li.done{color:var(--ink)}.enroll .steps li.done::before{background:var(--tint);border-color:var(--tint)}
+.enroll .steps li.now{color:var(--ink);font-weight:700}.enroll .steps li.now::before{border-color:var(--tint);box-shadow:0 0 0 3px var(--tint-soft)}
+.enroll .steps em{font-style:normal;font-size:13px;color:var(--muted);font-weight:400}
+.enroll .btn{width:100%}
+.map-search-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;margin:0 0 12px;border:0;border-radius:12px;background:var(--surface);color:var(--tint);text-align:left;cursor:pointer}
+.map-search-row span{display:flex;flex-direction:column}.map-search-row b{color:var(--ink);font-size:16px;font-weight:600}.map-search-row small{color:var(--muted);font-size:13px}
 /* finder: area card and business results */
 .fm-finder{position:absolute;z-index:955;left:8px;right:8px;bottom:8px;max-height:min(58%,460px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:0 -2px 20px rgba(0,0,0,.22);font-family:var(--body);overflow:hidden}
 .fm-finder[hidden]{display:none}
@@ -1043,7 +1054,7 @@ function redactWorkspace(state){
       returnCandidates.set(nid,candidates);
       mergeFieldActions(x,scrubbed);
       if(scrubbed.wiseGuy) x.wiseGuy=mergeWiseHistory(x.wiseGuy,scrubbed.wiseGuy);
-      for(const k of ["brief","geo","dm"]) if(!x[k] && scrubbed[k]) x[k]=scrubbed[k];
+      for(const k of ["brief","geo","dm","enroll"]) if(!x[k] && scrubbed[k]) x[k]=scrubbed[k];
       x.today = !!(x.today||scrubbed.today);
     } else notes[nid]=scrubbed;
   }
@@ -1909,7 +1920,9 @@ function viewAccounts(){
   if(counts.mimo && counts.mimo<ids.length) F.push(["mimo","MIMO"]);
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
   let html = `<div class="searchbar ios-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="search" id="q" type="search" placeholder="Name, address, notes, contact" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
-  if(!ids.length) return html + `<div class="search-empty"><p>Nothing to search yet. Your stops, notes and contacts show up here once you add them.</p><button class="btn" data-act="import">Import a list</button></div>`;
+  const qq=(UI.q||"").trim();
+  if(qq) html += `<button class="map-search-row" data-act="mapsearch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span><b>Search the map for “${esc(qq)}”</b><small>Addresses, towns, ZIPs and businesses nearby</small></span></button>`;
+  if(!ids.length) return html + (qq?"":`<div class="search-empty"><p>Nothing to search yet. Your stops, notes and contacts show up here once you add them.</p><button class="btn" data-act="import">Import a list</button></div>`);
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
   if(!filt.length) return html + `<div class="empty">No accounts match.</div>`;
   const ordered = clusters(filt).flatMap(c=>c.ids);
@@ -1975,7 +1988,7 @@ function viewInsightsBase(quality=""){
   if(st.visits) html += `<div class="section-h"><h2>Discovery source</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(DISCOVERY_LABELS[kind],row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
 
 
-  html += `<div class="section-h"><h2>Your list</h2></div><div class="row"><button class="btn" data-act="import">Import list</button><button class="btn" data-act="add">Add account</button></div>`;
+  html += `<div class="section-h"><h2>Your list</h2></div><div class="row"><button class="btn" data-act="import">Import list</button><button class="btn" data-act="add">Add business</button></div>`;
   html += quality;
   const inst=S.meta.installer;
   html += `<div class="section-h"><h2>Installer</h2></div>` + (inst
@@ -2231,7 +2244,14 @@ function viewSaves(){
   if(due.length) h+=`<div class="section-h" style="margin-top:0"><h2>Due</h2></div><div class="list">${due.map(r=>accountRow(r.id,tag(r))).join("")}</div>`;
   if(saved.length) h+=`<div class="section-h"><h2>Saved</h2></div><div class="list">${saved.map(id=>accountRow(id)).join("")}</div>`;
   if(later.length) h+=`<div class="section-h"><h2>Coming up</h2></div><div class="list">${later.map(r=>accountRow(r.id,tag(r))).join("")}</div>`;
-  if(!due.length&&!saved.length&&!later.length) h+=`<div class="empty">${filter==="all"?"Tap the bookmark on a stop to save it here.":"No matching follow-ups."}</div>`;
+  const customers=filter==="all"?Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll):[];
+  if(customers.length){
+    const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
+    const stagePill=id=>{ const e=S.notes[id].enroll, a=enrollAction(id); return `<span class="pill ${a?"warn":""}">${esc(a?a.t:STAGE_LABEL[e.stage])}${e.install&&e.stage==="install_scheduled"?" · "+esc(fmtDate(e.install)):""}</span>`; };
+    if(needs.length) h+=`<div class="section-h"><h2>Customers · next step</h2></div><div class="list">${needs.map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
+    if(rest.length) h+=`<div class="section-h"><h2>Customers</h2></div><div class="list">${rest.map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
+  }
+  if(!due.length&&!saved.length&&!later.length&&!customers.length) h+=`<div class="empty">${filter==="all"?"Tap the bookmark on a stop to save it here.":"No matching follow-ups."}</div>`;
   return h;
 }
 function openBriefMe(){
@@ -2623,7 +2643,7 @@ function accountBody(id){
   }
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
-  h += programCard();
+  h += enrollCard(id) + programCard();
   if(appr) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   if(!b) h += `<div class="fof"><div class="k">Not researched yet</div><div class="q">Tap Research below.</div></div>`;
@@ -2795,6 +2815,7 @@ function openVisit(id, opts={}){
   const _a=S.accounts[id]; if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Cannot log a visit — account is not eligible for contact."); return; }
   const n=note(id), back=()=>openAccount(id);
   const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:"", devices:""};
+  if(opts.result && OUTCOMES[opts.result]) V.result=opts.result;
   const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
     let h = `<form id="vform" class="stack" onsubmit="return false">
@@ -2807,6 +2828,11 @@ function openVisit(id, opts={}){
       const wantsReturn = RETURNABLE.has(V.result) || RETURNABLE.has(V.sub);
       const retHtml = `<div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="retDate">Come back</label><input id="retDate" name="retDate" type="date" value="${esc(V.retDate)}"></div><div class="field" style="flex:1"><label for="retTime">Time</label><input id="retTime" name="retTime" type="time" value="${esc(V.retTime)}"></div></div>`;
       if(wantsReturn) h += retHtml;
+      const dmCard = `<div class="card stack"><h3>${V.result==="optin"?"Who enrolled":"Decision-maker"}</h3>
+        <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="dmName">Name</label><input id="dmName" name="dmName" type="text" autocomplete="off" value="${esc(V.dmName)}"></div>
+        <div class="field" style="flex:1"><label for="dmRole">Role</label><input id="dmRole" name="dmRole" type="text" value="${esc(V.dmRole)}" placeholder="Owner, manager"></div></div>
+        <div class="field"><label for="dmBest">Best time to reach</label><input id="dmBest" name="dmBest" type="text" value="${esc(V.dmBest)}"></div></div>`;
+      if(V.result==="optin") h += dmCard;
       h += `<div class="field"><label for="vnotes">Notes</label><textarea id="vnotes" name="notes" placeholder="Who you spoke with, what to check next time">${esc(V.notes)}</textarea></div>`;
       h += `<details class="fold"><summary>More details</summary><div class="inner stack">`;
       if(!wantsReturn) h += retHtml;
@@ -2817,10 +2843,7 @@ function openVisit(id, opts={}){
         <div class="field"><span class="lab">How to reach them</span>${radios("retMethod",{stop_by:"Stop by",call:"Call",text:"Text"},V.retMethod)}</div>
         <div class="field"><label for="retReason">Reason to return</label><input id="retReason" name="retReason" type="text" value="${esc(V.retReason)}" placeholder="Owner in Monday morning"></div>
         <div class="field"><label for="retNote">Notes</label><input id="retNote" name="retNote" type="text" value="${esc(V.retNote)}" placeholder="Confirm with front desk first"></div></div>`;
-      if(V.result!=="optin") h += `<div class="card stack"><h3>Decision-maker</h3>
-        <div class="field"><label for="dmName">Name</label><input id="dmName" name="dmName" type="text" value="${esc(V.dmName)}"></div>
-        <div class="field"><label for="dmRole">Role</label><input id="dmRole" name="dmRole" type="text" value="${esc(V.dmRole)}" placeholder="Owner, regional manager, landlord"></div>
-        <div class="field"><label for="dmBest">Best time</label><input id="dmBest" name="dmBest" type="text" value="${esc(V.dmBest)}"></div></div>`;
+      if(V.result!=="optin") h += dmCard;
       h += `<div class="card stack"><h3>Did the brief hold up?</h3>
         <div class="field"><span class="lab">Read the brief first?</span>${radios("briefUsed",{yes:"Yes",no:"No"},V.briefUsed)}</div>
         <div class="field"><span class="lab">Right business?</span>${radios("occMatch",{yes:"Yes",no:"No",unsure:"Couldn't tell",none:"No brief"},V.occMatch)}</div>
@@ -2851,7 +2874,7 @@ function openVisit(id, opts={}){
     if(SUBS[V.result] && !V.sub){ toast("Pick the detail behind that outcome."); return; }
     const v = {id:uid(), discovery:{...discoveryOf(_a)}, at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:Number(V.minutes)||0, notes:V.notes.trim()};
     if(V.briefUsed||V.occMatch||V.routeSeen) v.fieldCheck = {briefUsed:V.briefUsed||"", occMatch:V.occMatch||"", routeSeen:V.routeSeen||"", briefRoute:n.brief?.decision?.route||"", briefOccupant:n.brief?.occupant?.name||"", briefResearchedAt:n.brief?.researchedAt||""};
-    if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; v.devices=Math.max(0,Math.round(Number(V.devices)||0))||""; }
+    if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; v.devices=Math.max(0,Math.round(Number(V.devices)||0))||""; startEnrollment(n, v); }
     if(V.retEnd && (!V.retDate || V.retKind!=="window" || !V.retTime || V.retEnd<=V.retTime)){
       toast("Choose a dated availability window with an earlier start.");return;
     }
@@ -3281,6 +3304,8 @@ document.addEventListener("click", async e => {
   const id=b.dataset.id, act=b.dataset.act;
   if(act==="findstop") setTab("search");
   else if(act==="import") openImport();
+  else if(act==="mapsearch") mapSearchFor(UI.q);
+  else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="briefme") openBriefMe();
   else if(act==="reviewinbox") openInbox();
   else if(act==="acceptinbox") Inbox.accept();
@@ -3414,6 +3439,11 @@ document.addEventListener("keydown", e => {
   if(e.key==="Escape" && !$("#modal").hidden){ $("#modalNo").click(); return; }
   if(e.key==="Escape" && UI.sheet){ closeSheet(); return; }
   if((e.key==="Enter"||e.key===" ") && e.target.matches("[data-star]")){ e.preventDefault(); e.target.click(); }
+  if(e.key==="Enter" && e.target.id==="q"){ // nothing on your list matches: look it up on the map instead
+    const first=document.querySelector("#view .list [data-open]");
+    if(first) first.click(); else if(e.target.value.trim()) mapSearchFor(e.target.value);
+    e.preventDefault();
+  }
 });
 
 /* ============ Local public-source research ============ */
@@ -3656,7 +3686,7 @@ async function logQuickDisposition(id, act){
   const _a=S.accounts[id];
   if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Account not eligible for contact."); return; }
   if(act==="open"){ openAccount(id); return; }
-  if(act==="optin"){ openVisit(id); return; } // enrollment needs level and kW
+  if(act==="optin"){ openVisit(id,{result:"optin"}); return; } // enrollment needs level and kW
   const n=note(id), subMap={dm_absent:"nobody", not_interested:"no_reason", followup:"vague"};
   const before={ret:n.ret, today:n.today}, routeBefore=UI.mapRoute?.ids?.slice()||null;
   const v={id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", gates:[], minutes:0, notes:""};
@@ -3693,6 +3723,42 @@ function programCard(){
     <li>Leased space: the occupant enrolls; the landlord may need to sign a tenant authorization form.</li>
     <li>Winter option: not if they're already in another demand response program.</li></ul>
     <p class="small muted">Duke Energy EnergyWise Business FAQ, checked December 2026. Questions: 866-821-8423.</p></details>`;
+}
+// ---- Enrollment lifecycle: agreement is not activation. Each step is dated by the rep. ----
+const ENROLL_STAGES=[["agreed","Customer agreed"],["submitted","Submitted to Duke"],["confirmed","Confirmed"],["install_scheduled","Install scheduled"],["installed","Installed"],["credit_verified","First credit verified"]];
+const STAGE_LABEL=Object.fromEntries(ENROLL_STAGES);
+const CREDIT_CHECK_DAYS=60; // about two billing cycles after install (field guidance, not program policy)
+function enrollNext(e){ const i=ENROLL_STAGES.findIndex(s=>s[0]===e?.stage); return i>=0 && i<ENROLL_STAGES.length-1 ? ENROLL_STAGES[i+1] : null; }
+function startEnrollment(n, v){
+  if(n.enroll) { if(v.install && !n.enroll.install) n.enroll.install=v.install; return; }
+  const at=v.at||new Date().toISOString(), stage=v.install?"install_scheduled":"agreed";
+  n.enroll={stage, install:v.install||"", devices:v.devices||"", level:v.level||"", history:[{stage:"agreed",at}].concat(stage!=="agreed"?[{stage,at}]:[])};
+}
+function enrollAction(id, now=new Date()){
+  const e=S.notes[id]?.enroll; if(!e) return null;
+  const today=todayStr(now);
+  if(e.stage==="install_scheduled" && e.install && e.install<today) return {k:"confirm_install", t:"Confirm the install happened", due:true};
+  if(e.stage==="installed"){ const at=(e.history||[]).find(x=>x.stage==="installed")?.at; if(at && (now-new Date(at))/86400000>=CREDIT_CHECK_DAYS) return {k:"credit", t:"Check the first bill credit", due:true}; }
+  if(e.stage==="agreed") return {k:"submit", t:"Submit the enrollment", due:true};
+  return null;
+}
+async function advanceEnrollment(id){
+  const n=note(id), e=n.enroll; const nx=enrollNext(e); if(!nx) return;
+  const before=JSON.parse(JSON.stringify(e));
+  e.stage=nx[0]; e.history=(e.history||[]).concat({stage:nx[0], at:new Date().toISOString()});
+  try{ if(await Store.saveNote(id)===false) throw Error(); }catch(err){ n.enroll=before; toast("Not saved. Try again."); return; }
+  if(UI.sheet) openAccount(id); else render();
+  toast(STAGE_LABEL[nx[0]], {label:"Undo", fn:async()=>{ n.enroll=before; try{ await Store.saveNote(id); }catch(x){} if(UI.sheet) openAccount(id); else render(); }});
+}
+function enrollCard(id){
+  const e=S.notes[id]?.enroll; if(!e) return "";
+  const i=ENROLL_STAGES.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
+  const steps=ENROLL_STAGES.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
+  return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}`:""}</div>
+    ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
+    <ol class="steps">${steps}</ol>
+    ${nx?`<button class="btn primary" data-act="enrollnext" data-id="${esc(id)}">Mark ${esc(nx[1].toLowerCase())}</button>`:""}
+    ${e.stage==="installed"?`<p class="small muted" style="margin:8px 0 0">The first credit usually shows within one to two bills after install. Ask the customer to look under Products and Services on their bill.</p>`:""}</div>`;
 }
 // EnergyWise Business summer credit per device per year (Duke FAQ, checked Dec 2026).
 const SUMMER_CREDIT={"50":100,"75":150};
@@ -4097,12 +4163,13 @@ function buildSearch(host){
   box.querySelector(".fm-cancel").addEventListener("click",()=>setMapSearch(false));
   inp.addEventListener("keydown",e=>{ if(e.key==="Escape") setMapSearch(false); });
   let places=[];
-  const lookup=async()=>{
+  const lookup=async(fallbackBiz)=>{
     const q=inp.value.trim(); if(!q) return;
     inp.blur(); show(`<div class="msg" role="status">Looking up “${esc(q)}”…</div>`);
     try{
       places=await geocodeQuery(q,5,true);
-      if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div>`); return; }
+      if(!places.length && fallbackBiz){ show(""); setMapSearch(false); runBizSearch(fallbackBiz); return; }
+      if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div><button type="button" data-geoogle="1"><b>Search Google Maps for “${esc(q)}”</b><span>Opens Google Maps</span></button>`); return; }
       if(places.length===1 || (places[0].area && places[0].ring)){ show(""); setMapSearch(false); placeChosen(places[0]); return; }
       show(`<div class="h">Places</div>`+places.map((p,i)=>`<button type="button" data-place="${i}"><b>${esc(p.name||p.street||p.label.split(",")[0])}</b><span>${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</span></button>`).join(""));
     }catch(e){ show(`<div class="msg" role="status">Couldn't look that up. Check your signal and try again.</div>`); }
@@ -4110,13 +4177,16 @@ function buildSearch(host){
   const zip=async z=>{ show(`<div class="msg" role="status">Finding ZIP ${esc(z)}…</div>`); const a=await lookupZipArea(z).catch(()=>null); if(!a){ show(`<div class="msg" role="status">Couldn't find ZIP ${esc(z)}.</div>`); return; } show(""); setMapSearch(false); showArea(a); };
   const placeChosen=p=>{ if(p.area && p.ring){ UI.biz=null; showArea({name:p.name||p.city||p.label.split(",")[0], ring:p.ring, source:"OpenStreetMap"}); } else dropSearchPin(p); };
   box.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const q=inp.value.trim(), pq=parseMapQuery(q);
-    if(pq.kind==="zip") zip(q); else if(pq.kind==="biz"){ show(""); setMapSearch(false); runBizSearch(pq); } else lookup(); });
+    if(pq.kind==="zip") zip(q);
+    else if(pq.kind==="biz" && !(pq.named && !pq.where)){ show(""); setMapSearch(false); runBizSearch(pq); }
+    else lookup(pq.kind==="biz" ? pq : null); });
   sr.addEventListener("click",e=>{
     const s=e.target.closest("[data-stop]"); if(s){ show(""); setMapSearch(false); goToStop(s.dataset.stop); return; }
     const pl=e.target.closest("[data-place]"); if(pl){ show(""); setMapSearch(false); placeChosen(places[+pl.dataset.place]); return; }
     const c=e.target.closest("[data-cat]"); if(c){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(c.dataset.cat==="Local businesses"?"local businesses":c.dataset.cat)); return; }
     if(e.target.closest("[data-biz]")){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(inp.value)); return; }
     if(e.target.closest("[data-zip]")){ zip(inp.value.trim()); return; }
+    if(e.target.closest("[data-geoogle]")){ window.open(googleSearchUrl(inp.value.trim()),"_blank","noopener"); return; }
     if(e.target.closest("[data-geo]")) lookup();
   });
 }
@@ -4132,6 +4202,16 @@ function setBaseLayer(kind){
   _baseLayer.addTo(_fmMap); _baseLayer.eachLayer ? _baseLayer.eachLayer(l=>l.bringToBack?.()) : _baseLayer.bringToBack();
 }
 function redrawArea(){ const a=UI.mapArea; if(!a || !_finderLayers()) return; _areaLayer.clearLayers(); if(a.ring) L.polygon(a.ring,{color:"#E5484D", weight:3, dashArray:"6 6", fillColor:"#C8175F", fillOpacity:.06, interactive:false}).addTo(_areaLayer); }
+// Run a search on the map from anywhere (the Search tab hands off here).
+function mapSearchFor(q){
+  q=String(q||"").trim(); if(!q) return;
+  UI.routeMode="map"; setTab("route");
+  let tries=0;
+  const go=()=>{ const box=document.querySelector("#fm-map .fm-search"); if(!box || !_fmMap){ if(++tries<40) return setTimeout(go,100); return; }
+    setMapSearch(true); const inp=box.querySelector("input"); inp.value=q; inp.dispatchEvent(new Event("input"));
+    box.querySelector("form").requestSubmit(); };
+  go();
+}
 function setMapSearch(open){
   UI.mapSearchOpen=!!open;
   const box=document.querySelector("#fm-map .fm-search"), m=document.getElementById("fm-map"); if(!box) return;
@@ -4211,6 +4291,10 @@ function parseMapQuery(raw){
   const generic=GENERIC_BIZ.test(what) || /^(business(es)?|shops?|stores?)$/.test(bare);
   if(generic || cat || out.local || out.openNow || (where && !/\d/.test(what))){
     out.kind="biz"; out.what=bare||what; out.cat=generic&&!cat?null:cat||null; out.generic=generic&&!cat; out.where=where;
+    // Words that aren't a category or a modifier make it a name ("star beauty world"): look the name up first.
+    const filler=/^(all|any|the|and|of|small|local|independent|family|owned|mom|pop|business|businesses|shops?|stores?|places?|companies|commercial|open|now|today|me)$/;
+    const extra=(out.what||"").split(/\s+/).filter(t=>t && !filler.test(t) && !BIZ_CATS.some(c=>c.words.test(t)) && !BIZ_CATS.some(c=>c.words.test(t.replace(/s$/,""))));
+    out.named = extra.length>0 && !out.generic;
   }
   return out;
 }
