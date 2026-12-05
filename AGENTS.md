@@ -10,6 +10,8 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 
 ## Data rules (non-negotiable)
 
+**The line is the source.** Anything from Duke Energy or Itron internal systems (MIMO/approved lists, account, premise, meter or device data, usage, rates, internal contacts) stays out. Public data is fine: business listings, websites, state and county records, permits, owner and manager names, public phones and emails, and anything the rep learns in the field. Don't restrict, hide or strip public data out of caution.
+
 - **No real prospect records, premise IDs, or account numbers in this repo.** Ever.
 - Test data is synthetic. Public businesses may be used as research examples.
 - Research sends only a business name and address to external sources.
