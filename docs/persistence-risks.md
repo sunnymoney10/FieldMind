@@ -41,3 +41,13 @@ While startup selects or recovers the workspace, editing is unavailable. A devic
 **Performance.** In Node 24.22.3, 250 synthetic anchors and 250 discoveries with one note each took 32.2 ms median and 58.6 ms p95 to boot and migrate through an in-memory document adapter over 20 measurements after five warmups. This includes the app harness and document cloning. The fixture issued 1,780 mock writes and deletes. Live provider latency, quotas and permissions for the temporary collection need verification before a cloud rollout.
 
 **Scope.** This increment covers interrupted single-writer startup migrations. Simultaneous devices and older clients writing during migration still require provider-backed concurrency control. Ordinary multi-document imports, backup replacement and wipe still require separate recovery tests. Production access and hardware were outside this verification.
+
+## Device backup replacement
+
+On main at `cf67038`, a local storage quota failure could leave the previous records on disk while the screen showed the replacement workspace and reported success. The device restore now writes the candidate workspace first. A failed write keeps the previous workspace active and the pasted backup available for retry. The confirmation shows how many business records the backup contains, including zero for an empty backup.
+
+`index.html` implements the candidate write and checks the top-level backup structure, record collections and note-to-business references before replacement. Legacy backups without a format version remain supported. Store-specific migration metadata is stripped. `tests/restore.browser.test.cjs` covers rejected inputs, empty and unversioned backups, and an offline mobile failure, retry and reload. The failed write preserved the original callback and exact stored workspace. The successful retry restored the MIMO anchor and participation outcome.
+
+All 207 synthetic JavaScript tests passed. With 500 synthetic businesses and one visit each, validation, cleanup and local persistence of a 107,388-byte ASCII backup took 13.4 ms median and 22.3 ms p95 in mobile Chromium at 4× CPU throttling. The measurement uses 20 iterations after five warmups, excluding user confirmation and rendering.
+
+Interrupted multi-document cloud restores and list imports still require recovery coverage. This measurement covers browser device storage. Live provider latency and physical-device limits remain unmeasured.
