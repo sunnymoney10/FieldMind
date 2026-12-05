@@ -32,3 +32,6 @@ Not zero-cost or not allowed, so not on the list: live busyness, Google Places d
 | 18 | Who supplies power: NC Commerce map of city utilities and co-ops. Inside one, the business is not a Duke customer | Done (property card) |
 | — | Census business counts by ZIP (the Mango "businesses by ZIP" idea) | Skipped: the Census API now needs a key. The map finder already counts businesses inside a ZIP outline |
 | — | AccessNC community reports, poweroutage.us | Links only: county economic reports and a paid outage API; no field use beyond the Duke feed |
+| 19 | Paste a public business directory (chamber, town, downtown listings): name, address, published phone, category; duplicates skipped; pins placed only if you say so | Done |
+| 20 | Data sources and credits in Settings; OpenStreetMap credit kept on satellite view (ODbL) | Done |
+| — | SBA HUBZone map, Census Business Builder, MapBusinessOnline, plat maps, town profile sites, EDC property listings, NCDOT county maps | Not added: no field decision depends on them, or the data is already in FieldMind (parcels via NC OneMap) |

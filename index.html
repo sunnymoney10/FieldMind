@@ -692,6 +692,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 }
 .ctr-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}.ctr-sum div{background:var(--surface);border-radius:10px;padding:8px 6px;text-align:center}
 .ctr-sum b{display:block;font-size:20px}.ctr-sum span{font-size:12px;color:var(--muted)}
+.dir-row{display:flex;gap:12px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--line,#e5e5ea);min-height:44px}.dir-row:last-child{border-bottom:0}
+.dir-row input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--tint)}.dir-row b{display:block}.dir-row .small{display:block}
 /* enrollment lifecycle */
 .enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
 .enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
@@ -2083,7 +2085,7 @@ function viewInsightsBase(quality=""){
   if(st.visits) html += `<div class="section-h"><h2>Discovery source</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(DISCOVERY_LABELS[kind],row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
 
 
-  html += `<div class="section-h"><h2>Your list</h2></div><div class="row"><button class="btn" data-act="import">Import list</button><button class="btn" data-act="add">Add business</button></div>`;
+  html += `<div class="section-h"><h2>Your list</h2></div><div class="row"><button class="btn" data-act="import">Import list</button><button class="btn" data-act="dirpaste">Paste directory</button><button class="btn" data-act="add">Add business</button></div>`;
   html += quality;
   const inst=S.meta.installer;
   html += `<div class="section-h"><h2>Installer</h2></div>` + (inst
@@ -2096,9 +2098,21 @@ function viewInsightsBase(quality=""){
     <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
     <button class="btn danger" data-act="wipe">Delete all data</button>
   </div></details>`;
+  html += `<details class="fold"><summary>Data sources and credits</summary><div class="inner stack small">${DATA_CREDITS.map(([n,u,w])=>`<p style="margin:0"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> · ${esc(w)}</p>`).join("")}<p class="muted" style="margin:0">Map data © OpenStreetMap contributors, available under the Open Database License. Businesses you add from the map keep that credit. Nothing on your list is sent to these sources except a business's name and address when you ask for a lookup.</p></div></details>`;
   return html;
 }
 
+const DATA_CREDITS=[
+  ["© OpenStreetMap contributors","https://www.openstreetmap.org/copyright","map, businesses, hours, address search (ODbL)"],
+  ["Duke Energy outage feed","https://outagemap.duke-energy.com/#/current-outages/ncsc","power outages, about every 20 minutes"],
+  ["NC OneMap","https://www.nconemap.gov/","county parcel records and aerial imagery"],
+  ["USGS National Map","https://www.usgs.gov/programs/national-geospatial-program/national-map","aerial imagery"],
+  ["PNNL / HIFLD utility territories","https://hifld-geoplatform.hub.arcgis.com/","utility service areas (approximate)"],
+  ["NC Commerce utility map","https://www.arcgis.com/apps/mapviewer/index.html?webmap=c2775026c81b4df79db8b5bd202ead52","city utility and co-op territories (2018)"],
+  ["HUD low-to-moderate income data","https://www.hudexchange.info/programs/acs-low-mod-summary-data/","income tracts"],
+  ["U.S. Census TIGERweb","https://tigerweb.geo.census.gov/","ZIP outlines"],
+  ["National Weather Service","https://www.weather.gov/","forecasts and alerts"]
+];
 /* ============ Route ============ */
 const MARK = `<svg viewBox="0 0 120 120" aria-hidden="true" style="width:28px;height:28px;flex:none"><use href="#brain-mark"/></svg>`;
 function routeHoursResearch(ids, date, now){
@@ -3165,12 +3179,65 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
 }
 function startReal(){ S = {accounts:{}, notes:{}, meta:{target:Number(S.meta.target)||200}, demo:false}; } // fresh workspace (tests and "Delete all data")
 
+/* ---- Public business directory paste (chamber, town or downtown listings) ----
+   Copy a directory page and paste it. Each business is a block: name on the first line, then any of street, city/ZIP, phone.
+   Public listings only: names, addresses and published phones. Nothing is sent anywhere until you choose to place pins. */
+const DIR_JUNK=/^(view (details|website|map)|website|directions|visit (site|website)|more info|learn more|map|get directions|share|email|call|show map|categories?:?|member since.*)$/i;
+function parseDirectoryText(text){
+  const blocks=String(text||"").replace(/\r/g,"").split(/\n\s*\n+/).map(b=>b.split("\n").map(s=>s.replace(/\s+/g," ").trim()).filter(s=>s && !DIR_JUNK.test(s)));
+  const out=[];
+  for(const lines of blocks){
+    if(!lines.length) continue;
+    const it={name:"", addr:"", city:"", zip:"", phone:"", type:""};
+    for(const ln of lines){
+      const ph=ln.match(/(?:\+?1[\s.-]?)?\(?(\d{3})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b/);
+      const czip=ln.match(/^(?:(.*?),\s*)?([A-Za-z .'-]+?),?\s+(?:NC|N\.C\.|North Carolina)\.?\s*(\d{5})(?:-\d{4})?\b/i);
+      if(czip){ if(czip[1] && !it.addr) it.addr=czip[1].trim(); it.city=czip[2].trim(); it.zip=czip[3]; continue; }
+      if(ph && ln.replace(ph[0],"").replace(/^(phone|tel|ph|p)[:.]?\s*/i,"").replace(/[^\w]/g,"").length<3){ if(!it.phone) it.phone=`(${ph[1]}) ${ph[2]}-${ph[3]}`; continue; }
+      if(!it.name){ it.name=ln.replace(/\s*[-–|]\s*(member|featured).*$/i,""); continue; }
+      if(!it.addr && /^\d+\s+\S+/.test(ln)){ it.addr=ln.replace(/,\s*$/,""); continue; }
+      if(!it.type && !/@|https?:|www\./i.test(ln) && ln.length<=40) it.type=ln;
+    }
+    if(it.name && it.name.length>=2 && (it.addr||it.phone||it.zip)) out.push(it);
+  }
+  return out;
+}
+function openDirectoryPaste(){
+  const D={items:null, pick:new Set()};
+  const body=()=>{
+    let h2=`<div class="stack"><p class="small muted" style="margin:0">Open a chamber or town business directory, select the listings, copy, and paste here. Leave a blank line between businesses if they run together.</p>
+      <textarea id="dirpaste" aria-label="Pasted directory" style="min-height:28vh" placeholder="Sample Salon&#10;100 Main St&#10;Sampletown, NC 27601&#10;(919) 555-0100&#10;&#10;Sample Deli&#10;…"></textarea>
+      <button class="btn" data-act="dirread">Read businesses</button>`;
+    if(D.items){
+      const fresh=D.items.filter(x=>!x.onList);
+      h2+=`<div class="card stack"><h3>${D.items.length} found · ${fresh.length} new</h3>${D.items.length?`<div class="list">${D.items.map((x,i)=>`<label class="dir-row"><input type="checkbox" data-dirpick="${i}" ${x.onList?"disabled":D.pick.has(i)?"checked":""}><span><b>${esc(x.name)}</b><span class="small muted">${esc([x.addr,x.city,x.zip].filter(Boolean).join(", ")||"No address")}${x.phone?" · "+esc(x.phone):""}${x.type?" · "+esc(x.type):""}${x.onList?" · Already on your list":""}</span></span></label>`).join("")}</div>`:`<p class="small muted">Couldn't find businesses in that text. Each one needs a name plus an address, ZIP or phone.</p>`}</div>`;
+    }
+    return h2+`</div>`;
+  };
+  UI.dirRead=()=>{ const t=$("#dirpaste")?.value||""; D.items=parseDirectoryText(t).map(x=>{ const id=S.accounts[accountId(x)]?.id||matchAccount(x,S.accounts); return {...x, onList:id||null}; });
+    D.pick=new Set(D.items.map((x,i)=>x.onList?-1:i).filter(i=>i>=0)); renderDirSheet(); const ta=$("#dirpaste"); if(ta) ta.value=t; };
+  UI.dirAdd=async()=>{ if(!D.items) return; const add=[...D.pick].map(i=>D.items[i]).filter(x=>x && !x.onList); if(!add.length){ toast("Nothing new to add."); return; }
+    const next={...S.accounts}, ids=[], at=new Date().toISOString();
+    for(const x of add){ const b={name:x.name, addr:x.addr, city:x.city, zip:x.zip, phone:x.phone, contact:"", bizType:x.type, list:"rep", origin:"rep", source:"directory", discovery:{kind:"independent"}, manual:true, importedAt:at};
+      if(b.phone) b.publicContact=true; b.id=accountId(b); if(next[b.id]) continue; next[b.id]=b; ids.push(b.id); }
+    const before=S; S={...S, accounts:next};
+    try{ if(await Store.saveAccounts()===false) throw Error("Not saved"); }catch(e){ S=before; toast("Not saved. Try again."); return; }
+    dismissSheet(); render();
+    const placeable=ids.filter(id=>S.accounts[id].addr && (S.accounts[id].city||S.accounts[id].zip));
+    toast(`Added ${ids.length} business${ids.length===1?"":"es"}`, placeable.length?{label:"Place on map", fn:async()=>{ if(!await ask("Place them on the map?",`Send ${placeable.length} business address${placeable.length===1?"":"es"} to OpenStreetMap's free lookup, one per second. Nothing else is sent.`)) return; placeable.forEach(enqueueGeocode); toast("Placing pins in the background."); }}:null);
+  };
+  const renderDirSheet=()=>openSheet("Paste a directory", body, `<button class="btn primary block" data-act="diradd" ${D.items&&D.pick.size?"":"disabled"}>Add ${D.items?D.pick.size:""} to my list</button>`);
+  renderDirSheet();
+  UI.dirPick=(i,on)=>{ on?D.pick.add(i):D.pick.delete(i); const b=document.querySelector('[data-act="diradd"]'); if(b){ b.disabled=!D.pick.size; b.textContent=`Add ${D.pick.size} to my list`; } };
+}
+
 /* ---- Import ---- */
 function openImport(){
   const I = {rows:null, map:{}, list:"approved", fileName:""};
   const body = () => {
     let h = `<div class="stack"><p style="margin:0">Choose your list's CSV file. Re-importing an updated list keeps your notes.</p>
       <label class="btn primary block filebtn">Choose file<input id="file" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" aria-label="Choose file"></label>
+      <button class="btn block" data-act="dirpaste">Paste a business directory (chamber, town, downtown)</button>
       <details class="fold"><summary>Paste rows instead</summary><div class="inner stack"><textarea id="paste" aria-label="Rows, header included" placeholder="Business Name,Service Address,City,Zip,Account Number">${""}</textarea><button class="btn" data-act="parsepaste">Read rows</button></div></details>`;
     if(I.rows){
       const headers=I.rows[0];
@@ -3565,6 +3632,9 @@ document.addEventListener("click", async e => {
   else if(act==="saveacct") UI.saveAcct();
   else if(act==="delacct") UI.delAcct();
   else if(act==="parsepaste") UI.parsePaste();
+  else if(act==="dirpaste") openDirectoryPaste();
+  else if(act==="dirread") UI.dirRead?.();
+  else if(act==="diradd") UI.dirAdd?.();
   else if(act==="doimport") UI.doImport();
   else if(act==="exportcsv") exportCSV();
   else if(act==="reqtoday"){ const ids=Object.keys(S.accounts).filter(i=>S.notes[i]?.today && !S.notes[i]?.brief); copyText(researchRequest(ids), "Copied. Paste it to Claude."); }
@@ -3600,6 +3670,7 @@ document.addEventListener("input", e => {
   if(e.target.id==="q"){ UI.q=e.target.value; UI.searchLimit=40; const pos=e.target.selectionStart; render(true); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }
 });
 document.addEventListener("change", async e => {
+  if(e.target.matches?.("[data-dirpick]")){ UI.dirPick?.(+e.target.dataset.dirpick, e.target.checked); return; }
   if(e.target.id==="monthSel"){ UI.month=e.target.value; render(); }
   if(e.target.id==="availabilityFilter"){UI.availabilityFilter=e.target.value;render();}
   if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; saveUiState(); render(); }
@@ -4607,7 +4678,7 @@ function setBaseLayer(kind){
   if(_baseLayer) _fmMap.removeLayer(_baseLayer);
   _baseLayer = kind==="sat"
     ? L.layerGroup([
-        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"}),
+        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a> · Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"}),
         L.tileLayer.wms("https://services.nconemap.gov/secure/services/Imagery/Orthoimagery_Latest/ImageServer/WMSServer",{layers:"0", format:"image/jpeg", transparent:false, version:"1.1.1", minZoom:12, maxZoom:19, className:"fm-sat-tiles", bounds:[[33.69,-84.45],[36.64,-75.39]]})
       ])
     : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"});
