@@ -87,3 +87,34 @@ test('satellite shows roads and town names on top, sending only each tile\'s bou
     assert.equal(seen.length,0);
   } finally { await browser.close(); }
 });
+
+test('a typed address wins over a far-away tapped spot or map center',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}}), asked=[];
+    await page.route('**/*',r=>{
+      const u=new URL(r.request().url());
+      if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+      const vendored=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
+      if(vendored){ const f=path.join(__dirname,'..',vendored[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); }
+      if(u.host==='nominatim.openstreetmap.org'){ asked.push(u.searchParams.get('q')); return r.fulfill({contentType:'application/json',body:JSON.stringify([{lat:'34.99991',lon:'-78.30949'}])}); }
+      return r.abort();
+    });
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{startReal();render();});
+    await page.waitForFunction(()=>!!_fmMap);
+    await page.evaluate(()=>_fmMap.setView([35.7869,-77.9466],15,{animate:false})); // somewhere else entirely
+    await page.locator('[data-tool="pin"]').click();
+    await page.getByRole('button',{name:'Use map center',exact:true}).click();
+    await page.fill('#f_name','Synthetic Beauty Supply');
+    await page.fill('#f_addr','1 Fiction Blvd');
+    await page.fill('#f_city','Clinton');
+    await page.fill('#f_zip','28328');
+    await page.locator('[data-act="saveacct"]').click();
+    await page.waitForFunction(()=>Object.values(S.accounts).some(a=>a.name==='Synthetic Beauty Supply'));
+    const a=await page.evaluate(()=>Object.values(S.accounts).find(a=>a.name==='Synthetic Beauty Supply'));
+    assert.deepEqual(a.pin,{lat:34.99991,lon:-78.30949},'pin is at the typed address, not the map center');
+    assert.deepEqual(asked,['1 Fiction Blvd, Clinton, NC, 28328'],'only the address is sent');
+  } finally { await browser.close(); }
+});

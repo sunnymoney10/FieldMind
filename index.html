@@ -3128,7 +3128,8 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
   const body = () => `<form id="aform" class="stack" onsubmit="return false">
     ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}
     <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}</div></details>
-    <details class="fold" ${a.pin?"open":""}><summary>Map pin</summary><div class="inner stack">
+    <details class="fold"><summary>Map location${a.pin?` · <span class="muted">${droppedPin&&!id?"where you tapped":"set"}</span>`:""}</summary><div class="inner stack">
+      <span class="hint">When a street address is filled in, the pin goes to that address. A spot you tapped is kept only if it's within ${PIN_MATCH_FT} ft of the address.</span>
       <label>Latitude<input name="pinLat" inputmode="decimal" value="${esc(a.pin?.lat??"")}"></label>
       <label>Longitude<input name="pinLon" inputmode="decimal" value="${esc(a.pin?.lon??"")}"></label>
       <span class="hint">Use coordinates you confirmed for this business.</span></div></details>
@@ -3154,6 +3155,14 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
       b.discovery=selectedAnchor?{kind:"assisted",anchorId:selectedAnchor}:{kind:choice==="independent"?"independent":"unknown"};
     }
     if(!b.name){ toast("Add a business name."); return; }
+    // The typed address wins over a tapped spot or map center that's far from it.
+    const was=id?S.accounts[id]:null, addrChanged=!id || ["addr","city","zip"].some(k=>String(was[k]||"")!==String(b[k]||""));
+    if(b.addr && addrChanged && (b.city||b.zip)){
+      saving=true; let at=null;
+      try{ at=await addressPoint(b); }catch(e){} finally{ saving=false; }
+      if(at){ const off=b.pin?geoDist([b.pin.lat,b.pin.lon],[at.lat,at.lon])*5280:Infinity;
+        if(off>PIN_MATCH_FT){ if(b.pin) toast(`Pin moved to ${clip(b.addr,28)}. The spot you tapped was ${off>=5280?(off/5280).toFixed(1)+" mi":Math.round(off)+" ft"} away.`); b.pin=at; } }
+    }
     if(!id){
       const existing=S.accounts[accountId(b)]?.id || matchAccount(b,S.accounts);
       if(existing){ toast("That business is already in your list."); openAccount(existing); return; }
@@ -4583,6 +4592,18 @@ async function geocodeAccount(id){
   if(_fmMap){ const first=!Object.keys(_pinLayers).length; addPinToMap(id); if(first) _fmMap.setView([lat,lng],15); }
 }
 
+// Where a street address is, for checking a tapped pin against the address. Sends only the address.
+const PIN_MATCH_FT=500;
+async function addressPoint(a){
+  const street=String(a.addr||"").replace(/\s*,?\s*(?:\b(?:ste|suite|unit|bldg|building|apt)\b\.?|#).*$/i,"").trim();
+  const q=[street, a.city, a.state||"NC", a.zip].filter(Boolean).join(", ");
+  if(!street || typeof fetch!=="function") return null;
+  const ctl=typeof AbortController!=="undefined"?new AbortController():null, t=ctl&&setTimeout(()=>ctl.abort(),8000);
+  try{ const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`,{signal:ctl?.signal});
+    if(!r.ok) return null; const d=(await r.json())[0], pin={lat:+(+d?.lat).toFixed(6), lon:+(+d?.lon).toFixed(6)};
+    return validPin(pin)?pin:null; }
+  finally{ if(t) clearTimeout(t); }
+}
 // ---- Address and stop search (Nominatim: one request per search, never per keystroke) ----
 async function geocodeQuery(q, limit=5, outline=false){
   let vb="";
