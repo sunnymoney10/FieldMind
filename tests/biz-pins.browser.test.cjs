@@ -118,3 +118,34 @@ test('a typed address wins over a far-away tapped spot or map center',async()=>{
     assert.deepEqual(asked,['1 Fiction Blvd, Clinton, NC, 28328'],'only the address is sent');
   } finally { await browser.close(); }
 });
+
+test('Open now is always on the map bar and filters businesses too',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.clock.setFixedTime(new Date(2030,0,7,12,0)); // a Monday at noon
+    const els=[{type:'node',id:1,lat:35.7801,lon:-78.6401,tags:{name:'Synthetic Open Cafe',amenity:'cafe',opening_hours:'Mo-Su 09:00-17:00'}},
+               {type:'node',id:2,lat:35.7803,lon:-78.6398,tags:{name:'Synthetic Early Bakery',shop:'bakery',opening_hours:'Mo-Su 06:00-10:00'}},
+               {type:'node',id:3,lat:35.7806,lon:-78.6395,tags:{name:'Synthetic Mystery Shop',shop:'gift'}}];
+    await page.route('**/*',r=>{
+      const u=new URL(r.request().url());
+      if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+      const vendored=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
+      if(vendored){ const f=path.join(__dirname,'..',vendored[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); }
+      if(/overpass/.test(u.host)) return r.fulfill({contentType:'application/json',body:JSON.stringify({elements:els})});
+      return r.abort();
+    });
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{startReal();render();});
+    await page.waitForFunction(()=>!!_fmMap);
+    const chip=page.locator('[data-af="open"]');
+    assert.match(await chip.textContent(),/Open now/,'offered even with no stops');
+    await page.evaluate(()=>_fmMap.setView([35.7803,-78.6398],17,{animate:false}));
+    await page.waitForFunction(()=>_bizPinLayer?.getLayers().length===3);
+    await chip.click();
+    await page.waitForFunction(()=>UI.availabilityFilter==='open' && _bizPinLayer?.getLayers().length===2);
+    const names=await page.evaluate(()=>_bizPinLayer.getLayers().map(m=>m._fmBiz.name+(m.getElement()?.querySelector('.faded')?' (faded)':'')).sort());
+    assert.deepEqual(names,['Synthetic Mystery Shop (faded)','Synthetic Open Cafe'],'closed hidden, unknown hours faded');
+  } finally { await browser.close(); }
+});

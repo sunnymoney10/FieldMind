@@ -484,6 +484,9 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
   color:#1C2022;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff,0 0 5px #fff}
 .fm-sat .fm-bz b{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8)}
 .fm-bz b[hidden]{display:none}
+.fm-bz.faded{opacity:.4;transform:scale(.8)}
+.chip-open{display:inline-flex;align-items:center;gap:6px}.dot-open{width:8px;height:8px;border-radius:4px;background:#1E8E3E;box-shadow:0 0 0 3px rgba(30,142,62,.18)}
+.chip-open[aria-pressed="true"] .dot-open{background:#81C995}
 .fp-open{color:#1B6B5A}.fp-closed{color:#9A3324}
 .fm-pin-popup .leaflet-popup-content-wrapper{border-radius:var(--r);padding:0;box-shadow:0 6px 24px rgba(0,0,0,.22)}
 .fm-pin-popup .leaflet-popup-content{margin:14px 14px 12px;width:auto!important;font-family:var(--body);color:#1C2022}
@@ -1882,7 +1885,7 @@ function publishedHours(n){
   const briefDate = briefHours?.researchedAt || n.brief?.researchedAt || "";
   return briefHours && briefDate >= n.postedHours.researchedAt ? briefHours : n.postedHours;
 }
-const AVAILABILITY_FILTERS={all:"All stops",open:"Scheduled open",soon:"Closes within 60 min",unknown:"Hours to verify"};
+const AVAILABILITY_FILTERS={all:"All stops",open:"Open now",soon:"Closes within 60 min",unknown:"Hours to verify"};
 function scheduledAvailability(id,day,clock){
   const n=S.notes[id], confirmed=n?.siteSchedule?.days?.[day], posted=publishedHours(n);
   let open,close;
@@ -2399,12 +2402,13 @@ function viewRoute(){
   const ids = availabilityIds(allIds, f, now);
   // Hours chips: evidence-backed (confirmed or published hours), today only
   const counts = date===today ? Object.fromEntries(Object.keys(AVAILABILITY_FILTERS).map(k=>[k, k==="all"?allIds.length:availabilityIds(allIds,k,now).length])) : null;
-  const chips = counts ? Object.entries(AVAILABILITY_FILTERS).filter(([k])=>k==="all"||counts[k]||f===k).map(([k,t])=>`<button class="chip" data-af="${k}" aria-pressed="${f===k}">${k==="all"?"All":esc(t)} <span class="muted">${counts[k]}</span></button>`).join("") : "";
+  // "Open now" is always offered: it also filters the businesses on the map, not just your stops.
+  const chips = counts ? Object.entries(AVAILABILITY_FILTERS).filter(([k])=>k==="all"||k==="open"||counts[k]||f===k).map(([k,t])=>`<button class="chip${k==="open"?" chip-open":""}" data-af="${k}" aria-pressed="${f===k}">${k==="open"?'<span class="dot-open" aria-hidden="true"></span>':""}${k==="all"?"All":esc(t)}${allIds.length?` <span class="muted">${counts[k]}</span>`:""}</button>`).join("") : "";
   const toggle = `<div class="route-mode-toggle${mode==="map"?" compact":""}"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
   let h = inboxBanner();
   if(mode === "map"){
     // The map always shows, even with no stops or a filter that matches none: search, location and pins still work.
-    h += `<div class="map-bar">${toggle}${chips&&allIds.length?`<div class="chips" role="group" aria-label="Hours">${chips}</div>`:""}</div>`;
+    h += `<div class="map-bar">${toggle}${chips?`<div class="chips" role="group" aria-label="Hours">${chips}</div>`:""}</div>`;
     const _snapIds = ids.slice();
     if(typeof document !== "undefined" && typeof document.getElementById === "function") setTimeout(()=>initMap(_snapIds), 0);
     return h + `<div id="fm-map"></div>`;
@@ -3603,7 +3607,7 @@ document.addEventListener("click", async e => {
   }
   const cl = e.target.closest("[data-cluster]"); if(cl){ UI.openCluster = UI.openCluster===cl.dataset.cluster?null:cl.dataset.cluster; render(); return; }
   const md = e.target.closest("[data-mode]"); if(md){ UI.routeMode=md.dataset.mode; render(); return; }
-  const af = e.target.closest("[data-af]"); if(af){ UI.availabilityFilter=af.dataset.af; render(); return; }
+  const af = e.target.closest("[data-af]"); if(af){ UI.availabilityFilter=af.dataset.af; render(); setTimeout(()=>drawBizPins(),0); haptic(6); return; }
   const ql = e.target.closest("[data-qlog]"); if(ql){ logQuickDisposition(ql.dataset.id, ql.dataset.qlog); return; }
   const bt = e.target.closest("[data-btab]"); if(bt){ UI.briefTab=bt.dataset.btab; UI.sheet&&UI.sheet.refresh(); return; }
   const sf = e.target.closest("[data-srcf]"); if(sf){ UI.srcFilter=sf.dataset.srcf; UI.sheet&&UI.sheet.refresh(); return; }
@@ -4558,7 +4562,7 @@ function buildOverlays(){
     return;
   }
   if(!UI.drawing && !UI.placingPin && !ids.length && Object.keys(S.accounts).length){
-    const c=_overlay(`<div class="fm-card-t">No stops match this filter</div><div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button></div>`, "fm-card");
+    const c=_overlay(`<div class="fm-card-t">${UI.availabilityFilter==="open"?"None of your stops are open now":"No stops match this filter"}</div>${UI.availabilityFilter==="open"?`<div class="fm-card-s">Or their hours aren't known yet. Businesses that are open still show.</div>`:""}<div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button></div>`, "fm-card");
     c.querySelector('[data-e="all"]').addEventListener("click",()=>{ UI.availabilityFilter="all"; render(); });
     return;
   }
@@ -5153,16 +5157,18 @@ function drawBizPins(){
   const z=_fmMap.getZoom(), icons=z>=15, names=z>=16, view=_fmMap.getBounds().pad(0.2), taken=[];
   // Labels skip any that would overlap one already drawn, so the map stays readable.
   const fits=(pt,w)=>{ const r={x1:pt.x-13,x2:pt.x+30+w,y1:pt.y-13,y2:pt.y+13}; if(taken.some(o=>r.x1<o.x2&&r.x2>o.x1&&r.y1<o.y2&&r.y2>o.y1)) return false; taken.push(r); return true; };
+  const openOnly=UI.availabilityFilter==="open", now=new Date();
   const list=_bizPinItems.filter(i=>view.contains(i.ll) && !(i.onList=nearestNamed(i))) // your own stop's pin is already there
+    .map(i=>{ i._st=openOnly?hoursStatusAt(i.hours,now):""; return i; }).filter(i=>i._st!=="closed") // Open now: closed ones go, unknown hours stay faded
     .sort((a,b)=>(a.chain-b.chain)||(a.name.length-b.name.length));
   for(const i of list){
-    const [color,glyph]=bizIconOf(i); let m;
+    const [color,glyph]=bizIconOf(i), faded=openOnly && i._st==="unknown"; let m;
     if(icons){
-      const show=names && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
+      const show=names && !faded && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
       m=L.marker(i.ll,{keyboard:false, title:i.name, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12],
-        html:`<div class="fm-bz"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
+        html:`<div class="fm-bz${faded?" faded":""}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
     } else {
-      m=L.circleMarker(i.ll,{radius:5, color:"#fff", weight:1.5, fillColor:color, fillOpacity:1});
+      m=L.circleMarker(i.ll,{radius:5, color:"#fff", weight:1.5, fillColor:color, fillOpacity:faded?.35:1, opacity:faded?.5:1});
       m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip"});
     }
     m._fmBiz=i;
