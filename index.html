@@ -670,6 +670,11 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .when .wtg span{color:var(--muted);flex-shrink:0}.when .wtg b{font-weight:600;text-align:right}.when b.good{color:#1B7F4B}.when b.warn{color:#A15C00}.when b.bad{color:#B3261E}
 .cc-yes[hidden]{display:none!important}
 .ex-paths{margin:6px 0 4px;padding-left:18px;font-size:15px;line-height:1.45}.ex-paths li{margin:4px 0}.ql-existing{margin-top:4px;padding-left:2px}
+.glance{background:var(--surface);border-radius:12px;margin:8px 0 12px;overflow:hidden}
+.gl-row{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;border:0;border-top:.5px solid var(--line);background:none;text-align:left;color:var(--ink);cursor:pointer}
+.gl-row:first-child{border-top:0}.gl-row span{flex:1;display:flex;flex-direction:column}.gl-row b{font-size:16px;font-weight:600}.gl-row small{font-size:13px;color:var(--muted)}
+.gl-row i{font-style:normal;color:var(--muted);font-size:22px}.gl-row[disabled]{cursor:default;opacity:1}
+.gl-row.info b{color:var(--tint)}.gl-row.warn b{color:#A15C00}.gl-row.bad b{color:#B3261E}
 /* enrollment lifecycle */
 .enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
 .enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
@@ -1875,6 +1880,29 @@ function stopHoursLine(id, date, now){
 }
 const starSvg = on => `<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
 
+// ---- Today at a glance: one line per thing that needs you today, each a tap away. ----
+function glanceCard(due, planned, now=new Date()){
+  const t=todayStr(now), tm=new Date(now); tm.setDate(tm.getDate()+1); const tomorrow=todayStr(tm);
+  const inst=upcomingInstalls(), instToday=inst.filter(id=>S.notes[id].enroll.install===t), instTomorrow=inst.filter(id=>S.notes[id].enroll.install===tomorrow);
+  const timed=due.filter(r=>r.time && !r.overdue).sort((a,b)=>a.time.localeCompare(b.time));
+  const nextUp=timed.find(r=>r.time>=pad(now.getHours())+":"+pad(now.getMinutes()));
+  const needs=Object.keys(S.accounts).filter(id=>{ const a=enrollAction(id, now); return a && a.k!=="submit"; });
+  const submit=Object.keys(S.accounts).filter(id=>enrollAction(id, now)?.k==="submit");
+  const end=S.meta.dayEnd||"17:00", [eh,em]=end.split(":").map(Number), left=(eh*60+em)-(now.getHours()*60+now.getMinutes());
+  const rows=[];
+  if(nextUp) rows.push({t:`Next: ${displayClock(nextUp.time)} · ${nice(S.accounts[nextUp.id]?.name||"")}`, s:COMMITMENT_KINDS[nextUp.kind]||"Follow-up", open:nextUp.id, tone:"info"});
+  if(instToday.length) rows.push({t:`${instToday.length} install${instToday.length===1?"":"s"} today`, s:instToday.map(id=>nice(S.accounts[id].name)).slice(0,2).join(", "), open:instToday[0], tone:"warn"});
+  if(instTomorrow.length) rows.push({t:`${instTomorrow.length} install${instTomorrow.length===1?"":"s"} tomorrow`, s:"Confirm the time with the customer", open:instTomorrow[0]});
+  const over=due.filter(r=>r.overdue).length, dueNow=due.length-over;
+  if(dueNow) rows.push({t:`${dueNow} follow-up${dueNow===1?"":"s"} due today`, s:timed.length?`${timed.length} at a set time`:"Any time today", tab:"saves"});
+  if(over) rows.push({t:`${over} overdue follow-up${over===1?"":"s"}`, s:"Reschedule or close them out", tab:"saves", tone:"bad"});
+  if(submit.length) rows.push({t:`${submit.length} enrollment${submit.length===1?"":"s"} to submit`, s:"Agreed but not yet submitted to Duke", tab:"saves", tone:"warn"});
+  if(needs.length) rows.push({t:`${needs.length} customer${needs.length===1?"":"s"} need a next step`, s:"Install confirmation or bill credit", tab:"saves"});
+  if(planned.length) rows.push({t:`${planned.length} planned stop${planned.length===1?"":"s"}`, s:"Open the route", route:true});
+  if(left>0 && left<12*60) rows.push({t:`${Math.floor(left/60)}h ${left%60}m until ${displayClock(end)}`, s:"Field time left today", quiet:true});
+  if(!rows.length) return "";
+  return `<div class="glance">${rows.map(r=>`<button class="gl-row ${r.tone||""}" ${r.open?`data-open="${esc(r.open)}"`:r.tab?`data-act="gltab" data-t="${r.tab}"`:r.route?`data-act="glroute"`:"disabled"}><span><b>${esc(r.t)}</b><small>${esc(r.s)}</small></span>${r.quiet?"":"<i>›</i>"}</button>`).join("")}</div>`;
+}
 function viewToday(){
   const month = todayStr().slice(0,7), st = stats(month), tgt = Number(S.meta.target)||200;
   const due = returnsList().filter(r=>r.overdue||r.due);
@@ -1882,7 +1910,7 @@ function viewToday(){
   const planned = Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
   const todayVisits = allVisits().filter(v=>todayStr(new Date(v.at))===todayStr());
   const byZip = {}; planned.forEach(id=>{ const z=S.accounts[id].zip||"No ZIP"; (byZip[z]=byZip[z]||[]).push(id); });
-  let html = `<div class="route-h"><h1>Today</h1></div>${workdayCard()}<div id="wx">${wxCardHtml()}</div><div class="tiles">
+  let html = `<div class="route-h"><h1>Today</h1></div>${glanceCard(due, planned)}${workdayCard()}<div id="wx">${wxCardHtml()}</div><div class="tiles">
     <div class="tile"><div class="n">${st.kw.toFixed(1)}<span class="muted" style="font-size:var(--fs-md)"> / ${tgt} kW</span></div><div class="l">This month</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="tile"><div class="n">${st.optins}<span class="muted" style="font-size:var(--fs-md)"> opt-in${st.optins===1?"":"s"}</span></div><div class="l">${st.hours.toFixed(1)} h of visits this month</div></div>
   </div>`;
@@ -3381,6 +3409,8 @@ document.addEventListener("click", async e => {
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="savecredit") saveCreditCheck(id);
+  else if(act==="glroute"){ UI.routeMode="map"; setTab("route"); }
+  else if(act==="gltab") setTab(b.dataset.t);
   else if(act==="existing") openExisting(id);
   else if(act==="saveexisting") saveExisting(id);
   else if(act==="retics"){ const a=S.accounts[id], r=S.notes[id]?.ret; if(a&&r?.date){ const how=r.method==="call"?"Call":r.method==="text"?"Text":"Stop by";
