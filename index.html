@@ -934,15 +934,53 @@ function redactWorkspace(state){
   res.secrets = list.length;
   return res;
 }
-async function persistRedaction(res){
-  try{
-    await Store.saveAccounts();
-    if(Store.mode==="cloud"){
-      for(const id of Object.keys(S.notes)) await Store.saveNote(id);
-      for(const old of res.removedIds) await Store.deleteNote(old); // storage entries named after an account number
+// Stage only cleaned records. The workspace marker is written after the complete snapshot.
+async function stageCloudMigration(ws,state){
+  const stage=ws.collection("migrationV1"), ids=Object.keys(state.accounts);
+  const notes=Object.entries(state.notes);
+  const chunks=Math.ceil(ids.length/60);
+  for(let i=0;i<chunks;i++){
+    const items=Object.fromEntries(ids.slice(i*60,(i+1)*60).map(id=>[id,state.accounts[id]]));
+    await stage.doc("c"+i).set({items});
+  }
+  for(const [i,[id,note]] of notes.entries()) await stage.doc("n"+i).set({id,note});
+  const meta={...state.meta,chunks,_fieldMigration:{phase:"copy",chunks,notes:notes.length}};
+  await ws.set(meta);
+  return meta;
+}
+async function finishCloudMigration(ws,meta){
+  const stage=ws.collection("migrationV1"), marker=meta._fieldMigration;
+  const staged=await stage.get(), docs=new Map(staged.docs.map(d=>[d.id,d]));
+  const cleanMeta={...meta};
+  delete cleanMeta._fieldMigration;
+  if(!marker || !["copy","cleanup"].includes(marker.phase)) throw Error("Unknown migration checkpoint");
+  if(marker.phase==="copy"){
+    if(![marker.chunks,marker.notes].every(n=>Number.isSafeInteger(n) && n>=0) ||
+       marker.chunks+marker.notes>docs.size) throw Error("Incomplete migration checkpoint");
+    const chunks=[], notes=new Map();
+    for(let i=0;i<marker.chunks;i++){
+      const chunk=docs.get("c"+i)?.data();
+      if(!chunk?.items) throw Error("Missing migration chunk");
+      chunks.push(chunk);
     }
-    Store.saveMeta && await Store.saveMeta();
-  }catch(e){ console.warn("redaction save", e); }
+    for(let i=0;i<marker.notes;i++){
+      const entry=docs.get("n"+i)?.data();
+      if(!entry?.id || !entry.note || notes.has(entry.id)) throw Error("Missing migration note");
+      notes.set(entry.id,entry.note);
+    }
+    const accountDocs=ws.collection("chunks"), noteDocs=ws.collection("notes");
+    for(const [i,chunk] of chunks.entries()) await accountDocs.doc("c"+i).set(chunk);
+    for(const [id,note] of notes) await noteDocs.doc(id).set(note);
+    for(const d of (await accountDocs.get()).docs){
+      if(/^c\d+$/.test(d.id) && Number(d.id.slice(1))>=chunks.length) await accountDocs.doc(d.id).delete();
+    }
+    for(const d of (await noteDocs.get()).docs){
+      if(d.id.startsWith("a-") && !notes.has(d.id)) await noteDocs.doc(d.id).delete();
+    }
+    await ws.set({...cleanMeta,_fieldMigration:{...marker,phase:"cleanup"}});
+  }
+  for(const d of staged.docs) await stage.doc(d.id).delete();
+  await ws.set(cleanMeta);
 }
 
 /* ============ Domain model ============
@@ -1406,26 +1444,53 @@ const Store = {
   mode:"demo", db:null, uid:null, queues:{},
   setSync(state, text){ $("#syncDot").className = "dot "+(state||""); $("#syncText").textContent = text; $("#sync").setAttribute("aria-label","Sync status: "+text); $("#sync").title=text; $("#sync").classList.toggle("ok-quiet", state==="ok"); },
   async init(){
-    let timer = setTimeout(()=>{ if(this.mode==="demo"&&!this.ready) this.useLocal("Couldn't reach cloud storage. Saving on this device."); }, 10000);
+    const timer=setTimeout(()=>{ if(!this.ready && this.mode==="demo") this.useLocal("Couldn't reach cloud storage. Saving on this device."); },10000);
     try{
-      const db = window.claude && window.claude.use ? await window.claude.use("db") : null;
-      const user = db && window.claude.use ? await window.claude.use("user") : null;
-      const id = user ? await user.id() : null;
-      if(db && id){
+      const db=window.claude?.use ? await window.claude.use("db") : null;
+      const user=db ? await window.claude.use("user") : null;
+      const id=user ? await user.id() : null;
+      if(db && id && !this.ready){
         this.db=db; this.uid=id;
-        const loaded = await this.loadCloud();
-        clearTimeout(timer); this.ready=true; this.mode="cloud";
+        let loaded=await this.loadCloud();
+        if(this.ready) return; // A timed-out cloud read must never replace device edits.
+        clearTimeout(timer);
+        this.mode="opening";
+        if(loaded?.meta?._fieldMigration){
+          await finishCloudMigration(this.ws(),loaded.meta);
+          loaded=await this.loadCloud();
+        }
+        const migration=loaded && redactWorkspace(loaded);
+        if(loaded && Object.keys(loaded.notes).some(id=>id.startsWith("a-"))){
+          throw Error("Unresolved legacy note");
+        }
+        if(migration?.changed){
+          const meta=await stageCloudMigration(this.ws(),loaded);
+          await finishCloudMigration(this.ws(),meta);
+          loaded.meta.chunks=meta.chunks;
+        }
+        this.mode="cloud"; this.ready=true;
         this.setSync("ok","Synced");
-        applyLoaded(loaded);
+        applyLoaded(loaded,true);
         Inbox.start();
         return;
       }
-    }catch(e){ console.warn(e); }
-    clearTimeout(timer); this.ready=true;
-    this.useLocal("Saving on this device only.");
+    }catch(e){
+      if(this.mode==="opening"){
+        this.setSync("warn","Recovery paused");
+        $(".app").inert=false;
+        $("header.top").inert=true; $("nav.tabs").inert=true;
+        const message=e.message==="Unresolved legacy note"
+          ? "A saved note has no matching business. Restore the missing business in the source workspace before retrying."
+          : "Cloud workspace recovery paused.";
+        $("#view").innerHTML=`<div class="empty" role="status">${message} <button class="btn" id="retryCloud">Retry recovery</button></div>`;
+        $("#retryCloud").addEventListener("click",()=>location.reload());
+        return;
+      }
+    }finally{ clearTimeout(timer); }
+    if(!this.ready) this.useLocal("Saving on this device only.");
   },
   useLocal(msg){
-    this.mode="local";
+    this.mode="local"; this.ready=true;
     let loaded=null; try{ loaded = JSON.parse(localStorage.getItem("fieldmind.v1")||"null"); }catch(e){}
     this.setSync("warn", "This device");
     this.localMsg = msg;
@@ -1435,7 +1500,7 @@ const Store = {
   async loadCloud(){
     const ws = this.ws();
     const [metaSnap, chunks, notes] = await Promise.all([ws.get(), ws.collection("chunks").get(), ws.collection("notes").get()]);
-    if(!metaSnap.exists && chunks.empty) return null;
+    if(!metaSnap.exists && chunks.empty && notes.empty) return null;
     const accounts={}; chunks.docs.forEach(d=>Object.assign(accounts, d.data().items||{}));
     const nts={}; notes.docs.forEach(d=>{ nts[d.id]=JSON.parse(JSON.stringify(d.data())); });
     return {accounts, notes:nts, meta:{target:200, ...(metaSnap.exists?metaSnap.data():{})}};
@@ -1473,12 +1538,12 @@ const Store = {
     this.setSync("ok","Synced");
   }
 };
-function applyLoaded(loaded){
-  if(loaded && loaded.accounts && Object.keys(loaded.accounts).length){
+function applyLoaded(loaded,cleaned=false){
+  if(loaded && loaded.accounts){
     S = {accounts:loaded.accounts, notes:loaded.notes||{}, meta:{target:200, ...(loaded.meta||{})}, demo:false};
-    const red = redactWorkspace(S);
-    if(red.changed) persistRedaction(red);
+    if(!cleaned && redactWorkspace(S).changed) Store.saveLocal();
   }
+  $(".app").inert=false;
   render();
   // Restore last tab and open account from this browser session
   try{
@@ -3169,9 +3234,16 @@ document.addEventListener("click", async e => {
   else if(act==="dorestore"){
     let d; try{ d=JSON.parse($("#rtext").value); }catch(err){ toast("That isn't a FieldMind backup."); return; }
     if(!d || !d.accounts){ toast("That isn't a FieldMind backup."); return; }
+    // Checkpoint metadata belongs only to this store and cannot be supplied by a backup.
+    const restored={accounts:d.accounts,notes:d.notes||{},meta:{target:200,...(d.meta||{}),chunks:S.meta.chunks||0},demo:false};
+    delete restored.meta._fieldMigration;
+    try{
+      redactWorkspace(restored);
+      if(Object.keys(restored.notes).some(id=>id.startsWith("a-"))) throw Error("Unresolved note");
+    }catch(e){ toast("The backup could not be restored. Check its accounts and notes."); return; }
     if(!(await ask("Replace all data?","Everything currently stored is replaced by the backup."))) return;
     const oldNotes = Object.keys(S.notes);
-    S={accounts:d.accounts, notes:d.notes||{}, meta:{target:200, ...(d.meta||{}), chunks:S.meta.chunks||0}, demo:false};
+    S=restored;
     try{ await Store.saveAccounts(); if(Store.mode==="cloud"){ for(const k of oldNotes) if(!S.notes[k]) await Store.deleteNote(k); for(const k of Object.keys(S.notes)) await Store.saveNote(k); } }catch(err){ return; }
     UI.sheet=null; $("#sheet").hidden=true; render(); toast("Backup restored");
   }
@@ -4030,7 +4102,8 @@ function initMap(ids){
 
 /* ============ Boot ============ */
 startEmpty();
-render();
+$(".app").inert=true;
+$("#view").innerHTML=firstRun();
 Store.init();
 setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since]").forEach(el=>{ el.textContent=fmtDur((Date.now()-new Date(el.dataset.since))/60000); }); }, 30000);
 $("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from More.":"Loading…"));
