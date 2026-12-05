@@ -243,3 +243,38 @@ test('workday: switching activity closes the running block and drops zero-length
   assert.deepEqual(es,[['drive',72],['break',48]],'the zero-minute field tap is dropped; every block is closed');
   assert.equal(a.run(`runningEntry('2030-01-08')`),null);
 });
+
+test('finder understands searches the way a rep types them',()=>{
+  const a=app();
+  const k=q=>a.run(`(()=>{const x=parseMapQuery(${JSON.stringify(q)});return [x.kind,x.cat?.k||"",x.where,x.local,x.openNow,x.generic].join("|");})()`);
+  assert.equal(k('small business'),'biz|||true|false|true');
+  assert.equal(k('restaurants in Raleigh'),'biz|food|Raleigh|false|false|false');
+  assert.equal(k('27601'),'zip||27601|false|false|false');
+  assert.equal(k('Wake County'),'place|||false|false|false');
+  assert.equal(k('local shops open now'),'biz|retail||true|true|false');
+  assert.equal(k('100 Main St Cary'),'place|||false|false|false');
+  assert.equal(k('coffee near me'),'biz|food|me|false|false|false');
+});
+
+test('OpenStreetMap hours become FieldMind hours; split or overnight days stay unknown',()=>{
+  const a=app();
+  assert.equal(a.run(`JSON.stringify(parseOsmHours("Mo-Fr 08:00-17:00; Sa 09:00-12:00"))`),
+    JSON.stringify({open_by_day:{mon:"08:00",tue:"08:00",wed:"08:00",thu:"08:00",fri:"08:00",sat:"09:00"},close_by_day:{mon:"17:00",tue:"17:00",wed:"17:00",thu:"17:00",fri:"17:00",sat:"12:00",sun:null}}));
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Su 11:00-14:00,17:00-21:00");return h===null||h.close_by_day.mon===undefined})()`),true);
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Fr 18:00-02:00");return !h||h.close_by_day.fri===undefined})()`),true);
+  assert.equal(a.run(`parseOsmHours("sunrise-sunset")`),null);
+  assert.equal(a.run(`hoursStatusAt(parseOsmHours("Mo-Fr 08:00-17:00"), new Date(2026,11,7,16,30))`),'soon'); // Monday
+  assert.equal(a.run(`hoursStatusAt(parseOsmHours("Mo-Fr 08:00-17:00"), new Date(2026,11,6,10,0))`),'closed'); // Sunday
+  assert.equal(a.run(`likelyRush({amenity:"restaurant"}, new Date(2026,11,7,12,0))`),'Meal rush likely');
+  assert.equal(a.run(`likelyRush({office:"insurance"}, new Date(2026,11,7,12,0))`),'');
+});
+
+test('service-area holes count as outside, and outlines are simplified',()=>{
+  const a=app();
+  a.run(`globalThis.sq=(cx,cy,d)=>[[cy-d,cx-d],[cy-d,cx+d],[cy+d,cx+d],[cy+d,cx-d],[cy-d,cx-d]];globalThis.P=[[sq(-78.3,35,0.1),sq(-78.3,35,0.01)]];`);
+  assert.equal(a.run(`inUtility([35.05,-78.3],P)`),true);
+  assert.equal(a.run(`inUtility([35.0,-78.3],P)`),false);
+  assert.equal(a.run(`inUtility([36,-78.3],P)`),false);
+  assert.equal(a.run(`inUtility([35,-78.3],null)`),null);
+  assert.ok(a.run(`simplifyRing(Array.from({length:5000},(_,i)=>[35+Math.sin(i/800),-78+Math.cos(i/800)])).length`)<=400);
+});

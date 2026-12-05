@@ -652,8 +652,38 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .fm-search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .fm-search form:focus-within{box-shadow:0 2px 10px rgba(0,0,0,.18)!important}
 .fm-search .fm-cancel{color:var(--tint);text-shadow:none;background:color-mix(in srgb,var(--surface) 92%,transparent);border-radius:12px;padding:0 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+
+/* finder: area card and business results */
+.fm-finder{position:absolute;z-index:955;left:8px;right:8px;bottom:8px;max-height:min(58%,460px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:0 -2px 20px rgba(0,0,0,.22);font-family:var(--body);overflow:hidden}
+.fm-finder[hidden]{display:none}
+#fm-map.finding .fm-card,#fm-map.finding .fm-stats,#fm-map.finding .fm-loc,#fm-map.finding .leaflet-control-zoom{display:none}
+.fm-sr .fm-cats button{display:inline-flex;align-items:center;width:auto;border:1px solid var(--line)}
+.ff-h{display:flex;align-items:center;gap:8px;padding:12px 8px 6px 16px}.ff-h div{flex:1;min-width:0}.ff-h b{display:block;font-size:19px;font-weight:700;letter-spacing:-.02em}.ff-h span{font-size:13px;color:var(--muted)}
+.ff-x{width:44px;height:44px;border:0;border-radius:22px;background:var(--surface-2);color:var(--muted);font-size:16px;cursor:pointer}
+.ff-acts{display:flex;gap:8px;padding:6px 16px 14px}.ff-acts button{flex:1;min-height:48px;border:0;border-radius:12px;background:var(--tint-soft);color:var(--tint);font:600 16px var(--body);cursor:pointer}.ff-acts button.pri{background:var(--tint);color:#fff}
+.ff-chips{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 10px;scrollbar-width:none;flex-shrink:0}.ff-chips::-webkit-scrollbar{display:none}
+.ff-chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px var(--body);cursor:pointer;white-space:nowrap}
+.ff-chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.ff-list{list-style:none;margin:0;padding:0;overflow-y:auto;border-top:.5px solid var(--line)}
+.fr{padding:10px 12px 10px 16px;border-bottom:.5px solid var(--line)}.fr.on{background:var(--tint-soft)}
+.fr-main{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit;cursor:pointer;min-height:44px}
+.fr-main b{display:block;font-size:17px;font-weight:600}.fr-main span{display:block;font-size:14px;color:var(--muted);line-height:1.35}
+.fr-main .g{display:inline;color:#1B7F4B;font-weight:600}.fr-main .w{display:inline;color:#A15C00;font-weight:600}.fr-main .r{display:inline;color:#B3261E;font-weight:600}
+.fr-acts{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}.fr-acts::-webkit-scrollbar{display:none}
+.fr-acts a,.fr-acts button{flex:0 0 auto;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:0;background:var(--surface-2);color:var(--tint);font:600 14px var(--body);text-decoration:none;cursor:pointer}
+.fr-acts button.pri{background:var(--tint);color:#fff}
+.ff-msg{padding:12px 16px 16px;margin:0;color:var(--muted);font-size:15px}.ff-foot{padding:10px 16px 14px;margin:0;font-size:12px;color:var(--muted)}
+.fm-cats{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 10px}.fm-cats button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--body);cursor:pointer}
+.fm-tip{padding:4px 14px 12px;font-size:13px;color:var(--muted);background:var(--surface)}
+.fm-sr{background:var(--surface)!important}
+body:has(#fm-map.finding) .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 70px)}
+.fm-seg2{display:flex;background:var(--surface-2);border-radius:9px;padding:2px;margin:4px 0 10px}.fm-seg2 button{flex:1;min-height:44px;border:0;border-radius:7px;background:none;color:var(--ink);font:600 14px var(--body);cursor:pointer}.fm-seg2 button[aria-pressed="true"]{background:var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.fm-tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}.fm-tog input{width:22px;height:22px;accent-color:var(--tint)}
+.fm-layers{color:var(--ink);background:var(--surface)!important}
+#fm-map.searching .fm-finder{display:none}
+#fm-map .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important}
+@media (prefers-color-scheme: dark){.ff-acts button.pri,.fr-acts button.pri{color:#000}}
 </style>
-</head>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
 <svg hidden aria-hidden="true"><defs><symbol id="brain-mark" viewBox="0 0 120 120"><g transform="translate(4.8 4.8) scale(.92)"><path d="M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 60 79 74 74 76 66 C 78 57 68 52 61 57 C 55 61 46 58 47 50" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="48" r="13.5" fill="#1C2022"/><circle cx="48" cy="48" r="10" fill="#DCEF55"/></g></symbol></defs></svg>
@@ -2545,6 +2575,7 @@ function accountBody(id){
   const heroActions=`<div class="hero-actions" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">`+
     `<a class="btn" href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>Directions</a>`+
     (a.phone?`<a class="btn" href="tel:${esc(a.phone.replace(/[^+\d]/g,""))}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.9 19.9 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 2 .7 2.9a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.2-1.2a2 2 0 012.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0122 16.9z"/></svg>Call ${esc(a.phone)}</a>`:"") +
+    (geoOf(id)?`<a class="btn" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px">Street View</a>`:"")+
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}${quickLogRow(id)}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
@@ -3590,6 +3621,7 @@ function pinPopupHtml(id){
       <button class="pin-quick fq-accent" data-pinid="${esc(id)}" data-pinact="followup">↗ Come back</button>
     </div>
     <div class="fp-row"><button class="pin-quick fq-line" data-pinid="${esc(id)}" data-pinact="open">Open full record</button><a class="fq-line" href="${esc(navUrl(geoOf(id)))}" target="_blank" rel="noopener">Directions</a></div>
+    <div class="fp-row" style="margin-top:6px"><a class="fq-line" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener">Street View</a></div>
   </div>`;
 }
 function navUrl(ll){
@@ -3799,12 +3831,14 @@ function buildOverlays(){
   const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const tb=_overlay(`
     <button data-tool="search" aria-label="Search an address or business">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}<small>Search</small></button>
+    <button data-tool="layers" aria-label="Map layers" aria-pressed="${UI.mapPanel==="layers"}">${ic('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>')}<small>Layers</small></button>
     <button data-tool="pin" aria-label="Drop a business pin" aria-pressed="${!!UI.placingPin}">${ic('<path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><path d="M12 7v6M9 10h6"/>')}<small>Pin</small></button>
     ${S.meta.installer?(()=>{ const n=pendingInstalls().length; return `<button data-tool="installs" aria-label="Install runs${n?", "+n+" waiting":""}" aria-pressed="${UI.mapPanel==="installs"||!!UI.mapInstall}">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}${n?`<b>${n}</b>`:""}<small>Installs</small></button>`; })():""}
     <button data-tool="areas" aria-label="Areas" aria-pressed="${UI.mapPanel==="areas"}">${ic('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')}<small>Areas</small></button>
     <button data-tool="route" aria-label="${routing?"End route":"Plan route"}" aria-pressed="${routing}">${ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>')}<small>${routing?"End":"Route"}</small></button>
     <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".35"/>')}<small>Me</small></button>`, "fm-toolbar");
   tb.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
+  tb.querySelector('[data-tool="layers"]').addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="layers"?null:"layers"; buildOverlays(); });
   tb.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; mapRefresh(); });
   tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(UI.locState==="denied"){ openLocationHelp(); return; } _gpsFollow=true; if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); buildOverlays(); });
   tb.querySelector('[data-tool="installs"]')?.addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="installs"?null:"installs"; buildOverlays(); });
@@ -3820,6 +3854,16 @@ function buildOverlays(){
     const panel=_overlay(`<div class="fm-leg-h">Installs · ${esc(inst.name||"Installer")}</div>${body}`, "fm-areas fm-runs");
     panel.querySelectorAll("[data-run-map]").forEach(b=>b.addEventListener("click",()=>{ const r=runs[+b.dataset.runMap]; UI.mapInstall={date:r.date}; UI.mapPanel=null; mapRefresh(); const lls=r.ids.map(geoOf).concat([inst.ll]); _fmMap.fitBounds(L.latLngBounds(lls),{paddingTopLeft:[24,130], paddingBottomRight:[76,190]}); }));
     panel.querySelectorAll("[data-run-send]").forEach(b=>b.addEventListener("click",()=>shareRun(runs[+b.dataset.runSend])));
+  }
+  if(UI.mapPanel==="layers"){
+    const base=S.meta.mapBase||"map";
+    const panel=_overlay(`<div class="fm-leg-h">Map</div><div class="fm-seg2"><button data-base="map" aria-pressed="${base==="map"}">Map</button><button data-base="sat" aria-pressed="${base==="sat"}">Satellite</button></div>
+      <label class="fm-tog"><input type="checkbox" data-util ${S.meta.showUtility?"checked":""}><span>${esc(utilityName())} service area</span></label>
+      <label class="fm-tog"><input type="checkbox" data-lmi ${S.meta.showLmi?"checked":""}><span>Low-to-moderate income tracts (HUD)</span></label>
+      <p class="fm-area-empty">Satellite: USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
+    panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
+    panel.querySelector("[data-util]").addEventListener("change",e=>toggleUtilityLayer(e.target.checked));
+    panel.querySelector("[data-lmi]").addEventListener("change",async e=>{ S.meta.showLmi=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(S.meta.showLmi && _fmMap.getZoom()<10) toast("Zoom in to a town to see income tracts."); drawLmiLayer(); });
   }
   if(UI.mapPanel==="areas"){
     const terrs=S.meta.territories||[];
@@ -3956,10 +4000,10 @@ async function geocodeAccount(id){
 }
 
 // ---- Address and stop search (Nominatim: one request per search, never per keystroke) ----
-async function geocodeQuery(q, limit=5){
+async function geocodeQuery(q, limit=5, outline=false){
   let vb="";
   if(_fmMap){ const b=_fmMap.getBounds().pad(2); vb=`&viewbox=${b.getWest().toFixed(4)},${b.getNorth().toFixed(4)},${b.getEast().toFixed(4)},${b.getSouth().toFixed(4)}`; }
-  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${limit}&countrycodes=us${vb}&q=${encodeURIComponent(q)}`);
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${limit}&countrycodes=us${vb}${outline?"&polygon_geojson=1&polygon_threshold=0.0005":""}&q=${encodeURIComponent(q)}`);
   if(!r.ok) throw Error("lookup "+r.status);
   return parsePlaces(await r.json());
 }
@@ -3968,7 +4012,9 @@ function parsePlaces(data){
     const a=d.address||{}, lat=+d.lat, lng=+d.lon; if(!isFinite(lat)||!isFinite(lng)) return null;
     const street=[a.house_number,a.road].filter(Boolean).join(" ");
     return {ll:[lat,lng], street, city:a.city||a.town||a.village||a.hamlet||a.suburb||"", zip:String(a.postcode||"").slice(0,5), state:a.state||"",
-      label:String(d.display_name||""), name: d.name && d.name!==a.road && d.name!==street ? String(d.name) : ""};
+      label:String(d.display_name||""), name: d.name && d.name!==a.road && d.name!==street ? String(d.name) : "",
+      area: /^(county|city|town|village|hamlet|municipality|postcode|state|suburb|neighbourhood|quarter|city_district|district)$/.test(d.addresstype||"") || d.class==="boundary",
+      ring: d.geojson && /Polygon/.test(d.geojson.type) ? ringFromGeoJSON(d.geojson) : null};
   }).filter(Boolean);
 }
 function localMatches(q, max=5){
@@ -3989,11 +4035,16 @@ function buildSearch(host){
   const inp=box.querySelector("input"), sr=box.querySelector(".fm-sr"), x=box.querySelector(".x");
   const show=html=>{ sr.innerHTML=html; sr.hidden=!html; };
   const stopRow=id=>{ const a=S.accounts[id]; return `<button type="button" data-stop="${esc(id)}"><b>${esc(a.name||"(no name)")}</b><span>${esc([a.addr,a.city].filter(Boolean).join(", "))}${geoOf(id)?"":" · no map location yet"}</span></button>`; };
-  inp.addEventListener("input",()=>{
-    const q=inp.value.trim(); x.hidden=!q; if(!q){ show(""); return; }
-    const m=localMatches(q);
-    show((m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Looks up the address</span></button>`);
-  });
+  const chips=()=>`<div class="h">Find businesses here</div><div class="fm-cats">${["Local businesses",...BIZ_CATS.slice(0,8).map(c=>c.label)].map(l=>`<button type="button" data-cat="${esc(l)}">${esc(l)}</button>`).join("")}</div><div class="fm-tip">Try “small business in Raleigh”, “restaurants open now”, “27601” or “Wake County”.</div>`;
+  const suggest=()=>{
+    const q=inp.value.trim(); x.hidden=!q; if(!q){ show(chips()); return; }
+    const m=localMatches(q), pq=parseMapQuery(q);
+    const where=pq.where==="me"?"near you":pq.where?"in "+pq.where:"in this area";
+    const bizRow=pq.kind==="biz"?`<button type="button" data-biz="1"><b>${esc(pq.generic||!pq.what?(pq.local?"Local businesses":"Businesses"):pq.what)} ${esc(where)}</b><span>${pq.local?"Local only · ":""}${pq.openNow?"Open now · ":""}Filter by hours, rush, type and your list</span></button>`:"";
+    const zipRow=pq.kind==="zip"?`<button type="button" data-zip="1"><b>ZIP ${esc(q)}</b><span>Show the ZIP outline</span></button>`:"";
+    show(bizRow+zipRow+(m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Address, town, county or place</span></button>`);
+  };
+  inp.addEventListener("input",suggest); inp.addEventListener("focus",()=>{ if(!inp.value.trim()) show(chips()); });
   x.addEventListener("click",()=>{ inp.value=""; x.hidden=true; show(""); clearSearchPin(); inp.focus(); });
   box.querySelector(".fm-cancel").addEventListener("click",()=>setMapSearch(false));
   inp.addEventListener("keydown",e=>{ if(e.key==="Escape") setMapSearch(false); });
@@ -4002,19 +4053,34 @@ function buildSearch(host){
     const q=inp.value.trim(); if(!q) return;
     inp.blur(); show(`<div class="msg" role="status">Looking up “${esc(q)}”…</div>`);
     try{
-      places=await geocodeQuery(q);
+      places=await geocodeQuery(q,5,true);
       if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div>`); return; }
-      if(places.length===1){ show(""); setMapSearch(false); dropSearchPin(places[0]); return; }
+      if(places.length===1 || (places[0].area && places[0].ring)){ show(""); setMapSearch(false); placeChosen(places[0]); return; }
       show(`<div class="h">Places</div>`+places.map((p,i)=>`<button type="button" data-place="${i}"><b>${esc(p.name||p.street||p.label.split(",")[0])}</b><span>${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</span></button>`).join(""));
     }catch(e){ show(`<div class="msg" role="status">Couldn't look that up. Check your signal and try again.</div>`); }
   };
-  box.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); lookup(); });
+  const zip=async z=>{ show(`<div class="msg" role="status">Finding ZIP ${esc(z)}…</div>`); const a=await lookupZipArea(z).catch(()=>null); if(!a){ show(`<div class="msg" role="status">Couldn't find ZIP ${esc(z)}.</div>`); return; } show(""); setMapSearch(false); showArea(a); };
+  const placeChosen=p=>{ if(p.area && p.ring){ UI.biz=null; showArea({name:p.name||p.city||p.label.split(",")[0], ring:p.ring, source:"OpenStreetMap"}); } else dropSearchPin(p); };
+  box.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const q=inp.value.trim(), pq=parseMapQuery(q);
+    if(pq.kind==="zip") zip(q); else if(pq.kind==="biz"){ show(""); setMapSearch(false); runBizSearch(pq); } else lookup(); });
   sr.addEventListener("click",e=>{
     const s=e.target.closest("[data-stop]"); if(s){ show(""); setMapSearch(false); goToStop(s.dataset.stop); return; }
-    const pl=e.target.closest("[data-place]"); if(pl){ show(""); setMapSearch(false); dropSearchPin(places[+pl.dataset.place]); return; }
+    const pl=e.target.closest("[data-place]"); if(pl){ show(""); setMapSearch(false); placeChosen(places[+pl.dataset.place]); return; }
+    const c=e.target.closest("[data-cat]"); if(c){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(c.dataset.cat==="Local businesses"?"local businesses":c.dataset.cat)); return; }
+    if(e.target.closest("[data-biz]")){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(inp.value)); return; }
+    if(e.target.closest("[data-zip]")){ zip(inp.value.trim()); return; }
     if(e.target.closest("[data-geo]")) lookup();
   });
 }
+function setBaseLayer(kind){
+  if(!_fmMap) return;
+  if(_baseLayer) _fmMap.removeLayer(_baseLayer);
+  _baseLayer = kind==="sat"
+    ? L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"})
+    : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"});
+  _baseLayer.addTo(_fmMap); _baseLayer.bringToBack();
+}
+function redrawArea(){ const a=UI.mapArea; if(!a || !_finderLayers()) return; _areaLayer.clearLayers(); if(a.ring) L.polygon(a.ring,{color:"#E5484D", weight:3, dashArray:"6 6", fillColor:"#C8175F", fillOpacity:.06, interactive:false}).addTo(_areaLayer); }
 function setMapSearch(open){
   UI.mapSearchOpen=!!open;
   const box=document.querySelector("#fm-map .fm-search"), m=document.getElementById("fm-map"); if(!box) return;
@@ -4045,7 +4111,7 @@ function dropSearchPin(p){
   _searchPin.bindPopup(()=>`<div class="fp"><div class="fp-name">${esc(title)}</div><div class="fp-meta">${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</div>
     ${_gpsLast?`<div class="fp-meta">${geoDist(_gpsLast,p.ll).toFixed(1)} mi from you</div>`:""}
     ${near?`<div class="fp-brief">Already on your list: <b>${esc(S.accounts[near].name||"")}</b></div>`:""}
-    <div class="fp-row">${near?`<button class="pin-quick fq-good" data-sp="open" data-id="${esc(near)}">Open stop</button>`:`<button class="pin-quick fq-good" data-sp="add">Add business here</button>`}<a class="fq-line" href="${esc(navUrl(p.ll))}" target="_blank" rel="noopener">Directions</a></div>
+    <div class="fp-row">${near?`<button class="pin-quick fq-good" data-sp="open" data-id="${esc(near)}">Open stop</button>`:`<button class="pin-quick fq-good" data-sp="add">Add business here</button>`}<a class="fq-line" href="${esc(navUrl(p.ll))}" target="_blank" rel="noopener">Directions</a><a class="fq-line" href="${esc(streetViewUrl(p.ll))}" target="_blank" rel="noopener">Street View</a></div>
     <div class="fp-row" style="margin-top:6px">${near?`<button class="fq-line" data-sp="add">Add another here</button>`:""}<button class="fq-line" data-sp="clear">Remove pin</button></div></div>`,
     {maxWidth:290, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,120]});
   _searchPin.on("popupopen",e=>{
@@ -4060,6 +4126,351 @@ function dropSearchPin(p){
   setTimeout(()=>_searchPin?.openPopup(), 250);
 }
 
+// ---- Finder: understands map searches like Google Maps, then lets you filter like a rep ----
+// "27601" -> ZIP outline (U.S. Census). "Wake County", "Cary NC" -> place outline (OpenStreetMap).
+// "small business", "restaurants in Raleigh", "local shops open now" -> businesses from OpenStreetMap,
+// filterable by local-only, open now, likely rush, type, and not on your list. All free, no keys.
+const BIZ_CATS = [
+  {k:"food", label:"Restaurants", words:/restaurant|food|eat|diner|grill|cafe|coffee|bakery|pizza|bbq|barbecue|bar\b|pub/, tags:{amenity:/^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court)$/, shop:/^(bakery|coffee|deli|confectionery)$/}},
+  {k:"retail", label:"Retail", words:/shop|store|retail|boutique|market|grocery|hardware|thrift|furniture|clothing/, tags:{shop:/./}},
+  {k:"office", label:"Offices", words:/office|insurance|attorney|lawyer|accountant|cpa|realtor|real estate|financial|consult/, tags:{office:/./}},
+  {k:"auto", label:"Auto", words:/\b(auto|cars?|tires?|mechanics?|garages?|body shops?|repairs?|gas|fuel|oil change)\b/, tags:{shop:/^(car|car_repair|car_parts|tyres|motorcycle)$/, amenity:/^(fuel|car_wash|car_rental)$/, craft:/./}},
+  {k:"beauty", label:"Salons", words:/salon|barber|nail|beauty|spa|hair|tattoo/, tags:{shop:/^(hairdresser|beauty|cosmetics|tattoo|massage)$/}},
+  {k:"health", label:"Medical", words:/doctor|dentist|clinic|medical|pharmacy|vet|chiropract|health|therapy/, tags:{amenity:/^(dentist|doctors|clinic|pharmacy|veterinary)$/, healthcare:/./, shop:/^(chemist|optician|medical_supply)$/}},
+  {k:"fitness", label:"Gyms", words:/gym|fitness|yoga|martial|dance studio/, tags:{leisure:/^(fitness_centre|sports_centre)$/}},
+  {k:"faith", label:"Churches", words:/church|chapel|ministr|worship|temple|mosque/, tags:{amenity:/^place_of_worship$/}},
+  {k:"lodging", label:"Hotels", words:/hotel|motel|inn\b|lodging/, tags:{tourism:/^(hotel|motel|guest_house)$/}},
+  {k:"care", label:"Childcare", words:/daycare|childcare|preschool|child care/, tags:{amenity:/^(childcare|kindergarten)$/}},
+];
+const GENERIC_BIZ = /^(all |any )?(small |local |independent |mom and pop |mom & pop )*(business(es)?|companies|places|shops and stores|commercial|everything)$/;
+function parseMapQuery(raw){
+  let q=String(raw||"").trim().toLowerCase().replace(/\s+/g," ");
+  const out={raw:String(raw||"").trim(), kind:"place", what:"", where:"", local:false, openNow:false, cat:null, generic:false};
+  if(!q) return out;
+  if(/^\d{5}$/.test(q)){ out.kind="zip"; out.where=q; return out; }
+  if(/^\d+\s+\S/.test(q)) return out; // a street address
+  if(/\b(small|local|independent|mom (and|&) pop|family owned)\b/.test(q)){ out.local=true; }
+  if(/\bopen (now|today)\b/.test(q)){ out.openNow=true; q=q.replace(/\bopen (now|today)\b/,"").trim(); }
+  let what=q, where="";
+  const m=q.match(/^(.*?)\s+(?:in|near|around|by)\s+(.+)$/), mr=out.raw.replace(/\s+/g," ").replace(/\bopen (now|today)\b/i,"").trim().match(/^(.*?)\s+(?:in|near|around|by)\s+(.+)$/i);
+  if(m){ what=m[1].trim(); where=(mr?mr[2]:m[2]).trim(); }
+  if(/\bnear me$/.test(what)){ what=what.replace(/\s*near me$/,""); where="me"; }
+  const bare=what.replace(/\b(small|local|independent|family owned|mom (and|&) pop)\b/g,"").trim();
+  const cat=BIZ_CATS.find(c=>c.words.test(bare));
+  const generic=GENERIC_BIZ.test(what) || /^(business(es)?|shops?|stores?)$/.test(bare);
+  if(generic || cat || out.local || out.openNow || (where && !/\d/.test(what))){
+    out.kind="biz"; out.what=bare||what; out.cat=generic&&!cat?null:cat||null; out.generic=generic&&!cat; out.where=where;
+  }
+  return out;
+}
+function bizCategory(tags){
+  for(const c of BIZ_CATS) for(const [k,re] of Object.entries(c.tags)) if(tags[k] && re.test(tags[k])) return c;
+  return null;
+}
+function bizTypeLabel(tags){
+  const raw=tags.shop||tags.amenity||tags.office||tags.craft||tags.healthcare||tags.leisure||tags.tourism||"";
+  const s=String(raw).replace(/_/g," ").replace(/^yes$/,"business");
+  return s ? s[0].toUpperCase()+s.slice(1) : "Business";
+}
+// OpenStreetMap opening_hours -> FieldMind's open_by_day / close_by_day. One same-day interval per day only.
+function parseOsmHours(s){
+  s=String(s||"").trim(); if(!s) return null;
+  const D=["su","mo","tu","we","th","fr","sa"], open={}, close={}; let any=false;
+  if(s==="24/7"){ WEEKDAYS.forEach(d=>{ open[d]="00:00"; close[d]="23:59"; }); return {open_by_day:open, close_by_day:close}; }
+  const seen=new Set();
+  for(const part of s.split(";").map(x=>x.trim()).filter(Boolean)){
+    const m=part.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*(.*)$/);
+    if(!m) return null;
+    const daysTxt=m[1]||"Mo-Su", time=m[2].trim(); const days=[];
+    for(const seg of daysTxt.split(",")){
+      const [a,b]=seg.split("-").map(x=>D.indexOf(x.toLowerCase())); if(a<0) return null;
+      if(b===undefined) days.push(a); else for(let i=a;;i=(i+1)%7){ days.push(i); if(i===b) break; }
+    }
+    let o=null,c=null;
+    if(/^(off|closed)$/i.test(time)){ o=c=null; }
+    else { const t=time.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/); if(!t) { days.forEach(d=>{ seen.add(d); delete open[WEEKDAYS[d]]; delete close[WEEKDAYS[d]]; }); continue; }
+      o=t[1].padStart(2,"0")+":"+t[2]; c=t[3].padStart(2,"0")+":"+t[4]; if(c==="24:00") c="23:59"; if(c<=o) { days.forEach(d=>seen.add(d)); continue; } }
+    days.forEach(d=>{ seen.add(d); const k=WEEKDAYS[d]; if(o===null){ close[k]=null; } else { open[k]=o; close[k]=c; } any=true; });
+  }
+  if(!any) return null;
+  WEEKDAYS.forEach((k,i)=>{ if(!seen.has(i)) close[k]=null; }); // OSM: days not listed are closed
+  return {open_by_day:open, close_by_day:close};
+}
+function hoursStatusAt(h, when=new Date()){
+  if(!h) return "unknown";
+  const d=WEEKDAYS[when.getDay()], clock=pad(when.getHours())+":"+pad(when.getMinutes()), o=h.open_by_day[d], c=h.close_by_day[d];
+  if(c===null) return "closed";
+  if(!o || !c) return "unknown";
+  if(clock<o || clock>=c) return "closed";
+  return (Number(c.slice(0,2))*60+Number(c.slice(3)))-(when.getHours()*60+when.getMinutes())<=60 ? "soon" : "open";
+}
+// Rush is an estimate from the type of business and the clock. No free source has live busyness.
+function likelyRush(tags, when=new Date()){
+  const m=when.getHours()*60+when.getMinutes(), dow=when.getDay(), in_=(a,b)=>m>=a&&m<b;
+  const t=tags.amenity||tags.shop||"";
+  if(/^(restaurant|fast_food|food_court|deli)$/.test(t) && (in_(690,810)||in_(1020,1170))) return "Meal rush likely";
+  if(/^(cafe|coffee|bakery)$/.test(t) && in_(420,570)) return "Morning rush likely";
+  if(/^(bar|pub)$/.test(t) && in_(1080,1380)) return "Evening crowd likely";
+  if(t==="place_of_worship" && (dow===0 || (dow===3 && in_(1080,1260)))) return "Service times likely";
+  if(t==="fuel" && (in_(420,540)||in_(960,1080))) return "Commute rush likely";
+  return "";
+}
+let _areaLayer=null, _resultLayer=null;
+function _finderLayers(){
+  if(!_fmMap) return false;
+  if(!_areaLayer || _areaLayer._owner!==_fmMap){ _areaLayer=L.layerGroup().addTo(_fmMap); _areaLayer._owner=_fmMap; }
+  if(!_resultLayer || _resultLayer._owner!==_fmMap){ _resultLayer=L.layerGroup().addTo(_fmMap); _resultLayer._owner=_fmMap; }
+  return true;
+}
+function simplifyRing(pts, tol=0.0004, max=400){
+  const sq=(p,a,b)=>{ let x=a[0],y=a[1],dx=b[0]-x,dy=b[1]-y; if(dx||dy){ const t=Math.max(0,Math.min(1,((p[0]-x)*dx+(p[1]-y)*dy)/(dx*dx+dy*dy))); x+=dx*t; y+=dy*t; } dx=p[0]-x; dy=p[1]-y; return dx*dx+dy*dy; };
+  const run=(t)=>{ const keep=new Uint8Array(pts.length); keep[0]=keep[pts.length-1]=1; const st=[[0,pts.length-1]];
+    while(st.length){ const [f,l]=st.pop(); let md=0,ix=0; for(let i=f+1;i<l;i++){ const d=sq(pts[i],pts[f],pts[l]); if(d>md){ md=d; ix=i; } } if(md>t*t){ keep[ix]=1; st.push([f,ix],[ix,l]); } }
+    return pts.filter((_,i)=>keep[i]); };
+  let out=pts.length>4?run(tol):pts.slice(); while(out.length>max){ tol*=1.6; out=run(tol); }
+  return out;
+}
+function ringFromGeoJSON(g){ // largest outer ring as [lat,lng]
+  if(!g) return null;
+  const polys = g.type==="Polygon" ? [g.coordinates] : g.type==="MultiPolygon" ? g.coordinates : g.type==="FeatureCollection" ? g.features.flatMap(f=>f.geometry?.type==="Polygon"?[f.geometry.coordinates]:f.geometry?.type==="MultiPolygon"?f.geometry.coordinates:[]) : [];
+  let best=null, area=0;
+  for(const p of polys){ const r=p[0]; if(!r || r.length<4) continue; let a=0; for(let i=0,j=r.length-1;i<r.length;j=i++) a+=(r[j][0]+r[i][0])*(r[j][1]-r[i][1]); a=Math.abs(a); if(a>area){ area=a; best=r; } }
+  return best ? simplifyRing(best.map(([x,y])=>[y,x])) : null;
+}
+async function lookupZipArea(zip){
+  const url="https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84/query?where="+encodeURIComponent(`ZCTA5='${zip}'`)+"&outFields=ZCTA5&returnGeometry=true&outSR=4326&maxAllowableOffset=0.0003&f=geojson";
+  try{ const r=await fetch(url); if(r.ok){ const ring=ringFromGeoJSON(await r.json()); if(ring) return {name:"ZIP "+zip, ring, source:"U.S. Census ZIP area"}; } }catch(e){}
+  const places=await geocodeQuery(zip+", USA", 1, true);
+  const p=places[0]; if(!p) return null;
+  return p.ring ? {name:"ZIP "+zip, ring:p.ring, source:"OpenStreetMap"} : {name:"ZIP "+zip, center:p.ll, source:"OpenStreetMap"};
+}
+function showArea(area){
+  if(!area || !_finderLayers()) return;
+  UI.mapArea=area; redrawArea();
+  if(area.ring){
+    _fmMap.fitBounds(L.latLngBounds(area.ring),{paddingTopLeft:[20,70], paddingBottomRight:[20,190]});
+  } else if(area.center) _fmMap.setView(area.center, 13);
+  renderFinder();
+}
+function clearArea(){ UI.mapArea=null; _areaLayer?.clearLayers(); renderFinder(); }
+async function saveAreaAsTerritory(){
+  const a=UI.mapArea; if(!a?.ring) return;
+  const t={id:uid(), name:a.name, pts:a.ring.map(p=>[+p[0].toFixed(5), +p[1].toFixed(5)]), at:new Date().toISOString()};
+  S.meta.territories=(S.meta.territories||[]).concat(t);
+  try{ await Store.saveMeta(); }catch(e){}
+  UI.mapTerritory=t.id; clearArea(); mapRefresh();
+  const pr=territoryProgress(t,_fmIds); toast(`Saved ${t.name} · ${pr.total} stop${pr.total===1?"":"s"} inside`);
+}
+async function fetchBusinesses(bounds){
+  const b=`${bounds.getSouth().toFixed(5)},${bounds.getWest().toFixed(5)},${bounds.getNorth().toFixed(5)},${bounds.getEast().toFixed(5)}`;
+  const ql=`[out:json][timeout:25];(
+nwr["name"]["shop"](${b});
+nwr["name"]["office"](${b});
+nwr["name"]["craft"](${b});
+nwr["name"]["healthcare"](${b});
+nwr["name"]["amenity"~"^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|bank|pharmacy|fuel|dentist|doctors|clinic|veterinary|car_wash|car_rental|childcare|kindergarten|place_of_worship|community_centre|library|post_office)$"](${b});
+nwr["name"]["tourism"~"^(hotel|motel|guest_house)$"](${b});
+nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
+);out center tags 600;`;
+  const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql)});
+  if(!r.ok) throw Error("overpass "+r.status);
+  const j=await r.json();
+  return (j.elements||[]).map(e=>{
+    const t=e.tags||{}, lat=e.lat??e.center?.lat, lng=e.lon??e.center?.lon; if(!isFinite(lat)||!isFinite(lng)) return null;
+    const street=[t["addr:housenumber"],t["addr:street"]].filter(Boolean).join(" ");
+    return {key:e.type+"/"+e.id, name:String(t.name), ll:[lat,lng], tags:t, type:bizTypeLabel(t), cat:bizCategory(t),
+      addr:street, city:t["addr:city"]||"", zip:String(t["addr:postcode"]||"").slice(0,5),
+      phone:t.phone||t["contact:phone"]||"", website:(w=>safeHttpUrl(/^https?:/i.test(w)?w:(w?"https://"+w:""))||"")(String(t.website||t["contact:website"]||"")),
+      chain:!!(t.brand||t["brand:wikidata"]||t["brand:wikipedia"]), hoursText:t.opening_hours||"", hours:parseOsmHours(t.opening_hours),
+      osm:`https://www.openstreetmap.org/${e.type}/${e.id}`};
+  }).filter(Boolean);
+}
+async function runBizSearch(pq){
+  if(!_finderLayers()) return;
+  let bounds=null, ring=null, near=null;
+  if(pq.where==="me"){ if(!_gpsLast){ _gpsFollow=true; _startGPS(); toast("Turn on location, then search again."); return; } near=_gpsLast; bounds=L.latLng(_gpsLast).toBounds(8000); }
+  else if(pq.where){
+    toast(`Finding ${pq.where}…`);
+    const area = /^\d{5}$/.test(pq.where) ? await lookupZipArea(pq.where) : await (async()=>{ const p=(await geocodeQuery(pq.where,1,true))[0]; return p ? (p.ring?{name:p.name||p.city||pq.where, ring:p.ring}:{name:p.name||pq.where, center:p.ll}) : null; })();
+    if(!area){ toast(`Couldn't find ${pq.where}.`); return; }
+    showArea(area); ring=area.ring||null; bounds=ring?L.latLngBounds(ring):L.latLng(area.center).toBounds(6000);
+  } else if(UI.mapArea?.ring){ ring=UI.mapArea.ring; bounds=L.latLngBounds(ring); }
+  else bounds=_fmMap.getBounds();
+  const span=Math.max(bounds.getNorth()-bounds.getSouth(), bounds.getEast()-bounds.getWest());
+  if(span>1.2){ toast("That area is too big. Zoom in, or search a town or ZIP."); return; }
+  UI.biz={pq, items:null, loading:true, f:{local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.cat?.k||"", sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
+  renderFinder();
+  try{
+    let items=await fetchBusinesses(bounds);
+    if(ring) items=items.filter(i=>pointInPolygon(i.ll, ring));
+    if(!pq.cat && !pq.generic && pq.what){ const words=pq.what.split(" ").filter(w=>w.length>2); if(words.length) items=items.filter(i=>{ const h=(i.name+" "+i.type+" "+(i.tags.cuisine||"")).toLowerCase(); return words.every(w=>h.includes(w.replace(/s$/,""))); }); }
+    const seen=new Set(); items=items.filter(i=>{ const k=i.name.toLowerCase()+"|"+i.ll.map(x=>x.toFixed(3)).join(); if(seen.has(k)) return false; seen.add(k); return true; });
+    items.forEach(i=>{ i.onList=nearestNamed(i); });
+    try{ await loadLmi(bounds); }catch(e){}
+    items.forEach(i=>{ i.lmi=lmiAt(i.ll); });
+    if(UI.biz?.pq!==pq) return;
+    UI.biz.items=items; UI.biz.loading=false;
+    if(!ring && items.length && pq.where) _fmMap.fitBounds(L.latLngBounds(items.map(i=>i.ll)),{padding:[40,40], maxZoom:16});
+  }catch(e){ if(UI.biz) { UI.biz.loading=false; UI.biz.error=true; } }
+  renderFinder();
+}
+function nearestNamed(item){
+  const n=item.name.toLowerCase().replace(/[^a-z0-9]/g,"");
+  for(const id of Object.keys(S.accounts)){ const g=geoOf(id); const an=(S.accounts[id].name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    if(g && geoDist(g,item.ll)<0.06 && (an===n || an.includes(n) || n.includes(an))) return id; }
+  return null;
+}
+function bizFiltered(){
+  const B=UI.biz; if(!B?.items) return [];
+  const now=new Date(), f=B.f;
+  let list=B.items.filter(i=>(!f.local||!i.chain) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51));
+  const from=_gpsLast||B.from;
+  list.forEach(i=>i.mi=from?geoDist(from,i.ll):0);
+  return f.sort==="az" ? list.sort((a,b)=>a.name.localeCompare(b.name)) : list.sort((a,b)=>a.mi-b.mi);
+}
+function streetViewUrl(ll){ return ll ? `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${(+ll[0]).toFixed(6)},${(+ll[1]).toFixed(6)}` : "#"; }
+function googleSearchUrl(q, ll){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q)+(ll?"":""); }
+async function addBizToList(item){
+  if(item.onList){ goToStop(item.onList); return; }
+  const b={name:item.name, addr:item.addr, city:item.city, zip:item.zip, phone:item.phone, contact:"", bizType:item.type, list:"rep", origin:"rep", discovery:{kind:"independent"}, pin:{lat:+item.ll[0].toFixed(6), lon:+item.ll[1].toFixed(6)}};
+  if(b.phone) b.publicContact=true; // published on the business's own public listing
+  const existing=S.accounts[accountId(b)]?.id || matchAccount(b,S.accounts);
+  if(existing){ item.onList=existing; renderFinder(); toast("Already on your list."); return; }
+  b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true;
+  const before=S; S={...S, accounts:{...S.accounts, [b.id]:b}};
+  try{ if(await Store.saveAccounts()===false) throw Error("Not saved"); }catch(e){ S=before; toast("Not saved. Try again."); return; }
+  if(item.hours){ const n=note(b.id); n.postedHours={status:"found", value:item.hoursText, link:item.osm, researchedAt:new Date().toISOString().slice(0,10), ...item.hours}; try{ await Store.saveNote(b.id); }catch(e){} }
+  item.onList=b.id; if(!_fmIds.includes(b.id)) _fmIds.push(b.id);
+  renderFinder(); mapRefresh();
+  toast(`Added ${clip(item.name,24)}`, {label:"Undo", fn:async()=>{ const s2={...S, accounts:{...S.accounts}}; delete s2.accounts[b.id]; S=s2; delete S.notes[b.id]; try{ await Store.saveAccounts(); await Store.deleteNote(b.id); }catch(e){} item.onList=null; _fmIds=_fmIds.filter(x=>x!==b.id); renderFinder(); mapRefresh(); }});
+}
+function bizRowHtml(i, idx, now){
+  const st=hoursStatusAt(i.hours, now), rush=likelyRush(i.tags, now);
+  const hrs = st==="open"?`<span class="g">Open</span>`: st==="soon"?`<span class="w">Closes soon</span>`: st==="closed"?`<span class="r">Closed</span>`:`<span>Hours unknown</span>`;
+  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${esc(i.type)}${i.chain?" · Chain":" · Local"}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
+  <div class="fr-acts"><a href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a>${i.phone?`<a href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}<a href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.website?`<a href="${esc(i.website)}" target="_blank" rel="noopener">Website</a>`:""}<button data-fr="add" data-i="${idx}" class="${i.onList?"":"pri"}">${i.onList?"On your list":"+ Add"}</button></div></li>`;
+}
+function renderFinder(){
+  const host=document.getElementById("fm-map"); if(!host || !_finderLayers()) return;
+  let box=host.querySelector(".fm-finder");
+  if(!box){ box=document.createElement("div"); box.className="fm-finder"; L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box); host.appendChild(box); box.addEventListener("click",finderClick); }
+  const A=UI.mapArea, B=UI.biz;
+  host.classList.toggle("finding", !!(A||B));
+  _resultLayer.clearLayers();
+  if(!A && !B){ box.hidden=true; box.innerHTML=""; return; }
+  box.hidden=false;
+  if(!B){
+    box.innerHTML=`<div class="ff-h"><div><b>${esc(A.name)}</b><span>${esc(A.source||"OpenStreetMap")} outline</span></div><button class="ff-x" data-fr="close" aria-label="Close">✕</button></div>
+      <div class="ff-acts"><button class="pri" data-fr="bizhere">Businesses here</button>${A.ring?`<button data-fr="savearea">Save as area</button>`:""}</div>`;
+    return;
+  }
+  const now=new Date(), f=B.f, list=bizFiltered();
+  const cats=B.items?[...new Set(B.items.map(i=>i.cat?.k).filter(Boolean))].map(k=>BIZ_CATS.find(c=>c.k===k)):[];
+  const chip=(k,label,on)=>`<button class="ff-chip${on?" on":""}" data-ff="${k}" aria-pressed="${!!on}">${label}</button>`;
+  const title=B.pq.generic||!B.pq.what ? (f.local?"Local businesses":"Businesses") : B.pq.what.replace(/^./,c=>c.toUpperCase());
+  const scope=B.pq.where&&B.pq.where!=="me" ? (A?.name||B.pq.where) : A?.name || (B.pq.where==="me"?"near you":"in this area");
+  let body;
+  if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p>`;
+  else if(B.error) body=`<p class="ff-msg" role="status">Couldn't reach OpenStreetMap. Try again in a minute.</p>`;
+  else if(!list.length) body=`<p class="ff-msg">${B.items.length?"Nothing matches these filters.":"OpenStreetMap has no matching businesses here."} <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Search Google Maps</a></p>`;
+  else body=`<ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
+  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}</span></div><button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
+    <div class="ff-chips">${chip("local","Local only",f.local)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+  list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
+    const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
+    m.on("click",()=>focusBiz(idx)); });
+}
+function focusBiz(idx){
+  const host=document.getElementById("fm-map"), row=host?.querySelector(`.fr[data-i="${idx}"]`), i=UI.biz?.items?.[idx]; if(!i) return;
+  host.querySelectorAll(".fr.on").forEach(r=>r.classList.remove("on"));
+  if(row){ row.classList.add("on"); row.scrollIntoView({block:"nearest", behavior:"smooth"}); }
+  _fmMap.panTo(i.ll);
+}
+function finderClick(e){
+  const ff=e.target.closest("[data-ff]"), fr=e.target.closest("[data-fr]");
+  if(ff){ const k=ff.dataset.ff, f=UI.biz.f;
+    if(k==="savearea") return saveAreaAsTerritory();
+    if(k==="sort") f.sort=f.sort==="near"?"az":"near"; else if(k.startsWith("cat:")) f.cat=f.cat===k.slice(4)?"":k.slice(4); else f[k]=!f[k];
+    if(k==="util" && f.util && !_utilPolys){ utilityPolys().then(()=>renderFinder()).catch(()=>toast(`Couldn't load the ${utilityName()} service area right now.`)); }
+    renderFinder(); return; }
+  if(!fr) return;
+  const a=fr.dataset.fr, i=UI.biz?.items?.[+fr.dataset.i];
+  if(a==="close"){ UI.biz=null; clearArea(); return; }
+  if(a==="savearea") return saveAreaAsTerritory();
+  if(a==="bizhere") return runBizSearch({...parseMapQuery("local businesses"), raw:"businesses"});
+  if(a==="focus" && i) return focusBiz(+fr.dataset.i);
+  if(a==="add" && i) return addBizToList(i);
+}
+
+// ---- Utility service territory (public federal data via PNNL / HIFLD) ----
+// Used to tell whether a business sits inside your utility's service area. Holes (towns and co-ops
+// that the utility does not serve) are kept, so a point inside a hole counts as outside.
+const UTILITY_SVC="https://eedgis.pnnl.gov/arcgis/rest/services/Hosted/Electric_Service_Territories/FeatureServer/0/query";
+function utilityShort(){ const n=utilityName(); return n.split(/\s+/).length>1 ? n.split(/\s+/).map(w=>w[0]).join("").toUpperCase() : n; }
+function utilityName(){ return S.meta.utilityName || "Duke Energy Progress"; }
+let _utilPolys=null, _utilLoading=null, _utilLayer=null;
+function utilityPolys(){
+  if(_utilPolys) return Promise.resolve(_utilPolys);
+  if(_utilLoading) return _utilLoading;
+  const key="fieldmind.utility."+utilityName().toLowerCase();
+  try{ const c=JSON.parse(localStorage.getItem(key)||"null"); if(c && Date.now()-c.at<30*86400000 && Array.isArray(c.polys)){ _utilPolys=c.polys; return Promise.resolve(_utilPolys); } }catch(e){}
+  const where=`UPPER(name) LIKE '${utilityName().toUpperCase().replace(/[^A-Z0-9 &.-]/g,"")}%'`;
+  const url=UTILITY_SVC+"?where="+encodeURIComponent(where)+"&outFields=name&returnGeometry=true&outSR=4326&maxAllowableOffset=0.002&f=geojson";
+  _utilLoading=fetch(url).then(r=>{ if(!r.ok) throw Error("territory "+r.status); return r.json(); }).then(g=>{
+    const polys=[]; for(const f of g.features||[]){ const geo=f.geometry; if(!geo) continue;
+      const ps=geo.type==="Polygon"?[geo.coordinates]:geo.type==="MultiPolygon"?geo.coordinates:[];
+      for(const p of ps) polys.push(p.map(r=>r.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]))); }
+    if(!polys.length) throw Error("no territory");
+    _utilPolys=polys; try{ localStorage.setItem(key, JSON.stringify({at:Date.now(), polys})); }catch(e){}
+    return polys;
+  }).finally(()=>{ _utilLoading=null; });
+  return _utilLoading;
+}
+function inUtility(ll, polys=_utilPolys){
+  if(!polys) return null;
+  for(const p of polys){ if(pointInPolygon(ll,p[0]) && !p.slice(1).some(h=>pointInPolygon(ll,h))) return true; }
+  return false;
+}
+async function toggleUtilityLayer(on){
+  UI.showUtility=on; S.meta.showUtility=on; try{ await Store.saveMeta(); }catch(e){}
+  drawUtilityLayer();
+}
+async function drawUtilityLayer(){
+  if(!_fmMap) return;
+  if(_utilLayer && _utilLayer._owner===_fmMap) _utilLayer.clearLayers(); else { _utilLayer=L.layerGroup().addTo(_fmMap); _utilLayer._owner=_fmMap; }
+  if(!S.meta.showUtility) return;
+  try{ const polys=await utilityPolys();
+    if(!S.meta.showUtility || !_fmMap) return;
+    polys.forEach(p=>L.polygon(p,{color:"#2F6FB3", weight:2, fillColor:"#2F6FB3", fillOpacity:.05, interactive:false}).addTo(_utilLayer));
+  }catch(e){ toast(`Couldn't load the ${utilityName()} service area right now.`); }
+}
+
+
+// ---- Low-to-moderate income tracts (HUD, public). Area context only: it describes the census tract,
+// never the business or its owner, and is never stored on a record. ----
+const HUD_LMI_SVC="https://services.arcgis.com/VTyQ9soqVukalItT/arcgis/rest/services/Low_to_Moderate_Income_Population_by_Tract/FeatureServer/4/query";
+let _lmiTracts=[], _lmiKeys=new Set(), _lmiLayer=null, _lmiTimer=null;
+async function loadLmi(bounds){
+  const env=[bounds.getWest(),bounds.getSouth(),bounds.getEast(),bounds.getNorth()].map(v=>v.toFixed(4)).join(",");
+  const url=HUD_LMI_SVC+"?where=1%3D1&geometry="+encodeURIComponent(env)+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=GEOID,LOWMODPCT&returnGeometry=true&outSR=4326&maxAllowableOffset=0.0005&resultRecordCount=500&f=geojson";
+  const r=await fetch(url); if(!r.ok) throw Error("lmi "+r.status);
+  const g=await r.json();
+  for(const f of g.features||[]){ const p=f.properties||{}, id=String(p.GEOID||p.geoid||""); if(!id || _lmiKeys.has(id)) continue;
+    let pct=Number(p.LOWMODPCT??p.lowmodpct); if(!isFinite(pct)) continue; if(pct<=1) pct*=100;
+    const geo=f.geometry, ps=geo?.type==="Polygon"?[geo.coordinates]:geo?.type==="MultiPolygon"?geo.coordinates:[];
+    _lmiKeys.add(id); _lmiTracts.push({id, pct:Math.round(pct), polys:ps.map(pl=>pl.map(rg=>rg.map(([x,y])=>[y,x])))}); }
+}
+function lmiAt(ll){ for(const t of _lmiTracts) for(const p of t.polys) if(pointInPolygon(ll,p[0]) && !p.slice(1).some(hh=>pointInPolygon(ll,hh))) return t.pct; return null; }
+async function drawLmiLayer(){
+  if(!_fmMap) return;
+  if(_lmiLayer && _lmiLayer._owner===_fmMap) _lmiLayer.clearLayers(); else { _lmiLayer=L.layerGroup().addTo(_fmMap); _lmiLayer._owner=_fmMap; }
+  if(!S.meta.showLmi) return;
+  if(_fmMap.getZoom()<10){ return; }
+  try{ await loadLmi(_fmMap.getBounds()); }catch(e){ toast("Couldn't load HUD income tracts right now."); return; }
+  if(!S.meta.showLmi || !_fmMap) return;
+  for(const t of _lmiTracts) if(t.pct>=51) t.polys.forEach(p=>L.polygon(p,{color:"#7A4FB3", weight:1, fillColor:"#7A4FB3", fillOpacity:.12, interactive:false}).addTo(_lmiLayer));
+}
+function lmiOnMove(){ if(!S.meta.showLmi) return; clearTimeout(_lmiTimer); _lmiTimer=setTimeout(drawLmiLayer, 900); }
 // ---- Per-stop address lookup from the business screen (asks first) ----
 let lookupPending=false;
 async function lookupPin(id){
@@ -4194,7 +4605,7 @@ function initMap(ids){
     _fmMap=L.map(mapEl,{zoomControl:true, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     _fmMap.zoomControl.setPosition("bottomleft");
     _fmMap.createPane("fmTerr").style.zIndex=350;
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}).addTo(_fmMap);
+    setBaseLayer(S.meta.mapBase||"map");
     _terrLayer=L.layerGroup().addTo(_fmMap); _clusterLayer=L.layerGroup().addTo(_fmMap); _routeLayer=L.layerGroup().addTo(_fmMap);
     ids.forEach(id=>{ const m=makePin(id); if(m) _pinLayers[id]=m; });
     const placed=Object.keys(_pinLayers);
@@ -4202,6 +4613,10 @@ function initMap(ids){
     _fmMap.on("zoomend", ()=>mapRefresh());
     _fmMap.on("moveend", ()=>{ const c=_fmMap.getCenter(); _fmView={c:[c.lat,c.lng], z:_fmMap.getZoom(), scope:UI.prepBatch||""}; try{ sessionStorage.setItem("fieldmind.mapView", JSON.stringify(_fmView)); }catch(e){} });
     buildSearch(mapEl);
+    if(S.meta.showUtility) drawUtilityLayer();
+    if(S.meta.showLmi) drawLmiLayer();
+    _fmMap.on("moveend", lmiOnMove);
+    if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
     _fmMap.on("click", e=>{ if(UI.placingPin){ const w=_fmMap.wrapLatLng(e.latlng), pin={lat:w.lat, lon:w.lng}; UI.placingPin=false; mapRefresh(); if(validPin(pin)) openAccountForm(null,null,pin); return; } if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
