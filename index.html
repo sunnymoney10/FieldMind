@@ -425,15 +425,15 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fq-line{background:#fff!important;border:1px solid #D6D1C6!important;color:#1C2022!important}
 .pin-quick:active,.fq-line:active{transform:scale(.97)}
 .fm-ov{position:absolute;z-index:900;font-family:var(--body)}
-.fm-legend{top:10px;left:10px;background:rgba(28,32,34,.9);backdrop-filter:blur(6px);border-radius:var(--r);padding:8px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
-.fm-leg-h{font-size:var(--fs-xs);color:#BAC3C5;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 2px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.fm-leg-clear{background:none;border:0;color:#DCEF55;font:600 var(--fs-xs) var(--body);text-transform:none;letter-spacing:0;cursor:pointer;padding:0 10px;min-height:44px}
-.fm-leg-row{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:#F1EBDF;font:500 var(--fs-sm) var(--body);padding:5px 6px;min-height:44px;border-radius:var(--r-sm);cursor:pointer;text-align:left}
-.fm-leg-row i{width:11px;height:11px;border-radius:var(--r-full);border:1.5px solid rgba(255,255,255,.5);flex-shrink:0}
-.fm-leg-row span{flex:1}.fm-leg-row b{color:#BAC3C5;font-weight:600}
-.fm-leg-row.on{background:rgba(220,239,85,.16)}.fm-leg-row.dim{opacity:.45}
-.fm-legend.mini{padding:0 4px;min-width:0}.fm-leg-mini{display:flex;gap:8px;align-items:center;background:none;border:0;color:#F1EBDF;font:700 var(--fs-sm) var(--body);min-height:44px;padding:0 8px;cursor:pointer}.fm-leg-mini i{display:inline-block;width:10px;height:10px;border-radius:var(--r-full);margin-right:4px;border:1.5px solid rgba(255,255,255,.5);vertical-align:-1px;font-style:normal}
-.fm-leg-hide{background:none;border:0;color:#BAC3C5;font:600 var(--fs-xs) var(--body);cursor:pointer;padding:0 10px;min-height:44px;text-transform:none;letter-spacing:0}
+.fm-legend{top:10px;left:10px;background:color-mix(in srgb,var(--surface) 92%,transparent);color:var(--ink);backdrop-filter:blur(6px);border-radius:var(--r);padding:8px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.fm-leg-h{font-size:var(--fs-xs);color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 2px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fm-leg-clear{background:none;border:0;color:var(--tint);font:600 var(--fs-xs) var(--body);text-transform:none;letter-spacing:0;cursor:pointer;padding:0 10px;min-height:44px}
+.fm-leg-row{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:var(--ink);font:500 var(--fs-sm) var(--body);padding:5px 6px;min-height:44px;border-radius:var(--r-sm);cursor:pointer;text-align:left}
+.fm-leg-row i{width:11px;height:11px;border-radius:var(--r-full);border:1.5px solid rgba(0,0,0,.15);flex-shrink:0}
+.fm-leg-row span{flex:1}.fm-leg-row b{color:var(--muted);font-weight:600}
+.fm-leg-row.on{background:var(--tint-soft)}.fm-leg-row.dim{opacity:.45}
+.fm-legend.mini{padding:0 4px;min-width:0}.fm-leg-mini{display:flex;gap:8px;align-items:center;background:none;border:0;color:var(--ink);font:700 var(--fs-sm) var(--body);min-height:44px;padding:0 8px;cursor:pointer}.fm-leg-mini i{display:inline-block;width:10px;height:10px;border-radius:var(--r-full);margin-right:4px;border:1.5px solid rgba(0,0,0,.15);vertical-align:-1px;font-style:normal}
+.fm-leg-hide{background:none;border:0;color:var(--tint);font:600 var(--fs-xs) var(--body);cursor:pointer;padding:0 10px;min-height:44px;text-transform:none;letter-spacing:0}
 .fm-toolbar{right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .fm-toolbar button{width:50px;height:50px;border-radius:var(--r);background:rgba(28,32,34,.92);color:#F1EBDF;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .fm-toolbar small{font-size:10px;font-weight:600}
@@ -692,6 +692,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .fr-acts{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}.fr-acts::-webkit-scrollbar{display:none}
 .fr-acts a,.fr-acts button{flex:0 0 auto;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:0;background:var(--surface-2);color:var(--tint);font:600 14px var(--body);text-decoration:none;cursor:pointer}
 .fr-acts button.pri{background:var(--tint);color:#fff}
+.ff-near{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:10px 12px;border-radius:12px;background:var(--tint-soft);font-size:14px;color:var(--ink)}.ff-near span{flex:1}.ff-near button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--tint);color:#fff;font:600 15px var(--body)}
+.ffa-link{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--surface-2);color:var(--tint);font:600 16px var(--body);text-decoration:none}
 .ff-msg{padding:12px 16px 16px;margin:0;color:var(--muted);font-size:15px}.ff-foot{padding:10px 16px 14px;margin:0;font-size:12px;color:var(--muted)}
 .fm-cats{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 10px}.fm-cats button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--body);cursor:pointer}
 .fm-tip{padding:4px 14px 12px;font-size:13px;color:var(--muted);background:var(--surface)}
@@ -3949,7 +3951,8 @@ function buildOverlays(){
 
   // Legend: compact pill by default; expanded rows filter the map
   const sf=UI.mapStatusFilter||"all", keys=Object.keys(PIN_STYLES).filter(k=>counts[k]);
-  if(!UI.mapLegendOpen){
+  if(!keys.length){ /* nothing on the map yet: no empty legend pill */ }
+  else if(!UI.mapLegendOpen){
     const leg=_overlay(`<button class="fm-leg-mini" aria-label="Show status legend" aria-expanded="false">${keys.map(k=>`<span><i style="background:${PIN_STYLES[k].fill}"></i>${counts[k]}</span>`).join("")}${sf!=="all"?"<span>· filtered</span>":""}</button>`, "fm-legend mini");
     leg.querySelector("button").addEventListener("click",()=>{ UI.mapLegendOpen=true; buildOverlays(); });
   } else {
@@ -4188,7 +4191,29 @@ function buildSearch(host){
     inp.blur(); show(`<div class="msg" role="status">Looking up “${esc(q)}”…</div>`);
     try{
       places=await geocodeQuery(q,5,true);
-      if(!places.length && fallbackBiz){ show(""); setMapSearch(false); runBizSearch(fallbackBiz); return; }
+      if(!/\d/.test(q)){ // "Clinton NC" means the town, not Clinton Road
+        const head=q.toLowerCase().replace(/,.*$/,"").replace(/\s+(nc|sc|va|ga|tn|north carolina|south carolina)$/,"").trim();
+        places.sort((a,b)=>(b.area&&b.ring?1:0)-(a.area&&a.ring?1:0));
+        const hit=places.find(p=>p.area && p.ring && (p.name||p.city||"").toLowerCase().replace(/^(city|town|village) of /,"")===head);
+        if(hit){ show(""); setMapSearch(false); placeChosen(hit); return; }
+      }
+      if(!places.length && fallbackBiz){
+        let pq={...fallbackBiz};
+        if(!pq.where){ // "star beauty world clinton nc 28328": the last words may be the place
+          const words=q.trim().split(/\s+/), zipW=words.find(w=>/^\d{5}$/.test(w));
+          const core=words.filter(w=>!/^\d{5}$/.test(w));
+          let found=null;
+          for(const n of [2,1,3]){ if(core.length<=n) continue;
+            const tail=core.slice(-n).join(" ");
+            if(n>1 && !/\b(nc|sc|va|ga|tn)$/i.test(tail) && n!==2) continue;
+            show(`<div class="msg" role="status">Looking for ${esc(tail)}…</div>`);
+            const hit=(await geocodeQuery(tail,3,true).catch(()=>[])).find(p=>p.area && p.ring);
+            if(hit){ found={what:core.slice(0,-n).join(" ").toLowerCase(), whatRaw:core.slice(0,-n).join(" "), where:tail, area:hit}; break; }
+          }
+          if(found) pq={...pq, what:found.what, whatRaw:found.whatRaw, where:found.where, raw:q, _area:{name:found.area.name||found.area.city||found.where, ring:found.area.ring, source:"OpenStreetMap"}};
+          else if(zipW) pq={...pq, what:core.join(" ").toLowerCase(), whatRaw:core.join(" "), where:zipW, raw:q};
+        }
+        show(""); setMapSearch(false); runBizSearch(pq); return; }
       if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div><button type="button" data-geoogle="1"><b>Search Google Maps for “${esc(q)}”</b><span>Opens Google Maps</span></button>`); return; }
       if(places.length===1 || (places[0].area && places[0].ring)){ show(""); setMapSearch(false); placeChosen(places[0]); return; }
       show(`<div class="h">Places</div>`+places.map((p,i)=>`<button type="button" data-place="${i}"><b>${esc(p.name||p.street||p.label.split(",")[0])}</b><span>${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</span></button>`).join(""));
@@ -4318,8 +4343,9 @@ function parseMapQuery(raw){
   }
   return out;
 }
-function bizCategory(tags){
-  for(const c of BIZ_CATS) for(const [k,re] of Object.entries(c.tags)) if(tags[k] && re.test(tags[k])) return c;
+function bizCategory(tags){ // specific kinds first; "any shop" (retail) last, or every salon would count as retail
+  const order=[...BIZ_CATS.filter(c=>c.k!=="retail"), ...BIZ_CATS.filter(c=>c.k==="retail")];
+  for(const c of order) for(const [k,re] of Object.entries(c.tags)) if(tags[k] && re.test(tags[k])) return c;
   return null;
 }
 function bizTypeLabel(tags){
@@ -4462,6 +4488,7 @@ async function runBizSearch(pq){
   if(!_finderLayers()) return;
   let bounds=null, ring=null, near=null;
   if(pq.where==="me"){ if(!_gpsLast){ _gpsFollow=true; _startGPS(); toast("Turn on location, then search again."); return; } near=_gpsLast; bounds=L.latLng(_gpsLast).toBounds(8000); }
+  else if(pq._area){ showArea(pq._area); ring=pq._area.ring; bounds=L.latLngBounds(ring); }
   else if(pq.where){
     toast(`Finding ${pq.where}…`);
     const area = /^\d{5}$/.test(pq.where) ? await lookupZipArea(pq.where) : await (async()=>{ const p=(await geocodeQuery(pq.where,1,true))[0]; return p ? (p.ring?{name:p.name||p.city||pq.where, ring:p.ring}:{name:p.name||pq.where, center:p.ll}) : null; })();
@@ -4471,18 +4498,21 @@ async function runBizSearch(pq){
   else bounds=_fmMap.getBounds();
   const span=Math.max(bounds.getNorth()-bounds.getSouth(), bounds.getEast()-bounds.getWest());
   if(span>1.2){ toast("That area is too big. Zoom in, or search a town or ZIP."); return; }
-  UI.biz={pq, items:null, loading:true, f:{local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.cat?.k||"", sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
+  UI.biz={pq, items:null, loading:true, f:{local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.named?"":(pq.cat?.k||""), sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
   renderFinder();
   try{
     let items=await fetchBusinesses(bounds);
     if(ring) items=items.filter(i=>pointInPolygon(i.ll, ring));
-    if(!pq.cat && !pq.generic && pq.what){ const words=pq.what.split(" ").filter(w=>w.length>2); if(words.length) items=items.filter(i=>{ const h=(i.name+" "+i.type+" "+(i.tags.cuisine||"")).toLowerCase(); return words.every(w=>h.includes(w.replace(/s$/,""))); }); }
+    let nearMiss=false;
+    if(pq.named || (!pq.cat && !pq.generic && pq.what)){ const words=pq.what.split(" ").filter(w=>w.length>2); if(words.length){
+      const hits=items.filter(i=>{ const h=(i.name+" "+i.type+" "+(i.tags.cuisine||"")).toLowerCase(); return words.every(w=>h.includes(w.replace(/s$/,""))); });
+      if(!hits.length && pq.cat){ items=items.filter(i=>i.cat?.k===pq.cat.k); nearMiss=items.length>0; } else items=hits; } }
     const seen=new Set(); items=items.filter(i=>{ const k=i.name.toLowerCase()+"|"+i.ll.map(x=>x.toFixed(3)).join(); if(seen.has(k)) return false; seen.add(k); return true; });
     items.forEach(i=>{ i.onList=nearestNamed(i); });
     try{ await loadLmi(bounds); }catch(e){}
     items.forEach(i=>{ i.lmi=lmiAt(i.ll); });
     if(UI.biz?.pq!==pq) return;
-    UI.biz.items=items; UI.biz.loading=false;
+    UI.biz.items=items; UI.biz.loading=false; UI.biz.nearMiss=nearMiss;
     if(!ring && items.length && pq.where) _fmMap.fitBounds(L.latLngBounds(items.map(i=>i.ll)),{padding:[40,40], maxZoom:16});
   }catch(e){ if(UI.biz) { UI.biz.loading=false; UI.biz.error=true; } }
   renderFinder();
@@ -4540,13 +4570,18 @@ function renderFinder(){
   const now=new Date(), f=B.f, list=bizFiltered();
   const cats=B.items?[...new Set(B.items.map(i=>i.cat?.k).filter(Boolean))].map(k=>BIZ_CATS.find(c=>c.k===k)):[];
   const chip=(k,label,on)=>`<button class="ff-chip${on?" on":""}" data-ff="${k}" aria-pressed="${!!on}">${label}</button>`;
-  const title=B.pq.generic||!B.pq.what ? (f.local?"Local businesses":"Businesses") : B.pq.what.replace(/^./,c=>c.toUpperCase());
+  const title=B.pq.generic||!B.pq.what ? (f.local?"Local businesses":"Businesses") : (B.pq.whatRaw||B.pq.what.replace(/^./,c=>c.toUpperCase()));
   const scope=B.pq.where&&B.pq.where!=="me" ? (A?.name||B.pq.where) : A?.name || (B.pq.where==="me"?"near you":"in this area");
   let body;
   if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p>`;
   else if(B.error) body=`<p class="ff-msg" role="status">Couldn't reach OpenStreetMap. Try again in a minute.</p>`;
-  else if(!list.length) body=`<p class="ff-msg">${B.items.length?"Nothing matches these filters.":"OpenStreetMap has no matching businesses here."} <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Search Google Maps</a></p>`;
+  else if(!list.length){
+    const named=B.pq.named||(!B.pq.cat&&!B.pq.generic&&B.pq.what);
+    body=`<p class="ff-msg">${B.items.length?(named?`OpenStreetMap doesn't list “${esc(B.pq.what)}” here.`:"Nothing matches these filters."):"OpenStreetMap has no matching businesses here."}</p>
+      <div class="ff-acts">${named?`<button class="pri" data-fr="addnamed">Add “${esc(clip(B.pq.whatRaw||B.pq.what,24))}”</button>`:""}<a class="ffa-link" href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)&&!B.pq.raw.toLowerCase().includes(String(scope).toLowerCase())?" "+scope:"")))}" target="_blank" rel="noopener">Google Maps</a></div>`;
+  }
   else body=`<ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
+  if(B.nearMiss && list.length) body=`<div class="ff-near"><span>No “${esc(B.pq.whatRaw||B.pq.what)}” in OpenStreetMap. Showing other ${esc(B.pq.cat.label.toLowerCase())} here.</span><button data-fr="addnamed">Add it</button></div>`+body;
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}</span></div><button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
     <div class="ff-chips">${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
@@ -4570,6 +4605,11 @@ function finderClick(e){
   const a=fr.dataset.fr, i=UI.biz?.items?.[+fr.dataset.i];
   if(a==="close"){ UI.biz=null; clearArea(); return; }
   if(a==="savearea") return saveAreaAsTerritory();
+  if(a==="addnamed"){ const B=UI.biz, A=UI.mapArea, where=String(B?.pq?.where||"");
+    const zip=(where.match(/\b\d{5}\b/)||B.pq.raw.match(/\b\d{5}\b/)||[""])[0];
+    const city=/^\d{5}$/.test(where)?"":nice(where.replace(/,?\s*(nc|sc|va|ga|tn)$/i,"").trim()) || (A?.name&&!/^ZIP /.test(A.name)?A.name:"");
+    const titled=B.pq.whatRaw || B.pq.what.replace(/\b[a-z]/g,c=>c.toUpperCase());
+    return openAccountForm(null,null,null,{fields:{name:titled, city, zip}}); }
   if(a==="bizhere") return runBizSearch({...parseMapQuery("local businesses"), raw:"businesses"});
   if(a==="focus" && i) return focusBiz(+fr.dataset.i);
   if(a==="add" && i) return addBizToList(i);
@@ -4610,11 +4650,14 @@ async function toggleUtilityLayer(on){
 }
 async function drawUtilityLayer(){
   if(!_fmMap) return;
+  if(S.meta.showUtility && !_utilPolys) toast(`Loading the ${utilityName()} service area…`);
   if(_utilLayer && _utilLayer._owner===_fmMap) _utilLayer.clearLayers(); else { _utilLayer=L.layerGroup().addTo(_fmMap); _utilLayer._owner=_fmMap; }
   if(!S.meta.showUtility) return;
   try{ const polys=await utilityPolys();
     if(!S.meta.showUtility || !_fmMap) return;
-    polys.forEach(p=>L.polygon(p,{color:"#2F6FB3", weight:2, fillColor:"#2F6FB3", fillOpacity:.05, interactive:false}).addTo(_utilLayer));
+    polys.forEach(p=>L.polygon(p,{color:"#1F5FA8", weight:3, fillColor:"#2F6FB3", fillOpacity:.14, interactive:false}).addTo(_utilLayer));
+    const c=_fmMap.getCenter(), inside=inUtility([c.lat,c.lng]);
+    toast(inside ? `Shaded blue: ${utilityName()} serves this area. Unshaded holes are towns or co-ops it doesn't serve.` : `${utilityName()} doesn't serve the center of this view. Its area is shaded blue.`);
   }catch(e){ toast(`Couldn't load the ${utilityName()} service area right now.`); }
 }
 

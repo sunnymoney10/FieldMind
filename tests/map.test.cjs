@@ -337,3 +337,10 @@ test('recap and calendar file are built on the phone from confirmed details only
   const ics=a.run(`icsFor('Install: Synthetic Salon','2026-12-12','x, y; z','1 Main St')`);
   assert.match(ics,/DTSTART;VALUE=DATE:20261212/); assert.match(ics,/DTEND;VALUE=DATE:20261213/); assert.ok(ics.includes('DESCRIPTION:x\\, y\\; z'));
 });
+
+test('salons and auto shops are not filed under retail',()=>{
+  const a=app();
+  assert.equal(a.run(`bizCategory({shop:"hairdresser"}).k`),'beauty');
+  assert.equal(a.run(`bizCategory({shop:"car_repair"}).k`),'auto');
+  assert.equal(a.run(`bizCategory({shop:"clothes"}).k`),'retail');
+});
