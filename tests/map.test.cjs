@@ -96,6 +96,22 @@ test('quick disposition refuses suppressed stops and logs a minimal visit otherw
   assert.equal(a.run(`S.notes.x.visits[0].result+'/'+S.notes.x.visits[0].sub`),'dm_absent/nobody');
 });
 
+test('one-tap log offers Undo that removes the visit and restores follow-up state',async()=>{
+  const a=app();
+  a.run(`S.demo=true;S.accounts={x:{id:'x',name:'Synthetic',addr:'1 Main St'}};S.notes={};note('x').ret='2030-01-02';note('x').today=true;globalThis.acts=[];toast=(m,act)=>{ if(act) acts.push(act); };`);
+  await a.run(`logQuickDisposition('x','not_interested')`);
+  assert.equal(a.run(`S.notes.x.visits.length+'/'+S.notes.x.ret+'/'+S.notes.x.today`),'1/null/false');
+  assert.equal(a.run(`acts[0].label`),'Undo');
+  await a.run(`acts[0].fn()`);
+  assert.equal(a.run(`S.notes.x.visits.length+'/'+S.notes.x.ret+'/'+S.notes.x.today`),'0/2030-01-02/true');
+});
+
+test('map search is an icon that opens a field, not a standing bar',()=>{
+  assert.match(html,/data-tool="search"/);
+  assert.match(html,/box\.hidden=!UI\.mapSearchOpen/);
+  assert.match(html,/class="fm-cancel">Cancel</);
+});
+
 test('fonts are self-hosted: no Google Fonts request and every face file exists',()=>{
   assert.doesNotMatch(html,/fonts\.googleapis|fonts\.gstatic/);
   const faces=[...html.matchAll(/@font-face\{font-family:"([^"]+)";src:url\("([^"]+)"\)/g)];

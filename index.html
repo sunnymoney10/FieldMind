@@ -394,6 +394,11 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .route-mode-toggle.compact{padding:0;gap:0;flex-shrink:0}
 .route-mode-toggle.compact button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:0}
 .route-mode-toggle.compact button:first-child{border-radius:var(--r-pill) 0 0 var(--r-pill)}.route-mode-toggle.compact button:last-child{border-radius:0 var(--r-pill) var(--r-pill) 0;border-left:0}
+#fm-map.searching .fm-legend,#fm-map.searching .fm-toolbar,#fm-map.searching .fm-loc,#fm-map.searching .fm-areas,#fm-map.searching .fm-card{display:none}
+.fm-search[hidden]{display:none}
+.fm-search{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.fm-search form{flex:1}
+.fm-search .fm-cancel{border:0;background:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);font:600 17px var(--body);min-height:44px;padding:0 6px;cursor:pointer}
+.fm-search .fm-sr{flex-basis:100%}
 #fm-map.drawing .fm-search,#fm-map.drawing .fm-legend,#fm-map.drawing .fm-toolbar{display:none}
 #fm-map.popup-open .fm-card,#fm-map.popup-open .fm-loc,#fm-map.popup-open .fm-legend,#fm-map.popup-open .fm-areas{display:none}
 .fm-stats span{white-space:nowrap}
@@ -420,7 +425,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fq-line{background:#fff!important;border:1px solid #D6D1C6!important;color:#1C2022!important}
 .pin-quick:active,.fq-line:active{transform:scale(.97)}
 .fm-ov{position:absolute;z-index:900;font-family:var(--body)}
-.fm-legend{top:64px;left:10px;background:rgba(28,32,34,.9);backdrop-filter:blur(6px);border-radius:var(--r);padding:8px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.fm-legend{top:10px;left:10px;background:rgba(28,32,34,.9);backdrop-filter:blur(6px);border-radius:var(--r);padding:8px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .fm-leg-h{font-size:var(--fs-xs);color:#BAC3C5;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 2px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fm-leg-clear{background:none;border:0;color:#DCEF55;font:600 var(--fs-xs) var(--body);text-transform:none;letter-spacing:0;cursor:pointer;padding:0 10px;min-height:44px}
 .fm-leg-row{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:#F1EBDF;font:500 var(--fs-sm) var(--body);padding:5px 6px;min-height:44px;border-radius:var(--r-sm);cursor:pointer;text-align:left}
@@ -429,7 +434,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-leg-row.on{background:rgba(220,239,85,.16)}.fm-leg-row.dim{opacity:.45}
 .fm-legend.mini{padding:0 4px;min-width:0}.fm-leg-mini{display:flex;gap:8px;align-items:center;background:none;border:0;color:#F1EBDF;font:700 var(--fs-sm) var(--body);min-height:44px;padding:0 8px;cursor:pointer}.fm-leg-mini i{display:inline-block;width:10px;height:10px;border-radius:var(--r-full);margin-right:4px;border:1.5px solid rgba(255,255,255,.5);vertical-align:-1px;font-style:normal}
 .fm-leg-hide{background:none;border:0;color:#BAC3C5;font:600 var(--fs-xs) var(--body);cursor:pointer;padding:0 10px;min-height:44px;text-transform:none;letter-spacing:0}
-.fm-toolbar{right:10px;top:64px;display:flex;flex-direction:column;gap:6px}
+.fm-toolbar{right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .fm-toolbar button{width:50px;height:50px;border-radius:var(--r);background:rgba(28,32,34,.92);color:#F1EBDF;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .fm-toolbar small{font-size:10px;font-weight:600}
 .fm-toolbar button b{position:absolute;margin:-30px -30px 0 0;background:#FF3D8C;color:#fff;font:700 10px/16px var(--body);min-width:16px;height:16px;border-radius:var(--r-pill);padding:0 4px}
@@ -446,7 +451,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-sr .msg{padding:12px 14px;font-size:var(--fs-sm);color:#5d6574}
 .fm-pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#FF3D8C;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .fm-base{width:30px;height:30px;border-radius:var(--r-sm);background:#1C2022;color:#DCEF55;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.fm-loc{top:118px;left:10px;right:70px;background:#fff;border-radius:var(--r);padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.22);display:flex;align-items:center;gap:10px;font-size:var(--fs-sm);color:#1C2022}
+.fm-loc{top:58px;left:10px;right:70px;background:#fff;border-radius:var(--r);padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.22);display:flex;align-items:center;gap:10px;font-size:var(--fs-sm);color:#1C2022}
 .fm-loc span{flex:1;line-height:1.3}.fm-loc button{min-height:44px;border-radius:var(--r-sm);border:0;background:#1C2022;color:#DCEF55;font:600 var(--fs-sm) var(--body);padding:0 12px;cursor:pointer;white-space:nowrap}
 .fm-loc button.x{background:none;color:#5d6574;padding:0 8px}
 .fm-rnum.inst{background:#FF3D8C;color:#fff}
@@ -455,7 +460,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-runs .fm-run div{display:flex;gap:6px}.fm-runs .fm-run div button{flex:1;min-height:44px;border-radius:var(--r-sm);border:1px solid #D6D1C6;background:#fff;font:600 var(--fs-sm) var(--body);cursor:pointer;color:#1C2022}
 .fm-runs .fm-run div button.pri{background:#1C2022;color:#DCEF55;border-color:#1C2022}
 .fm-toolbar button[aria-pressed="true"]{background:#DCEF55;color:#1C2022}
-.fm-areas{top:64px;left:10px;width:min(300px,calc(100% - 84px));z-index:950;background:#fff;border-radius:var(--r);padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-height:60%;overflow:auto}
+.fm-areas{top:10px;left:10px;width:min(300px,calc(100% - 84px));z-index:950;background:#fff;border-radius:var(--r);padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-height:60%;overflow:auto}
 .fm-areas .fm-leg-h{color:#5d6574}
 .fm-area{display:flex;gap:4px;margin-bottom:6px;border-radius:var(--r-sm);border:1px solid #E4DDCF}
 .fm-area.on{border-color:#FF3D8C}
@@ -570,6 +575,83 @@ nav.tabs button{font-size:var(--fs-xs)!important;font-weight:500;gap:3px;padding
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current="page"]{font-weight:600}
 #newCenterFields[hidden],#centerBasis[hidden],#centerPin[hidden]{display:none}
+/* ===== iOS layer (Dec 2026): system font, grouped lists, translucent bars, tinted controls ===== */
+:root, .paper{
+  --display:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Display", "Inter", system-ui, sans-serif;
+  --body:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --bg:#F2F2F7; --surface:#FFFFFF; --surface-2:#E5E5EA; --ink:#1C1C1E; --muted:#6C6C70; --line:#D1D1D6; --line-strong:#AEAEB2;
+  --tint:#C8175F; --tint-soft:#FBE3EE; --accent-text:#B3195C; --sel:#1C1C1E; --sel-ink:#FFFFFF;
+  --r:10px; --r-md:12px; --fs-base:15px; --fs-md:16px; --fs-lg:17px;
+}
+@media (prefers-color-scheme: dark){
+  :root, .paper{
+    --bg:#000000; --surface:#1C1C1E; --surface-2:#2C2C2E; --ink:#FFFFFF; --muted:#98989F; --line:#38383A; --line-strong:#636366;
+    --tint:#FF6FA8; --tint-soft:#3A1526; --accent-text:#FF85B6; --sel:#FFFFFF; --sel-ink:#000000;
+  }
+}
+body{font:17px/1.35 var(--body);letter-spacing:-.01em}
+h1,h2,h3{letter-spacing:-.02em}
+header.top,nav.tabs,.sheet header,.sheet .foot{background:color-mix(in srgb,var(--surface) 82%,transparent)!important;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-color:var(--line)!important}
+header.top{border-bottom:.5px solid var(--line)!important}
+nav.tabs{border-top:.5px solid var(--line)!important}
+nav.tabs button{color:var(--muted)}nav.tabs button[aria-current="page"]{color:var(--tint)}
+.route-h h1,.hero h1{font-size:34px!important;font-weight:700;line-height:1.12;letter-spacing:-.025em}
+.section-h h2,h2{font-weight:700}
+/* inset grouped lists */
+.list{border:0!important;border-radius:var(--r-md)!important;background:var(--surface);box-shadow:none!important}
+.list>.item{border-top:0!important;position:relative}
+.list>.item+.item::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--line)}
+.item{min-height:60px}
+.item:active,.opt span:active,.wd-row:active{background:var(--surface-2)!important}
+.card,.tile,.fof,.fof.attn,.fof.ok,.first-run,.slim-banner,.opts{border:0!important;box-shadow:none!important;border-radius:var(--r-md)!important}
+/* buttons: tinted fill by default, filled tint for the main action */
+.btn{border:0!important;background:var(--tint-soft);color:var(--tint);font-weight:600;border-radius:var(--r)!important;min-height:44px}
+.btn.primary{background:var(--tint)!important;color:#fff!important}
+@media (prefers-color-scheme: dark){.btn.primary{color:#000!important}}
+.btn.ghost{background:none!important;color:var(--tint)!important;text-decoration:none!important}
+.btn.danger{background:none;color:var(--bad)}
+.btn:active{opacity:.6}
+.hero-actions .btn,.hero-more .btn{border-radius:var(--r)!important}
+a{color:var(--tint)}
+/* segmented controls */
+.seg,.route-mode-toggle{background:var(--surface-2)!important;border-radius:9px!important;padding:2px!important;gap:0!important;display:flex}
+.seg button,.route-mode-toggle button{flex:1;border:0!important;background:none!important;color:var(--ink)!important;border-radius:7px!important;min-height:44px;font:600 14px var(--body)}
+.seg button[aria-pressed="true"],.route-mode-toggle button[aria-pressed="true"]{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"],.route-mode-toggle button[aria-pressed="true"]{background:#636366!important}}
+.route-mode-toggle{margin:10px 16px 0}
+/* inputs */
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=url],input[type=search],input[type=tel],input[type=email],select,textarea{border:0!important;background:var(--surface)!important;border-radius:var(--r)!important;font-size:17px!important;min-height:44px}
+.field .lab{text-transform:uppercase!important;font-size:13px!important;font-weight:400!important;letter-spacing:0;color:var(--muted);margin:0 16px 6px}
+/* sheets: modal card with a grabber */
+.sheet{background:var(--bg)}
+.sheet header{position:relative;border-bottom:.5px solid var(--line)!important}
+.sheet header::before{content:"";position:absolute;top:calc(env(safe-area-inset-top) + 3px);left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--line-strong);opacity:.6}
+#sheetBack{color:var(--tint)}
+.sheet .foot{border-top:.5px solid var(--line)!important}
+/* toast as a HUD with an action */
+.toast{display:flex;align-items:center;gap:14px;background:rgba(28,28,30,.94)!important;color:#fff!important;border-radius:14px!important;padding:6px 6px 6px 16px!important;min-height:52px;font-size:15px;box-shadow:0 8px 28px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);width:max-content;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.toast span{flex:1;padding:8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast:not(:has(button)){padding:14px 18px!important}
+.toast button{border:0;background:none;color:#FF85B6;font:600 15px var(--body);min-height:44px;min-width:60px;padding:0 12px;border-radius:10px;cursor:pointer}
+/* one-tap outcomes on the business screen */
+.quick-log{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.quick-log button{min-height:52px;border:0;border-radius:var(--r);background:var(--surface);color:var(--ink);font:600 13px/1.2 var(--body);padding:4px 6px;cursor:pointer}
+.quick-log button.pri{background:var(--tint);color:#fff}
+@media (prefers-color-scheme: dark){.quick-log button.pri{color:#000}}
+.quick-log button:active{opacity:.6}
+/* map controls: white floating buttons, Apple Maps style */
+.fm-toolbar button{background:color-mix(in srgb,var(--surface) 92%,transparent)!important;color:var(--tint)!important;border-radius:12px!important;box-shadow:0 2px 10px rgba(0,0,0,.18)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);width:48px!important;height:48px!important}
+.fm-toolbar small{color:var(--ink);font-weight:500}
+.fm-toolbar button[aria-pressed="true"]{background:var(--tint)!important;color:#fff!important}.fm-toolbar button[aria-pressed="true"] small{color:#fff}
+.fm-search form{background:var(--surface)!important;border-radius:12px!important}
+.fm-search input{color:var(--ink)!important;background:none!important;min-height:44px}
+.fm-loc{border-radius:12px!important}.fm-loc button{background:var(--tint)!important;color:#fff!important;border-radius:10px!important}.fm-loc button.x{background:none!important;color:var(--muted)!important}
+.sheet:has(.hero h1) #sheetTitle{opacity:0}
+.fof .k{color:var(--muted)!important}
+.fm-search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.fm-search form:focus-within{box-shadow:0 2px 10px rgba(0,0,0,.18)!important}
+.fm-search .fm-cancel{color:var(--tint);text-shadow:none;background:color-mix(in srgb,var(--surface) 92%,transparent);border-radius:12px;padding:0 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
@@ -2465,7 +2547,7 @@ function accountBody(id){
     (a.phone?`<a class="btn" href="tel:${esc(a.phone.replace(/[^+\d]/g,""))}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.9 19.9 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 2 .7 2.9a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.2-1.2a2 2 0 012.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0122 16.9z"/></svg>Call ${esc(a.phone)}</a>`:"") +
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
-  let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
+  let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}${quickLogRow(id)}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
   // Secondary actions in one compact row
   const center=currentCenter(id), discovery=discoveryOf(a);
   h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`:""}<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"Record shopping-center membership"}</button></div>`;
@@ -2731,8 +2813,8 @@ function openVisit(id, opts={}){
     try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
     catch(e){ Object.assign(n,before); for(const key of Object.keys(n)) if(!Object.hasOwn(before,key)) delete n[key]; toast("Visit could not be saved. Retry when ready."); return; }
     finally{ savingVisit=false; commitmentWrites.delete(id); }
-    toast("Visit saved");
-    openAccount(id);
+    closeSheet();
+    toast("Visit saved", {label:"Open", fn:()=>openAccount(id)});
   };
 }
 
@@ -3113,7 +3195,15 @@ function openRestore(){
 
 /* ============ Dialogs ============ */
 function ask(title, text){ return new Promise(res=>{ $("#modalTitle").textContent=title; $("#modalText").textContent=text||""; $("#modal").hidden=false; $("#modalYes").focus(); const done=v=>{ $("#modal").hidden=true; $("#modalYes").onclick=$("#modalNo").onclick=null; res(v); }; $("#modalYes").onclick=()=>done(true); $("#modalNo").onclick=()=>done(false); }); }
-let toastT; function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true, 3200); }
+let toastT; function toast(m, action){
+  const t=$("#toast"); clearTimeout(toastT);
+  if(action && typeof document!=="undefined" && document.createElement){
+    t.textContent=""; const s=document.createElement("span"); s.textContent=m; t.appendChild(s);
+    const b=document.createElement("button"); b.type="button"; b.textContent=action.label;
+    b.addEventListener("click",()=>{ clearTimeout(toastT); t.hidden=true; action.fn(); }); t.appendChild(b);
+  } else t.textContent=m;
+  t.hidden=false; toastT=setTimeout(()=>t.hidden=true, action?6000:3200);
+}
 
 /* ============ Events ============ */
 document.addEventListener("click", async e => {
@@ -3131,6 +3221,7 @@ document.addEventListener("click", async e => {
   const cl = e.target.closest("[data-cluster]"); if(cl){ UI.openCluster = UI.openCluster===cl.dataset.cluster?null:cl.dataset.cluster; render(); return; }
   const md = e.target.closest("[data-mode]"); if(md){ UI.routeMode=md.dataset.mode; render(); return; }
   const af = e.target.closest("[data-af]"); if(af){ UI.availabilityFilter=af.dataset.af; render(); return; }
+  const ql = e.target.closest("[data-qlog]"); if(ql){ logQuickDisposition(ql.dataset.id, ql.dataset.qlog); return; }
   const bt = e.target.closest("[data-btab]"); if(bt){ UI.briefTab=bt.dataset.btab; UI.sheet&&UI.sheet.refresh(); return; }
   const sf = e.target.closest("[data-srcf]"); if(sf){ UI.srcFilter=sf.dataset.srcf; UI.sheet&&UI.sheet.refresh(); return; }
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
@@ -3512,16 +3603,29 @@ async function logQuickDisposition(id, act){
   if(act==="open"){ openAccount(id); return; }
   if(act==="optin"){ openVisit(id); return; } // enrollment needs level and kW
   const n=note(id), subMap={dm_absent:"nobody", not_interested:"no_reason", followup:"vague"};
-  n.visits.push({id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", gates:[], minutes:0, notes:""});
+  const before={ret:n.ret, today:n.today}, routeBefore=UI.mapRoute?.ids?.slice()||null;
+  const v={id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", gates:[], minutes:0, notes:""};
+  n.visits.push(v);
   if(act==="not_interested") n.ret=null;
   n.today=false;
-  try{ await Store.saveNote(id); }catch(e){ toast("Save failed. Check storage."); return; }
+  try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }catch(e){ n.visits=n.visits.filter(x=>x!==v); Object.assign(n,before); toast("Not saved. Try again."); return; }
   if(_fmMap) _fmMap.closePopup();
   routeDrop(id);
-  mapRefresh();
-  toast(OUTCOMES[act]?.label || "Logged");
+  if(UI.sheet) closeSheet(); else { mapRefresh(); if(!_fmMap || !document.getElementById?.("fm-map")) render(); }
+  toast(`${OUTCOMES[act]?.label || "Logged"} · ${clip(nice(S.accounts[id]?.name||""),22)}`, {label:"Undo", fn:async()=>{
+    n.visits=n.visits.filter(x=>x.id!==v.id); n.ret=before.ret; n.today=before.today;
+    if(routeBefore){ UI.mapRoute={ids:routeBefore}; saveRoute(); }
+    try{ await Store.saveNote(id); }catch(e){}
+    if(_fmMap && document.getElementById?.("fm-map")) mapRefresh(); else render();
+    toast("Undone");
+  }});
 }
 
+function quickLogRow(id){
+  const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
+  const b=(act,label,cls="")=>`<button class="${cls}" data-qlog="${act}" data-id="${esc(id)}">${label}</button>`;
+  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent","No answer")}${b("followup","Come back")}${b("not_interested","Not interested")}${b("optin","Enrolled…","pri")}</div>`;
+}
 // ---- Pins and clusters ----
 function makePin(id){
   const ll=geoOf(id); if(!ll) return null;
@@ -3694,11 +3798,13 @@ function buildOverlays(){
   const routing=!!UI.mapRoute?.ids?.length;
   const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const tb=_overlay(`
+    <button data-tool="search" aria-label="Search an address or business">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}<small>Search</small></button>
     <button data-tool="pin" aria-label="Drop a business pin" aria-pressed="${!!UI.placingPin}">${ic('<path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><path d="M12 7v6M9 10h6"/>')}<small>Pin</small></button>
     ${S.meta.installer?(()=>{ const n=pendingInstalls().length; return `<button data-tool="installs" aria-label="Install runs${n?", "+n+" waiting":""}" aria-pressed="${UI.mapPanel==="installs"||!!UI.mapInstall}">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}${n?`<b>${n}</b>`:""}<small>Installs</small></button>`; })():""}
     <button data-tool="areas" aria-label="Areas" aria-pressed="${UI.mapPanel==="areas"}">${ic('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')}<small>Areas</small></button>
     <button data-tool="route" aria-label="${routing?"End route":"Plan route"}" aria-pressed="${routing}">${ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>')}<small>${routing?"End":"Route"}</small></button>
     <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".35"/>')}<small>Me</small></button>`, "fm-toolbar");
+  tb.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
   tb.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; mapRefresh(); });
   tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(UI.locState==="denied"){ openLocationHelp(); return; } _gpsFollow=true; if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); buildOverlays(); });
   tb.querySelector('[data-tool="installs"]')?.addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="installs"?null:"installs"; buildOverlays(); });
@@ -3743,7 +3849,7 @@ function buildOverlays(){
   }
   // Empty map: say why, and offer the next step
   if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length){
-    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">Import your list, add a business, or search an address above.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button></div>`, "fm-card");
+    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">Import your list, add a business, or tap Search to find an address.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button></div>`, "fm-card");
     c.querySelector('[data-e="import"]').addEventListener("click",()=>openImport());
     c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
     return;
@@ -3876,8 +3982,8 @@ function localMatches(q, max=5){
   return out.sort((a,b)=>a[0]-b[0]).slice(0,max).map(x=>x[1]);
 }
 function buildSearch(host){
-  const box=document.createElement("div"); box.className="fm-search";
-  box.innerHTML=`<form role="search"><input type="search" enterkeyhint="search" placeholder="Search an address or business" aria-label="Search an address or business" autocomplete="off"><button type="button" class="x" hidden aria-label="Clear search">✕</button><button type="submit">Search</button></form><div class="fm-sr" hidden></div>`;
+  const box=document.createElement("div"); box.className="fm-search"; box.hidden=!UI.mapSearchOpen;
+  box.innerHTML=`<form role="search"><input type="search" enterkeyhint="search" placeholder="Address or business" aria-label="Search an address or business" autocomplete="off"><button type="button" class="x" hidden aria-label="Clear search">✕</button></form><button type="button" class="fm-cancel">Cancel</button><div class="fm-sr" hidden></div>`;
   L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
   host.appendChild(box);
   const inp=box.querySelector("input"), sr=box.querySelector(".fm-sr"), x=box.querySelector(".x");
@@ -3889,6 +3995,8 @@ function buildSearch(host){
     show((m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Looks up the address</span></button>`);
   });
   x.addEventListener("click",()=>{ inp.value=""; x.hidden=true; show(""); clearSearchPin(); inp.focus(); });
+  box.querySelector(".fm-cancel").addEventListener("click",()=>setMapSearch(false));
+  inp.addEventListener("keydown",e=>{ if(e.key==="Escape") setMapSearch(false); });
   let places=[];
   const lookup=async()=>{
     const q=inp.value.trim(); if(!q) return;
@@ -3896,16 +4004,24 @@ function buildSearch(host){
     try{
       places=await geocodeQuery(q);
       if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div>`); return; }
-      if(places.length===1){ show(""); dropSearchPin(places[0]); return; }
+      if(places.length===1){ show(""); setMapSearch(false); dropSearchPin(places[0]); return; }
       show(`<div class="h">Places</div>`+places.map((p,i)=>`<button type="button" data-place="${i}"><b>${esc(p.name||p.street||p.label.split(",")[0])}</b><span>${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</span></button>`).join(""));
     }catch(e){ show(`<div class="msg" role="status">Couldn't look that up. Check your signal and try again.</div>`); }
   };
   box.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); lookup(); });
   sr.addEventListener("click",e=>{
-    const s=e.target.closest("[data-stop]"); if(s){ show(""); inp.blur(); goToStop(s.dataset.stop); return; }
-    const pl=e.target.closest("[data-place]"); if(pl){ show(""); dropSearchPin(places[+pl.dataset.place]); return; }
+    const s=e.target.closest("[data-stop]"); if(s){ show(""); setMapSearch(false); goToStop(s.dataset.stop); return; }
+    const pl=e.target.closest("[data-place]"); if(pl){ show(""); setMapSearch(false); dropSearchPin(places[+pl.dataset.place]); return; }
     if(e.target.closest("[data-geo]")) lookup();
   });
+}
+function setMapSearch(open){
+  UI.mapSearchOpen=!!open;
+  const box=document.querySelector("#fm-map .fm-search"), m=document.getElementById("fm-map"); if(!box) return;
+  box.hidden=!open; m?.classList.toggle("searching", !!open);
+  const inp=box.querySelector("input");
+  if(open){ _fmMap?.closePopup(); inp.focus(); inp.select(); }
+  else { inp.blur(); const sr=box.querySelector(".fm-sr"); sr.hidden=true; sr.innerHTML=""; }
 }
 function goToStop(id){
   const ll=geoOf(id);
