@@ -12,7 +12,7 @@ Everything here can be built with free public data or on the phone, with no paid
 | 6 | Parcel scout from the map: tap and hold any building to see its property record before adding it; Add business here prefills the site address | Done (Dec 5) |
 | 7a | Install dates on the calendar: install time, Add to calendar on save, upcoming installs on Today and Pipeline, Add all to calendar | Done (Dec 5) |
 | 7 | First bill credit: expected amount (thermostats × level), where it shows on the bill, the bill date, amount and how it was confirmed; "Not yet" keeps the step open and reminds again 30 days later | Done (Dec 5) |
-| 8 | Existing participation and upgrades: record a legacy 30% site, suggest 50/75% and the winter option (BYOK), kept separate from new enrollments | Next |
+| 8 | Already has Duke's thermostat: level (30/50/75/unsure), thermostats, credit awareness, winter option; saved as an existing-participation outcome, never a new enrollment; shows upgrade, winter and credit-education paths with current amounts | Done (Dec 5) |
 | 9 | Calendar files for follow-ups and firm appointments (timed, with a 30-minute reminder); the next follow-up now shows on the business overview | Done (Dec 5) |
 | 10 | When to go on the business screen: open now, likely busy time and best window by business type (labelled estimates), who to ask for and when, and what is still unknown | Done (Dec 5) |
 | 11 | Event-weather heads-up on Today from the National Weather Service (free API): heat or cold advisories, afternoons 92°F+ and nights 25°F or colder, labelled a rule of thumb | Done (Dec 5) |

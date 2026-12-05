@@ -391,3 +391,11 @@ test('first credit: "not yet" keeps the step open and re-arms the check 30 days 
   await a.run(`saveCreditCheck('x')`);
   assert.equal(a.run(`S.notes.x.enroll.stage+'/'+S.notes.x.enroll.credit.amount`),'credit_verified/450');
 });
+
+test('existing participants are recorded apart from new enrollments with upgrade paths',()=>{
+  const a=app();
+  a.run(`S.accounts={x:{id:'x',name:'Synthetic',addr:'1 Main St'}};S.notes={};note('x').existing={level:'30',devices:2,aware:'no',winter:'no'};`);
+  const c=a.run(`existingCard('x')`);
+  assert.match(c,/about \$200–\$300 a year for 2/); assert.match(c,/Winter option/); assert.match(c,/Show them the credit/);
+  assert.equal(a.run(`stats(todayStr().slice(0,7)).optins`),0);
+});

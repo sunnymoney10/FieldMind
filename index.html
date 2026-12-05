@@ -669,6 +669,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .when .wtg{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:.5px solid var(--line);font-size:15px}.when .k + .wtg{border-top:0}
 .when .wtg span{color:var(--muted);flex-shrink:0}.when .wtg b{font-weight:600;text-align:right}.when b.good{color:#1B7F4B}.when b.warn{color:#A15C00}.when b.bad{color:#B3261E}
 .cc-yes[hidden]{display:none!important}
+.ex-paths{margin:6px 0 4px;padding-left:18px;font-size:15px;line-height:1.45}.ex-paths li{margin:4px 0}.ql-existing{margin-top:4px;padding-left:2px}
 /* enrollment lifecycle */
 .enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
 .enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
@@ -2692,7 +2693,7 @@ function accountBody(id){
   }
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
-  h += retSummary(id) + enrollCard(id) + (S.notes[id]?.enroll?"":whenToGoCard(id)) + programCard();
+  h += retSummary(id) + enrollCard(id) + existingCard(id) + (S.notes[id]?.enroll?"":whenToGoCard(id)) + programCard();
   if(appr) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   if(!b) h += `<div class="fof"><div class="k">Not researched yet</div><div class="q">Tap Research below.</div></div>`;
@@ -3380,6 +3381,8 @@ document.addEventListener("click", async e => {
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="savecredit") saveCreditCheck(id);
+  else if(act==="existing") openExisting(id);
+  else if(act==="saveexisting") saveExisting(id);
   else if(act==="retics"){ const a=S.accounts[id], r=S.notes[id]?.ret; if(a&&r?.date){ const how=r.method==="call"?"Call":r.method==="text"?"Text":"Stop by";
       const desc=[`${how}${r.reason?": "+r.reason:""}`, r.note, S.notes[id]?.dm?.name?`Ask for ${S.notes[id].dm.name}${S.notes[id].dm.role?" ("+S.notes[id].dm.role+")":""}`:"", a.phone?`Phone: ${a.phone}`:""].filter(Boolean).join("\n");
       downloadIcs(`followup-${r.date}.ics`, icsFor(`${how}: ${a.name}`, r.date, desc, [a.addr,a.city,a.zip].filter(Boolean).join(", "), r.time||"", r.endTime||"")); } }
@@ -3963,6 +3966,44 @@ async function saveCreditCheck(id){
   UI.creditForm=null; openAccount(id);
   toast(check.found?`Credit verified${check.amount!=null?` · $${check.amount}`:""}`:"Noted. FieldMind will remind you to check the next bill.", {label:"Undo", fn:async()=>{ n.enroll=before; try{ await Store.saveNote(id); }catch(x){} openAccount(id); }});
 }
+// ---- Already in the program: record what's there now (kept apart from new enrollments) and show the
+// paths worth checking. Amounts are current program terms; the customer's own level and credit get confirmed with Duke. ----
+function openExisting(id){
+  const n=note(id), x=n.existing||{}, back=()=>openAccount(id);
+  const radios=(name,obj,val)=>`<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
+  const body=()=>`<form id="exform" class="stack" onsubmit="return false">
+    <p class="small muted" style="margin:0">For a business that already has Duke's thermostat. This is recorded apart from new enrollments.</p>
+    <div class="field"><span class="lab">Cycling level now</span>${radios("level",{"30":"30% (older)","50":"50%","75":"75%",unknown:"Not sure"},x.level||"")}</div>
+    <div class="field"><label for="ex_dev">Thermostats on the program</label><input id="ex_dev" name="devices" type="number" min="1" step="1" inputmode="numeric" value="${esc(x.devices||"")}"></div>
+    <div class="field"><span class="lab">Do they know about the credit?</span>${radios("aware",{yes:"Yes, they see it",no:"No or not sure"},x.aware||"")}</div>
+    <div class="field"><span class="lab">Winter option?</span>${radios("winter",{yes:"Already in it",no:"Not in it",other_dr:"In another demand response program"},x.winter||"")}</div>
+    <div class="field"><label for="ex_note">Note</label><input id="ex_note" name="note" type="text" autocomplete="off" placeholder="e.g. older thermostat in the back office" value="${esc(x.note||"")}"></div></form>`;
+  openSheet("Already in the program", body, `<button class="btn" data-act="closesheet">Cancel</button><button class="btn primary" data-act="saveexisting" data-id="${esc(id)}">Save</button>`, {back});
+}
+async function saveExisting(id){
+  const f=document.getElementById("exform"); if(!f) return;
+  const fd=new FormData(f), n=note(id), before={existing:n.existing, participation:n.participation};
+  const x={level:String(fd.get("level")||""), devices:Math.max(0,Math.round(Number(fd.get("devices"))||0))||"", aware:String(fd.get("aware")||""), winter:String(fd.get("winter")||""), note:String(fd.get("note")||"").trim(), at:new Date().toISOString()};
+  const first=!n.existing;
+  n.existing=x;
+  if(first){ const detail=[x.level&&x.level!=="unknown"?`${x.level}% cycling`:"", x.devices?`${x.devices} thermostat${x.devices===1?"":"s"}`:"", x.aware==="no"?"customer unsure about the credit":""].filter(Boolean).join(", ");
+    n.participation=[...(n.participation||[]), {id:uid(), kind:"existing", date:todayStr(), detail, capacity:{}, sources:{}, discovery:{...discoveryOf(S.accounts[id])}, visitId:null, recordedAt:x.at}]; }
+  try{ if(await Store.saveNote(id)===false) throw Error(); }catch(e){ n.existing=before.existing; n.participation=before.participation; toast("Not saved. Try again."); return; }
+  openAccount(id);
+  toast("Saved as existing participation", {label:"Undo", fn:async()=>{ n.existing=before.existing; n.participation=before.participation; try{ await Store.saveNote(id); }catch(e){} openAccount(id); }});
+}
+function existingCard(id){
+  const x=S.notes[id]?.existing; if(!x) return "";
+  const d=Number(x.devices)||0, paths=[];
+  if(x.level==="30") paths.push(`<b>Upgrade:</b> today's levels are 50% ($100 per thermostat a year) and 75% ($150)${d?`, about $${100*d}–$${150*d} a year for ${d}`:""}. Confirm their current level and credit with Duke first.`);
+  if(x.level==="50") paths.push(`<b>Move to 75%:</b> $150 per thermostat a year instead of $100${d?` (about $${50*d} more a year)`:""}, if they can live with a slightly warmer afternoon.`);
+  if(x.level==="unknown") paths.push(`<b>Find the level:</b> it's on the bill under the EnergyWise credit line, or Duke can confirm it (866-821-8423).`);
+  if(x.winter==="no") paths.push(`<b>Winter option:</b> $50 per average kW reduced on the coldest mornings, paid by check in May.`);
+  if(x.aware==="no") paths.push(`<b>Show them the credit:</b> it's a yearly credit under Products and Services on the bill.`);
+  return `<div class="fof"><div class="k">Already in the program${x.level&&x.level!=="unknown"?` · ${esc(x.level)}%`:""}${d?` · ${d} thermostat${d===1?"":"s"}`:""}</div>
+    ${paths.length?`<ul class="ex-paths">${paths.map(p=>`<li>${p}</li>`).join("")}</ul>`:`<div class="q">Nothing to change. Check back at renewal.</div>`}
+    <div class="row" style="margin-top:6px"><button class="btn" data-act="existing" data-id="${esc(id)}">Edit</button><button class="btn" data-act="participation" data-id="${esc(id)}">Record an upgrade</button></div></div>`;
+}
 // The next follow-up, on the first screen (details and history stay under Notes).
 function retSummary(id){
   const r=S.notes[id]?.ret; if(!r?.date) return "";
@@ -3994,7 +4035,8 @@ function creditHint(level,devices){
 function quickLogRow(id){
   const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
   const b=(act,label,cls="")=>`<button class="${cls}" data-qlog="${act}" data-id="${esc(id)}">${label}</button>`;
-  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent","No answer")}${b("followup","Come back")}${b("not_interested","Not interested")}${b("optin","Enrolled…","pri")}</div>`;
+  const n=S.notes[id];
+  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent","No answer")}${b("followup","Come back")}${b("not_interested","Not interested")}${b("optin","Enrolled…","pri")}</div>${!n?.existing&&!n?.enroll?`<button class="btn ghost ql-existing" data-act="existing" data-id="${esc(id)}">Already has Duke's thermostat?</button>`:""}`;
 }
 // ---- Pins and clusters ----
 function makePin(id){
