@@ -136,3 +136,41 @@ test('invalid pin falls back to cached position and missing anchor keeps only th
   assert.deepEqual(record.discovery,{kind:'assisted'});
   assert.deepEqual(JSON.parse(a.run("JSON.stringify(geoOf('n-keep'))")),[0,0]);
 });
+
+test('merging duplicate stops preserves dated field actions and keeps completed callbacks closed',()=>{
+  for(const reverse of [false,true]){
+    const a=app(); legacyState(a);
+    a.run(`const first=S.notes['a-7700112233'], second=S.notes['a-7700112299'];
+      const at='2030-01-01T10:00:00Z', later='2030-01-02T10:00:00Z', date='2030-01-03';
+      const plan={commitmentId:'callback',date,kind:'vague'};
+      const planned={action:'planned',at,plan};
+      first.ret=plan; first.commitmentHistory=[planned];
+      second.ret=null; second.commitmentHistory=[planned,{action:'completed',at:later,plan}];
+      first.prepDecisions=[{action:'defer',at,date}]; second.prepDecisions=[{action:'restore',at:later,date}];
+      first.centerHistory=[{action:'confirm',centerId:'center',at}]; second.centerHistory=[{action:'remove',centerId:'center',at:later}];
+      if(${reverse}) S.notes=Object.fromEntries(Object.entries(S.notes).reverse());
+      redactWorkspace(S); Store.ready=true; Store.saveLocal(); S=JSON.parse(localStorage.getItem('fieldmind.v1'));
+      const id=Object.keys(S.accounts).find(k=>S.accounts[k].name==='Synthetic Grill');
+    `);
+    assert.equal(a.run('S.notes[id].ret'),null);
+    assert.equal(a.run('S.notes[id].commitmentHistory.map(e=>e.action).join(",")'),'planned,completed');
+    assert.equal(a.run('currentPrepDecision(id,date).action'),'restore');
+    assert.equal(a.run('currentCenter(id)'),null);
+    assert.equal(a.run('S.notes[id].centerHistory.length'),2);
+    assert.equal(a.run('redactWorkspace(S).changed'),false);
+  }
+});
+
+test('three duplicate stops keep a distinct pending appointment after another callback closes',()=>{
+  const a=app(); legacyState(a);
+  a.run(`const id1='a-7700112233',id2='a-7700112299',id3='a-FAKE9000';
+    S.accounts[id3]={...S.accounts[id2],id:id3};
+    const appointment={commitmentId:'meeting',date:'2030-01-06',kind:'confirmed'};
+    const callback={commitmentId:'call',date:'2030-01-05',kind:'vague'};
+    S.notes[id1]={ret:appointment,commitmentHistory:[{at:'2030-01-01',action:'planned',plan:appointment}]};
+    S.notes[id2]={ret:callback,commitmentHistory:[{at:'2030-01-02',action:'planned',plan:callback}]};
+    S.notes[id3]={ret:null,commitmentHistory:[{at:'2030-01-03',action:'closed',plan:callback}]};
+    redactWorkspace(S);
+    const id=Object.keys(S.accounts).find(k=>S.accounts[k].name==='Synthetic Grill');`);
+  assert.equal(a.run('S.notes[id].ret.commitmentId'),'meeting');
+});

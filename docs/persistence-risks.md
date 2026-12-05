@@ -25,3 +25,19 @@ Select one canonical store and migration plan after reviewing the entity model a
 ## Test plan for Stage B
 
 Fault injection: timeout then late cloud success; edit before startup completes; local quota exceeded; permission denial; failure on every chunk/note/meta step; out-of-order completion; concurrent edits; restore empty workspace; malformed backup; interrupted migration and rollback. Model review and explicit implementation approval precede these persistence changes.
+
+## Cloud migration recovery on the field-history branch
+
+The previous startup path could replace legacy account chunks before their visit and outcome notes had been re-keyed. If the connection failed then, the next load could see the new account keys alongside notes under the old keys. A delayed cloud read could also replace a device workspace after the rep had begun editing.
+
+The new startup path stages the cleaned account chunks and notes in a temporary workspace subcollection named `migrationV1`. A marker in workspace metadata becomes durable after staging completes. During the copy phase a restart can replay the same replacements and deletions. A second marker permits cleanup after all canonical writes succeed. Clearing the final marker returns the workspace to its ordinary format. An unmatched legacy note pauses recovery before any source write. Normal startup with an already migrated workspace performs zero migration writes.
+
+While startup selects or recovers the workspace, editing is unavailable. A device fallback becomes writable when selected and remains selected for that session. When cloud migration pauses, the rep can retry from the recovery screen. Startup recovery uses the app's existing document capability. Backup restores remove reserved checkpoint metadata before saving.
+
+**Files.** `index.html` implements startup selection, staging, recovery and the retry screen. `tests/cloud-recovery.test.cjs` exercises the production startup path with synthetic document snapshots and a mobile browser.
+
+**Regression results.** All 194 JavaScript tests passed. The synthetic fixture has 14 durable write boundaries. Failure immediately before each write and loss of acknowledgement after each write produced 28 interrupted runs. Every restart converged to the same clean workspace as uninterrupted migration. Tests also cover an incomplete checkpoint, an unmatched note, a late cloud response after a local edit, and tapping Retry in mobile Chromium before reopening a migrated MIMO-assisted business.
+
+**Performance.** In Node 24.22.3, 250 synthetic anchors and 250 discoveries with one note each took 32.2 ms median and 58.6 ms p95 to boot and migrate through an in-memory document adapter over 20 measurements after five warmups. This includes the app harness and document cloning. The fixture issued 1,780 mock writes and deletes. Live provider latency, quotas and permissions for the temporary collection need verification before a cloud rollout.
+
+**Scope.** This increment covers interrupted single-writer startup migrations. Simultaneous devices and older clients writing during migration still require provider-backed concurrency control. Ordinary multi-document imports, backup replacement and wipe still require separate recovery tests. Production access and hardware were outside this verification.

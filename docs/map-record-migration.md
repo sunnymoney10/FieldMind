@@ -14,6 +14,16 @@ The full JavaScript suite passed 169 of 169 tests on main at f1af56d with this c
 
 For 500 synthetic legacy anchors and 500 assisted discoveries, each with a visit and participation snapshot, the in-memory migration took 40.0 ms median and 76.3 ms p95 in Node 24.22.3. The measurement excludes fixture construction, browser rendering and storage writes. It uses 20 timed iterations following five warmups.
 
-## Remaining integration
+## Duplicate-stop field history on integrated main
 
-The stacked PRs still need reconciliation with the current map controls and current import rules. Duplicate-stop migration for commitment, prep, shopping-center and scoped session histories needs separate coverage. Cloud interruption recovery and physical field-device performance have not been verified.
+Main at `78f5cd0` includes the field workflow stack. Duplicate notes for one business could still drop the second record’s callback, territory decision, center history or WiseGuy interaction. This increment changes `index.html`, `tests/data-boundary.test.cjs` and `tests/wiseguy-session.test.cjs`.
+
+Matching business records now combine dated actions in chronological order, coalescing exact copies. The active return queue still has one slot per stop. It selects the most recently updated surviving plan across the merged records. Completed, cancelled, closed and superseded plans are excluded. A dated restore or center removal takes precedence over the corresponding earlier action.
+
+WiseGuy sessions retain their original record, session, workspace and actor references. Each pending session can be selected separately. For copies of the same scoped session, a completed decision takes precedence over an earlier pending state, and a discarded copy takes precedence over an accepted copy. When a session reference is ambiguous across scopes, the rep can still review the authorized recap and enter a follow-up manually.
+
+All 189 synthetic JavaScript tests passed. Regressions cover reversed input order, a three-record merge, local save and reload, and a mobile Chromium session review with an unauthorized operator followed by the authorized operator. The fixture blocks external requests.
+
+For 1,000 synthetic legacy records merging into 500 stops, the in-memory migration took 142.6 ms median and 158.7 ms p95 in Node 24.22.3. Each pair had a callback, territory decision, center action and session snapshot on each record. Timing covers 20 runs after five warmups and excludes fixture cloning and storage writes.
+
+Cloud interruption recovery and physical-device performance remain unverified. Live WiseGuy pairing still requires an approved host and receiver-side authorization.
