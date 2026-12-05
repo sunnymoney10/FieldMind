@@ -344,3 +344,17 @@ test('salons and auto shops are not filed under retail',()=>{
   assert.equal(a.run(`bizCategory({shop:"car_repair"}).k`),'auto');
   assert.equal(a.run(`bizCategory({shop:"clothes"}).k`),'retail');
 });
+
+test('follow-up calendar files use the local time and a reminder',()=>{
+  const a=app();
+  const t=a.run(`icsFor("Call: Synthetic","2026-12-10","Call back","1 Main St","14:30","")`);
+  assert.match(t,/DTSTART:20261210T143000/); assert.match(t,/DTEND:20261210T150000/); assert.match(t,/TRIGGER:-PT30M/);
+  assert.match(a.run(`icsFor("Install","2026-12-10","x","y")`),/DTSTART;VALUE=DATE:20261210/);
+});
+
+test('event weather flags hot afternoons, cold nights and advisories only',()=>{
+  const a=app();
+  const f=a.run(`JSON.stringify(wxFlags({alerts:["Heat Advisory"],periods:[{name:"Mon",day:true,t:95,unit:"F"},{name:"Tue",day:true,t:85,unit:"F"},{name:"Tonight",day:false,t:20,unit:"F"}]}))`);
+  assert.equal(f, JSON.stringify([{k:"alert",t:"Heat Advisory"},{k:"hot",t:"Mon: 95°F"},{k:"cold",t:"Tonight: 20°F"}]));
+  assert.equal(a.run(`wxFlags({alerts:[],periods:[{name:"Mon",day:true,t:80,unit:"F"}]}).length`),0);
+});

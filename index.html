@@ -663,6 +663,9 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .ios-search .search::-webkit-search-cancel-button{filter:grayscale(1) opacity(.55);cursor:pointer}
 .search-empty{text-align:center;padding:40px 24px;color:var(--muted)}.search-empty p{margin:0 0 14px;font-size:15px;line-height:1.4}
 
+
+.wx{background:var(--surface);border-radius:12px;padding:12px 14px;margin:10px 0}.wx.quiet{color:var(--muted);font-size:14px;padding:10px 14px}
+.wx-h{font-weight:700;font-size:16px;margin-bottom:6px}.wx-l{display:flex;flex-wrap:wrap;gap:6px}
 /* enrollment lifecycle */
 .enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
 .enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
@@ -1722,6 +1725,7 @@ function render(reuseSearch=false){
   v.innerHTML = topBanner() + ({route:viewRoute, search:viewAccounts, saves:viewSaves, more:viewInsights, today:viewToday, accounts:viewAccounts}[UI.tab]||viewRoute)();
   try{ const hasMap=!!document.getElementById("fm-map"); v.classList.toggle("map-active", hasMap); if(!hasMap && _fmMap){ _fmMap.closePopup(); _stopGPS(); } }catch(e){} // map stays built; GPS pauses while it is off screen
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
+  if(UI.tab==="today") loadEventWeather();
 }
 function topBanner(){
   if(UI.tab==="more" && Store.mode==="local" && Store.localMsg) return `<div class="slim-banner warn"><span>Saved on this phone only.</span><button data-act="backup">Back up</button></div>`;
@@ -1837,7 +1841,7 @@ function viewToday(){
   const planned = Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
   const todayVisits = allVisits().filter(v=>todayStr(new Date(v.at))===todayStr());
   const byZip = {}; planned.forEach(id=>{ const z=S.accounts[id].zip||"No ZIP"; (byZip[z]=byZip[z]||[]).push(id); });
-  let html = `<div class="route-h"><h1>Today</h1></div>${workdayCard()}<div class="tiles">
+  let html = `<div class="route-h"><h1>Today</h1></div>${workdayCard()}<div id="wx">${wxCardHtml()}</div><div class="tiles">
     <div class="tile"><div class="n">${st.kw.toFixed(1)}<span class="muted" style="font-size:var(--fs-md)"> / ${tgt} kW</span></div><div class="l">This month</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="tile"><div class="n">${st.optins}<span class="muted" style="font-size:var(--fs-md)"> opt-in${st.optins===1?"":"s"}</span></div><div class="l">${st.hours.toFixed(1)} h of visits this month</div></div>
   </div>`;
@@ -2645,7 +2649,7 @@ function accountBody(id){
   }
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
-  h += enrollCard(id) + programCard();
+  h += retSummary(id) + enrollCard(id) + programCard();
   if(appr) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   if(!b) h += `<div class="fof"><div class="k">Not researched yet</div><div class="q">Tap Research below.</div></div>`;
@@ -2720,7 +2724,7 @@ function tabNotes(id){
   if(n.ret && n.ret.date){
     const retMethod = n.ret.method==="call"?"Call":n.ret.method==="text"?"Text":n.ret.method==="stop_by"?"Stop by":"";
     const retAttempts = n.ret.attempts >= 1 ? `<span class="pill warn" style="vertical-align:middle">${esc(n.ret.attempts)} attempt${n.ret.attempts===1?"":"s"}</span> ` : "";
-    h += `<div class="banner ${n.ret.date<todayStr()?"warn":"demo"}"><div><b>Return ${fmtDate(n.ret.date)}${n.ret.time?" at "+esc(n.ret.time):""}</b> · ${esc(COMMITMENT_KINDS[n.ret.kind]||"Follow-up")}${n.ret.endTime?" until "+esc(n.ret.endTime):""}${retMethod?" · "+retMethod:""}${n.ret.reason?` · ${esc(n.ret.reason)}`:""}${n.ret.note?`<div>${esc(n.ret.note)}</div>`:""}<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${retAttempts}<button class="btn ghost" style="padding-left:0" data-act="markattempted" data-id="${esc(id)}">Mark attempted</button><button class="btn ghost" style="padding-left:0" data-act="editplan" data-id="${esc(id)}">Reschedule</button><button class="btn" data-act="completeret" data-id="${esc(id)}">Mark completed</button><button class="btn ghost" data-act="clearret" data-id="${esc(id)}">Cancel follow-up</button></div></div></div>`;
+    h += `<div class="banner ${n.ret.date<todayStr()?"warn":"demo"}"><div><b>Return ${fmtDate(n.ret.date)}${n.ret.time?" at "+esc(n.ret.time):""}</b> · ${esc(COMMITMENT_KINDS[n.ret.kind]||"Follow-up")}${n.ret.endTime?" until "+esc(n.ret.endTime):""}${retMethod?" · "+retMethod:""}${n.ret.reason?` · ${esc(n.ret.reason)}`:""}${n.ret.note?`<div>${esc(n.ret.note)}</div>`:""}<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${retAttempts}<button class="btn ghost" style="padding-left:0" data-act="markattempted" data-id="${esc(id)}">Mark attempted</button><button class="btn ghost" style="padding-left:0" data-act="editplan" data-id="${esc(id)}">Reschedule</button><button class="btn" data-act="completeret" data-id="${esc(id)}">Mark completed</button><button class="btn ghost" data-act="clearret" data-id="${esc(id)}">Cancel follow-up</button><button class="btn ghost" data-act="retics" data-id="${esc(id)}">Add to calendar</button></div></div></div>`;
   }
   if(!n.ret) h+=`<button class="btn" data-act="editplan" data-id="${esc(id)}">Plan follow-up</button>`;
   if(n.commitmentHistory?.length) h+=`<details class="fold"><summary>Follow-up history · ${n.commitmentHistory.length}</summary><div class="inner">${n.commitmentHistory.slice().reverse().map(e=>`<div class="visit"><b>${esc(COMMITMENT_ACTIONS[e.action]||"Update")}</b> · ${esc(fmtWhen(e.at))}<div>${esc(commitmentLabel(e.plan))}${e.plan.method?" · "+esc(e.plan.method.replace("_"," ")):""}</div>${e.plan.reason?`<div>${esc(e.plan.reason)}</div>`:""}${e.plan.note?`<div>${esc(e.plan.note)}</div>`:""}<small>${esc(e.plan.attempts||0)} attempts</small></div>`).join("")}</div></details>`;
@@ -3308,6 +3312,12 @@ document.addEventListener("click", async e => {
   else if(act==="import") openImport();
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
+  else if(act==="retics"){ const a=S.accounts[id], r=S.notes[id]?.ret; if(a&&r?.date){ const how=r.method==="call"?"Call":r.method==="text"?"Text":"Stop by";
+      const desc=[`${how}${r.reason?": "+r.reason:""}`, r.note, S.notes[id]?.dm?.name?`Ask for ${S.notes[id].dm.name}${S.notes[id].dm.role?" ("+S.notes[id].dm.role+")":""}`:"", a.phone?`Phone: ${a.phone}`:""].filter(Boolean).join("\n");
+      downloadIcs(`followup-${r.date}.ics`, icsFor(`${how}: ${a.name}`, r.date, desc, [a.addr,a.city,a.zip].filter(Boolean).join(", "), r.time||"", r.endTime||"")); } }
+  else if(act==="parceladd"){ const pin={lat:+b.dataset.lat, lon:+b.dataset.lng}, a=_lastParcel;
+    const street=a?.siteadd?String(a.siteadd).toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()):"", city=a?.scity?String(a.scity).toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()):"";
+    UI.sheet=null; openAccountForm(null,null,validPin(pin)?pin:null,{fields:{addr:street, city, zip:String(a?.szip||"").slice(0,5)}}); }
   else if(act==="installics"){ const a=S.accounts[id], e=S.notes[id]?.enroll; if(a&&e?.install) downloadIcs(`install-${todayStr()}.ics`, icsFor(`Install: ${a.name}`, e.install, enrollRecap(id), [a.addr,a.city,a.zip].filter(Boolean).join(", "))); }
   else if(act==="briefme") openBriefMe();
   else if(act==="reviewinbox") openInbox();
@@ -3449,6 +3459,50 @@ document.addEventListener("keydown", e => {
   }
 });
 
+
+// ---- Event weather (National Weather Service, free, no key). Demand response events are most likely on the
+// hottest and coldest days. Thresholds are a rule of thumb, labelled as one; Duke announces actual events. ----
+let _wx=null, _wxLoading=false;
+function wxPlace(){
+  if(_gpsLast) return _gpsLast;
+  const ids=Object.keys(S.accounts).filter(id=>S.notes[id]?.today && geoOf(id)); if(ids.length) return geoOf(ids[0]);
+  const any=Object.keys(S.accounts).map(geoOf).filter(Boolean); if(any.length){ const lat=any.reduce((s,g)=>s+g[0],0)/any.length, lng=any.reduce((s,g)=>s+g[1],0)/any.length; return [lat,lng]; }
+  return null;
+}
+async function loadEventWeather(){
+  if(_wxLoading) return; const ll=wxPlace(); if(!ll) return;
+  const key=todayStr()+"|"+ll.map(v=>(+v).toFixed(1)).join(",");
+  if(_wx?.key===key) return;
+  try{ const c=JSON.parse(localStorage.getItem("fieldmind.wx")||"null"); if(c?.key===key && Date.now()-c.at<3*3600e3){ _wx=c; paintWx(); return; } }catch(e){}
+  _wxLoading=true;
+  try{
+    const pt=await (await fetch(`https://api.weather.gov/points/${(+ll[0]).toFixed(4)},${(+ll[1]).toFixed(4)}`,{headers:{Accept:"application/geo+json"}})).json();
+    const fc=pt?.properties?.forecast; if(!fc) throw Error("no forecast");
+    const [f,al]=await Promise.all([fetch(fc,{headers:{Accept:"application/geo+json"}}).then(r=>r.json()), fetch(`https://api.weather.gov/alerts/active?point=${(+ll[0]).toFixed(4)},${(+ll[1]).toFixed(4)}`,{headers:{Accept:"application/geo+json"}}).then(r=>r.json()).catch(()=>null)]);
+    const periods=(f?.properties?.periods||[]).slice(0,10).map(p=>({name:p.name, day:!!p.isDaytime, t:Number(p.temperature), unit:p.temperatureUnit, start:p.startTime}));
+    const alerts=(al?.features||[]).map(x=>x.properties?.event).filter(ev=>/heat|cold|wind chill|freeze|frost/i.test(ev||""));
+    _wx={key, at:Date.now(), place:pt?.properties?.relativeLocation?.properties?.city||"", periods, alerts:[...new Set(alerts)]};
+    try{ localStorage.setItem("fieldmind.wx", JSON.stringify(_wx)); }catch(e){}
+    paintWx();
+  }catch(e){ /* weather is a nice-to-have; say nothing when it's unavailable */ }
+  finally{ _wxLoading=false; }
+}
+function wxFlags(w){
+  if(!w) return [];
+  const hot=w.periods.filter(p=>p.day && p.unit==="F" && p.t>=92), cold=w.periods.filter(p=>!p.day && p.unit==="F" && p.t<=25);
+  return [...w.alerts.map(a=>({k:"alert", t:a})), ...hot.slice(0,3).map(p=>({k:"hot", t:`${p.name}: ${p.t}°F`})), ...cold.slice(0,3).map(p=>({k:"cold", t:`${p.name}: ${p.t}°F`}))];
+}
+function wxCardHtml(){
+  const w=_wx; if(!w) return "";
+  const fl=wxFlags(w), today=w.periods.find(p=>p.day)||w.periods[0];
+  if(!fl.length) return today?`<div class="wx quiet"><span>${esc(w.place||"Here")}: ${esc(today.name)} ${esc(today.t)}°${esc(today.unit)}. No event-type weather in the next few days.</span></div>`:"";
+  const hasHot=fl.some(f=>f.k==="hot"||/heat/i.test(f.t)), season=hasHot?"summer":"winter";
+  const ex=fl.find(f=>f.k===(season==="summer"?"hot":"cold"));
+  return `<div class="wx"><div class="wx-h">Event weather ahead${w.place?` near ${esc(w.place)}`:""}</div><div class="wx-l">${fl.map(f=>`<span class="pill ${f.k==="alert"?"bad":"warn"}">${esc(f.t)}</span>`).join("")}</div>
+    <p class="small" style="margin:6px 0 0">Duke is most likely to call ${season} events on days like these. A fair way to say it: “events only run a few hours on the ${season==="summer"?"hottest afternoons":"coldest mornings"}, ${ex?`like ${esc(ex.t.split(":")[0])}`:"like these"}.” Duke announces actual events; this is a rule of thumb.</p>
+    <p class="small muted" style="margin:4px 0 0">National Weather Service forecast.</p></div>`;
+}
+function paintWx(){ const el=document.getElementById("wx"); if(el) el.innerHTML=wxCardHtml(); }
 /* ============ Local public-source research ============ */
 function researchSnapshot(a){ return JSON.stringify([a.name,a.addr,a.city,a.zip,a.list,!!a.suppressed]); }
 function openLiveResearch(id){
@@ -3763,13 +3817,28 @@ function enrollRecap(id){
   const dm=S.notes[id]?.dm?.name; if(dm) lines.unshift(`Hi ${dm},`);
   return lines.join("\n");
 }
-function icsFor(title, date, desc, loc){
+function icsFor(title, date, desc, loc, time="", endTime=""){
   const d=String(date).replace(/-/g,""), stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""), nx=new Date(date+"T12:00:00"); nx.setDate(nx.getDate()+1);
   const e=s=>String(s||"").replace(/[\\,;]/g,m=>"\\"+m).replace(/\n/g,"\\n");
-  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FieldMind//EN","BEGIN:VEVENT",`UID:${uid()}@fieldmind`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${todayStr(nx).replace(/-/g,"")}`,`SUMMARY:${e(title)}`,`DESCRIPTION:${e(desc)}`,`LOCATION:${e(loc)}`,"END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const hm=t=>String(t).replace(":","")+"00";
+  let when;
+  if(/^\d{2}:\d{2}$/.test(time)){ // local wall-clock time, so the phone's own time zone applies
+    let end=/^\d{2}:\d{2}$/.test(endTime)&&endTime>time?endTime:null;
+    if(!end){ const [H,M]=time.split(":").map(Number), t=H*60+M+30; end=String(Math.min(23,Math.floor(t/60))).padStart(2,"0")+":"+String(t>=1440?59:t%60).padStart(2,"0"); }
+    when=[`DTSTART:${d}T${hm(time)}`,`DTEND:${d}T${hm(end)}`];
+  } else when=[`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${todayStr(nx).replace(/-/g,"")}`];
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FieldMind//EN","BEGIN:VEVENT",`UID:${uid()}@fieldmind`,`DTSTAMP:${stamp}`,...when,`SUMMARY:${e(title)}`,`DESCRIPTION:${e(desc)}`,`LOCATION:${e(loc)}`,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Reminder","TRIGGER:-PT30M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
 }
 function downloadIcs(name, text){
   try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/calendar"})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Calendar file ready. Open it to add the event."); }catch(e){ toast("Couldn't make the calendar file."); }
+}
+// The next follow-up, on the first screen (details and history stay under Notes).
+function retSummary(id){
+  const r=S.notes[id]?.ret; if(!r?.date) return "";
+  const how=r.method==="call"?"Call":r.method==="text"?"Text":r.method==="stop_by"?"Stop by":"Follow up";
+  const when=r.date===todayStr()?"Today":fmtDate(r.date);
+  return `<div class="fof ${r.date<todayStr()?"attn":""}"><div class="k">Next follow-up</div><div class="q">${esc(when)}${r.time?" at "+esc(r.time):""} · ${esc(how)}${r.reason?` · ${esc(r.reason)}`:""}</div>
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="completeret" data-id="${esc(id)}" aria-label="Mark follow-up done">Done</button><button class="btn" data-act="retics" data-id="${esc(id)}">Add to calendar</button><button class="btn ghost" data-act="editplan" data-id="${esc(id)}">Change</button></div></div>`;
 }
 function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
@@ -3997,7 +4066,7 @@ function buildOverlays(){
     const panel=_overlay(`<div class="fm-leg-h">Map</div><div class="fm-seg2"><button data-base="map" aria-pressed="${base==="map"}">Map</button><button data-base="sat" aria-pressed="${base==="sat"}">Satellite</button></div>
       <label class="fm-tog"><input type="checkbox" data-util ${S.meta.showUtility?"checked":""}><span>${esc(utilityName())} service area</span></label>
       <label class="fm-tog"><input type="checkbox" data-lmi ${S.meta.showLmi?"checked":""}><span>Low-to-moderate income tracts (HUD)</span></label>
-      <p class="fm-area-empty">Satellite: USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
+      <p class="fm-area-empty"><b>Tip:</b> tap and hold any building for its property owner.</p><p class="fm-area-empty">Satellite: NC OneMap and USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
     panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
     panel.querySelector("[data-util]").addEventListener("change",e=>toggleUtilityLayer(e.target.checked));
     panel.querySelector("[data-lmi]").addEventListener("change",async e=>{ S.meta.showLmi=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(S.meta.showLmi && _fmMap.getZoom()<10) toast("Zoom in to a town to see income tracts."); drawLmiLayer(); });
@@ -4290,13 +4359,14 @@ function dropSearchPin(p){
   _searchPin.bindPopup(()=>`<div class="fp"><div class="fp-name">${esc(title)}</div><div class="fp-meta">${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</div>
     ${_gpsLast?`<div class="fp-meta">${geoDist(_gpsLast,p.ll).toFixed(1)} mi from you</div>`:""}
     ${near?`<div class="fp-brief">Already on your list: <b>${esc(S.accounts[near].name||"")}</b></div>`:""}
-    <div class="fp-row">${near?`<button class="pin-quick fq-good" data-sp="open" data-id="${esc(near)}">Open stop</button>`:`<button class="pin-quick fq-good" data-sp="add">Add business here</button>`}<a class="fq-line" href="${esc(navUrl(p.ll))}" target="_blank" rel="noopener">Directions</a><a class="fq-line" href="${esc(streetViewUrl(p.ll))}" target="_blank" rel="noopener">Street View</a></div>
+    <div class="fp-row">${near?`<button class="pin-quick fq-good" data-sp="open" data-id="${esc(near)}">Open stop</button>`:`<button class="pin-quick fq-good" data-sp="add">Add business here</button>`}<a class="fq-line" href="${esc(navUrl(p.ll))}" target="_blank" rel="noopener">Directions</a><a class="fq-line" href="${esc(streetViewUrl(p.ll))}" target="_blank" rel="noopener">Street View</a><button class="fq-line" data-sp="parcel">Property</button></div>
     <div class="fp-row" style="margin-top:6px">${near?`<button class="fq-line" data-sp="add">Add another here</button>`:""}<button class="fq-line" data-sp="clear">Remove pin</button></div></div>`,
     {maxWidth:290, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,120]});
   _searchPin.on("popupopen",e=>{
     e.popup.getElement()?.querySelectorAll("[data-sp]").forEach(b=>b.addEventListener("click",ev=>{
       ev.stopPropagation(); const a=b.dataset.sp;
       if(a==="clear") clearSearchPin();
+      else if(a==="parcel"){ _fmMap.closePopup(); openParcelAt(p.ll); }
       else if(a==="open"){ _fmMap.closePopup(); goToStop(b.dataset.id); }
       else openAccountForm(null, null, {lat:p.ll[0], lon:p.ll[1]}, {fields:{name:p.name||"", addr:p.street||"", city:p.city||"", zip:p.zip||""}});
     }));
@@ -4727,16 +4797,26 @@ async function ownerParcelCount(a){
   try{ const r=await fetch(NC_PARCELS+"?where="+encodeURIComponent(w)+"&returnCountOnly=true&f=json"); if(!r.ok) return null; const j=await r.json(); return Number.isFinite(j.count)?j.count:null; }catch(e){ return null; }
 }
 async function parcelAtRaw(ll){
-  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ownname,ownname2,owntype,parusedesc,parusecode,parusedsc2,improvval,landval,parval,gisacres,siteadd,scity,cntyname,parno,saledatetx,structyear,structno,mailadd,mcity,sourceagnt&returnGeometry=false&f=json";
+  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ownname,ownname2,owntype,parusedesc,parusecode,parusedsc2,improvval,landval,parval,gisacres,siteadd,scity,szip,cntyname,parno,saledatetx,structyear,structno,mailadd,mcity,sourceagnt&returnGeometry=false&f=json";
   const r=await fetch(url); if(!r.ok) throw Error("parcel "+r.status);
   const a=(await r.json()).features?.[0]?.attributes; return a||null;
 }
-async function showParcel(id){
-  const box=document.getElementById("parcel-box"), ll=geoOf(id); if(!box) return;
+async function showParcel(id){ return showParcelAt(geoOf(id)); }
+let _lastParcel=null;
+// Tap and hold anywhere on the map: the property record for that spot, before anything is added.
+function openParcelAt(ll){
+  _lastParcel=null;
+  openSheet("Property here", ()=>`<div class="stack"><p class="small muted" style="margin:0">${(+ll[0]).toFixed(5)}, ${(+ll[1]).toFixed(5)}</p><div id="parcel-box"></div></div>`,
+    `<a class="btn" href="${esc(streetViewUrl(ll))}" target="_blank" rel="noopener">Street View</a><button class="btn primary" data-act="parceladd" data-lat="${ll[0]}" data-lng="${ll[1]}">Add business here</button>`);
+  setTimeout(()=>showParcelAt(ll),0);
+}
+async function showParcelAt(ll){
+  const box=document.getElementById("parcel-box"); if(!box) return;
   if(!ll){ box.innerHTML=`<p class="small muted">Put this stop on the map first, then look up its property record.</p>`; return; }
   box.innerHTML=`<p class="small muted" role="status">Looking up the property record…</p>`;
   let a; try{ a=await parcelAt(ll); }catch(e){ box.innerHTML=`<p class="small muted" role="status">Couldn't reach NC OneMap. Try again later.</p>`; return; }
-  if(!a){ box.innerHTML=`<p class="small muted" role="status">No parcel found at this pin. Move the pin onto the building and try again.</p>`; return; }
+  if(!a){ box.innerHTML=`<p class="small muted" role="status">No parcel found at this spot. Try right on the building.</p>`; return; }
+  _lastParcel=a;
   const money=v=>Number(v)>0?"$"+Math.round(Number(v)).toLocaleString():"";
   const row=(k,v)=>v?`<div class="pr-r"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`:"";
   const owner=[a.ownname,a.ownname2].filter(Boolean).join(" & "), occ=ownerOccupancy(a);
@@ -4896,6 +4976,7 @@ function initMap(ids){
     if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
+    _fmMap.on("contextmenu", e=>{ if(UI.drawing||UI.placingPin) return; e.originalEvent?.preventDefault?.(); openParcelAt([e.latlng.lat,e.latlng.lng]); });
     _fmMap.on("click", e=>{ if(UI.placingPin){ const w=_fmMap.wrapLatLng(e.latlng), pin={lat:w.lat, lon:w.lng}; UI.placingPin=false; mapRefresh(); if(validPin(pin)) openAccountForm(null,null,pin); return; } if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
     _fmMap.on("popupclose", ()=>mapEl.classList.remove("popup-open"));
     _fmMap.on("popupopen", e=>{
