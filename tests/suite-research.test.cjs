@@ -45,7 +45,7 @@ test('file import and inbox preserve unresolved suite research; a failed save ca
       render();
     },suites);
     await page.locator('[data-tab="more"]').click();
-    await page.getByRole('button',{name:'Import list',exact:true}).click();
+    await page.getByRole('button',{name:'Import A list file',exact:true}).click();
     await page.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',
       buffer:Buffer.from(await page.evaluate(()=>JSON.stringify(Inbox.items[0].research)))});
     await page.getByText('1 could not be matched to one business.').waitFor();

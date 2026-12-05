@@ -354,7 +354,7 @@ details.sources>summary::after{color:var(--muted)}.fof .k,.dims .dk{font-family:
   --bg:#F1EBDF; --surface:#FFFFFF; --surface-2:#E4DDCF; --ink:#1C2022; --muted:#4A5160; --line:#E2DFD8; --line-strong:#8A9396;
   --accent:#FF3D8C; --accent-ink:#1C2022; --accent-soft:#E4DDCF; --accent-text:#B3195C;
   --signal:#1C2022; --amber:#DCEF55; --citron:#DCEF55; --carbon:#1C2022; --raw-paper:#F1EBDF; --oxide:#B94F3D; --aluminum:#BAC3C5; --green:#3D8B5E;
-  --good:#1C2022; --good-soft:#1C2022; --warn:#8A9396; --warn-soft:#DCEF55; --bad:#8E3A2C; --bad-soft:#B94F3D; --info:#1C2022; --info-soft:#BAC3C5;
+  --good:#1C2022; --good-soft:#1C2022; --warn:#5A6266; --warn-soft:#DCEF55; --bad:#8E3A2C; --bad-soft:#B94F3D; --info:#1C2022; --info-soft:#BAC3C5;
   --sel:#1C2022; --sel-ink:#F1EBDF;
   --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace; --hand:Caveat, "Bradley Hand", cursive;
   color-scheme:light;
@@ -363,7 +363,7 @@ details.sources>summary::after{color:var(--muted)}.fof .k,.dims .dk{font-family:
   :root, .paper{
     --bg:#1C2022; --surface:#262B2E; --surface-2:#14171A; --ink:#F1EBDF; --muted:#BAC3C5; --line:#3A4045; --line-strong:#8A9396;
     --accent-text:#FF85B6; --accent-soft:#14171A; --signal:#DCEF55;
-    --good:#F1EBDF; --bad:#F29482; --info:#F1EBDF;
+    --good:#F1EBDF; --bad:#F29482; --info:#F1EBDF; --warn:#AEB6B9;
     --sel:#F1EBDF; --sel-ink:#1C2022; color-scheme:dark;
   }
 }
@@ -558,7 +558,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-stats{bottom:22px;left:50%;transform:translateX(-50%);display:flex;border-radius:var(--r-pill);overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.28)}
 .fm-stats div{padding:7px 14px;text-align:center;min-width:64px}.fm-stats b{display:block;font-size:var(--fs-lg);font-weight:800;line-height:1}.fm-stats span{font-size:10px;opacity:.85}
 .fm-stats .s1{background:#1C2022;color:#F1EBDF}.fm-stats .s2{background:#454D5C;color:#F1EBDF}.fm-stats .s3{background:#DCEF55;color:#1C2022}
-.fm-card{left:62px;right:72px;bottom:16px;background:#fff;border-radius:var(--r-md);padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.28);color:#1C2022}
+.fm-card{--muted:#5D6266;--ink:#1C2022;--surface-2:#E5E5EA;left:62px;right:72px;bottom:16px;background:#fff;border-radius:var(--r-md);padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.28);color:#1C2022}
 .fm-card-k{font-size:var(--fs-xs);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#B3195C;margin-bottom:2px}
 .fm-card-t{font-weight:700;font-size:var(--fs-md);line-height:1.2}
 .fm-card-s{font-size:var(--fs-sm);color:#5d6574;margin:2px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2301,7 +2301,7 @@ function viewInsightsBase(quality=""){
   if(!(typeof window!=="undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone)) && !S.meta.homeHintDone)
     html += `<div class="glist"><button class="grow" data-act="homescreen"><span><b>Add FieldMind to your Home Screen</b><small>Opens full screen, like an app</small></span><i>›</i></button></div>`;
   // Your list: the three ways stops arrive
-  html += `<div class="section-h"><h2>Your list</h2><span class="muted">${Object.keys(S.accounts).length} stop${Object.keys(S.accounts).length===1?"":"s"}</span></div><div class="trio"><button data-act="import" aria-label="Import list"><b>Import</b><span>A list file</span></button><button data-act="dirpaste" aria-label="Paste directory"><b>Paste</b><span>A directory</span></button><button data-act="add" aria-label="Add business"><b>Add</b><span>One business</span></button></div>`;
+  html += `<div class="section-h"><h2>Your list</h2><span class="muted">${Object.keys(S.accounts).length} stop${Object.keys(S.accounts).length===1?"":"s"}</span></div><div class="trio"><button data-act="import"><b>Import</b><span>A list file</span></button><button data-act="dirpaste"><b>Paste</b><span>A directory</span></button><button data-act="add"><b>Add</b><span>One business</span></button></div>`;
   const inst=S.meta.installer, researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length;
   const row=(act,t,sub,extra="")=>`<button class="grow" data-act="${act}"${extra}><span><b>${t}</b><small>${sub}</small></span><i>›</i></button>`;
   html += `<div class="section-h"><h2>Tools</h2></div><div class="glist">
@@ -6061,7 +6061,7 @@ function initMap(ids){
     _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     // Credits: one small line in the corner ("ⓘ © OpenStreetMap"); tap it for every source.
     _fmMap.attributionControl.setPrefix(false);
-    { const ac=_fmMap.attributionControl.getContainer(); ac.setAttribute("role","button"); ac.setAttribute("aria-label","Map credits"); ac.tabIndex=0;
+    { const ac=_fmMap.attributionControl.getContainer(); ac.title="Map credits: tap to show every source";
       ac.addEventListener("click",e=>{ if(e.target.closest("a")) return; ac.classList.toggle("open"); }); }
     _fmMap.createPane("fmTerr").style.zIndex=350;
     setBaseLayer(S.meta.mapBase||"map");
