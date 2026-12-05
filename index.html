@@ -409,6 +409,68 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-map-tiles{filter:saturate(.7) brightness(.97)}
 .fm-tip{background:#1C2022;color:#F1EBDF;border:0;border-radius:var(--r-sm);font-size:var(--fs-sm);padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .fm-tip::before{display:none}
+/* Knock card: one bottom card for stops, businesses and dropped pins */
+.kc{position:absolute;left:8px;right:8px;bottom:8px;z-index:1200;background:var(--surface);color:var(--ink);border-radius:24px;box-shadow:0 14px 44px rgba(0,0,0,.30),0 0 0 1px rgba(0,0,0,.04);padding:8px 16px 16px;max-height:80%;overflow:auto;overscroll-behavior:contain;
+  transform:translateY(calc(100% + 24px));transition:transform .34s cubic-bezier(.2,.9,.25,1.08);font-family:var(--body)}
+.kc.in{transform:none}
+@media (prefers-reduced-motion: reduce){.kc{transition:none}}
+.kc-grab{width:42px;height:5px;border-radius:3px;background:var(--line-strong);opacity:.6;margin:0 auto 10px}
+.kc-h{display:flex;gap:12px;align-items:flex-start}
+.kc-ic{flex:0 0 46px;height:46px;border-radius:15px;display:grid;place-items:center;color:#fff}
+.kc-ht{flex:1;min-width:0}
+.kc-t{font-weight:800;font-size:21px;line-height:1.2;letter-spacing:-.01em}
+.kc-s{font-size:15px;line-height:1.35;color:var(--muted);margin-top:3px}
+.kc-pill{flex-shrink:0;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;margin-top:4px;white-space:nowrap}.kc-pill.line{border:1.5px solid var(--line-strong);color:var(--ink)}
+.kc-x{flex:0 0 40px;height:40px;border-radius:20px;border:0;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;cursor:pointer;margin:-2px -6px 0 0}
+.kc-hours{font-size:16px;font-weight:700;margin:10px 0 0}.kc-hours.good{color:#137333}.kc-hours.bad{color:#C5221F}
+@media (prefers-color-scheme: dark){.kc-hours.good{color:#81C995}.kc-hours.bad{color:#F28B82}}
+.kc-tip{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:rgba(220,239,85,.22);font-size:15px;line-height:1.4}
+.kc-tip svg{flex-shrink:0;color:#7A8A00;margin-top:1px}.kc-tip.warn{background:rgba(217,48,37,.12)}
+@media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
+.kc-q2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.kc-out{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kc-o{min-height:82px;border:0;border-radius:18px;background:var(--ob);color:var(--oc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font:700 14px/1.15 var(--body);cursor:pointer;padding:8px 4px;text-align:center;transition:transform .12s ease}
+@media (prefers-color-scheme: dark){.kc-o{filter:brightness(1.5) saturate(1.1)}}
+.kc-o:active,.kc-c:active,.kc-a:active,.kc-save:active,.kc-next:active,.kc-li:active{transform:scale(.95)}
+.kc-more{display:flex;gap:8px;margin-top:8px}.kc-m{flex:1;min-height:44px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--muted);font:600 14px var(--body);cursor:pointer}
+.kc-acts{display:flex;gap:8px;margin-top:12px}
+.kc-a{flex:1;min-height:58px;border-radius:16px;border:1.5px solid var(--line);background:transparent;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 13px var(--body);cursor:pointer;transition:transform .12s}
+.kc-q{font-weight:800;font-size:18px;margin:16px 0 10px}.kc-q small{display:block;font-weight:500;font-size:14px;color:var(--muted);margin-top:2px}
+.kc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.kc-c{min-height:50px;padding:0 18px;border-radius:25px;border:1.5px solid var(--line-strong);background:transparent;color:var(--ink);font:600 16px var(--body);cursor:pointer;transition:transform .12s,background .15s}
+.kc-c.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.kc-pick{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--muted)}.kc-pick input{width:auto;flex:1}
+.kc-row{display:flex;gap:10px;margin-top:18px}
+.kc-back{min-height:56px;padding:0 18px;border-radius:18px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 16px var(--body);display:flex;align-items:center;gap:4px;cursor:pointer}
+.kc-save{flex:1;min-height:56px;width:100%;margin-top:14px;border-radius:18px;border:0;background:var(--ink);color:var(--surface);font:800 17px var(--body);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .12s}
+.kc-row .kc-save{margin-top:0}.kc-save.ghost{background:var(--surface-2);color:var(--ink)}
+.kc-done{text-align:center;padding:6px 0 2px}
+.kc-check{width:70px;height:70px;border-radius:35px;margin:4px auto 8px;background:#1E8E3E;color:#fff;display:grid;place-items:center;animation:kc-pop .42s cubic-bezier(.2,1.4,.4,1)}
+.kc-check svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:kc-draw .35s .15s ease-out forwards}
+@keyframes kc-pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}@keyframes kc-draw{to{stroke-dashoffset:0}}
+.kc-dt{font-weight:800;font-size:20px}.kc-ds{font-size:15px;color:var(--muted);margin-top:2px}
+.kc-next{display:grid;grid-template-columns:1fr auto;grid-template-areas:"k go" "b go" "s go";text-align:left;width:100%;margin-top:14px;padding:12px 14px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;font-family:var(--body);transition:transform .12s}
+.kc-nk{grid-area:k;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.kc-next b{grid-area:b;font-size:18px}.kc-ns{grid-area:s;font-size:14px;color:var(--muted)}
+.kc-go{grid-area:go;align-self:center;display:flex;align-items:center;gap:2px;font-weight:800;font-size:17px;background:#DCEF55;color:#1C2022;border-radius:14px;padding:10px 12px}
+.kc-list{display:flex;flex-direction:column;gap:6px}.kc-li{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i b" "i s";column-gap:10px;text-align:left;padding:8px 10px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font-family:var(--body)}
+.kc-lic{grid-area:i;width:30px;height:30px;border-radius:15px;display:grid;place-items:center;color:#fff;align-self:center}.kc-li b{grid-area:b;font-size:16px}.kc-li span:last-child{grid-area:s;font-size:13px;color:var(--muted)}
+.kc-link{display:block;text-align:center;margin-top:12px;font-weight:600;font-size:15px;color:var(--tint)}
+.kc-src{text-align:center;font-size:12px;color:var(--muted);margin:6px 0 0}
+.kc-shim{display:inline-block;color:var(--muted);animation:kc-fade 1s ease-in-out infinite alternate}@keyframes kc-fade{from{opacity:.45}to{opacity:1}}
+#fm-map.kc-open .fm-ov.fm-card,#fm-map.kc-open .fm-ov.fm-stats,#fm-map.kc-open .leaflet-bottom{opacity:0;pointer-events:none;transition:opacity .2s}
+.fm-pulse{width:60px;height:60px;border-radius:50%;border:4px solid var(--pc);animation:fm-pulse .8s ease-out forwards}
+@keyframes fm-pulse{from{transform:scale(.2);opacity:1}to{transform:scale(1.2);opacity:0}}
+.fm-drop{color:#1C2022;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:fm-drop .38s cubic-bezier(.2,1.5,.4,1)}.fm-drop svg{fill:#DCEF55}
+@keyframes fm-drop{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+/* Quick-log ring: press and hold a stop */
+.kr{position:absolute;inset:0;z-index:1300}.kr-dim{position:absolute;inset:0;background:rgba(10,12,14,.28);opacity:0;transition:opacity .2s}.kr.in .kr-dim{opacity:1}
+.kr-c{position:absolute;width:0;height:0}
+.kr-dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9px;background:#DCEF55;border:3px solid #1C2022}
+.kr-name{position:absolute;transform:translate(-50%,calc(-100% - 104px));white-space:nowrap;background:#1C2022;color:#F1EBDF;font:700 14px var(--body);padding:5px 10px;border-radius:10px;opacity:0;transition:opacity .2s}.kr.in .kr-name{opacity:1}
+.kr-b{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:38px;border:3px solid #fff;background:var(--oc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 11.5px/1.05 var(--body);text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;
+  transform:translate(0,0) scale(.3);opacity:0;transition:transform .26s cubic-bezier(.2,1.3,.4,1),opacity .18s}
+.kr.in .kr-b{transform:translate(var(--dx),var(--dy)) scale(1);opacity:1}
+.kr.in .kr-b.hot{transform:translate(var(--dx),var(--dy)) scale(1.16);box-shadow:0 0 0 6px rgba(255,255,255,.55),0 8px 22px rgba(0,0,0,.4)}
 .fm-bz{position:relative;width:26px;height:26px}
 .fm-bz i{position:absolute;inset:0;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);display:grid;place-items:center}
 .fm-bz svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -4247,7 +4309,9 @@ function makePin(id){
   const m=L.circleMarker(ll,{radius:Math.round(9*ps.rm), color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op, opacity:1, interactive:!UI.drawing});
   m._fmKey=ps.fill+ps.todayVisit;
   m.bindTooltip(esc(S.accounts[id].name||""), {direction:"top", offset:[0,-6], className:"fm-tip"});
-  m.bindPopup(()=>pinPopupHtml(id), {maxWidth:290, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,180]});
+  m.on("click", e=>{ L.DomEvent.stop(e); if(!UI.drawing) openKnockCard(id); });
+  m.on("contextmenu", e=>{ L.DomEvent.stop(e); e.originalEvent?.preventDefault?.(); if(!UI.drawing) openQuickRing(id, e.containerPoint||_fmMap.latLngToContainerPoint(m.getLatLng())); });
+  m.openPopup=()=>openKnockCard(id); // older callers (route card, search) open the card instead
   return m;
 }
 function addPinToMap(id){ // kept for the geocoder: create or restyle one pin, then redraw
@@ -5092,7 +5156,8 @@ function drawBizPins(){
       m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip"});
     }
     m._fmBiz=i;
-    m.bindPopup(()=>bizPinPopup(i),{maxWidth:300, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,180]});
+    m.on("click", e=>{ L.DomEvent.stop(e); openBizCard(i); });
+    m.openPopup=()=>openBizCard(i);
     _bizPinLayer.addLayer(m);
   }
 }
@@ -5543,7 +5608,8 @@ function initMap(ids){
     if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
-    _fmMap.on("contextmenu", e=>{ if(UI.drawing||UI.placingPin) return; e.originalEvent?.preventDefault?.(); openParcelAt([e.latlng.lat,e.latlng.lng]); });
+    _fmMap.on("contextmenu", e=>{ if(UI.drawing||UI.placingPin) return; e.originalEvent?.preventDefault?.(); openSpotCard([e.latlng.lat,e.latlng.lng]); });
+    knockMapGestures();
     _fmMap.on("click", e=>{ if(UI.placingPin){ const w=_fmMap.wrapLatLng(e.latlng), pin={lat:w.lat, lon:w.lng}; UI.placingPin=false; mapRefresh(); if(validPin(pin)) openAccountForm(null,null,pin); return; } if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
     _fmMap.on("popupclose", ()=>mapEl.classList.remove("popup-open"));
     _fmMap.on("popupopen", e=>{
@@ -5554,6 +5620,302 @@ function initMap(ids){
     mapRefresh();
     placeAllStops();
   });
+}
+
+
+/* ============ Knock card: one bottom card for every tap on the map ============
+   Tap a stop or business → card. Press and hold a stop → quick-log ring (slide to an outcome, let go).
+   Press and hold the map → dropped pin with its address, nearby businesses and owner.
+   Double tap → zoom (the map's own). Big targets, words with every icon, one question at a time. */
+const KC={el:null, mode:null, id:null, biz:null, ll:null, step:"main", d:{}};
+const KC_OUT={
+  dm_absent:{t:"No answer", c:"#B86E00", bg:"rgba(242,153,0,.16)", i:'<path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-1"/>'},
+  followup:{t:"Come back", c:"#1A73E8", bg:"rgba(26,115,232,.14)", i:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
+  not_interested:{t:"Not interested", c:"#C5221F", bg:"rgba(217,48,37,.13)", i:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/>'},
+  optin:{t:"Enrolled", c:"#137333", bg:"rgba(30,142,62,.16)", i:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'}
+};
+const KC_MORE={location_issue:"Closed or vacant", not_eligible:"Not eligible"};
+const kcSvg=(p,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const KC_ICON={dir:'<path d="M12 2l9 9-9 9-9-9z"/><path d="M9 12h5v-2l3 3-3 3v-2"/>', call:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', street:'<circle cx="12" cy="5" r="2.5"/><path d="M12 8v6M9 21l3-7 3 7M8 11h8"/>', open:'<path d="M4 6h16M4 12h16M4 18h10"/>', web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', add:'<path d="M12 5v14M5 12h14"/>', owner:'<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>', pin:'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>'};
+function haptic(ms=8){ try{ navigator.vibrate?.(ms); }catch(e){} }
+
+// ---- Times that fit this business: its hours, its rush, and what happened last time ----
+function dayWindow(id, date){
+  const n=S.notes[id], day=WEEKDAYS[new Date(date+"T12:00:00").getDay()], ph=publishedHours(n), conf=n?.siteSchedule?.days?.[day];
+  const close=conf && (conf.close===null || isClockTime(conf.close)) ? conf.close : ph?.close_by_day?.[day];
+  const open=ph?.open_by_day?.[day];
+  if(close===null) return null; // closed that day
+  const known=isClockTime(close);
+  if(!known && (day==="sun")) return null; // unknown Sunday: don't suggest it
+  return {open:isClockTime(open)?open:"09:00", close:known?close:"17:00", known};
+}
+const hm2m=t=>+t.slice(0,2)*60+ +t.slice(3,5), m2hm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
+function addDays(date,k){ const d=new Date(date+"T12:00:00"); d.setDate(d.getDate()+k); return todayStr(d); }
+function suggestTimes(id, now=new Date()){
+  const today=todayStr(now), out=[], lastHour=(S.notes[id]?.visits||[]).filter(v=>v.result==="dm_absent").map(v=>new Date(v.at).getHours()).pop();
+  const preferMorning = lastHour!=null && lastHour>=12; // missed them in the afternoon: try a morning
+  const nowM=now.getHours()*60+now.getMinutes();
+  const w0=dayWindow(id,today);
+  if(w0 && hm2m(w0.close)-nowM>=150){ const t=Math.max(nowM+120, hm2m(w0.open)+60); const r=Math.ceil(t/30)*30; if(r<hm2m(w0.close)-30) out.push({date:today, time:m2hm(r), label:"Today "+displayClock(m2hm(r))}); }
+  for(let k=1;k<=7 && out.length<4;k++){
+    const d=addDays(today,k), w=dayWindow(id,d); if(!w) continue;
+    const name=k===1?"Tomorrow":new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"});
+    const morning=m2hm(Math.min(hm2m(w.open)+60, hm2m(w.close)-60)), afternoon=m2hm(Math.max(hm2m(w.open)+60, Math.min(14*60, hm2m(w.close)-90)));
+    const slots=preferMorning?[morning,afternoon]:[afternoon,morning];
+    for(const t of slots){ if(out.length<4 && !out.some(o=>o.date===d&&o.time===t)) out.push({date:d, time:t, label:`${name} ${displayClock(t)}`}); }
+  }
+  return out.slice(0,4);
+}
+// One or two plain sentences of what matters right now. Ambient: computed on the phone from what's already known.
+function stopInsight(id, now=new Date()){
+  const n=S.notes[id], ret=n?.ret, visits=n?.visits||[], last=visits[visits.length-1], parts=[];
+  const ll=geoOf(id), here=_gpsLast&&ll?geoDist(_gpsLast,ll)*5280:null;
+  if(here!=null && here<350) parts.push("You're here.");
+  if(ret?.date){ const due=ret.date<=todayStr(now);
+    parts.push(`${due?"Follow-up due":"Follow-up "+fmtDate(ret.date)}${ret.time?" at "+displayClock(ret.time):""}${ret.askFor?` · ask for the ${ret.askFor}`:""}.`); }
+  const tries=visits.filter(v=>v.result==="dm_absent").length;
+  if(last){ const h=new Date(last.at).getHours(), when=new Date(last.at).toLocaleDateString(undefined,{weekday:"short"})+" "+displayClock(pad(h)+":"+pad(new Date(last.at).getMinutes()));
+    parts.push(`Last: ${(KC_OUT[last.result]?.t||OUTCOMES[last.result]?.label||"visit").toLowerCase()} ${when}${tries>=2?` (${tries} tries)`:""}.`);
+    if(last.result==="dm_absent" && h>=12 && h===new Date(now).getHours()-0) parts.push("Mornings may work better."); }
+  const brief=n?.brief?.story?.summary; if(brief && parts.length<2) parts.push(clip(brief,110));
+  return parts.slice(0,3).join(" ");
+}
+
+// ---- The card ----
+function kcHost(){
+  const host=document.getElementById("fm-map"); if(!host) return null;
+  if(KC.el && KC.el.isConnected) return KC.el;
+  const el=document.createElement("div"); el.className="kc"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","false");
+  if(typeof L!=="undefined"){ L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+  el.addEventListener("click",kcClick);
+  // Swipe the card down to put it away.
+  let y0=null, dy=0;
+  el.addEventListener("pointerdown",e=>{ if(e.target.closest("button,a,input,textarea")) return; if(el.scrollTop>0) return; y0=e.clientY; dy=0; el.style.transition="none"; });
+  el.addEventListener("pointermove",e=>{ if(y0==null) return; dy=Math.max(0,e.clientY-y0); el.style.transform=`translateY(${dy}px)`; });
+  const end=()=>{ if(y0==null) return; el.style.transition=""; el.style.transform=""; if(dy>90) closeKnockCard(); y0=null; };
+  el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
+  host.appendChild(el); KC.el=el; return el;
+}
+function kcShow(html){
+  const el=kcHost(); if(!el) return;
+  el.innerHTML=`<div class="kc-grab" aria-hidden="true"></div>${html}`;
+  el.hidden=false; document.getElementById("fm-map")?.classList.add("kc-open");
+  requestAnimationFrame(()=>el.classList.add("in"));
+  el.querySelector(".kc-focus")?.focus?.({preventScroll:true});
+}
+function closeKnockCard(){
+  const el=KC.el; KC.mode=null; KC.id=null; KC.biz=null; KC.step="main"; KC.d={};
+  clearSpotPin();
+  document.getElementById("fm-map")?.classList.remove("kc-open");
+  if(!el) return; el.classList.remove("in"); setTimeout(()=>{ if(!KC.mode){ el.hidden=true; el.innerHTML=""; } },320);
+}
+function openKnockCard(id, step="main"){
+  if(!S.accounts[id]) return;
+  _fmMap?.closePopup(); KC.mode="stop"; KC.id=id; KC.biz=null; KC.step=step; KC.d={}; kcRender(); haptic();
+}
+function openBizCard(item){ _fmMap?.closePopup(); KC.mode="biz"; KC.biz=item; KC.id=null; KC.step="main"; kcRender(); haptic(); }
+function kcHead(icon, color, title, sub, pill){
+  return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}</div>${pill||""}<button class="kc-x" data-kc="close" aria-label="Close">${kcSvg('<path d="M6 6l12 12M18 6L6 18"/>',20)}</button></div>`;
+}
+function kcHoursHtml(label, cls){ return `<div class="kc-hours ${cls||""}">${esc(label)}</div>`; }
+function kcActs(ll, phone, extra=""){
+  return `<div class="kc-acts">${extra}<a class="kc-a" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">${kcSvg(KC_ICON.dir,20)}<span>Directions</span></a>${phone?`<a class="kc-a" href="tel:${esc(String(phone).replace(/[^\d+]/g,""))}">${kcSvg(KC_ICON.call,20)}<span>Call</span></a>`:""}<a class="kc-a" href="${esc(streetViewUrl(ll))}" target="_blank" rel="noopener">${kcSvg(KC_ICON.street,20)}<span>Street View</span></a></div>`;
+}
+function kcRender(){
+  if(KC.mode==="stop") return kcRenderStop();
+  if(KC.mode==="biz") return kcRenderBiz();
+  if(KC.mode==="spot") return kcRenderSpot();
+}
+function kcRenderStop(){
+  const id=KC.id, a=S.accounts[id]; if(!a) return closeKnockCard();
+  const st=accountStatus(id), ps=pinStyle(id), ll=geoOf(id), hours=stopHours(id, todayStr(), new Date());
+  const locked=a.suppressed || readiness(id).k==="locked_out";
+  const dist=_gpsLast&&ll?geoDist(_gpsLast,ll):null;
+  const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"");
+  const pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"?"#1C2022":"#fff"}">${esc(PIN_LABEL[st.k]||st.t)}</span>`;
+  let body="";
+  if(KC.step==="main"){
+    const tip=stopInsight(id);
+    body=`${kcHoursHtml(String(hours.label).split(" · ")[0], hours.rank>=4?"bad":hours.rank<=1?"good":"")}
+      ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.spark,18)}<span>${esc(tip)}</span></div>`:""}
+      ${locked?`<div class="kc-tip warn"><span>Not eligible for contact. Check the record before knocking.</span></div>`:`
+      <div class="kc-q2">How did it go?</div>
+      <div class="kc-out">${Object.entries(KC_OUT).map(([k,o])=>`<button class="kc-o" data-kc="out" data-v="${k}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,28)}<span>${o.t}</span></button>`).join("")}</div>
+      <div class="kc-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-kc="out" data-v="${k}">${t}</button>`).join("")}</div>`}
+      ${kcActs(ll, a.phone, `<button class="kc-a" data-kc="record">${kcSvg(KC_ICON.open,20)}<span>Full record</span></button>`)}`;
+  } else body=kcStepHtml(id);
+  kcShow(kcHead(KC_ICON.pin, ps.fill, nice(a.name)||"(no name)", sub, pill)+body);
+}
+function kcStepHtml(id){
+  const s=KC.step, d=KC.d, chip=(k,v,label,on)=>`<button class="kc-c${on?" on":""}" data-kc="${k}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`;
+  const times=()=>`<div class="kc-chips">${suggestTimes(id).map((t,i)=>chip("when",t.date+"|"+t.time,t.label,d.when===t.date+"|"+t.time)).join("")}${chip("when","none","No follow-up",d.when==="none")}</div>
+    <label class="kc-pick">Or pick a day <input type="date" data-kc-date min="${todayStr()}" value="${esc(d.when&&d.when!=="none"&&!suggestTimes(id).some(t=>t.date+"|"+t.time===d.when)?d.when.split("|")[0]:"")}"></label>`;
+  const back=`<button class="kc-back" data-kc="back">${kcSvg('<path d="M15 6l-6 6 6 6"/>',20)}<span>Back</span></button>`;
+  const save=(label="Save")=>`<button class="kc-save" data-kc="save">${label}</button>`;
+  if(s==="dm_absent") return `<div class="kc-q">Who did you reach?</div><div class="kc-chips">${Object.entries(SUBS.dm_absent.opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
+    <div class="kc-q">Come back when? <small>Suggested from their hours${(S.notes[id]?.visits||[]).some(v=>v.result==="dm_absent")?" and your last try":""}</small></div>${times()}
+    <div class="kc-row">${back}${save()}</div>`;
+  if(s==="followup") return `<div class="kc-q">When?</div>${times()}
+    <div class="kc-q">Ask for</div><div class="kc-chips">${["owner","manager","account holder"].map(r=>chip("ask",r,r[0].toUpperCase()+r.slice(1),d.ask===r)).join("")}</div>
+    <div class="kc-q">How firm?</div><div class="kc-chips">${[["confirmed","Set appointment"],["window","They gave a window"],["vague","Come back sometime"]].map(([k,t])=>chip("kind",k,t,(d.kind||"vague")===k)).join("")}</div>
+    <div class="kc-row">${back}${save()}</div>`;
+  if(s==="not_interested") return `<div class="kc-q">What was behind it?</div><div class="kc-chips">${Object.entries(SUBS.not_interested.opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
+    <div class="kc-q">Try again?</div><div class="kc-chips">${[["90","In 3 months"],["180","In 6 months"],["365","Next year"],["none","Don't come back"]].map(([k,t])=>chip("again",k,t,(d.again||"180")===k)).join("")}</div>
+    <div class="kc-row">${back}${save()}</div>`;
+  if(s==="location_issue"||s==="not_eligible") return `<div class="kc-q">${esc(SUBS[s].q)}</div><div class="kc-chips">${Object.entries(SUBS[s].opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div><div class="kc-row">${back}${save()}</div>`;
+  if(s==="done") return kcDoneHtml(id);
+  return "";
+}
+function kcDoneHtml(id){
+  const v=KC.d.logged, next=nextStopAfter(id);
+  return `<div class="kc-done"><div class="kc-check">${kcSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>',40)}</div><div class="kc-dt">${esc(KC_OUT[v?.result]?.t||OUTCOMES[v?.result]?.label||"Logged")}</div>${KC.d.plan?`<div class="kc-ds">Back ${esc(KC.d.plan)}</div>`:""}</div>
+    ${next?`<button class="kc-next" data-kc="next" data-v="${esc(next.id)}"><span class="kc-nk">Next up · ${next.mi<0.1?Math.round(next.mi*5280)+" ft":next.mi.toFixed(1)+" mi"}</span><b>${esc(nice(S.accounts[next.id].name))}</b><span class="kc-ns">${esc(String(stopHours(next.id).label).split(" · ")[0])}</span><span class="kc-go">Go ${kcSvg('<path d="M9 6l6 6-6 6"/>',20)}</span></button>`:`<div class="kc-tip"><span>No more open stops nearby. Zoom out or pick an area.</span></div>`}
+    <div class="kc-row"><button class="kc-back" data-kc="undo">Undo</button><button class="kc-save ghost" data-kc="close">Done</button></div>`;
+}
+function nextStopAfter(id){
+  const from=geoOf(id)||_gpsLast; if(!from) return null; const today=todayStr();
+  let best=null;
+  for(const k of (_fmIds||[])){ if(k===id) continue; const a=S.accounts[k], ll=geoOf(k); if(!a||!ll||a.suppressed) continue;
+    const st=accountStatus(k).k; if(!["new","mimo","returning"].includes(st)) continue;
+    const v=lastVisit(k); if(v && todayStr(new Date(v.at))===today) continue;
+    if(stopHours(k).rank>=4) continue;
+    const mi=geoDist(from,ll); if(!best||mi<best.mi) best={id:k,mi}; }
+  return best;
+}
+// Save one knock: the visit, the follow-up plan, and whether the rep was at the door (distance only, never a location).
+async function kcSave(){
+  const id=KC.id, s=KC.step, d=KC.d, n=note(id), a=S.accounts[id];
+  if(!a || a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
+  const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today};
+  const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
+  const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"nobody",followup:d.kind||"vague",not_interested:"no_reason"}[s]||""), gates:[], minutes:0, notes:"", via:"card"};
+  if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
+  n.visits.push(v); n.today=false;
+  let plan=null;
+  if((s==="dm_absent"||s==="followup") && d.when && d.when!=="none"){
+    const [date,time]=d.when.split("|"); plan={date, ...(time?{time}:{}), kind:s==="followup"?(d.kind||"vague"):"vague", status:"pending", attempts:0, reason:s==="dm_absent"?"No answer":"Asked to come back"};
+    if(d.ask) plan.askFor=d.ask;
+  }
+  if(s==="not_interested" && d.again!=="none"){ const k=+(d.again||180); plan={date:addDays(todayStr(),k), kind:"vague", status:"pending", attempts:0, reason:"Check back after a no"}; }
+  if(plan){ if(n.ret && s==="dm_absent") changeCommitment(n,"attempted",null,v.id); changeCommitment(n,"planned",plan,v.id); }
+  else if(n.ret && s==="dm_absent") changeCommitment(n,"attempted",null,v.id);
+  else if(n.ret && ["not_interested","location_issue","not_eligible"].includes(s)) changeCommitment(n,"closed",null,v.id);
+  try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
+  catch(e){ n.visits=before.visits; n.ret=before.ret; if(before.hist) n.commitmentHistory=before.hist; else delete n.commitmentHistory; n.today=before.today; toast("Not saved. Try again."); return; }
+  haptic(18); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
+  KC.d={logged:v, before, plan:plan?(plan.time?fmtDate(plan.date)+" "+displayClock(plan.time):fmtDate(plan.date)):""};
+  KC.step="done"; kcRender();
+}
+async function kcUndo(){
+  const id=KC.id, n=note(id), b=KC.d.before; if(!b) return;
+  n.visits=b.visits; n.ret=b.ret; if(b.hist) n.commitmentHistory=b.hist; else delete n.commitmentHistory; n.today=b.today;
+  try{ await Store.saveNote(id); }catch(e){}
+  mapRefresh(); toast("Undone"); KC.step="main"; KC.d={}; kcRender();
+}
+function pulseAt(ll, color){
+  if(!_fmMap||!ll||typeof L==="undefined") return;
+  const m=L.marker(ll,{interactive:false, keyboard:false, icon:L.divIcon({className:"", iconSize:[60,60], html:`<div class="fm-pulse" style="--pc:${color}"></div>`})}).addTo(_fmMap);
+  setTimeout(()=>m.remove(),900);
+}
+function kcClick(e){
+  e.stopPropagation(); // the card redraws under the tap; never let it reach the map
+  const b=e.target.closest("[data-kc]"); if(!b) return;
+  const k=b.dataset.kc, v=b.dataset.v;
+  if(k==="close") return closeKnockCard();
+  if(k==="record"){ const id=KC.id; closeKnockCard(); return openAccount(id); }
+  if(k==="out"){ haptic();
+    if(v==="optin"){ const id=KC.id; closeKnockCard(); return openVisit(id,{result:"optin"}); }
+    KC.step=v; KC.d={};
+    if(v==="dm_absent"){ KC.d.sub="nobody"; KC.d.when=(suggestTimes(KC.id)[0]||{}).date ? suggestTimes(KC.id)[0].date+"|"+suggestTimes(KC.id)[0].time : "none"; }
+    if(v==="followup"){ const t=suggestTimes(KC.id)[0]; KC.d.when=t?t.date+"|"+t.time:"none"; KC.d.kind="vague"; }
+    if(v==="not_interested"){ KC.d.sub="no_reason"; KC.d.again="180"; }
+    return kcRender(); }
+  if(["sub","when","ask","kind","again"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v; return kcRender(); }
+  if(k==="back"){ KC.step="main"; KC.d={}; return kcRender(); }
+  if(k==="save") return kcSave();
+  if(k==="undo") return kcUndo();
+  if(k==="next"){ const id=v, ll=geoOf(id); if(ll) _fmMap.flyTo(ll, Math.max(_fmMap.getZoom(),17), {duration:.6}); return openKnockCard(id); }
+  if(k==="addbiz"){ const i=KC.biz; return addBizToList(i).then(()=>{ if(i.onList) openKnockCard(i.onList); }); }
+  if(k==="bizpick"){ const i=_spotNear[+v]; if(i) openBizCard(i); return; }
+  if(k==="spotadd"){ const s=KC.d.spot||{}, ll=KC.ll; closeKnockCard(); return openAccountForm(null,null,{lat:+ll[0].toFixed(6),lon:+ll[1].toFixed(6)},{fields:{addr:s.street||"",city:s.city||"",zip:s.zip||""}}); }
+  if(k==="owner"){ const ll=KC.ll; closeKnockCard(); return openParcelAt(ll); }
+}
+document.addEventListener?.("change",e=>{ if(e.target?.matches?.("[data-kc-date]") && e.target.value){ KC.d.when=e.target.value+"|"; kcRender(); } });
+document.addEventListener?.("keydown",e=>{ if(e.key==="Escape" && KC.mode) closeKnockCard(); });
+
+function kcRenderBiz(){
+  const i=KC.biz, [color,glyph]=bizIconOf(i), [hrs,hcls]=bizHoursLine(i);
+  const dist=_gpsLast?geoDist(_gpsLast,i.ll):null;
+  const sub=esc(i.type||"Business")+(i.chain?" · Chain":" · Local")+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(i.addr?`<br>${esc([i.addr,i.city].filter(Boolean).join(", "))}`:"");
+  const heavy=energyHeavy(i.tags);
+  kcShow(kcHead(glyph, color, i.name, sub, `<span class="kc-pill line">Not on list</span>`)+
+    `${kcHoursHtml(hrs, hcls==="fp-open"?"good":hcls==="fp-closed"?"bad":"")}
+    ${heavy?`<div class="kc-tip">${kcSvg(KC_ICON.spark,18)}<span>${esc(heavy)}. ${likelyRush(i.tags,new Date())?esc(likelyRush(i.tags,new Date()))+".":""}</span></div>`:""}
+    <button class="kc-save" data-kc="addbiz">${kcSvg(KC_ICON.add,22)} Add to my list</button>
+    ${kcActs(i.ll, i.phone, i.website?`<a class="kc-a" href="${esc(i.website)}" target="_blank" rel="noopener">${kcSvg(KC_ICON.web,20)}<span>Website</span></a>`:"")}
+    <a class="kc-link" href="${esc(googleSearchUrl([i.name,i.addr,i.city].filter(Boolean).join(" ")))}" target="_blank" rel="noopener">Reviews and photos on Google</a>
+    <p class="kc-src">From OpenStreetMap</p>`);
+}
+
+// ---- Press and hold the map: a dropped pin with what's there ----
+let _spotPin=null, _spotNear=[];
+function clearSpotPin(){ if(_spotPin){ _spotPin.remove(); _spotPin=null; } }
+function openSpotCard(ll){
+  clearSpotPin(); haptic(14);
+  _spotPin=L.marker(ll,{interactive:false, keyboard:false, icon:L.divIcon({className:"", iconSize:[34,44], iconAnchor:[17,42], html:`<div class="fm-drop">${kcSvg(KC_ICON.pin,30)}</div>`})}).addTo(_fmMap);
+  KC.mode="spot"; KC.ll=ll; KC.id=null; KC.biz=null; KC.step="main"; KC.d={spot:null};
+  _spotNear=(_bizPinItems||[]).map(i=>({...i, mi:geoDist(ll,i.ll)})).filter(i=>i.mi<0.06).sort((a,b)=>a.mi-b.mi).slice(0,4);
+  kcRender();
+  reverseAddress(ll).then(s=>{ if(KC.mode==="spot" && KC.ll===ll){ KC.d.spot=s||{}; kcRender(); } }).catch(()=>{ if(KC.mode==="spot"&&KC.ll===ll){ KC.d.spot={}; kcRender(); } });
+}
+async function reverseAddress(ll){ // sends only the coordinates of the spot the rep pressed
+  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${(+ll[0]).toFixed(6)}&lon=${(+ll[1]).toFixed(6)}`);
+  if(!r.ok) return null; const p=parsePlaces([await r.json()])[0]; return p||null;
+}
+function kcRenderSpot(){
+  const ll=KC.ll, s=KC.d.spot;
+  const addr=s===null?`<span class="kc-shim">Finding the address…</span>`:esc([s.street,s.city].filter(Boolean).join(", ")||"No street address here");
+  kcShow(kcHead(KC_ICON.pin, "#1C2022", s?.street?s.street:"Dropped pin", addr, "")+
+    `${_spotNear.length?`<div class="kc-q2">Businesses here</div><div class="kc-list">${_spotNear.map((i,n)=>{ const [c,g]=bizIconOf(i); return `<button class="kc-li" data-kc="bizpick" data-v="${n}"><span class="kc-lic" style="background:${c}">${kcSvg(g,16)}</span><b>${esc(i.name)}</b><span>${esc(i.type||"")}</span></button>`; }).join("")}</div>`:""}
+    <button class="kc-save" data-kc="spotadd">${kcSvg(KC_ICON.add,22)} Add a business here</button>
+    ${kcActs(ll, "", `<button class="kc-a" data-kc="owner">${kcSvg(KC_ICON.owner,20)}<span>Owner</span></button>`)}`);
+}
+
+// ---- Press and hold a stop: the quick-log ring. Slide to an outcome and let go, or tap one. ----
+let _ring=null;
+function openQuickRing(id, pt){
+  const a=S.accounts[id]; if(!a||!_fmMap) return;
+  if(a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
+  closeQuickRing(); closeKnockCard(); haptic(20);
+  const host=document.getElementById("fm-map"), r=document.createElement("div"); r.className="kr";
+  const R=78, keys=Object.keys(KC_OUT), ang=[-135,-45,45,135].map(d=>d*Math.PI/180); // four corners around the pin, name above
+  const w=host.clientWidth, h=host.clientHeight, x=Math.min(Math.max(pt.x,R+40),w-R-40), y=Math.min(Math.max(pt.y,R+50),h-R-60);
+  r.innerHTML=`<div class="kr-dim"></div><div class="kr-c" style="left:${x}px;top:${y}px"><div class="kr-dot"></div><div class="kr-name">${esc(clip(nice(a.name),26))}</div>${keys.map((k,i)=>{ const o=KC_OUT[k];
+    return `<button class="kr-b" data-v="${k}" style="--oc:${o.c};--dx:${Math.round(Math.cos(ang[i])*R)}px;--dy:${Math.round(Math.sin(ang[i])*R)}px;transition-delay:${i*25}ms">${kcSvg(o.i,24)}<span>${o.t}</span></button>`; }).join("")}</div>`;
+  if(typeof L!=="undefined"){ L.DomEvent.disableClickPropagation(r); }
+  host.appendChild(r); _ring={el:r, id, over:null};
+  requestAnimationFrame(()=>r.classList.add("in"));
+  const pick=k=>{ closeQuickRing(); if(k==="optin") return openVisit(id,{result:"optin"}); quickRingLog(id,k); };
+  r.addEventListener("click",e=>{ e.stopPropagation(); const b=e.target.closest(".kr-b"); if(b) pick(b.dataset.v); else closeQuickRing(); });
+  const move=e=>{ const t=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".kr-b"); r.querySelectorAll(".kr-b").forEach(b=>b.classList.toggle("hot",b===t)); if(t&&_ring&&_ring.over!==t){ _ring.over=t; haptic(5); } if(!t&&_ring) _ring.over=null; };
+  const up=e=>{ document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",up); const t=_ring?.over; if(t) pick(t.dataset.v); };
+  document.addEventListener("pointermove",move); document.addEventListener("pointerup",up);
+}
+function closeQuickRing(){ if(_ring){ const el=_ring.el; el.classList.remove("in"); setTimeout(()=>el.remove(),200); _ring=null; } }
+async function quickRingLog(id,k){
+  // Fast path: log with the smart default (a suggested return for No answer / Come back), then offer Undo and Details.
+  KC.mode="stop"; KC.id=id; KC.step=k; KC.d={};
+  if(k==="dm_absent"){ const t=suggestTimes(id)[0]; KC.d={sub:"nobody", when:t?t.date+"|"+t.time:"none"}; }
+  if(k==="followup"){ const t=suggestTimes(id)[0]; KC.d={kind:"vague", when:t?t.date+"|"+t.time:"none"}; }
+  if(k==="not_interested") KC.d={sub:"no_reason", again:"180"};
+  await kcSave();
+}
+
+// ---- Wire the gestures into the map (called once per map) ----
+function knockMapGestures(){
+  if(!_fmMap || _fmMap._kcWired) return; _fmMap._kcWired=true;
+  _fmMap.on("click", ()=>{ if(KC.mode && !UI.drawing && !UI.placingPin) closeKnockCard(); });
+  _fmMap.on("movestart", closeQuickRing);
 }
 
 /* ============ Boot ============ */

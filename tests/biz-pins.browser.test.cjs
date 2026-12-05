@@ -40,7 +40,7 @@ test('businesses already show as pins when zoomed in, and one tap adds one to th
     assert.equal(bboxes.length,1);
     // Tap a business pin and add it.
     await page.evaluate(()=>_bizPinLayer.getLayers().find(m=>m._fmBiz.name==='Synthetic Salon').openPopup());
-    await page.getByRole('button',{name:'+ Add to my list'}).click();
+    await page.getByRole('button',{name:'Add to my list'}).click();
     await page.waitForFunction(()=>Object.values(S.accounts).some(a=>a.name==='Synthetic Salon'));
     const a=await page.evaluate(()=>Object.values(S.accounts).find(a=>a.name==='Synthetic Salon'));
     assert.equal(a.addr,'1 Fiction Ln'); assert.equal(a.origin,'rep'); assert.ok(a.pin && Math.abs(a.pin.lat-35.7801)<1e-6,'added with its pin');

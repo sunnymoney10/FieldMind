@@ -35,3 +35,14 @@ Pure helpers (`parseMapQuery`, `parseOsmHours`, `hoursStatusAt`, `likelyRush`, `
 - **Bulk geocoding:** the US Census batch geocoder is free and built for this, but it has no browser access; it belongs in the research engine (`research/`), not the app.
 - **Live busyness ("popular times"):** no free or licensed source exists. Skip rush is an estimate and says so.
 - **Owner names and direct contacts:** paid tools (Apollo, Openmart and similar) cost money and often hold personal data. The free public source for NC is the Secretary of State business registry (registered agent and company officials); look it up by hand from the business name.
+
+## Taps and gestures
+
+| Gesture | On a stop | On a business (not on your list) | On the map |
+|---|---|---|---|
+| Tap | Knock card: hours, one line of what matters now (follow-up due, last try, research), four big outcomes, Directions, Call, Street View, Full record | Business card: type, hours, Add to my list (then straight to the knock card), Directions, Call, Website, reviews on Google | Closes the card |
+| Press and hold | Quick-log ring: four outcomes around the pin. Slide to one and let go, or tap one. Logs with the smart default and shows Undo and the next stop | (same as tap) | Dropped pin: the address there, businesses within ~300 ft, Add a business here (address and pin prefilled), Owner, Directions, Street View |
+| Double tap | Zoom | Zoom | Zoom |
+| Swipe the card down | Puts it away | | |
+
+**Knock flow:** outcome → one question with a preselected answer → save → check mark, "Back Tue 2:00 PM", and **Next up** (nearest open, unworked stop, with distance and Go). No answer and Come back suggest return times from the business's hours, and prefer mornings when the last miss was in the afternoon. Not interested asks the reason and when to try again (default 6 months). Enrolled opens the full enrollment form. Each visit records how far the rep was from the door (feet, when location is on) as `distFt` and `atDoor`; never a location. Suppressed and locked-out stops show no outcomes and the ring won't open.
