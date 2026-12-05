@@ -278,3 +278,15 @@ test('service-area holes count as outside, and outlines are simplified',()=>{
   assert.equal(a.run(`inUtility([35,-78.3],null)`),null);
   assert.ok(a.run(`simplifyRing(Array.from({length:5000},(_,i)=>[35+Math.sin(i/800),-78+Math.cos(i/800)])).length`)<=400);
 });
+
+test('high-energy-use types and the property record stay on screen only',()=>{
+  const a=app();
+  assert.equal(a.run(`energyHeavy({shop:"convenience"})`),'Refrigeration');
+  assert.equal(a.run(`energyHeavy({amenity:"restaurant"})`),'Cooking + refrigeration');
+  assert.equal(a.run(`energyHeavy({shop:"laundry"})`),'Laundry equipment');
+  assert.equal(a.run(`energyHeavy({office:"insurance"})`),'');
+  assert.match(html,/geometryType=esriGeometryPoint/);
+  const fn=html.slice(html.indexOf('async function showParcel'), html.indexOf('// ---- Per-stop address lookup'));
+  assert.doesNotMatch(fn,/Store\.save|note\(/,'property record is never saved');
+  assert.doesNotMatch(fn,/mailadd/,'owner mailing address is not shown');
+});

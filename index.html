@@ -680,6 +680,7 @@ body:has(#fm-map.finding) .toast{bottom:auto;top:calc(env(safe-area-inset-top) +
 .fm-seg2{display:flex;background:var(--surface-2);border-radius:9px;padding:2px;margin:4px 0 10px}.fm-seg2 button{flex:1;min-height:44px;border:0;border-radius:7px;background:none;color:var(--ink);font:600 14px var(--body);cursor:pointer}.fm-seg2 button[aria-pressed="true"]{background:var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .fm-tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}.fm-tog input{width:22px;height:22px;accent-color:var(--tint)}
 .fm-layers{color:var(--ink);background:var(--surface)!important}
+.pr{margin-top:12px}.pr-h{font-weight:700;font-size:17px;margin-bottom:6px}.pr-r{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:.5px solid var(--line);font-size:15px}.pr-r span{color:var(--muted)}.pr-r b{font-weight:600;text-align:right}.pr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #fm-map.searching .fm-finder{display:none}
 #fm-map .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important}
 @media (prefers-color-scheme: dark){.ff-acts button.pri,.fr-acts button.pri{color:#000}}
@@ -2575,10 +2576,10 @@ function accountBody(id){
   const heroActions=`<div class="hero-actions" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">`+
     `<a class="btn" href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>Directions</a>`+
     (a.phone?`<a class="btn" href="tel:${esc(a.phone.replace(/[^+\d]/g,""))}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.9 19.9 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 2 .7 2.9a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.2-1.2a2 2 0 012.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0122 16.9z"/></svg>Call ${esc(a.phone)}</a>`:"") +
-    (geoOf(id)?`<a class="btn" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px">Street View</a>`:"")+
+    (geoOf(id)?`<a class="btn" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px">Street View</a><button class="btn" data-act="parcel" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px">Property owner</button>`:"")+
     `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
     `</div>`;
-  let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}${quickLogRow(id)}<div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
+  let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}${quickLogRow(id)}<div id="parcel-box"></div><div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
   // Secondary actions in one compact row
   const center=currentCenter(id), discovery=discoveryOf(a);
   h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`:""}<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"Record shopping-center membership"}</button></div>`;
@@ -3314,6 +3315,8 @@ document.addEventListener("click", async e => {
   else if(act==="savedispute"){ const t=($("#dnote").value||"").trim(); if(!t){ toast("Say what's actually true."); return; } const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ ev.disputed={note:t, at:new Date().toISOString()}; ev.verified=false; try{ await Store.saveNote(id); }catch(e){ return; } } openSources(id); }
   else if(act==="undispute"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ delete ev.disputed; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="verify"){ const ev=note(id).evidence.find(x=>x.id===b.dataset.ev); if(ev){ ev.verified=true; ev.verifiedAt=new Date().toISOString(); ev.time="current"; await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
+  else if(act==="parcel"){ showParcel(id); }
+  else if(act==="copyowner"){ copyText(b.dataset.owner||"", "Owner copied"); }
   else if(act==="copyaddr"){ const a=S.accounts[id]; if(a) copyText([a.addr,a.city,a.zip].filter(Boolean).join(", "), "Address copied"); }
   else if(act==="wisesession") await startWise(id,b.dataset.sessionKey);
   else if(act==="wiseplan") openCommitmentPlan(id,b.dataset.session);
@@ -4205,6 +4208,17 @@ function hoursStatusAt(h, when=new Date()){
   return (Number(c.slice(0,2))*60+Number(c.slice(3)))-(when.getHours()*60+when.getMinutes())<=60 ? "soon" : "open";
 }
 // Rush is an estimate from the type of business and the clock. No free source has live busyness.
+// Types that usually run refrigeration, cooking, laundry, lodging or shop equipment many hours a day.
+function energyHeavy(tags){
+  const t=tags.shop||tags.amenity||tags.tourism||"";
+  if(/^(supermarket|convenience|grocery|butcher|seafood|frozen_food|bakery|deli|alcohol|beverages)$/.test(t)) return "Refrigeration";
+  if(/^(restaurant|fast_food|cafe|ice_cream|food_court|bar|pub)$/.test(t)) return "Cooking + refrigeration";
+  if(/^(laundry|dry_cleaning)$/.test(t)) return "Laundry equipment";
+  if(/^(hotel|motel|guest_house)$/.test(t)) return "Lodging, 24/7";
+  if(/^(car_repair|tyres|car_wash)$/.test(t) || tags.craft) return "Shop equipment";
+  if(tags.leisure==="fitness_centre") return "Long hours, HVAC";
+  return "";
+}
 function likelyRush(tags, when=new Date()){
   const m=when.getHours()*60+when.getMinutes(), dow=when.getDay(), in_=(a,b)=>m>=a&&m<b;
   const t=tags.amenity||tags.shop||"";
@@ -4323,7 +4337,7 @@ function nearestNamed(item){
 function bizFiltered(){
   const B=UI.biz; if(!B?.items) return [];
   const now=new Date(), f=B.f;
-  let list=B.items.filter(i=>(!f.local||!i.chain) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51));
+  let list=B.items.filter(i=>(!f.local||!i.chain) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
   const from=_gpsLast||B.from;
   list.forEach(i=>i.mi=from?geoDist(from,i.ll):0);
   return f.sort==="az" ? list.sort((a,b)=>a.name.localeCompare(b.name)) : list.sort((a,b)=>a.mi-b.mi);
@@ -4347,7 +4361,7 @@ async function addBizToList(item){
 function bizRowHtml(i, idx, now){
   const st=hoursStatusAt(i.hours, now), rush=likelyRush(i.tags, now);
   const hrs = st==="open"?`<span class="g">Open</span>`: st==="soon"?`<span class="w">Closes soon</span>`: st==="closed"?`<span class="r">Closed</span>`:`<span>Hours unknown</span>`;
-  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${esc(i.type)}${i.chain?" · Chain":" · Local"}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
+  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${esc(i.type)}${i.chain?" · Chain":" · Local"}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
   <div class="fr-acts"><a href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a>${i.phone?`<a href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}<a href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.website?`<a href="${esc(i.website)}" target="_blank" rel="noopener">Website</a>`:""}<button data-fr="add" data-i="${idx}" class="${i.onList?"":"pri"}">${i.onList?"On your list":"+ Add"}</button></div></li>`;
 }
 function renderFinder(){
@@ -4375,7 +4389,7 @@ function renderFinder(){
   else if(!list.length) body=`<p class="ff-msg">${B.items.length?"Nothing matches these filters.":"OpenStreetMap has no matching businesses here."} <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Search Google Maps</a></p>`;
   else body=`<ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}</span></div><button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
-    <div class="ff-chips">${chip("local","Local only",f.local)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+    <div class="ff-chips">${chip("local","Local only",f.local)}${chip("heavy","High energy use",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
@@ -4471,6 +4485,29 @@ async function drawLmiLayer(){
   for(const t of _lmiTracts) if(t.pct>=51) t.polys.forEach(p=>L.polygon(p,{color:"#7A4FB3", weight:1, fillColor:"#7A4FB3", fillOpacity:.12, interactive:false}).addTo(_lmiLayer));
 }
 function lmiOnMove(){ if(!S.meta.showLmi) return; clearTimeout(_lmiTimer); _lmiTimer=setTimeout(drawLmiLayer, 900); }
+
+// ---- Property record of the parcel under a stop (NC OneMap statewide parcels, public county tax data) ----
+// Shown on screen only, never saved. The owner's mailing address is not shown: it is often a person's home.
+const NC_PARCELS="https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/MapServer/1/query";
+async function parcelAt(ll){
+  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ownname,ownname2,owntype,parusedesc,parusecode,improvval,landval,parval,gisacres,siteadd,scity,cntyname,parno,saledate&returnGeometry=false&f=json";
+  const r=await fetch(url); if(!r.ok) throw Error("parcel "+r.status);
+  const a=(await r.json()).features?.[0]?.attributes; return a||null;
+}
+async function showParcel(id){
+  const box=document.getElementById("parcel-box"), ll=geoOf(id); if(!box) return;
+  if(!ll){ box.innerHTML=`<p class="small muted">Put this stop on the map first, then look up its property record.</p>`; return; }
+  box.innerHTML=`<p class="small muted" role="status">Looking up the property record…</p>`;
+  let a; try{ a=await parcelAt(ll); }catch(e){ box.innerHTML=`<p class="small muted" role="status">Couldn't reach NC OneMap. Try again later.</p>`; return; }
+  if(!a){ box.innerHTML=`<p class="small muted" role="status">No parcel found at this pin. Move the pin onto the building and try again.</p>`; return; }
+  const money=v=>Number(v)>0?"$"+Math.round(Number(v)).toLocaleString():"";
+  const row=(k,v)=>v?`<div class="pr-r"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`:"";
+  const owner=[a.ownname,a.ownname2].filter(Boolean).join(" & ");
+  box.innerHTML=`<div class="card pr"><div class="pr-h">Property record</div>
+    ${row("Owner of record",owner)}${row("Owner type",a.owntype)}${row("Use",a.parusedesc||a.parusecode)}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
+    <div class="pr-acts">${owner?`<button class="btn" data-act="copyowner" data-owner="${esc(owner)}">Copy owner</button>`:""}<a class="btn" href="https://www.sosnc.gov/online_services/search" target="_blank" rel="noopener">NC business registry</a></div>
+    <p class="small muted" style="margin:8px 0 0">County tax records via NC OneMap. The owner of record is often the landlord, not the business. Search the registry by hand for the registered agent and officials; it doesn't allow automated lookups. Not saved to this stop.</p></div>`;
+}
 // ---- Per-stop address lookup from the business screen (asks first) ----
 let lookupPending=false;
 async function lookupPin(id){
