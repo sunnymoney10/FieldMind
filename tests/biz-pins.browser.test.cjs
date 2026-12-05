@@ -1,0 +1,52 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+
+// Synthetic OpenStreetMap answer: two made-up businesses near the map center.
+const OSM={elements:[
+  {type:'node',id:1,lat:35.7801,lon:-78.6401,tags:{name:'Synthetic Salon',shop:'hairdresser','addr:housenumber':'1','addr:street':'Fiction Ln','addr:city':'Raleigh'}},
+  {type:'node',id:2,lat:35.7805,lon:-78.6395,tags:{name:'Synthetic Deli',amenity:'restaurant'}}]};
+
+test('businesses already show as pins when zoomed in, and one tap adds one to the list',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}}), bboxes=[];
+    await page.route('**/*',r=>{
+      const u=new URL(r.request().url());
+      if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+      const vendored=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
+      if(vendored){ const f=path.join(__dirname,'..',vendored[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); }
+      if(/overpass/.test(u.host)){ const q=decodeURIComponent((r.request().postData()||'').slice(5)); bboxes.push(q);
+        return r.fulfill({contentType:'application/json',body:JSON.stringify(OSM)}); }
+      return r.abort();
+    });
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{startReal();render();});
+    await page.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map'));
+    // Zoomed out: no business lookup, and the empty-map card explains how to see them.
+    assert.equal(bboxes.length,0);
+    await page.getByText('Zoom in to see the businesses around you').waitFor();
+    await page.evaluate(()=>_fmMap.setView([35.78,-78.64],17,{animate:false}));
+    await page.waitForFunction(()=>_bizPinLayer?.getLayers().length===2);
+    assert.equal(bboxes.length,1);
+    assert.doesNotMatch(bboxes[0],/Synthetic|addr|name"\]\["Synthetic/,'only a bounding box is sent');
+    assert.equal(await page.getByText('No stops yet').count(),0,'the empty card gets out of the way once businesses show');
+    // A small pan inside the same grid box reuses the answer.
+    await page.evaluate(()=>_fmMap.panBy([20,0],{animate:false}));
+    await page.waitForTimeout(800);
+    assert.equal(bboxes.length,1);
+    // Tap a business pin and add it.
+    await page.evaluate(()=>_bizPinLayer.getLayers().find(m=>m.getTooltip().getContent()==='Synthetic Salon').openPopup());
+    await page.getByRole('button',{name:'+ Add to my list'}).click();
+    await page.waitForFunction(()=>Object.values(S.accounts).some(a=>a.name==='Synthetic Salon'));
+    const a=await page.evaluate(()=>Object.values(S.accounts).find(a=>a.name==='Synthetic Salon'));
+    assert.equal(a.addr,'1 Fiction Ln'); assert.equal(a.origin,'rep'); assert.ok(a.pin && Math.abs(a.pin.lat-35.7801)<1e-6,'added with its pin');
+    await page.waitForFunction(()=>_bizPinLayer.getLayers().length===1,'the added business now shows as your stop, not twice');
+    // Turning the layer off clears the pins.
+    await page.evaluate(()=>{S.meta.showBizPins=false;loadBizPins();});
+    assert.equal(await page.evaluate(()=>_bizPinLayer.getLayers().length),0);
+  } finally { await browser.close(); }
+});

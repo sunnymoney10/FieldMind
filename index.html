@@ -4424,12 +4424,14 @@ function buildOverlays(){
   if(UI.mapPanel==="layers"){
     const base=S.meta.mapBase||"map";
     const panel=_overlay(`<div class="fm-leg-h">Map</div><div class="fm-seg2"><button data-base="map" aria-pressed="${base==="map"}">Map</button><button data-base="sat" aria-pressed="${base==="sat"}">Satellite</button></div>
+      <label class="fm-tog"><input type="checkbox" data-bizpins ${bizPinsOn()?"checked":""}><span>Businesses (zoom in to see them)</span></label>
       <label class="fm-tog"><input type="checkbox" data-util ${S.meta.showUtility?"checked":""}><span>${esc(utilityName())} service area</span></label>
       <label class="fm-tog"><input type="checkbox" data-lmi ${S.meta.showLmi?"checked":""}><span>Low-to-moderate income tracts (HUD)</span></label>
       <label class="fm-tog"><input type="checkbox" data-out ${S.meta.showOutages?"checked":""}><span>Power outages now (Duke)</span></label>
       <p class="fm-area-empty"><b>Tip:</b> tap and hold any building for its property owner.</p><p class="fm-area-empty">Satellite: NC OneMap and USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
     panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
     panel.querySelector("[data-util]").addEventListener("change",e=>toggleUtilityLayer(e.target.checked));
+    panel.querySelector("[data-bizpins]").addEventListener("change",async e=>{ S.meta.showBizPins=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(e.target.checked && _fmMap.getZoom()<BIZ_PIN_ZOOM) toast("Zoom in to a street to see businesses."); loadBizPins(); });
     panel.querySelector("[data-lmi]").addEventListener("change",async e=>{ S.meta.showLmi=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(S.meta.showLmi && _fmMap.getZoom()<10) toast("Zoom in to a town to see income tracts."); drawLmiLayer(); });
     panel.querySelector("[data-out]").addEventListener("change",async e=>{ S.meta.showOutages=e.target.checked; try{ await Store.saveMeta(); }catch(er){} drawOutageLayer(); });
   }
@@ -4456,8 +4458,8 @@ function buildOverlays(){
     _overlay(`<span>Placing ${_geoQueue.length} stop${_geoQueue.length===1?"":"s"} on the map…</span>`, "fm-loc");
   }
   // Empty map: say why, and offer the next step
-  if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length){
-    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">Import your list, add a business, or tap Search to find an address.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button></div>`, "fm-card");
+  if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length && !(bizPinsOn() && _fmMap.getZoom()>=BIZ_PIN_ZOOM)){
+    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">Zoom in to see the businesses around you, or import your list.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button></div>`, "fm-card");
     c.querySelector('[data-e="import"]').addEventListener("click",()=>openImport());
     c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
     return;
@@ -4986,6 +4988,52 @@ function bizFiltered(){
 }
 function streetViewUrl(ll){ return ll ? `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${(+ll[0]).toFixed(6)},${(+ll[1]).toFixed(6)}` : "#"; }
 function googleSearchUrl(q, ll){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q)+(ll?"":""); }
+// ---- Businesses already on the map: every named business OpenStreetMap knows, shown once you zoom in,
+// the way any map app shows them. Sends only the map's bounding box. Tap one to add it to your list.
+const BIZ_PIN_ZOOM=15;
+let _bizPinLayer=null, _bizPinTimer=null, _bizPinItems=[], _bizPinBox="";
+function bizPinsOn(){ return S.meta.showBizPins!==false; }
+function bizPinsOnMove(){ clearTimeout(_bizPinTimer); _bizPinTimer=setTimeout(loadBizPins,500); }
+function bizPinBounds(b){ // snap outward to a 0.02° grid so small pans reuse the same answer
+  const g=0.02, f=v=>+(Math.floor(v/g)*g).toFixed(2), c=v=>+(Math.ceil(v/g)*g).toFixed(2);
+  return [[f(b.getSouth()),f(b.getWest())],[c(b.getNorth()),c(b.getEast())]];
+}
+async function loadBizPins(){
+  if(!_fmMap) return;
+  if(!_bizPinLayer || _bizPinLayer._owner!==_fmMap){ _bizPinLayer=L.layerGroup().addTo(_fmMap); _bizPinLayer._owner=_fmMap; _bizPinBox=""; }
+  if(!bizPinsOn() || _fmMap.getZoom()<BIZ_PIN_ZOOM){ _bizPinLayer.clearLayers(); _bizPinBox=""; return; }
+  const box=bizPinBounds(_fmMap.getBounds()), key=JSON.stringify(box);
+  if(key===_bizPinBox){ drawBizPins(); return; }
+  let items; try{ items=await fetchBusinesses(L.latLngBounds(box)); }catch(e){ return; } // busy: the next pan tries again
+  if(!_fmMap || _fmMap.getZoom()<BIZ_PIN_ZOOM || !bizPinsOn()) return;
+  _bizPinBox=key; _bizPinItems=items; drawBizPins();
+}
+function drawBizPins(){
+  if(!_bizPinLayer || !_fmMap) return;
+  _bizPinLayer.clearLayers();
+  if(!bizPinsOn() || _fmMap.getZoom()<BIZ_PIN_ZOOM || UI.drawing || UI.placingPin) return;
+  const labels=_fmMap.getZoom()>=18;
+  for(const i of _bizPinItems){
+    i.onList=nearestNamed(i); if(i.onList) continue; // your own stop's pin is already there
+    const m=L.circleMarker(i.ll,{radius:6, color:"#1C2022", weight:2, fillColor:"#fff", fillOpacity:1});
+    m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip", permanent:labels});
+    m.bindPopup(()=>bizPinPopup(i),{maxWidth:290, minWidth:230, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,180]});
+    _bizPinLayer.addLayer(m);
+  }
+}
+function bizPinPopup(i){
+  const st=hoursStatusAt(i.hours,new Date()), el=document.createElement("div");
+  const hrs=st==="open"?"Open now":st==="soon"?"Closes soon":st==="closed"?"Closed now":"Hours unknown";
+  el.className="fp"; el.style.minWidth="240px";
+  el.innerHTML=`<div class="fp-top"><div class="fp-name">${esc(i.name)}</div><span class="fp-pill" style="background:#fff;color:#1C2022;border:1px solid #1C2022">Not on list</span></div>
+    <div class="fp-meta">${esc([i.addr,i.city].filter(Boolean).join(", "))}${i.type?(i.addr?" · ":"")+esc(i.type):""}${i.chain?" · Chain":" · Local"}</div>
+    <div class="fp-hours">${hrs}</div>
+    <div class="fp-row"><button class="pin-quick fq-accent" data-bp="add">+ Add to my list</button><a class="fq-line" href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a></div>
+    <div class="fp-row" style="margin-top:6px"><a class="fq-line" href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.phone?`<a class="fq-line" href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}</div>
+    <p class="fp-meta" style="margin:8px 0 0">From OpenStreetMap</p>`;
+  el.querySelector('[data-bp="add"]').addEventListener("click",async ev=>{ ev.stopPropagation(); _fmMap?.closePopup(); await addBizToList(i); });
+  return el;
+}
 async function addBizToList(item){
   if(item.onList){ goToStop(item.onList); return; }
   const b={name:item.name, addr:item.addr, city:item.city, zip:item.zip, phone:item.phone, contact:"", bizType:item.type, list:"rep", origin:"rep", discovery:{kind:"independent"}, pin:{lat:+item.ll[0].toFixed(6), lon:+item.ll[1].toFixed(6)}};
@@ -4997,8 +5045,8 @@ async function addBizToList(item){
   try{ if(await Store.saveAccounts()===false) throw Error("Not saved"); }catch(e){ S=before; toast("Not saved. Try again."); return; }
   if(item.hours){ const n=note(b.id); n.postedHours={status:"found", value:item.hoursText, link:item.osm, researchedAt:new Date().toISOString().slice(0,10), ...item.hours}; try{ await Store.saveNote(b.id); }catch(e){} }
   item.onList=b.id; if(!_fmIds.includes(b.id)) _fmIds.push(b.id);
-  renderFinder(); mapRefresh();
-  toast(`Added ${clip(item.name,24)}`, {label:"Undo", fn:async()=>{ const s2={...S, accounts:{...S.accounts}}; delete s2.accounts[b.id]; S=s2; delete S.notes[b.id]; try{ await Store.saveAccounts(); await Store.deleteNote(b.id); }catch(e){} item.onList=null; _fmIds=_fmIds.filter(x=>x!==b.id); renderFinder(); mapRefresh(); }});
+  renderFinder(); mapRefresh(); drawBizPins();
+  toast(`Added ${clip(item.name,24)}`, {label:"Undo", fn:async()=>{ const s2={...S, accounts:{...S.accounts}}; delete s2.accounts[b.id]; S=s2; delete S.notes[b.id]; try{ await Store.saveAccounts(); await Store.deleteNote(b.id); }catch(e){} item.onList=null; _fmIds=_fmIds.filter(x=>x!==b.id); renderFinder(); mapRefresh(); drawBizPins(); }});
 }
 function bizRowHtml(i, idx, now){
   const st=hoursStatusAt(i.hours, now), rush=likelyRush(i.tags, now);
@@ -5408,6 +5456,7 @@ function initMap(ids){
     _fmMap.on("moveend", lmiOnMove);
     if(S.meta.showOutages) drawOutageLayer();
     _fmMap.on("moveend", outageOnMove);
+    _fmMap.on("moveend", bizPinsOnMove); loadBizPins();
     if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
