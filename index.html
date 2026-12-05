@@ -4431,7 +4431,7 @@ function buildOverlays(){
       <p class="fm-area-empty"><b>Tip:</b> tap and hold any building for its property owner.</p><p class="fm-area-empty">Satellite: NC OneMap and USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
     panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
     panel.querySelector("[data-util]").addEventListener("change",e=>toggleUtilityLayer(e.target.checked));
-    panel.querySelector("[data-bizpins]").addEventListener("change",async e=>{ S.meta.showBizPins=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(e.target.checked && _fmMap.getZoom()<BIZ_PIN_ZOOM) toast("Zoom in to a street to see businesses."); loadBizPins(); });
+    panel.querySelector("[data-bizpins]").addEventListener("change",async e=>{ S.meta.showBizPins=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(e.target.checked && _fmMap.getZoom()<BIZ_PIN_ZOOM) toast("Zoom in to a town to see businesses."); loadBizPins(); });
     panel.querySelector("[data-lmi]").addEventListener("change",async e=>{ S.meta.showLmi=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(S.meta.showLmi && _fmMap.getZoom()<10) toast("Zoom in to a town to see income tracts."); drawLmiLayer(); });
     panel.querySelector("[data-out]").addEventListener("change",async e=>{ S.meta.showOutages=e.target.checked; try{ await Store.saveMeta(); }catch(er){} drawOutageLayer(); });
   }
@@ -4990,7 +4990,7 @@ function streetViewUrl(ll){ return ll ? `https://www.google.com/maps/@?api=1&map
 function googleSearchUrl(q, ll){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q)+(ll?"":""); }
 // ---- Businesses already on the map: every named business OpenStreetMap knows, shown once you zoom in,
 // the way any map app shows them. Sends only the map's bounding box. Tap one to add it to your list.
-const BIZ_PIN_ZOOM=15;
+const BIZ_PIN_ZOOM=13; // a whole small town fits on screen at 13
 let _bizPinLayer=null, _bizPinTimer=null, _bizPinItems=[], _bizPinBox="";
 function bizPinsOn(){ return S.meta.showBizPins!==false; }
 function bizPinsOnMove(){ clearTimeout(_bizPinTimer); _bizPinTimer=setTimeout(loadBizPins,500); }
@@ -5015,7 +5015,7 @@ function drawBizPins(){
   const labels=_fmMap.getZoom()>=18;
   for(const i of _bizPinItems){
     i.onList=nearestNamed(i); if(i.onList) continue; // your own stop's pin is already there
-    const m=L.circleMarker(i.ll,{radius:6, color:"#1C2022", weight:2, fillColor:"#fff", fillOpacity:1});
+    const m=L.circleMarker(i.ll,{radius:_fmMap.getZoom()<15?4:6, color:"#1C2022", weight:_fmMap.getZoom()<15?1.5:2, fillColor:"#fff", fillOpacity:1});
     m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip", permanent:labels});
     m.bindPopup(()=>bizPinPopup(i),{maxWidth:290, minWidth:230, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,180]});
     _bizPinLayer.addLayer(m);
