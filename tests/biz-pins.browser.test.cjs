@@ -56,39 +56,64 @@ test('businesses already show as pins when zoomed in, and one tap adds one to th
   } finally { await browser.close(); }
 });
 
-test('satellite shows roads and town names on top, sending only each tile\'s bounding box',async()=>{
-  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+// A stand-in for OpenFreeMap's style: a background, the map's own shop icons, a road and a town name.
+const STYLE={version:8, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources:{p:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},
+  layers:[{id:'background',type:'background',paint:{'background-color':'#f8f4f0'}},{id:'road_minor',type:'line',source:'p'},{id:'poi_r1',type:'symbol',source:'p',layout:{'text-field':'{name}'}},
+    {id:'highway-name-minor',type:'symbol',source:'p',layout:{'text-field':'{name}'}},{id:'label_town',type:'symbol',source:'p',layout:{'text-field':'{name}'},paint:{'text-color':'#333'}}]};
+test('the map is drawn as a sharp vector map; satellite gets its names once, on top',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   try{
-    const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}), seen=[], aerial=[];
+    const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}), seen=[], aerial=[], errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',r=>{
       const u=new URL(r.request().url());
       if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
       const vendored=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
       if(vendored){ const f=path.join(__dirname,'..',vendored[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); }
-      if(u.host==='carto.nationalmap.gov') seen.push(u);
+      seen.push(u.host);
+      if(u.href==='https://tiles.openfreemap.org/styles/liberty') return r.fulfill({contentType:'application/json',body:JSON.stringify(STYLE)});
       if(u.host==='services.nconemap.gov') aerial.push(u.pathname);
       return r.abort();
     });
     await page.goto('https://fieldmind.test/');
     await page.waitForFunction(()=>Store.mode==='local');
-    await page.evaluate(()=>{startReal();S.meta.mapBase='sat';render();});
-    await page.waitForFunction(()=>!!_fmMap);
-    await page.evaluate(()=>{setBaseLayer('sat');_fmMap.setView([35.0,-78.4],15,{animate:false});});
-    await page.waitForTimeout(800);
-    const roads=seen.filter(u=>/transportation\/MapServer\/export$/.test(u.pathname)), names=seen.filter(u=>/geonames\/MapServer\/export$/.test(u.pathname));
-    assert.ok(roads.length && names.length,'both overlays request tiles');
-    const p=roads[0].searchParams, b=p.get('bbox').split(',').map(Number);
-    assert.equal(b.length,4); assert.ok(b[0]<b[2] && b[1]<b[3],'bbox is xmin,ymin,xmax,ymax');
-    assert.ok(Math.abs(b[2]-b[0]-(40075016.686/2**15))<1,'one tile wide at this zoom');
-    assert.deepEqual([...p.keys()].sort(),['bbox','bboxSR','dpi','f','format','imageSR','layers','size','transparent']);
-    assert.equal(p.get('size'),'512,512','labels are drawn at the screen\'s sharpness');
-    assert.equal(p.get('dpi'),'192','so they stay the same size');
+    await page.evaluate(()=>{startReal();render();});
+    await page.waitForFunction(()=>_fmMap && _baseLayer?.getLayers().some(l=>l.getMaplibreMap));
+    const street=await page.evaluate(()=>{ const v=_baseLayer.getLayers().find(l=>l.getMaplibreMap); return {pane:v.options.pane, ids:v.getMaplibreMap().getStyle().layers.map(l=>l.id)}; });
+    assert.equal(street.pane,'tilePane');
+    assert.deepEqual(street.ids,['background','road_minor','highway-name-minor','label_town'],'the map\'s own shop icons are left out; FieldMind draws businesses');
+    assert.ok(!seen.includes('tile.openstreetmap.org'),'no picture tiles when the vector map works');
+
+    await page.evaluate(()=>{S.meta.mapBase='sat';setBaseLayer('sat');_fmMap.setView([35.0,-78.4],15,{animate:false});});
+    await page.waitForFunction(()=>_baseLayer?.getLayers().some(l=>l.options.pane==='fmLabels'));
+    const sat=await page.evaluate(()=>{ const v=_baseLayer.getLayers().find(l=>l.options.pane==='fmLabels'); const st=v.getMaplibreMap().getStyle(); return {ids:st.layers.map(l=>l.id), color:st.layers.find(l=>l.id==='label_town').paint['text-color']}; });
+    assert.deepEqual(sat.ids,['highway-name-minor','label_town'],'over satellite: names only');
+    assert.equal(sat.color,'#fff');
+    await page.waitForTimeout(500);
     assert.ok(aerial.length && aerial.every(x=>/Orthoimagery_Latest_cached\/ImageServer\/tile\/16\/\d+\/\d+$/.test(x)),'6-inch NC aerials, one zoom finer on a sharp screen');
-    // Off switch removes them.
-    seen.length=0;
-    await page.evaluate(()=>{S.meta.satLabels=false;setBaseLayer('sat');_fmMap.panBy([600,0],{animate:false});});
-    await page.waitForTimeout(600);
-    assert.equal(seen.length,0);
+    assert.ok(!seen.includes('carto.nationalmap.gov'),'no tile-by-tile label pictures');
+    // Off switch removes the names.
+    await page.evaluate(()=>{S.meta.satLabels=false;setBaseLayer('sat');});
+    await page.waitForFunction(()=>!_baseLayer.getLayers().some(l=>l.options.pane==='fmLabels'));
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});
+
+test('without the vector map, the picture map still works',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.route('**/*',r=>{
+      const u=new URL(r.request().url());
+      if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+      const vendored=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
+      if(vendored){ const f=path.join(__dirname,'..',vendored[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); }
+      return r.abort(); // OpenFreeMap unreachable
+    });
+    await page.goto('https://fieldmind.test/');
+    await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{startReal();render();});
+    await page.waitForFunction(()=>_baseLayer?.getLayers().some(l=>l._url && /tile\.openstreetmap\.org/.test(l._url)));
   } finally { await browser.close(); }
 });
 

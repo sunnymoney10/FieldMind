@@ -4969,34 +4969,59 @@ function buildSearch(host){
 }
 // Roads, road names and town names drawn over satellite, like a hybrid map. USGS The National Map
 // (public domain): ArcGIS "export" images for each map tile. Sends only the tile's bounding box.
-let _ArcExport=null;
-function arcExportLayer(url,opts){
-  _ArcExport=_ArcExport||L.TileLayer.extend({
-    getTileUrl(c){ const ts=this.getTileSize(), nw=L.CRS.EPSG3857.project(this._map.unproject(c.scaleBy(ts),c.z)), se=L.CRS.EPSG3857.project(this._map.unproject(c.add([1,1]).scaleBy(ts),c.z));
-      const r=Math.min(3,Math.max(1,Math.round((typeof window!=="undefined"&&window.devicePixelRatio)||1))); // draw at the screen's sharpness, same label size
-      return `${this._url}/export?bbox=${nw.x.toFixed(1)},${se.y.toFixed(1)},${se.x.toFixed(1)},${nw.y.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${ts.x*r},${ts.y*r}&dpi=${96*r}&format=png32&transparent=true&layers=${this.options.show}&f=image`; }
-  });
-  return new _ArcExport(url,opts);
+// ---- Base map ----
+// A vector map (OpenFreeMap: free, no key, OpenStreetMap data) draws roads and text on the phone at its real
+// sharpness, each name once, sized like any phone map app. Old-style picture tiles are only the fallback when
+// the vector map can't load (no WebGL, or OpenFreeMap unreachable). Business pins come from FieldMind, so the
+// map's own shop icons are left out.
+const VECTOR_STYLE="https://tiles.openfreemap.org/styles/liberty";
+const VECTOR_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+let _mlReady=null, _styleJson=null, _vectorBroken=false, _baseTok=0;
+function glSupported(){ try{ const c=document.createElement("canvas"); return !!(c.getContext("webgl2")||c.getContext("webgl")); }catch(e){ return false; } }
+function loadScript(src){ return new Promise((ok,no)=>{ const js=document.createElement("script"); js.src=src; js.onload=ok; js.onerror=no; document.head.appendChild(js); }); }
+function loadMaplibre(){
+  if(typeof window==="undefined" || !glSupported()) return Promise.resolve(false);
+  if(window.maplibregl && L.maplibreGL) return Promise.resolve(true);
+  return _mlReady ||= (async()=>{ try{
+      const css=document.createElement("link"); css.rel="stylesheet"; css.href="vendor/maplibre/maplibre-gl.css"; document.head.appendChild(css);
+      if(!window.maplibregl) await loadScript("vendor/maplibre/maplibre-gl.js");
+      if(!L.maplibreGL) await loadScript("vendor/maplibre/leaflet-maplibre-gl.js");
+      return !!(window.maplibregl && L.maplibreGL); }catch(e){ return false; } })();
 }
-function satLabelLayers(){
-  return [
-    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer",{show:"show:8,9,2,3,29,30,31,32,33,16,17,18,20,21", minZoom:14, maxZoom:20, className:"fm-sat-labels", attribution:'Roads and names: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>, U.S. Census TIGER'}),
-    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer",{show:"show:1,2,3", minZoom:9, maxZoom:16, className:"fm-sat-labels"})
-  ];
+// labelsOnly: names and road shields for over satellite, white text with a dark halo.
+function vectorStyle(json, labelsOnly){
+  const st=JSON.parse(JSON.stringify(json));
+  st.layers=st.layers.filter(l=>!/^poi|^building-3d/.test(l.id) && (!labelsOnly || (l.type==="symbol" && !/^(housenumber|water|waterway|aeroway|airport)|one_way|path/.test(l.id))));
+  if(labelsOnly) for(const l of st.layers){ l.paint={...(l.paint||{})}; if(l.layout?.["text-field"]!==undefined && !/shield/.test(l.id)){ l.paint["text-color"]="#fff"; l.paint["text-halo-color"]="rgba(0,0,0,.7)"; l.paint["text-halo-width"]=1.4; } }
+  return st;
 }
-function setBaseLayer(kind){
+async function vectorLayer(labelsOnly){
+  if(_vectorBroken || !(await loadMaplibre())) return null;
+  if(!_styleJson){ const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),6000);
+    try{ const r=await fetch(VECTOR_STYLE,{signal:ctl.signal}); if(!r.ok) throw Error(r.status); _styleJson=await r.json(); }
+    catch(e){ _vectorBroken=true; return null; } finally{ clearTimeout(t); } }
+  return L.maplibreGL({style:vectorStyle(_styleJson, labelsOnly), attribution:VECTOR_ATTR, pane:labelsOnly?"fmLabels":"tilePane", interactive:false, fadeDuration:0});
+}
+function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
+function satImageryLayers(){ return [
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true}),
+  // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
+  // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
+  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
+]; }
+async function setBaseLayer(kind){
   if(!_fmMap) return;
-  if(_baseLayer) _fmMap.removeLayer(_baseLayer);
-  _baseLayer = kind==="sat"
-    ? L.layerGroup([
-        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, className:"fm-sat-tiles"}),
-        // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
-        // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
-        L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]}),
-        ...(S.meta.satLabels!==false ? satLabelLayers() : [])
-      ])
-    : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"});
-  _baseLayer.addTo(_fmMap); _baseLayer.eachLayer ? _baseLayer.eachLayer(l=>{ if(!/fm-sat-labels/.test(l.options.className||"")) l.bringToBack?.(); }) : _baseLayer.bringToBack();
+  const map=_fmMap, tok=++_baseTok;
+  if(!map.getPane("fmLabels")){ const p=map.createPane("fmLabels"); p.style.zIndex=250; p.style.pointerEvents="none"; }
+  const sat=kind==="sat", labels=sat && S.meta.satLabels!==false;
+  const layers=sat ? satImageryLayers() : [];
+  const put=ls=>{ if(tok!==_baseTok || map!==_fmMap) return; if(_baseLayer) map.removeLayer(_baseLayer); _baseLayer=L.layerGroup(ls).addTo(map); ls.forEach(l=>{ if(l.options.pane!=="fmLabels") l.bringToBack?.(); }); };
+  if(sat) put(layers); // the photo shows at once; names arrive when the vector map is ready
+  if(!sat || labels){
+    const v=await vectorLayer(labels);
+    if(tok!==_baseTok || map!==_fmMap) return;
+    if(v) put([...layers, v]); else if(!sat) put([rasterStreetLayer()]);
+  }
 }
 function redrawArea(){ const a=UI.mapArea; if(!a || !_finderLayers()) return; _areaLayer.clearLayers(); if(a.ring) L.polygon(a.ring,{color:"#E5484D", weight:3, dashArray:"6 6", fillColor:"#C8175F", fillOpacity:.06, interactive:false}).addTo(_areaLayer); }
 // Run a search on the map from anywhere (the Search tab hands off here).
