@@ -40,6 +40,10 @@ test('pull a list by kind and hours, route it, plan tomorrow, call from the card
     // Locally owned nail salons: no chains, no barbers.
     await search('locally owned nail salons');
     assert.deepEqual(await names(),['Synthetic Nails']);
+    // Tapping a result flies in and drops a temporary pin with its name.
+    await page.locator('.fr-main',{hasText:'Synthetic Nails'}).click();
+    await page.locator('.fm-focus').waitFor();
+    assert.deepEqual(await page.evaluate(()=>{ const ll=_focusPin.getLatLng(); return [ll.lat,ll.lng]; }),[35.7801,-78.6401]);
     await page.getByRole('button',{name:/Route it/}).click();
     await page.waitForFunction(()=>UI.mapRoute?.ids?.length===1);
     const nails=await page.evaluate(()=>Object.values(S.accounts).find(a=>a.name==='Synthetic Nails'));
@@ -47,6 +51,9 @@ test('pull a list by kind and hours, route it, plan tomorrow, call from the card
     assert.equal(await page.evaluate(id=>S.notes[id].postedHours.close_by_day.mon,nails.id),'19:00','its posted hours come along');
 
     // Barbershops open at 1: the one closed on Mondays drops out.
+    await search('barbershops open at 1');
+    await page.evaluate(()=>{ UI.biz=null; clearArea(); });
+    assert.equal(await page.locator('.fm-focus').count(),0,'the pin goes when the results close');
     await search('barbershops open at 1');
     assert.deepEqual(await names(),['Synthetic Barber Co']);
     // Businesses that close by 3: the deli has no posted hours and can be added back.

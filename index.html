@@ -5621,7 +5621,7 @@ function renderFinder(){
   const A=UI.mapArea, B=UI.biz;
   host.classList.toggle("finding", !!(A||B));
   _resultLayer.clearLayers();
-  if(!A && !B){ box.hidden=true; box.innerHTML=""; return; }
+  if(!A && !B){ box.hidden=true; box.innerHTML=""; clearFocusPin(); return; }
   box.hidden=false;
   if(!B){
     box.innerHTML=`<div class="ff-h"><div><b>${esc(A.name)}</b><span>${esc(A.source||"OpenStreetMap")} outline</span></div><button class="ff-x" data-fr="close" aria-label="Close">✕</button></div>
@@ -5660,7 +5660,23 @@ function focusBiz(idx){
   const host=document.getElementById("fm-map"), row=host?.querySelector(`.fr[data-i="${idx}"]`), i=UI.biz?.items?.[idx]; if(!i) return;
   host.querySelectorAll(".fr.on").forEach(r=>r.classList.remove("on"));
   if(row){ row.classList.add("on"); row.scrollIntoView({block:"nearest", behavior:"smooth"}); }
-  _fmMap.panTo(i.ll);
+  // Fly in close and drop a temporary pin with the name, centred in the map you can still see above the list.
+  const box=host.querySelector(".fm-finder"), z=Math.max(_fmMap.getZoom(),17), r=host.getBoundingClientRect();
+  const head=host.querySelector(".fm-head"), top=head?head.getBoundingClientRect().bottom-r.top:0;
+  const bottom=box&&!box.hidden?box.getBoundingClientRect().top-r.top:r.height;
+  const want=(top+bottom)/2+22; // pin tip a little below the middle of the open map, so the whole pin shows
+  const target=_fmMap.unproject(_fmMap.project(i.ll,z).add([0,r.height/2-want]),z);
+  _fmMap.flyTo(target, z, {duration:.8});
+  showFocusPin(i);
+}
+let _focusPin=null;
+function clearFocusPin(){ if(_focusPin){ _focusPin.remove(); _focusPin=null; } }
+function showFocusPin(i){
+  clearFocusPin(); if(!_fmMap) return;
+  _focusPin=L.marker(i.ll,{interactive:true, keyboard:false, zIndexOffset:2000, icon:L.divIcon({className:"", iconSize:[40,48], iconAnchor:[20,46],
+    html:`<div class="fm-drop fm-focus">${kcSvg(KC_ICON.pin,40)}</div>`})}).addTo(_fmMap);
+  _focusPin.on("click",e=>{ L.DomEvent.stop(e); openBizCard(i); });
+  haptic(10);
 }
 function finderClick(e){
   const ff=e.target.closest("[data-ff]"), fr=e.target.closest("[data-fr]");
