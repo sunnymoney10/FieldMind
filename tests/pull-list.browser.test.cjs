@@ -122,3 +122,27 @@ test('a hung OpenStreetMap server doesn\'t hold up the search: a mirror answers'
     assert.equal(await page.evaluate(()=>bizFiltered().length),2);
   } finally { await browser.close(); }
 });
+
+test('businesses you looked at still show with no signal, and Delete all data clears them',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const ctx=await browser.newContext({viewport:{width:390,height:844}}); let online=true, asked=0;
+    await ctx.route('**/*',r=>{
+      const u=new URL(r.request().url());
+      if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+      if(/overpass/.test(u.host)){ asked++; return online?r.fulfill({contentType:'application/json',body:JSON.stringify(OSM)}):r.abort(); }
+      return r.abort();
+    });
+    const open=async()=>{ const p=await ctx.newPage(); await p.goto('https://fieldmind.test/'); await p.waitForFunction(()=>Store.mode==='local'); return p; };
+    const box='({getSouth:()=>35.77,getWest:()=>-78.65,getNorth:()=>35.79,getEast:()=>-78.63})';
+    let page=await open();
+    assert.equal(await page.evaluate(b=>fetchBusinesses(eval(b)).then(x=>x.length),box),6);
+    await page.close(); online=false; const before=asked;
+    page=await open();
+    assert.equal(await page.evaluate(b=>fetchBusinesses(eval(b)).then(x=>x.length),box),6,'from the phone, with no signal');
+    assert.equal(asked,before,'no network needed');
+    await page.evaluate(()=>{ startReal(); ask=async()=>true; });
+    await page.evaluate(async()=>{ const b=document.createElement('button'); b.dataset.act='wipe'; document.body.appendChild(b); b.click(); await new Promise(r=>setTimeout(r,300)); });
+    assert.equal(await page.evaluate(()=>caches.has('fieldmind-biz-v1')),false);
+  } finally { await browser.close(); }
+});

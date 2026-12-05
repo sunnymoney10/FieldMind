@@ -77,13 +77,18 @@ test('route candidates exclude suppressed, enrolled, closed and already-worked s
   assert.equal(c('ok'), a.run(`stopHours('ok').rank<=3`));
 });
 
-test('map loads vendored Leaflet first and never caches third-party tiles',()=>{
+test('map loads vendored Leaflet first; only OpenFreeMap and public-domain aerials are kept offline',()=>{
   const vendor=path.join(__dirname,'../vendor/leaflet');
   for(const f of ['leaflet.js','leaflet.css','LICENSE','SOURCE.md']) assert.ok(fs.existsSync(path.join(vendor,f)),f);
   assert.ok(html.indexOf('"vendor/leaflet/leaflet.js"') < html.indexOf('"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"'),'local copy is tried before the CDN');
   const sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
-  assert.match(sw,/url\.origin !== self\.location\.origin\) return/,'service worker ignores cross-origin requests');
-  assert.doesNotMatch(sw.replace(/\/\*[\s\S]*?\*\//g,''),/tile\.openstreetmap|nominatim/i,'no tile or geocoder caching');
+  const rules=new Function(sw.match(/const MAP_RULES = (\[[\s\S]*?\]);/)[0]+';return MAP_RULES;')();
+  const kept=u=>rules.some(r=>r.test(new URL(u)));
+  assert.ok(kept('https://tiles.openfreemap.org/planet/20261201/14/4600/6500.pbf'));
+  assert.ok(kept('https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/16/1/2'));
+  for(const u of ['https://tile.openstreetmap.org/1/2/3.png','https://nominatim.openstreetmap.org/search?q=x','https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/MapServer/1/query','https://overpass-api.de/api/interpreter','https://eyvwbxfudthqaahclxrj.supabase.co/rest/v1/x'])
+    assert.ok(!kept(u), u+' is never stored');
+  assert.doesNotMatch(sw.replace(/\/\*[\s\S]*?\*\//g,''),/tile\.openstreetmap|nominatim/i,'no OSM tile or geocoder caching');
 });
 
 test('quick disposition refuses suppressed stops and logs a minimal visit otherwise',async()=>{
