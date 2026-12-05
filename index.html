@@ -670,7 +670,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .enroll .steps li.done{color:var(--ink)}.enroll .steps li.done::before{background:var(--tint);border-color:var(--tint)}
 .enroll .steps li.now{color:var(--ink);font-weight:700}.enroll .steps li.now::before{border-color:var(--tint);box-shadow:0 0 0 3px var(--tint-soft)}
 .enroll .steps em{font-style:normal;font-size:13px;color:var(--muted);font-weight:400}
-.enroll .btn{width:100%}
+.enroll .btn{width:100%}.enroll-share{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.enroll-share .btn{flex:1 1 40%;width:auto}
 .map-search-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;margin:0 0 12px;border:0;border-radius:12px;background:var(--surface);color:var(--tint);text-align:left;cursor:pointer}
 .map-search-row span{display:flex;flex-direction:column}.map-search-row b{color:var(--ink);font-size:16px;font-weight:600}.map-search-row small{color:var(--muted);font-size:13px}
 /* finder: area card and business results */
@@ -3306,6 +3306,7 @@ document.addEventListener("click", async e => {
   else if(act==="import") openImport();
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
+  else if(act==="installics"){ const a=S.accounts[id], e=S.notes[id]?.enroll; if(a&&e?.install) downloadIcs(`install-${todayStr()}.ics`, icsFor(`Install: ${a.name}`, e.install, enrollRecap(id), [a.addr,a.city,a.zip].filter(Boolean).join(", "))); }
   else if(act==="briefme") openBriefMe();
   else if(act==="reviewinbox") openInbox();
   else if(act==="acceptinbox") Inbox.accept();
@@ -3750,6 +3751,24 @@ async function advanceEnrollment(id){
   if(UI.sheet) openAccount(id); else render();
   toast(STAGE_LABEL[nx[0]], {label:"Undo", fn:async()=>{ n.enroll=before; try{ await Store.saveNote(id); }catch(x){} if(UI.sheet) openAccount(id); else render(); }});
 }
+// Recap and calendar: built on the phone and handed to Messages, Mail or Calendar. Nothing is sent by FieldMind.
+function enrollRecap(id){
+  const a=S.accounts[id], e=S.notes[id]?.enroll||{}, per=SUMMER_CREDIT[e.level], d=Number(e.devices)||0;
+  const lines=[`Thanks for enrolling ${a.name||"your business"} in Duke Energy's EnergyWise Business.`];
+  if(d||e.level) lines.push(`Summary: ${d?d+" thermostat"+(d===1?"":"s"):""}${d&&e.level?" at ":""}${e.level?e.level+"% cycling":""}${per&&d?`, about $${per*d} a year in summer bill credits`:""}.`);
+  if(e.install) lines.push(`Install: ${fmtDate(e.install)}. The installer will confirm the time.`);
+  lines.push("Questions about the program: Duke Energy EnergyWise Business, 866-821-8423.");
+  const dm=S.notes[id]?.dm?.name; if(dm) lines.unshift(`Hi ${dm},`);
+  return lines.join("\n");
+}
+function icsFor(title, date, desc, loc){
+  const d=String(date).replace(/-/g,""), stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""), nx=new Date(date+"T12:00:00"); nx.setDate(nx.getDate()+1);
+  const e=s=>String(s||"").replace(/[\\,;]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FieldMind//EN","BEGIN:VEVENT",`UID:${uid()}@fieldmind`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${todayStr(nx).replace(/-/g,"")}`,`SUMMARY:${e(title)}`,`DESCRIPTION:${e(desc)}`,`LOCATION:${e(loc)}`,"END:VEVENT","END:VCALENDAR"].join("\r\n");
+}
+function downloadIcs(name, text){
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/calendar"})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Calendar file ready. Open it to add the event."); }catch(e){ toast("Couldn't make the calendar file."); }
+}
 function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
   const i=ENROLL_STAGES.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
@@ -3758,6 +3777,7 @@ function enrollCard(id){
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     <ol class="steps">${steps}</ol>
     ${nx?`<button class="btn primary" data-act="enrollnext" data-id="${esc(id)}">Mark ${esc(nx[1].toLowerCase())}</button>`:""}
+    <div class="row enroll-share">${S.accounts[id]?.phone?`<a class="btn" href="sms:${esc(S.accounts[id].phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">Text recap</a>`:""}<a class="btn" href="mailto:${esc(S.accounts[id]?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">Email recap</a>${e.install?`<button class="btn" data-act="installics" data-id="${esc(id)}">Add install to calendar</button>`:""}</div>
     ${e.stage==="installed"?`<p class="small muted" style="margin:8px 0 0">The first credit usually shows within one to two bills after install. Ask the customer to look under Products and Services on their bill.</p>`:""}</div>`;
 }
 // EnergyWise Business summer credit per device per year (Duke FAQ, checked Dec 2026).
@@ -4628,8 +4648,23 @@ function lmiOnMove(){ if(!S.meta.showLmi) return; clearTimeout(_lmiTimer); _lmiT
 // ---- Property record of the parcel under a stop (NC OneMap statewide parcels, public county tax data) ----
 // Shown on screen only, never saved. The owner's mailing address is not shown: it is often a person's home.
 const NC_PARCELS="https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/MapServer/1/query";
-async function parcelAt(ll){
-  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ownname,ownname2,owntype,parusedesc,parusecode,improvval,landval,parval,gisacres,siteadd,scity,cntyname,parno,saledate&returnGeometry=false&f=json";
+async function parcelAt(ll){ return parcelAtRaw(ll); }
+// Owner-occupied or not, judged by comparing the owner's mailing address with the site address.
+// The mailing address itself is never shown or kept.
+function ownerOccupancy(a){
+  const m=norm(a?.mailadd), s=norm(a?.siteadd); if(!m) return "";
+  if(/^po box|^p o box/.test(m)) return "Owner gets mail at a PO box";
+  const num=x=>(x.match(/^\d+/)||[""])[0];
+  if(s && num(m) && num(m)===num(s) && m.split(" ")[1]===s.split(" ")[1]) return "Owner gets mail here (likely owner-occupied)";
+  return "Owner gets mail elsewhere (likely a landlord)";
+}
+async function ownerParcelCount(a){
+  if(!a?.ownname || !a?.cntyname) return null;
+  const w=`ownname='${String(a.ownname).replace(/'/g,"''")}' AND cntyname='${String(a.cntyname).replace(/'/g,"''")}'`;
+  try{ const r=await fetch(NC_PARCELS+"?where="+encodeURIComponent(w)+"&returnCountOnly=true&f=json"); if(!r.ok) return null; const j=await r.json(); return Number.isFinite(j.count)?j.count:null; }catch(e){ return null; }
+}
+async function parcelAtRaw(ll){
+  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ownname,ownname2,owntype,parusedesc,parusecode,parusedsc2,improvval,landval,parval,gisacres,siteadd,scity,cntyname,parno,saledatetx,structyear,structno,mailadd,mcity,sourceagnt&returnGeometry=false&f=json";
   const r=await fetch(url); if(!r.ok) throw Error("parcel "+r.status);
   const a=(await r.json()).features?.[0]?.attributes; return a||null;
 }
@@ -4641,11 +4676,14 @@ async function showParcel(id){
   if(!a){ box.innerHTML=`<p class="small muted" role="status">No parcel found at this pin. Move the pin onto the building and try again.</p>`; return; }
   const money=v=>Number(v)>0?"$"+Math.round(Number(v)).toLocaleString():"";
   const row=(k,v)=>v?`<div class="pr-r"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`:"";
-  const owner=[a.ownname,a.ownname2].filter(Boolean).join(" & ");
+  const owner=[a.ownname,a.ownname2].filter(Boolean).join(" & "), occ=ownerOccupancy(a);
+  const use=[a.parusedesc&&a.parusedesc.length>2?a.parusedesc:"", a.parusedsc2].filter(Boolean).join(" · ")||a.parusecode;
+  const year=Number(a.structyear)>1700?a.structyear:"", sold=String(a.saledatetx||"").slice(0,10);
+  ownerParcelCount(a).then(c=>{ const el=document.getElementById("pr-portfolio"); if(el && c>1){ el.hidden=false; el.innerHTML=`<span>Same owner</span><b>${c} parcels in ${esc(a.cntyname)} County</b>`; } });
   box.innerHTML=`<div class="card pr"><div class="pr-h">Property record</div>
-    ${row("Owner of record",owner)}${row("Owner type",a.owntype)}${row("Use",a.parusedesc||a.parusecode)}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
+    ${row("Owner of record",owner)}${row("Owner mail",occ)}<div class="pr-r" id="pr-portfolio" hidden></div>${row("Owner type",a.owntype)}${row("Use",use)}${row("Built",year)}${row("Buildings",Number(a.structno)>1?a.structno:"")}${row("Last sale",sold&&sold>"1900"?fmtDate(sold)+" "+sold.slice(0,4):"")}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
     <div class="pr-acts">${owner?`<button class="btn" data-act="copyowner" data-owner="${esc(owner)}">Copy owner</button>`:""}<a class="btn" href="https://www.sosnc.gov/online_services/search" target="_blank" rel="noopener">NC business registry</a></div>
-    <p class="small muted" style="margin:8px 0 0">County tax records via NC OneMap. The owner of record is often the landlord, not the business. Search the registry by hand for the registered agent and officials; it doesn't allow automated lookups. Not saved to this stop.</p></div>`;
+    <p class="small muted" style="margin:8px 0 0">${esc(a.sourceagnt||"County")} records via NC OneMap. Built year is the building's, not the HVAC's. The owner of record is often the landlord, not the business. Search the registry by hand for the registered agent and officials; it doesn't allow automated lookups. Not saved to this stop.</p></div>`;
 }
 // ---- Per-stop address lookup from the business screen (asks first) ----
 let lookupPending=false;

@@ -328,3 +328,12 @@ test('enrollment lifecycle: agreement is not installation, and each step is date
   assert.equal(a.run(`enrollAction('x', new Date('2026-12-01T12:00:00'))`),null);
   assert.equal(a.run(`enrollAction('x', new Date('2027-01-15T12:00:00')).k`),'credit');
 });
+
+test('recap and calendar file are built on the phone from confirmed details only',()=>{
+  const a=app();
+  a.run(`S.demo=true;S.accounts={x:{id:'x',name:'Synthetic Salon',addr:'1 Main St',city:'Raleigh',phone:'919-555-0100'}};S.notes={};note('x').dm={name:'Kim',role:'Owner'};startEnrollment(note('x'),{install:'2026-12-12',devices:3,level:'75'})`);
+  const r=a.run(`enrollRecap('x')`);
+  assert.match(r,/^Hi Kim,/); assert.match(r,/3 thermostats at 75% cycling, about \$450/); assert.match(r,/866-821-8423/);
+  const ics=a.run(`icsFor('Install: Synthetic Salon','2026-12-12','x, y; z','1 Main St')`);
+  assert.match(ics,/DTSTART;VALUE=DATE:20261212/); assert.match(ics,/DTEND;VALUE=DATE:20261213/); assert.ok(ics.includes('DESCRIPTION:x\\, y\\; z'));
+});

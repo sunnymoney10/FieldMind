@@ -1,0 +1,24 @@
+# Zero-run-cost backlog · December 5, 2026
+
+Everything here can be built with free public data or on the phone, with no paid service or server. Ordered by field value. Sources: the December 3 master handoff (sections 07-24), the December 4-5 end-to-end audit, and the field research the rep sent (PropStream-style property scouting, EnergyWise Business terms, owner lookups).
+
+| # | Item | Status |
+|---|---|---|
+| 1 | One search: the Search tab hands off to the map; names with a category word look the name up first | Done (Dec 5) |
+| 2 | Enrollment lifecycle: agreed, submitted, confirmed, install scheduled, installed, first credit verified; Pipeline shows customers and next step | Done (Dec 5) |
+| 3 | Thermostats per enrollment with the summer credit estimate | Done (Dec 5) |
+| 4 | Property scout (PropStream-style, free): owner of record, owner mail here or elsewhere (landlord signal, address never shown), same owner's parcel count in the county, use, year built, buildings, last sale, values, source | Done (Dec 5) |
+| 5 | Customer recap by text or email, and the install as a calendar file | Done (Dec 5) |
+| 6 | Parcel scout from the map: tap any building to see its property record before adding it | Next |
+| 7 | Credit check help: where the credit shows on the bill, and a dated "credit verified" with what the customer saw | Next |
+| 8 | Existing participation and upgrades: record a legacy 30% site, suggest 50/75% and the winter option (BYOK), kept separate from new enrollments | Next |
+| 9 | Calendar files for follow-ups and firm appointments | Next |
+| 10 | Opportunity clock on the business screen: best time to approach, decision-maker availability, rush (estimate), event fit, unknowns, each with its reason | Next |
+| 11 | Event-weather heads-up on Today from the National Weather Service (free API): heat or cold advisories that make event days likely | Next |
+| 12 | Morning prep on Today: hours left, appointments, due commitments, route, open filters | Next |
+| 13 | Print: appointment sticker or leave-behind label via the phone's print sheet (AirPrint or a Bluetooth label printer's own print service) | Next |
+| 14 | GPS miles while "Driving" is on: visible, pausable, on the phone only, editable before export | Next |
+| 15 | Shopping-center sheet: tenants with hours, status, visits and commitments in one place, plus the parcel owner | Next |
+| 16 | Results by area report (income, LMI, and demographics after the fact, never as a targeting filter) | Waiting on the rep's yes |
+
+Not zero-cost or not allowed, so not on the list: live busyness, Google Places data, paid owner lookups (PropStream, Reonomy, Apollo, Openmart), automated NC Secretary of State searches, road-network routing (needs a server), offline base map tiles (needs hosting a large extract).
