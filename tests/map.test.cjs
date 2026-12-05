@@ -441,3 +441,29 @@ test('shopping-center tenant status puts commitments ahead of visits',()=>{
   assert.equal(a.run(`tenantStatus('t3',${now}).k`),'hold');
   assert.equal(a.run(`tenantStatus('t4',${now}).k`),'new');
 });
+
+test('a pasted public directory becomes businesses, junk lines ignored',()=>{
+  const a=app();
+  const txt=`Sample Salon - Featured Member
+Hair Salon
+100 Main St
+Sampletown, NC 27601
+(919) 555-0100
+View Details
+
+Sample Deli
+200 Oak Ave, Sampletown, NC 27601-1234
+Phone: 919.555.0111
+www.sampledeli.example
+
+Just a heading with nothing else
+
+Sample Cleaners
+919-555-0122`;
+  const r=a.run(`parseDirectoryText(${JSON.stringify(txt)})`);
+  assert.equal(r.length,3);
+  assert.equal(r[0].name,'Sample Salon'); assert.equal(r[0].addr,'100 Main St'); assert.equal(r[0].city,'Sampletown'); assert.equal(r[0].zip,'27601'); assert.equal(r[0].phone,'(919) 555-0100'); assert.equal(r[0].type,'Hair Salon');
+  assert.equal(r[1].addr,'200 Oak Ave'); assert.equal(r[1].zip,'27601'); assert.equal(r[1].phone,'(919) 555-0111'); assert.equal(r[1].type,'');
+  assert.equal(r[2].name,'Sample Cleaners'); assert.equal(r[2].phone,'(919) 555-0122');
+  assert.equal(a.run('parseDirectoryText("").length'),0);
+});
