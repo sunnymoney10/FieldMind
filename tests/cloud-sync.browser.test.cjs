@@ -1,0 +1,139 @@
+// Sign-in, sync and devices against a fake Supabase (synthetic data only, no network).
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+
+const BASE='https://eyvwbxfudthqaahclxrj.supabase.co';
+function fakeServer(){
+  const db={items:new Map(), devices:new Map(), profiles:new Map(), users:new Set(['u1']), revoked:new Set(), clock:0, log:[]};
+  const stamp=()=>new Date(Date.UTC(2030,0,1,0,0,++db.clock)).toISOString();
+  const handle=async route=>{
+    const req=route.request(), u=new URL(req.url()), body=req.postData()?JSON.parse(req.postData()):null, method=req.method();
+    db.log.push({method, path:u.pathname+u.search, body});
+    const json=(status,data)=>route.fulfill({status, contentType:'application/json', body:data===undefined?'':JSON.stringify(data)});
+    const auth=req.headers()['authorization']||'';
+    if(u.pathname==='/auth/v1/otp') return json(200,{});
+    if(u.pathname==='/auth/v1/verify'){
+      if(body.token!=='123456') return json(403,{msg:'Token has expired or is invalid',error_code:'otp_expired'});
+      return json(200,{access_token:'at-'+db.clock, refresh_token:'rt-'+(++db.clock), expires_in:3600, user:{id:'u1', email:body.email}});
+    }
+    if(u.pathname==='/auth/v1/logout') return json(204);
+    if(!/^Bearer at-/.test(auth)) return json(401,{message:'JWT required'});
+    if(!db.users.has('u1')) return json(401,{message:'User not found'});
+    if(u.pathname==='/rest/v1/profiles'){ db.profiles.set('u1',body); return json(201); }
+    if(u.pathname==='/rest/v1/devices'){
+      if(method==='POST'){ const prev=db.devices.get(body.id)||{}; const row={...prev,...body, last_seen_at:stamp()}; if(!('removed_at' in row)) row.removed_at=null; db.devices.set(body.id,row); return json(201,[{removed_at:row.removed_at}]); }
+      if(method==='PATCH'){ const id=u.searchParams.get('id').replace(/^(eq|neq)\./,''), neq=u.searchParams.get('id').startsWith('neq.'); for(const d of db.devices.values()) if(neq?d.id!==id:d.id===id) d.removed_at=body.removed_at; return json(204); }
+      return json(200,[...db.devices.values()].filter(d=>!d.removed_at));
+    }
+    if(u.pathname==='/rest/v1/workspace_items'){
+      if(method==='POST'){
+        for(const r of body){
+          if(r.body && /"(acct|accountNumber|premiseId|meterNumber)"/i.test(JSON.stringify(r.body))) return json(400,{message:'violates check constraint "no_utility_identifiers"'});
+          db.items.set(r.kind+':'+r.item_id,{...r, updated_at:stamp()});
+        }
+        return json(201);
+      }
+      const since=(u.searchParams.get('updated_at')||'').replace(/^gt\./,'');
+      return json(200,[...db.items.values()].filter(r=>!since||r.updated_at>since).sort((a,b)=>a.updated_at.localeCompare(b.updated_at)));
+    }
+    if(u.pathname==='/rest/v1/rpc/delete_my_account'){ db.users.delete('u1'); db.items.clear(); db.devices.clear(); db.profiles.clear(); return json(204); }
+    return json(404,{});
+  };
+  return {db, handle};
+}
+async function device(browser, server){
+  const ctx=await browser.newContext({viewport:{width:390,height:844}});
+  const page=await ctx.newPage();
+  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>{
+    const url=r.request().url();
+    if(url==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+    if(url.startsWith(BASE)) return server.handle(r);
+    return r.abort();
+  });
+  await page.goto('https://fieldmind.test/');
+  await page.waitForFunction(()=>Store.mode==='local');
+  return {page, errors};
+}
+async function signIn(page){
+  await page.locator('nav [data-tab="more"]').click();
+  await page.getByRole('button',{name:/Sign in to sync/}).click();
+  await page.locator('#si_email').fill('rep@example.test');
+  await page.getByRole('button',{name:'Email me a code'}).click();
+  await page.locator('#si_code').fill('000000'); // a wrong code is refused
+  await page.getByRole('alert').waitFor();
+  await page.locator('#si_code').fill('123456'); // six digits sign in without another tap
+  await page.waitForFunction(()=>Cloud.on && Cloud.state==='synced');
+}
+
+test('sign in with an emailed code, sync to a second device, manage devices, delete the account',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  const server=fakeServer();
+  try{
+    const A=await device(browser, server);
+    await A.page.evaluate(()=>{ startReal(); S.accounts.s1={id:'s1',name:'Synthetic Bakery',addr:'1 Example St',city:'Sampleville',list:'rep'}; note('s1').visits=[{id:'v1',at:'2030-01-01T10:00:00Z',result:'dm_absent',gates:[]}]; Store.saveLocal(); render(); });
+    await signIn(A.page);
+    assert.ok(server.db.items.has('account:s1') && server.db.items.has('note:s1') && server.db.items.has('meta:meta'));
+    assert.equal(server.db.profiles.get('u1').terms_version,'2026-12-05','terms acceptance is recorded at sign-in');
+
+    // Second device pulls the same stops, then logs a visit that the first device picks up.
+    const B=await device(browser, server);
+    await signIn(B.page);
+    assert.equal(await B.page.evaluate(()=>S.accounts.s1?.name),'Synthetic Bakery');
+    await B.page.evaluate(async()=>{ note('s1').visits.push({id:'v2',at:'2030-01-02T10:00:00Z',result:'followup',gates:[]}); Store.saveLocal(); await Cloud.sync(); });
+    await A.page.evaluate(async()=>{ note('s1').notes='edited here too'; await Cloud.sync(); });
+    assert.deepEqual(await A.page.evaluate(()=>note('s1').visits.map(v=>v.id)),['v1','v2'],'visits from both devices are kept');
+    await B.page.evaluate(()=>Cloud.sync());
+    assert.equal(await B.page.evaluate(()=>note('s1').notes),'edited here too');
+
+    // A stop deleted on one device disappears on the other.
+    await B.page.evaluate(async()=>{ S.accounts.s2={id:'s2',name:'Synthetic Florist',addr:'2 Example St',list:'rep'}; Store.saveLocal(); await Cloud.sync(); });
+    await A.page.evaluate(()=>Cloud.sync());
+    assert.equal(await A.page.evaluate(()=>!!S.accounts.s2),true);
+    await A.page.evaluate(async()=>{ delete S.accounts.s2; Store.saveLocal(); await Cloud.sync(); });
+    await B.page.evaluate(()=>Cloud.sync());
+    assert.equal(await B.page.evaluate(()=>!!S.accounts.s2),false);
+
+    // Devices: both listed; removing B signs it out at its next check-in.
+    await A.page.evaluate(()=>render());
+    await A.page.getByRole('button',{name:/rep@example.test/}).click();
+    await A.page.locator('em.pill',{hasText:'This device'}).waitFor();
+    assert.equal(await A.page.locator('[data-act="dev-remove"]').count(),1);
+    await A.page.locator('[data-act="dev-remove"]').click();
+    await A.page.locator('#modalYes').click();
+    await A.page.waitForFunction(()=>!document.querySelector('[data-act="dev-remove"]'));
+    await B.page.evaluate(()=>Cloud.sync());
+    assert.equal(await B.page.evaluate(()=>Cloud.on),false,'a removed device is signed out');
+    assert.equal(await B.page.evaluate(()=>!!localStorage.getItem('fieldmind.auth')),false);
+
+    // The server refuses utility identifiers even if one slipped into a record.
+    await A.page.evaluate(async()=>{ S.accounts.s1.meterNumber='SYN-0000'; await Cloud.sync(); });
+    assert.equal(await A.page.evaluate(()=>Cloud.state),'error');
+    await A.page.evaluate(async()=>{ delete S.accounts.s1.meterNumber; await Cloud.sync(); });
+    assert.equal(await A.page.evaluate(()=>Cloud.state),'synced');
+
+    // Delete account: everything on the server goes; the phone keeps its copy until the rep deletes it.
+    await A.page.locator('#sheetBack').click();
+    await A.page.locator('details.fold summary',{hasText:'Settings and backup'}).click();
+    await A.page.getByRole('button',{name:'Delete account'}).click();
+    await A.page.locator('#modalYes').click();
+    await A.page.waitForFunction(()=>!Cloud.on);
+    assert.equal(server.db.items.size,0);
+    assert.equal(await A.page.evaluate(()=>!!S.accounts.s1),true);
+    assert.deepEqual([...A.errors,...B.errors],[]);
+  }finally{ await browser.close(); }
+});
+
+test('signed out, nothing is sent anywhere',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  const server=fakeServer();
+  try{
+    const A=await device(browser, server);
+    await A.page.evaluate(()=>{ startReal(); S.accounts.s1={id:'s1',name:'Synthetic Bakery',addr:'1 Example St',list:'rep'}; Store.saveLocal(); render(); });
+    await A.page.waitForTimeout(2000);
+    assert.equal(server.db.log.length,0);
+  }finally{ await browser.close(); }
+});

@@ -37,6 +37,9 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 | `tests/` | App tests (Node) |
 | `design-system/` | Brand book, tokens, logos (brain mark, app icon, favicon) |
 | `skills/fieldmind-research/` | Claude skill for phone-based research flow |
+| `supabase/migrations/` | Accounts and sync schema (row-level security, identifier guard); see `docs/accounts.md` |
+| `privacy.html`, `terms.html` | Privacy Policy and Terms of Use (versioned; placeholders to fill before inviting reps) |
+| `manifest.webmanifest`, `icons/` | Home Screen app icon and install manifest |
 
 ## Brand
 

@@ -35,6 +35,10 @@ FieldMind holds what a rep can say out loud in a parking lot: who the business i
 
 Tests: `tests/data-boundary.test.cjs`, plus the import, re-import and reload tests in `tests/baseline.test.cjs` and `tests/import-history.browser.test.cjs`, and `worker/tests/test_pilot.py`.
 
+## Synced accounts (optional sign-in)
+
+A rep who signs in (email code) syncs the same workspace to their own rows in FieldMind's Supabase project (`docs/accounts.md`). Nothing new is collected: the synced records are exactly what this page lists as kept, plus the rep's email, their device list (type, browser, first and last seen) and the date they accepted the Terms and Privacy Policy. The table `workspace_items` has a check constraint, `no_utility_identifiers`, that refuses any record with an account, premise, meter, device, serial, service-point, customer, SSN or tax-ID key at any depth. Signed out, the app sends nothing to that project.
+
 ## Known follow-ups
 
 - `domain/` (not yet wired into the app) models a `utilityAccount` with a `reference`. That conflicts with this rule and must be removed or reduced to a hold before `domain/` is connected.

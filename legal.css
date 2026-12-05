@@ -1,0 +1,14 @@
+@font-face{font-family:"Inter";src:url("vendor/fonts/inter-latin.woff") format("woff");font-weight:100 900;font-display:swap}
+:root{--bg:#F1EBDF;--surface:#fff;--ink:#1C2022;--muted:#4A5160;--accent:#B3195C;--line:#E2DFD8;color-scheme:light dark}
+@media (prefers-color-scheme: dark){:root{--bg:#1C2022;--surface:#262B2E;--ink:#F1EBDF;--muted:#BAC3C5;--accent:#FF7AB0;--line:#3A4045}}
+html{background:var(--bg);color:var(--ink);font:17px/1.55 "Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+body{margin:0}
+main{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 48px)}
+.back{display:inline-block;color:var(--accent);font-weight:600;text-decoration:none;padding:8px 0;min-height:44px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:8px 0 4px;line-height:1.1}
+h2{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:32px 0 6px}
+.meta{color:var(--muted);margin:0 0 20px;font-size:15px}
+.lead{font-size:19px}
+ul{padding-left:20px}li{margin:6px 0}
+a{color:var(--accent)}
+.fill{background:#DCEF55;color:#1C2022;border-radius:4px;padding:0 4px;font-weight:600}
