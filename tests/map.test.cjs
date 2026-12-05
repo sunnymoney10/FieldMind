@@ -279,12 +279,12 @@ test('service-area holes count as outside, and outlines are simplified',()=>{
   assert.ok(a.run(`simplifyRing(Array.from({length:5000},(_,i)=>[35+Math.sin(i/800),-78+Math.cos(i/800)])).length`)<=400);
 });
 
-test('high-energy-use types and the property record stay on screen only',()=>{
+test('bigger-HVAC types and the property record stay on screen only',()=>{
   const a=app();
-  assert.equal(a.run(`energyHeavy({shop:"convenience"})`),'Refrigeration');
-  assert.equal(a.run(`energyHeavy({amenity:"restaurant"})`),'Cooking + refrigeration');
-  assert.equal(a.run(`energyHeavy({shop:"laundry"})`),'Laundry equipment');
-  assert.equal(a.run(`energyHeavy({office:"insurance"})`),'');
+  assert.equal(a.run(`energyHeavy({amenity:"place_of_worship"})`),'Large space, several zones');
+  assert.equal(a.run(`energyHeavy({amenity:"restaurant"})`),'Dining room plus kitchen heat');
+  assert.equal(a.run(`energyHeavy({shop:"convenience"})`),'');
+  assert.equal(a.run(`energyHeavy({office:"insurance"})`),'Office suites');
   assert.match(html,/geometryType=esriGeometryPoint/);
   const fn=html.slice(html.indexOf('async function showParcel'), html.indexOf('// ---- Per-stop address lookup'));
   assert.doesNotMatch(fn,/Store\.save|note\(/,'property record is never saved');

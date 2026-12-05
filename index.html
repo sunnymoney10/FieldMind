@@ -680,6 +680,7 @@ body:has(#fm-map.finding) .toast{bottom:auto;top:calc(env(safe-area-inset-top) +
 .fm-seg2{display:flex;background:var(--surface-2);border-radius:9px;padding:2px;margin:4px 0 10px}.fm-seg2 button{flex:1;min-height:44px;border:0;border-radius:7px;background:none;color:var(--ink);font:600 14px var(--body);cursor:pointer}.fm-seg2 button[aria-pressed="true"]{background:var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .fm-tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}.fm-tog input{width:22px;height:22px;accent-color:var(--tint)}
 .fm-layers{color:var(--ink);background:var(--surface)!important}
+.prog summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center}.prog summary::-webkit-details-marker{display:none}.prog summary::after{content:"›";margin-left:auto;font-size:22px;color:var(--muted);transition:transform .2s}.prog[open] summary::after{transform:rotate(90deg)}.prog ul{margin:6px 0 8px;padding-left:20px;font-size:16px;line-height:1.45}.prog li{margin:4px 0}
 .pr{margin-top:12px}.pr-h{font-weight:700;font-size:17px;margin-bottom:6px}.pr-r{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:.5px solid var(--line);font-size:15px}.pr-r span{color:var(--muted)}.pr-r b{font-weight:600;text-align:right}.pr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #fm-map.searching .fm-finder{display:none}
 #fm-map .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important}
@@ -2608,6 +2609,7 @@ function accountBody(id){
   }
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
+  h += programCard();
   if(appr) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   if(!b) h += `<div class="fof"><div class="k">Not researched yet</div><div class="q">Tap Research below.</div></div>`;
@@ -3656,6 +3658,17 @@ async function logQuickDisposition(id, act){
   }});
 }
 
+// Talking points paraphrased from Duke Energy's public EnergyWise Business video (Mar 2024). Confirm
+// current amounts with the program before quoting them; they can change.
+function programCard(){
+  return `<details class="fof prog"><summary><span class="k">EnergyWise Business in 30 seconds</span></summary><ul>
+    <li>Free programmable Wi-Fi thermostat, installed at no cost.</li>
+    <li>Summer: on the hottest days Duke eases the central AC for a few hours. Most businesses say they don't notice. Yearly bill credits per thermostat, based on the reduction level chosen.</li>
+    <li>Winter (optional): $30 in bill credits per kW reduced below baseline during high-demand events. Duke adjusts it, or they do it themselves after an alert.</li>
+    <li>Bonus: control heating and cooling from a phone, tablet or computer.</li>
+    <li>Needs central AC and Wi-Fi for the thermostat.</li></ul>
+    <p class="small muted">From Duke Energy's EnergyWise Business video (2024). Confirm current credit amounts before quoting.</p></details>`;
+}
 function quickLogRow(id){
   const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
   const b=(act,label,cls="")=>`<button class="${cls}" data-qlog="${act}" data-id="${esc(id)}">${label}</button>`;
@@ -4208,15 +4221,17 @@ function hoursStatusAt(h, when=new Date()){
   return (Number(c.slice(0,2))*60+Number(c.slice(3)))-(when.getHours()*60+when.getMinutes())<=60 ? "soon" : "open";
 }
 // Rush is an estimate from the type of business and the clock. No free source has live busyness.
-// Types that usually run refrigeration, cooking, laundry, lodging or shop equipment many hours a day.
+// EnergyWise Business pays per thermostat (summer) and per kW of heating or cooling reduced (winter),
+// so the signal is central heating and cooling load, not refrigeration. Type-based guess only.
 function energyHeavy(tags){
-  const t=tags.shop||tags.amenity||tags.tourism||"";
-  if(/^(supermarket|convenience|grocery|butcher|seafood|frozen_food|bakery|deli|alcohol|beverages)$/.test(t)) return "Refrigeration";
-  if(/^(restaurant|fast_food|cafe|ice_cream|food_court|bar|pub)$/.test(t)) return "Cooking + refrigeration";
-  if(/^(laundry|dry_cleaning)$/.test(t)) return "Laundry equipment";
-  if(/^(hotel|motel|guest_house)$/.test(t)) return "Lodging, 24/7";
-  if(/^(car_repair|tyres|car_wash)$/.test(t) || tags.craft) return "Shop equipment";
-  if(tags.leisure==="fitness_centre") return "Long hours, HVAC";
+  const t=tags.shop||tags.amenity||tags.tourism||tags.leisure||tags.office||tags.healthcare||"";
+  if(/^(place_of_worship|community_centre)$/.test(t)) return "Large space, several zones";
+  if(/^(fitness_centre|sports_centre)$/.test(t)) return "Large space, long hours";
+  if(/^(hotel|motel|guest_house)$/.test(t)) return "Many rooms and zones";
+  if(/^(supermarket|department_store|furniture|hardware|doityourself|car)$/.test(t)) return "Big floor area";
+  if(/^(clinic|doctors|dentist|veterinary|childcare|kindergarten)$/.test(t) || tags.healthcare) return "Several rooms, daytime use";
+  if(/^(restaurant|food_court)$/.test(t)) return "Dining room plus kitchen heat";
+  if(tags.office) return "Office suites";
   return "";
 }
 function likelyRush(tags, when=new Date()){
@@ -4389,7 +4404,7 @@ function renderFinder(){
   else if(!list.length) body=`<p class="ff-msg">${B.items.length?"Nothing matches these filters.":"OpenStreetMap has no matching businesses here."} <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Search Google Maps</a></p>`;
   else body=`<ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}</span></div><button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
-    <div class="ff-chips">${chip("local","Local only",f.local)}${chip("heavy","High energy use",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+    <div class="ff-chips">${chip("local","Local only",f.local)}${chip("heavy","Bigger HVAC",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
