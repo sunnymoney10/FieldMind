@@ -675,6 +675,21 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .gl-row:first-child{border-top:0}.gl-row span{flex:1;display:flex;flex-direction:column}.gl-row b{font-size:16px;font-weight:600}.gl-row small{font-size:13px;color:var(--muted)}
 .gl-row i{font-style:normal;color:var(--muted);font-size:22px}.gl-row[disabled]{cursor:default;opacity:1}
 .gl-row.info b{color:var(--tint)}.gl-row.warn b{color:#A15C00}.gl-row.bad b{color:#B3261E}
+
+/* leave-behind label: only the label prints */
+#printArea{display:none}
+@media print{
+  @page{size:3in 2in;margin:0.12in}
+  body.printing-label > *:not(#printArea){display:none!important}
+  body.printing-label #printArea{display:block!important}
+  html,body.printing-label{background:#fff!important}
+  .label{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#000;width:2.76in;max-height:1.76in;overflow:hidden}
+  .lb-name{font-size:12pt;font-weight:700;line-height:1.1;margin-bottom:3pt}
+  .lb-big{font-size:14pt;font-weight:800;line-height:1.1}
+  .lb-when{font-size:11pt;font-weight:600;margin:2pt 0 3pt}
+  .lb-line{font-size:8pt;line-height:1.25}
+  .lb-me{font-size:8pt;font-weight:600;margin-top:3pt;border-top:0.5pt solid #000;padding-top:2pt}
+}
 /* enrollment lifecycle */
 .enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
 .enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
@@ -744,6 +759,7 @@ body:has(#fm-map.finding) .toast{bottom:auto;top:calc(env(safe-area-inset-top) +
   <div class="foot" id="sheetFoot" hidden></div>
 </section>
 
+<div id="printArea" aria-hidden="true"></div>
 <div class="modal" id="modal" hidden><div class="box" role="alertdialog" aria-modal="true"><h3 id="modalTitle"></h3><div id="modalText" class="small muted"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="modalNo">Cancel</button><button class="btn primary" id="modalYes">OK</button></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
@@ -2072,6 +2088,7 @@ function viewInsightsBase(quality=""){
     : `<div class="card"><p class="small muted" style="margin:0 0 8px">Add who installs your enrollments and the town they work from. Install runs on the map start and end there.</p><button class="btn" data-act="instedit">Add installer</button></div>`);
   html += `<details class="fold"><summary>Settings and backup</summary><div class="inner stack">
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
+    <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="repName">Your name (for labels)</label><input id="repName" type="text" autocomplete="name" value="${esc(S.meta.repName||"")}"></div><div class="field" style="flex:1"><label for="repPhone">Your phone</label><input id="repPhone" type="tel" autocomplete="tel" value="${esc(S.meta.repPhone||"")}"></div></div>
     <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles with GPS while “Driving” is on. Only the total is kept, never where you went. Keep FieldMind open; phones stop sharing location when the screen locks.</span></label>
     <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
     <button class="btn danger" data-act="wipe">Delete all data</button>
@@ -3409,6 +3426,7 @@ document.addEventListener("click", async e => {
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="savecredit") saveCreditCheck(id);
+  else if(act==="printlabel") printLabel(id, b.dataset.kind);
   else if(act==="glroute"){ UI.routeMode="map"; setTab("route"); }
   else if(act==="gltab") setTab(b.dataset.t);
   else if(act==="existing") openExisting(id);
@@ -3548,6 +3566,7 @@ document.addEventListener("change", async e => {
   if(e.target.id==="availabilityFilter"){UI.availabilityFilter=e.target.value;render();}
   if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; saveUiState(); render(); }
   if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
+  if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
@@ -4034,13 +4053,40 @@ function existingCard(id){
     ${paths.length?`<ul class="ex-paths">${paths.map(p=>`<li>${p}</li>`).join("")}</ul>`:`<div class="q">Nothing to change. Check back at renewal.</div>`}
     <div class="row" style="margin-top:6px"><button class="btn" data-act="existing" data-id="${esc(id)}">Edit</button><button class="btn" data-act="participation" data-id="${esc(id)}">Record an upgrade</button></div></div>`;
 }
+// ---- Leave-behind labels: printed through the phone's own print sheet (AirPrint, or a label printer's
+// print service). 3 x 2 inch label; also fits on a sticky note or a sheet. ----
+function labelHtml(id, kind){
+  const a=S.accounts[id], n=S.notes[id]||{}, e=n.enroll, r=n.ret, me=[S.meta.repName, S.meta.repPhone].filter(Boolean).join(" · ");
+  const head=`<div class="lb-name">${esc(nice(a.name))}</div>`;
+  let body="";
+  if(kind==="install" && e?.install){
+    const d=Number(e.devices)||0;
+    body=`<div class="lb-big">Thermostat install</div><div class="lb-when">${esc(new Date(e.install+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}))}${e.installTime?` · ${esc(displayClock(e.installTime))}`:""}</div>
+      <div class="lb-line">${d?`${d} thermostat${d===1?"":"s"}`:""}${d&&e.level?" · ":""}${e.level?`${esc(e.level)}% cycling`:""}${expectedCredit(e)?` · about $${expectedCredit(e)}/yr in bill credits`:""}</div>
+      <div class="lb-line">Duke Energy EnergyWise Business · 866-821-8423</div>`;
+  } else if(kind==="followup" && r?.date){
+    body=`<div class="lb-big">I'll ${r.method==="call"?"call":r.method==="text"?"text":"stop by"}</div><div class="lb-when">${esc(new Date(r.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}))}${r.time?` · ${esc(displayClock(r.time))}`:""}</div>
+      ${r.reason?`<div class="lb-line">${esc(r.reason)}</div>`:""}<div class="lb-line">About Duke Energy's EnergyWise Business: a free smart thermostat and yearly bill credits.</div>`;
+  } else {
+    body=`<div class="lb-big">EnergyWise Business</div><div class="lb-line">Free smart thermostat, installed by Duke Energy. Yearly bill credits: $100 per thermostat at 50% cycling, $150 at 75%.</div><div class="lb-line">866-821-8423</div>`;
+  }
+  return `<div class="label">${head}${body}${me?`<div class="lb-me">${esc(me)}</div>`:""}</div>`;
+}
+function printLabel(id, kind){
+  if(!S.meta.repName && !S.meta.repPhone){ toast("Tip: add your name and phone in More → Settings to put them on labels."); }
+  const el=document.getElementById("printArea"); el.innerHTML=labelHtml(id, kind);
+  document.body.classList.add("printing-label");
+  const done=()=>{ document.body.classList.remove("printing-label"); el.innerHTML=""; window.removeEventListener("afterprint",done); };
+  window.addEventListener("afterprint",done);
+  setTimeout(()=>{ try{ window.print(); }catch(e){ done(); toast("Printing isn't available here."); } setTimeout(()=>{ if(document.body.classList.contains("printing-label")) done(); },60000); },50);
+}
 // The next follow-up, on the first screen (details and history stay under Notes).
 function retSummary(id){
   const r=S.notes[id]?.ret; if(!r?.date) return "";
   const how=r.method==="call"?"Call":r.method==="text"?"Text":r.method==="stop_by"?"Stop by":"Follow up";
   const when=r.date===todayStr()?"Today":fmtDate(r.date);
   return `<div class="fof ${r.date<todayStr()?"attn":""}"><div class="k">Next follow-up</div><div class="q">${esc(when)}${r.time?" at "+esc(r.time):""} · ${esc(how)}${r.reason?` · ${esc(r.reason)}`:""}</div>
-    <div class="row" style="margin-top:8px"><button class="btn" data-act="completeret" data-id="${esc(id)}" aria-label="Mark follow-up done">Done</button><button class="btn" data-act="retics" data-id="${esc(id)}">Add to calendar</button><button class="btn ghost" data-act="editplan" data-id="${esc(id)}">Change</button></div></div>`;
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="completeret" data-id="${esc(id)}" aria-label="Mark follow-up done">Done</button><button class="btn" data-act="retics" data-id="${esc(id)}">Add to calendar</button><button class="btn" data-act="printlabel" data-kind="followup" data-id="${esc(id)}">Print label</button><button class="btn ghost" data-act="editplan" data-id="${esc(id)}">Change</button></div></div>`;
 }
 function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
@@ -4050,7 +4096,7 @@ function enrollCard(id){
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     <ol class="steps">${steps}</ol>
     ${nx?`<button class="btn primary" data-act="enrollnext" data-id="${esc(id)}">${nx[0]==="credit_verified"?"Check the bill credit":`Mark ${esc(nx[1].toLowerCase())}`}</button>`:""}
-    <div class="row enroll-share">${S.accounts[id]?.phone?`<a class="btn" href="sms:${esc(S.accounts[id].phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">Text recap</a>`:""}<a class="btn" href="mailto:${esc(S.accounts[id]?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">Email recap</a>${e.install&&["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)?`<button class="btn" data-act="installics" data-id="${esc(id)}">Add install to calendar</button>`:""}</div>
+    <div class="row enroll-share">${S.accounts[id]?.phone?`<a class="btn" href="sms:${esc(S.accounts[id].phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">Text recap</a>`:""}<a class="btn" href="mailto:${esc(S.accounts[id]?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">Email recap</a>${e.install&&["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)?`<button class="btn" data-act="installics" data-id="${esc(id)}">Add install to calendar</button><button class="btn" data-act="printlabel" data-kind="install" data-id="${esc(id)}">Print label</button>`:""}</div>
     ${e.credit?`<p class="small" style="margin:8px 0 0">Credit on the ${esc(fmtDate(e.credit.billDate))} bill${e.credit.amount!=null?`: <b>$${esc(e.credit.amount)}</b>`:""}${expectedCredit(e)?` (expected about $${expectedCredit(e)}/yr)`:""}${e.credit.where?` · ${esc(e.credit.where)}`:""} · ${esc({customer:"customer read it",saw:"you saw the bill",duke:"Duke confirmed"}[e.credit.how]||"")}</p>`:""}
     ${(e.creditChecks||[]).filter(c=>!c.found).length&&!e.credit?`<p class="small muted" style="margin:8px 0 0">Not on the ${esc((e.creditChecks||[]).filter(c=>!c.found).map(c=>fmtDate(c.billDate)).join(", "))} bill${(e.creditChecks||[]).filter(c=>!c.found).length>1?"s":""} yet.</p>`:""}
     ${e.stage==="installed"?`<p class="small muted" style="margin:8px 0 0">The first credit usually shows within one to two bills after install. Ask the customer to look under Products and Services on their bill.</p>`:""}</div>`;

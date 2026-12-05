@@ -399,3 +399,10 @@ test('existing participants are recorded apart from new enrollments with upgrade
   assert.match(c,/about \$200–\$300 a year for 2/); assert.match(c,/Winter option/); assert.match(c,/Show them the credit/);
   assert.equal(a.run(`stats(todayStr().slice(0,7)).optins`),0);
 });
+
+test('install label carries the date, time, thermostats and support number',()=>{
+  const a=app();
+  a.run(`S.meta.repName='Sample Rep';S.accounts={x:{id:'x',name:'Synthetic Grill',addr:'1 Main St'}};S.notes={};startEnrollment(note('x'),{install:'2026-12-09',installTime:'09:30',devices:3,level:'75'});`);
+  const l=a.run(`labelHtml('x','install')`);
+  assert.match(l,/Thermostat install/); assert.match(l,/3 thermostats/); assert.match(l,/866-821-8423/); assert.match(l,/Sample Rep/);
+});

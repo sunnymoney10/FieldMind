@@ -16,8 +16,8 @@ Everything here can be built with free public data or on the phone, with no paid
 | 9 | Calendar files for follow-ups and firm appointments (timed, with a 30-minute reminder); the next follow-up now shows on the business overview | Done (Dec 5) |
 | 10 | When to go on the business screen: open now, likely busy time and best window by business type (labelled estimates), who to ask for and when, and what is still unknown | Done (Dec 5) |
 | 11 | Event-weather heads-up on Today from the National Weather Service (free API): heat or cold advisories, afternoons 92°F+ and nights 25°F or colder, labelled a rule of thumb | Done (Dec 5) |
-| 12 | Morning prep on Today: hours left, appointments, due commitments, route, open filters | Next |
-| 13 | Print: appointment sticker or leave-behind label via the phone's print sheet (AirPrint or a Bluetooth label printer's own print service) | Next |
+| 12 | Today at a glance: next timed follow-up, installs today and tomorrow, follow-ups due and overdue, enrollments to submit, customers needing a step, planned stops, field time left | Done (Dec 5) |
+| 13 | Print label (3 x 2 in) for an install or a follow-up through the phone's print sheet, with the rep's name and phone from Settings | Done (Dec 5) |
 | 14 | GPS miles while "Driving" is on: live total on the Workday card, prefilled when the drive ends, editable; only the total is kept; off switch in More → Settings | Done (Dec 5) |
 | 15 | Shopping-center sheet: tenants with hours, status, visits and commitments in one place, plus the parcel owner | Next |
 | 16 | Results by area report (income, LMI, and demographics after the fact, never as a targeting filter) | Waiting on the rep's yes |
