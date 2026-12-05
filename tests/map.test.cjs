@@ -358,3 +358,11 @@ test('event weather flags hot afternoons, cold nights and advisories only',()=>{
   assert.equal(f, JSON.stringify([{k:"alert",t:"Heat Advisory"},{k:"hot",t:"Mon: 95°F"},{k:"cold",t:"Tonight: 20°F"}]));
   assert.equal(a.run(`wxFlags({alerts:[],periods:[{name:"Mon",day:true,t:80,unit:"F"}]}).length`),0);
 });
+
+test('upcoming installs are sorted and all go into one calendar file',()=>{
+  const a=app();
+  a.run(`S.accounts={x:{id:'x',name:'Synthetic X',addr:'1 A St'},y:{id:'y',name:'Synthetic Y',addr:'2 A St'},z:{id:'z',name:'Past',addr:'3 A St'}};S.notes={};`);
+  a.run(`startEnrollment(note('y'),{install:'2099-01-05'});startEnrollment(note('x'),{install:'2099-01-02',installTime:'09:30'});startEnrollment(note('z'),{install:'2000-01-01'});`);
+  assert.equal(a.run(`upcomingInstalls().join()`),'x,y');
+  assert.match(a.run(`JSON.stringify(installEvent('x'))`),/"time":"09:30"/);
+});
