@@ -4924,14 +4924,15 @@ let _ArcExport=null;
 function arcExportLayer(url,opts){
   _ArcExport=_ArcExport||L.TileLayer.extend({
     getTileUrl(c){ const ts=this.getTileSize(), nw=L.CRS.EPSG3857.project(this._map.unproject(c.scaleBy(ts),c.z)), se=L.CRS.EPSG3857.project(this._map.unproject(c.add([1,1]).scaleBy(ts),c.z));
-      return `${this._url}/export?bbox=${nw.x.toFixed(1)},${se.y.toFixed(1)},${se.x.toFixed(1)},${nw.y.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${ts.x},${ts.y}&format=png32&transparent=true&layers=${this.options.show}&f=image`; }
+      const r=Math.min(3,Math.max(1,Math.round((typeof window!=="undefined"&&window.devicePixelRatio)||1))); // draw at the screen's sharpness, same label size
+      return `${this._url}/export?bbox=${nw.x.toFixed(1)},${se.y.toFixed(1)},${se.x.toFixed(1)},${nw.y.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${ts.x*r},${ts.y*r}&dpi=${96*r}&format=png32&transparent=true&layers=${this.options.show}&f=image`; }
   });
   return new _ArcExport(url,opts);
 }
 function satLabelLayers(){
   return [
-    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer",{show:"show:8,9,2,3,29,30,31,32,33,16,17,18,20,21", minZoom:6, maxZoom:19, className:"fm-sat-labels", attribution:'Roads and names: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>, U.S. Census TIGER'}),
-    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer",{show:"show:1,2,3", minZoom:8, maxZoom:17, className:"fm-sat-labels"})
+    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer",{show:"show:8,9,2,3,29,30,31,32,33,16,17,18,20,21", minZoom:13, maxZoom:20, className:"fm-sat-labels", attribution:'Roads and names: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>, U.S. Census TIGER'}),
+    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer",{show:"show:1,2,3", minZoom:9, maxZoom:16, className:"fm-sat-labels"})
   ];
 }
 function setBaseLayer(kind){
@@ -4939,8 +4940,10 @@ function setBaseLayer(kind){
   if(_baseLayer) _fmMap.removeLayer(_baseLayer);
   _baseLayer = kind==="sat"
     ? L.layerGroup([
-        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"}),
-        L.tileLayer.wms("https://services.nconemap.gov/secure/services/Imagery/Orthoimagery_Latest/ImageServer/WMSServer",{layers:"0", format:"image/jpeg", transparent:false, version:"1.1.1", minZoom:12, maxZoom:19, className:"fm-sat-tiles", bounds:[[33.69,-84.45],[36.64,-75.39]]}),
+        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, className:"fm-sat-tiles"}),
+        // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
+        // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
+        L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]}),
         ...(S.meta.satLabels!==false ? satLabelLayers() : [])
       ])
     : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"});
@@ -6323,6 +6326,21 @@ function openHomeScreenHelp(){
     <button class="btn block" data-act="homedone">Done</button></div>`, "");
 }
 /* ============ Boot ============ */
+// New release on the site? Phones (Home Screen apps above all) can keep an old copy open for days.
+// When the rep comes back to FieldMind, compare this copy with the live one and move to the new one.
+const FM_SRC=(typeof document!=="undefined" && document.currentScript) ? fnv(document.currentScript.textContent) : "";
+async function checkForUpdate(){
+  if(!FM_SRC || location.protocol!=="https:" || window.claude) return;
+  try{
+    const html=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
+    const live=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(t=>t.includes("============ Boot ============"));
+    if(!live || fnv(live)===FM_SRC) return;
+    const busy=UI.sheet || document.querySelector(".kc, .kr, #modal:not([hidden])") || UI.drawing || UI.placingPin;
+    if(!busy){ location.reload(); return; }
+    toast("A new version of FieldMind is ready.",{label:"Update", fn:()=>location.reload()});
+  }catch(e){ /* offline: try next time */ }
+}
+if(typeof document!=="undefined") document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkForUpdate(); });
 startEmpty();
 Cloud.load();
 $(".app").inert=true;

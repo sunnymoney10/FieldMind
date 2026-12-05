@@ -59,13 +59,14 @@ test('businesses already show as pins when zoomed in, and one tap adds one to th
 test('satellite shows roads and town names on top, sending only each tile\'s bounding box',async()=>{
   const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
   try{
-    const page=await browser.newPage({viewport:{width:390,height:844}}), seen=[];
+    const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}), seen=[], aerial=[];
     await page.route('**/*',r=>{
       const u=new URL(r.request().url());
       if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
       const vendored=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
       if(vendored){ const f=path.join(__dirname,'..',vendored[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); }
       if(u.host==='carto.nationalmap.gov') seen.push(u);
+      if(u.host==='services.nconemap.gov') aerial.push(u.pathname);
       return r.abort();
     });
     await page.goto('https://fieldmind.test/');
@@ -79,7 +80,10 @@ test('satellite shows roads and town names on top, sending only each tile\'s bou
     const p=roads[0].searchParams, b=p.get('bbox').split(',').map(Number);
     assert.equal(b.length,4); assert.ok(b[0]<b[2] && b[1]<b[3],'bbox is xmin,ymin,xmax,ymax');
     assert.ok(Math.abs(b[2]-b[0]-(40075016.686/2**15))<1,'one tile wide at this zoom');
-    assert.deepEqual([...p.keys()].sort(),['bbox','bboxSR','f','format','imageSR','layers','size','transparent']);
+    assert.deepEqual([...p.keys()].sort(),['bbox','bboxSR','dpi','f','format','imageSR','layers','size','transparent']);
+    assert.equal(p.get('size'),'512,512','labels are drawn at the screen\'s sharpness');
+    assert.equal(p.get('dpi'),'192','so they stay the same size');
+    assert.ok(aerial.length && aerial.every(x=>/Orthoimagery_Latest_cached\/ImageServer\/tile\/16\/\d+\/\d+$/.test(x)),'6-inch NC aerials, one zoom finer on a sharp screen');
     // Off switch removes them.
     seen.length=0;
     await page.evaluate(()=>{S.meta.satLabels=false;setBaseLayer('sat');_fmMap.panBy([600,0],{animate:false});});
