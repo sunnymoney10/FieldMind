@@ -151,14 +151,14 @@ test('accountRow shows attempts pill when ret.attempts >= 1',()=>{
   a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'3 Fictional Way',city:'Raleigh'};
     S.notes.x={visits:[],evidence:[],today:false,ret:{date:'2026-12-10',time:'',kind:'vague',note:'',status:'attempted',attempts:2}};`);
   const row=a.run(`accountRow('x')`);
-  assert.ok(row.includes('2✗'),'attempts pill should show attempt count');
+  assert.ok(row.includes('2 tries'),'attempts pill should show attempt count');
   assert.ok(row.includes('warn'),'attempts pill should use warn tone');
 });
 test('accountRow omits attempts pill when ret is null',()=>{
   const a=app();
   a.run(`S.accounts.x={id:'x',name:'Synthetic Cafe',addr:'3 Fictional Way',city:'Raleigh'};
     S.notes.x={visits:[],evidence:[],today:false,ret:null};`);
-  assert.ok(!a.run(`accountRow('x')`).includes('✗'));
+  assert.ok(!a.run(`accountRow('x')`).includes(' tries<'));
 });
 test('accountRow omits attempts pill when ret.attempts is 0',()=>{
   const a=app();

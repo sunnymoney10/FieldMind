@@ -635,8 +635,8 @@ header.top .center svg{width:28px!important;height:28px!important}
 .wd-now b{font-size:var(--fs-lg)}.wd-timer{font:700 var(--fs-lg) var(--body);font-variant-numeric:tabular-nums}
 .wd-dot{width:9px;height:9px;border-radius:var(--r-full);background:#1B6B5A;align-self:center}
 @media (prefers-reduced-motion:no-preference){.wd-dot{animation:wdp 1.6s ease-in-out infinite}}@keyframes wdp{50%{opacity:.35}}
-.wd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.wd-btn{min-height:48px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 var(--fs-md) var(--body);cursor:pointer}
+.wd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wd-btn{min-height:52px;padding:4px 2px;font-size:14px!important;line-height:1.15!important;border-radius:var(--r);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 var(--fs-md) var(--body);cursor:pointer}
 .wd-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .wd-end{width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:var(--bad);font:600 var(--fs-md) var(--body);cursor:pointer}
 .wd-list{margin-top:12px;border-top:.5px solid var(--line)}
@@ -869,7 +869,7 @@ const SUBS = {
   location_issue:{q:"What is the site issue?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", cannot_find:"Could not locate business", temp_closed:"Temporarily closed — revisit, not permanently closed"}},
   not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"Gas heat / no eligible cooling", equipment:"Incompatible equipment", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", other:"Other — explain in notes"}},
   dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour"}},
-  followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"Vague “come back sometime”", busy:"Decision-maker busy right now", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours"}},
+  followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"“Come back sometime”", busy:"Decision-maker busy right now", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours"}},
   unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
   not_interested:{q:"What was behind it?", opts:{incentive:"Incentive not worth it", comfort:"Comfort concerns", distrust:"Distrust of utility programs", landlord:"Landlord / corporate decides", no_reason:"No reason given", other:"Something else"}}
 };
@@ -1829,7 +1829,10 @@ function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false
 const tabPositions={};
 function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null,prepBatch:UI.prepBatch,routeDate:UI.routeDate})); }catch(e){} }
 function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
-document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
+  // On the map, the top search is the map's search (it finds your stops, addresses and businesses): one search, not two.
+  if(b.dataset.tab==="search" && b.closest("header") && UI.tab==="route" && UI.routeMode!=="list" && document.querySelector("#fm-map .fm-search")){ setMapSearch(true); return; }
+  setTab(b.dataset.tab); }));
 
 function render(reuseSearch=false){
   if(reuseSearch!==true) fieldSearchIndex=null;
@@ -1871,7 +1874,7 @@ function accountRow(id, extra="", date, now, matchLabel=""){
     extra ? "" : st.k!=="new" ? `<span class="pill ${st.tone}">${esc(st.t)}</span>` : n?.brief ? `<span class="pill ${rd.tone}">${esc(rd.t)}</span>` : "";
   const depth = briefDepth(n);
   const briefIcon = depth==="full" ? BRIEF_DOT : "";
-  const attempts = n?.ret?.attempts >= 1 ? `<span class="pill warn" title="${esc(n.ret.attempts)} attempt${n.ret.attempts===1?"":"s"}">${n.ret.attempts}✗</span>` : "";
+  const attempts = n?.ret?.attempts >= 1 ? `<span class="pill warn" title="${esc(n.ret.attempts)} attempt${n.ret.attempts===1?"":"s"}">${n.ret.attempts} ${n.ret.attempts===1?"try":"tries"}</span>` : "";
   return `<button class="item" data-open="${esc(id)}" ${matchLabel?'data-match="'+esc(matchLabel)+'"':""}><span class="stripe ${stripe}"></span><span class="main"><span class="t">${esc(nice(a.name)||"(no name)")}</span>${stopHoursLine(id,date,now)}<span class="s" style="display:block">${esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))}</span><span class="pills">${a.list==="mimo"&&!allMimo?'<span class="pill">MIMO</span>':""}${tag}${extra}${attempts}${briefIcon}</span>${matchLabel && matchLabel!=="Business"?`<span class="s">Matched in ${esc(matchLabel)}</span>`:""}</span><span class="iconbtn ${n?.today?"on":""}" data-star="${esc(id)}" role="button" aria-label="${n?.today?"Remove from saves":"Save for today"}" tabindex="0">${starSvg(n?.today)}</span></button>`;
 }
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -1968,7 +1971,7 @@ function stopHours(id, date = todayStr(), now = new Date()){
   if(close === null) return {hasDay:true,label:`Closed ${date === todayStr(now) ? "today" : "that day"} · ${basis}`, rank:noContact ? 5 : 4, notice:comfortRisk};
   if(!isClockTime(close)){
     const label = publicHours?.status === "conflict" ? "Hours conflict · confirm before driving" :
-      publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : "Closing time unknown · confirm before driving";
+      publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : "Hours not known · confirm before driving";
     return {label, rank:noContact ? 5 : comfortRisk ? 3 : 2, notice:comfortRisk};
   }
   const passed = date === todayStr(now) && close <= clock;
@@ -2022,7 +2025,7 @@ function viewToday(){
   </div>`;
   html += installsSection(7);
   html += `<div class="section-h"><h2>Returns due</h2><span class="muted">${due.length}</span></div>`;
-  html += due.length ? `<div class="list">${due.map(r=>accountRow(r.id, `<span class="pill ${r.overdue?"bad":"warn"}">${r.overdue?"Overdue "+fmtDate(r.date):"Today"}${r.time?" "+esc(r.time):""}</span>${r.kind==="confirmed"?'<span class="pill good">Confirmed</span>':r.kind==="vague"?'<span class="pill">Vague</span>':""}`)).join("")}</div>` : `<div class="card muted small">No returns due today.</div>`;
+  html += due.length ? `<div class="list">${due.map(r=>accountRow(r.id, `<span class="pill ${r.overdue?"bad":"warn"}">${r.overdue?"Overdue "+fmtDate(r.date):"Today"}${r.time?" "+esc(isClockTime(r.time)?displayClock(r.time):r.time):""}</span>${r.kind==="confirmed"?'<span class="pill good">Confirmed</span>':r.kind==="vague"?'<span class="pill">Flexible</span>':""}`)).join("")}</div>` : `<div class="card muted small">No returns due today.</div>`;
   html += `<div class="section-h"><h2>Planned stops</h2><span class="muted">${planned.length}</span></div>`;
   if(planned.length){ const unb = planned.filter(id=>!S.notes[id]?.brief).length; if(unb) html += `<div class="card small spread" style="margin-bottom:4px"><span>${unb} planned stop${unb===1?" has":"s have"} no brief yet.</span><button class="btn" data-act="reqtoday">Copy research request</button></div>`; for(const c of clusters(planned)) html += `<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span>${c.ids.length}</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`; }
   else html += `<div class="card small muted">Star the stops you're working today. They group here by street, in list order.</div>`;
@@ -3058,7 +3061,7 @@ function openVisit(id, opts={}){
       if(!wantsReturn) h += retHtml;
       h += `<div class="field"><span class="lab">Progress on this visit</span>${GATES.map(g=>`<label class="check"><input type="checkbox" name="gates" value="${g.k}" ${V.gates.includes(g.k)?"checked":""}><span>${g.t}</span></label>`).join("")}</div>`;
       h += `<div class="stack">
-        <div class="field"><span class="lab">How firm?</span>${radios("retKind",{confirmed:"Confirmed",window:"Specific window",vague:"Vague"},V.retKind)}</div>
+        <div class="field"><span class="lab">How firm?</span>${radios("retKind",{confirmed:"Confirmed",window:"Specific window",vague:"Flexible"},V.retKind)}</div>
         <div class="field"><label for="retEnd">Window end (optional)</label><input id="retEnd" name="retEnd" type="time" value="${esc(V.retEnd)}"></div>
         <div class="field"><span class="lab">How to reach them</span>${radios("retMethod",{stop_by:"Stop by",call:"Call",text:"Text"},V.retMethod)}</div>
         <div class="field"><label for="retReason">Reason to return</label><input id="retReason" name="retReason" type="text" value="${esc(V.retReason)}" placeholder="Owner in Monday morning"></div>
@@ -3506,7 +3509,7 @@ function workdayCard(now=new Date()){
   let h=`<section class="wd card"><div class="wd-head"><h2>Workday</h2><button class="wd-link" data-act="wd-add">Add earlier time</button></div>`;
   if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
   else if(!es.length) h+=`<p class="muted small" style="margin:2px 0 10px">Tap what you're doing now. Tap again when it changes.</p>`;
-  h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","In the field")}${btn("break","Break")}</div>`;
+  h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   if(cur) h+=`<button class="wd-end" data-act="wd-end">End day</button>`;
   if(es.length){
     h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
