@@ -4432,6 +4432,7 @@ function buildOverlays(){
   if(UI.mapPanel==="layers"){
     const base=S.meta.mapBase||"map";
     const panel=_overlay(`<div class="fm-leg-h">Map</div><div class="fm-seg2"><button data-base="map" aria-pressed="${base==="map"}">Map</button><button data-base="sat" aria-pressed="${base==="sat"}">Satellite</button></div>
+      ${base==="sat"?`<label class="fm-tog"><input type="checkbox" data-satlabels ${S.meta.satLabels!==false?"checked":""}><span>Roads and town names</span></label>`:""}
       <label class="fm-tog"><input type="checkbox" data-bizpins ${bizPinsOn()?"checked":""}><span>Businesses (zoom in to see them)</span></label>
       <label class="fm-tog"><input type="checkbox" data-util ${S.meta.showUtility?"checked":""}><span>${esc(utilityName())} service area</span></label>
       <label class="fm-tog"><input type="checkbox" data-lmi ${S.meta.showLmi?"checked":""}><span>Low-to-moderate income tracts (HUD)</span></label>
@@ -4439,6 +4440,7 @@ function buildOverlays(){
       <p class="fm-area-empty"><b>Tip:</b> tap and hold any building for its property owner.</p><p class="fm-area-empty">Satellite: NC OneMap and USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
     panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); drawBizPins(); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
     panel.querySelector("[data-util]").addEventListener("change",e=>toggleUtilityLayer(e.target.checked));
+    panel.querySelector("[data-satlabels]")?.addEventListener("change",async e=>{ S.meta.satLabels=e.target.checked; try{ await Store.saveMeta(); }catch(er){} setBaseLayer("sat"); });
     panel.querySelector("[data-bizpins]").addEventListener("change",async e=>{ S.meta.showBizPins=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(e.target.checked && _fmMap.getZoom()<BIZ_PIN_ZOOM) toast("Zoom in to a town to see businesses."); loadBizPins(); });
     panel.querySelector("[data-lmi]").addEventListener("change",async e=>{ S.meta.showLmi=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(S.meta.showLmi && _fmMap.getZoom()<10) toast("Zoom in to a town to see income tracts."); drawLmiLayer(); });
     panel.querySelector("[data-out]").addEventListener("change",async e=>{ S.meta.showOutages=e.target.checked; try{ await Store.saveMeta(); }catch(er){} drawOutageLayer(); });
@@ -4683,16 +4685,33 @@ function buildSearch(host){
     if(e.target.closest("[data-geo]")) lookup();
   });
 }
+// Roads, road names and town names drawn over satellite, like a hybrid map. USGS The National Map
+// (public domain): ArcGIS "export" images for each map tile. Sends only the tile's bounding box.
+let _ArcExport=null;
+function arcExportLayer(url,opts){
+  _ArcExport=_ArcExport||L.TileLayer.extend({
+    getTileUrl(c){ const ts=this.getTileSize(), nw=L.CRS.EPSG3857.project(this._map.unproject(c.scaleBy(ts),c.z)), se=L.CRS.EPSG3857.project(this._map.unproject(c.add([1,1]).scaleBy(ts),c.z));
+      return `${this._url}/export?bbox=${nw.x.toFixed(1)},${se.y.toFixed(1)},${se.x.toFixed(1)},${nw.y.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${ts.x},${ts.y}&format=png32&transparent=true&layers=${this.options.show}&f=image`; }
+  });
+  return new _ArcExport(url,opts);
+}
+function satLabelLayers(){
+  return [
+    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer",{show:"show:8,9,2,3,29,30,31,32,33,16,17,18,20,21", minZoom:6, maxZoom:19, className:"fm-sat-labels", attribution:'Roads and names: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>, U.S. Census TIGER'}),
+    arcExportLayer("https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer",{show:"show:1,2,3", minZoom:8, maxZoom:17, className:"fm-sat-labels"})
+  ];
+}
 function setBaseLayer(kind){
   if(!_fmMap) return;
   if(_baseLayer) _fmMap.removeLayer(_baseLayer);
   _baseLayer = kind==="sat"
     ? L.layerGroup([
         L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a> · Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxNativeZoom:16, maxZoom:19, className:"fm-sat-tiles"}),
-        L.tileLayer.wms("https://services.nconemap.gov/secure/services/Imagery/Orthoimagery_Latest/ImageServer/WMSServer",{layers:"0", format:"image/jpeg", transparent:false, version:"1.1.1", minZoom:12, maxZoom:19, className:"fm-sat-tiles", bounds:[[33.69,-84.45],[36.64,-75.39]]})
+        L.tileLayer.wms("https://services.nconemap.gov/secure/services/Imagery/Orthoimagery_Latest/ImageServer/WMSServer",{layers:"0", format:"image/jpeg", transparent:false, version:"1.1.1", minZoom:12, maxZoom:19, className:"fm-sat-tiles", bounds:[[33.69,-84.45],[36.64,-75.39]]}),
+        ...(S.meta.satLabels!==false ? satLabelLayers() : [])
       ])
     : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"});
-  _baseLayer.addTo(_fmMap); _baseLayer.eachLayer ? _baseLayer.eachLayer(l=>l.bringToBack?.()) : _baseLayer.bringToBack();
+  _baseLayer.addTo(_fmMap); _baseLayer.eachLayer ? _baseLayer.eachLayer(l=>{ if(!/fm-sat-labels/.test(l.options.className||"")) l.bringToBack?.(); }) : _baseLayer.bringToBack();
 }
 function redrawArea(){ const a=UI.mapArea; if(!a || !_finderLayers()) return; _areaLayer.clearLayers(); if(a.ring) L.polygon(a.ring,{color:"#E5484D", weight:3, dashArray:"6 6", fillColor:"#C8175F", fillOpacity:.06, interactive:false}).addTo(_areaLayer); }
 // Run a search on the map from anywhere (the Search tab hands off here).
