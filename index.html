@@ -2003,6 +2003,7 @@ function viewInsightsBase(quality=""){
     : `<div class="card"><p class="small muted" style="margin:0 0 8px">Add who installs your enrollments and the town they work from. Install runs on the map start and end there.</p><button class="btn" data-act="instedit">Add installer</button></div>`);
   html += `<details class="fold"><summary>Settings and backup</summary><div class="inner stack">
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
+    <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles with GPS while “Driving” is on. Only the total is kept, never where you went. Keep FieldMind open; phones stop sharing location when the screen locks.</span></label>
     <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
     <button class="btn danger" data-act="wipe">Delete all data</button>
   </div></details>`;
@@ -3182,10 +3183,29 @@ function monthTotals(month){
   return out;
 }
 async function saveWork(){ try{ await Store.saveMeta(); }catch(e){} }
+// ---- Miles by GPS while "Driving" is on: only the running total is kept, never the track. ----
+const _drive={watch:null, last:null, entryId:null, saveT:0};
+function driveMilesSupported(){ return typeof navigator!=="undefined" && !!navigator.geolocation && S.meta.gpsMiles!==false; }
+function startDriveMiles(entry){
+  if(!driveMilesSupported() || _drive.watch!==null) return;
+  _drive.entryId=entry.id; _drive.last=null; if(typeof entry.gpsMiles!=="number") entry.gpsMiles=0;
+  try{ _drive.watch=navigator.geolocation.watchPosition(pos=>{
+      const c=pos.coords; if(!c || c.accuracy>50) return;
+      const pt=[c.latitude,c.longitude], t=pos.timestamp||Date.now(), e=dayEntries(todayStr()).find(x=>x.id===_drive.entryId);
+      if(!e || e.end){ stopDriveMiles(); return; }
+      if(_drive.last){ const d=geoDist(_drive.last.pt,pt), hrs=(t-_drive.last.t)/3600000;
+        if(d<0.01) return;                      // standing still or GPS jitter
+        if(hrs>0 && d/hrs>100){ _drive.last={pt,t}; return; } // a jump, not driving
+        e.gpsMiles=Math.round((e.gpsMiles+d)*100)/100; const el=document.getElementById("wd-gps"); if(el) el.textContent=`${e.gpsMiles.toFixed(1)} mi by GPS`;
+        if(Date.now()-_drive.saveT>30000){ _drive.saveT=Date.now(); saveWork(); } }
+      _drive.last={pt,t};
+    }, err=>{ if(err?.code===1) stopDriveMiles(); /* a lost signal or timeout just waits for the next fix */ }, {enableHighAccuracy:true, maximumAge:5000, timeout:30000}); }catch(err){ _drive.watch=null; }
+}
+function stopDriveMiles(){ if(_drive.watch!==null){ try{ navigator.geolocation.clearWatch(_drive.watch); }catch(e){} } _drive.watch=null; _drive.last=null; _drive.entryId=null; }
 async function switchActivity(kind, at=new Date()){
   const date=todayStr(at), w=workdayFor(date), cur=w.entries.find(e=>!e.end);
-  if(cur){ cur.end=at.toISOString(); if(entryMinutes(cur)<1 && !cur.note && !cur.miles) w.entries=w.entries.filter(e=>e!==cur); }
-  if(kind) w.entries.push({id:uid(), kind, start:at.toISOString(), end:null, miles:null, note:""});
+  if(cur){ cur.end=at.toISOString(); if(cur.kind==="drive") stopDriveMiles(); if(entryMinutes(cur)<1 && !cur.note && !cur.miles && !(cur.gpsMiles>=0.1)) w.entries=w.entries.filter(e=>e!==cur); }
+  if(kind){ const ne={id:uid(), kind, start:at.toISOString(), end:null, miles:null, note:""}; w.entries.push(ne); if(kind==="drive") startDriveMiles(ne); }
   await saveWork();
   render();
   if(cur && cur.kind==="drive" && w.entries.includes(cur)) openEntryForm(date, cur.id, {milesFirst:true});
@@ -3200,9 +3220,10 @@ function recentDrives(){
 }
 function workdayCard(now=new Date()){
   const date=todayStr(now), es=dayEntries(date), cur=runningEntry(date), t=dayTotals(date,now);
+  if(cur?.kind==="drive" && _drive.watch===null && typeof window!=="undefined") setTimeout(()=>startDriveMiles(cur),0);
   const btn=(k,label)=>`<button class="wd-btn${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}">${label}</button>`;
   let h=`<section class="wd card"><div class="wd-head"><h2>Workday</h2><button class="wd-link" data-act="wd-add">Add earlier time</button></div>`;
-  if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span><span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
   else if(!es.length) h+=`<p class="muted small" style="margin:2px 0 10px">Tap what you're doing now. Tap again when it changes.</p>`;
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","In the field")}${btn("break","Break")}</div>`;
   if(cur) h+=`<button class="wd-end" data-act="wd-end">End day</button>`;
@@ -3216,10 +3237,11 @@ function workdayCard(now=new Date()){
 function openEntryForm(date, entryId, opts={}){
   const w=workdayFor(date||todayStr()), e=entryId ? w.entries.find(x=>x.id===entryId) : null;
   const d=date||todayStr(), hm=iso=>{ if(!iso) return ""; const x=new Date(iso); return pad(x.getHours())+":"+pad(x.getMinutes()); };
-  const V={kind:e?.kind||"meeting", date:d, start:hm(e?.start)||"", end:hm(e?.end)||"", miles:e?.miles??"", note:e?.note||""};
+  const gps=typeof e?.gpsMiles==="number" && e.gpsMiles>=0.1 ? Math.round(e.gpsMiles*10)/10 : null;
+  const V={kind:e?.kind||"meeting", date:d, start:hm(e?.start)||"", end:hm(e?.end)||"", miles:e?.miles??(gps??""), note:e?.note||""};
   const recents=recentDrives();
   const body=()=>`<form id="wdform" class="stack" onsubmit="return false">
-    ${opts.milesFirst?`<p style="margin:0">Drive ended. Add the miles, or tap a recent drive.</p>`:""}
+    ${opts.milesFirst?`<p style="margin:0">${gps!=null?`Drive ended. Your phone counted <b>${gps} mi</b> by GPS; fix it if it's off (it misses time with the screen locked).`:"Drive ended. Add the miles, or tap a recent drive."}</p>`:""}
     <div class="field"><span class="lab">What</span><div class="opts" role="radiogroup">${Object.entries(WORK_KINDS).map(([k,o])=>`<label class="opt"><input type="radio" name="kind" value="${k}" ${V.kind===k?"checked":""}><span>${esc(o.t)}</span></label>`).join("")}</div></div>
     <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="wd_start">Start</label><input id="wd_start" name="start" type="time" value="${esc(V.start)}"></div><div class="field" style="flex:1"><label for="wd_end">End</label><input id="wd_end" name="end" type="time" value="${esc(V.end)}"></div></div>
     <div class="field"><label for="wd_miles">Miles (if you drove)</label><input id="wd_miles" name="miles" type="number" step="0.1" min="0" inputmode="decimal" value="${esc(V.miles)}"></div>
@@ -3452,6 +3474,7 @@ document.addEventListener("change", async e => {
   if(e.target.id==="availabilityFilter"){UI.availabilityFilter=e.target.value;render();}
   if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; saveUiState(); render(); }
   if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
+  if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
 document.addEventListener("keydown", e => {
