@@ -51,6 +51,10 @@ On a business's card (a map pin, or a stop on your list):
 - **Add to today's route**, or when it's closed today, **Plan for tomorrow** (the next day it opens). A stop already on a route says so.
 - Numbers and links: **your number** first (from their card or the owner, added with **+ Add a number**), then the listed number, email and website, each with Call, Email or Open. The Call button in the bottom row uses your number when there is one.
 
+**New this year** (or "new nail salons" in search) keeps places that list an opening date in the last year, or that first appeared on OpenStreetMap in the last year and have barely been edited since. It's a hint from the map's edit history, not a record of when a business opened.
+
+**Who owns the business and the building** (on every card) looks up the county property record for the spot and compares the owner of record with the business name: "The business likely owns the building" when they share a name, otherwise "The business likely rents" with the building owner's name. Who runs the business comes from public registries, opened as links with the business name: OpenCorporates and the NC Secretary of State (registered agent and officers). Managers aren't in any public record; ask at the door and save the name as the contact.
+
 Hours, phone, email and website come from OpenStreetMap, which is free and can be missing or out of date. Google's own listing data needs a paid Google Places API key, and Google's terms don't allow keeping it; the card links to the business on Google Maps to compare.
 
 ## Base map

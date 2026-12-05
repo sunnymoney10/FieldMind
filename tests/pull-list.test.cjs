@@ -54,3 +54,17 @@ test('the rep\'s own number survives only as a rep-entered contact',()=>{
   assert.equal(dropped.myPhone,undefined,'a number that arrived without the rep confirming it is dropped');
   assert.equal(dropped.website,undefined);
 });
+
+test('new businesses and owner-vs-tenant',()=>{
+  const a=app();
+  assert.equal(JSON.parse(a.run(`JSON.stringify(parseMapQuery("new nail salons"))`)).newer,true);
+  const now='new Date(2030,5,1)';
+  assert.equal(a.run(`bizNewish({start_date:"2030-02"},null,${now})`),true);
+  assert.equal(a.run(`bizNewish({start_date:"2012"},{version:1,timestamp:"2030-05-01T00:00:00Z"},${now})`),false,'an old opening date wins');
+  assert.equal(a.run(`bizNewish({},{version:1,timestamp:"2030-03-01T00:00:00Z"},${now})`),true);
+  assert.equal(a.run(`bizNewish({},{version:9,timestamp:"2030-03-01T00:00:00Z"},${now})`),false,'edited many times: been around');
+  assert.equal(a.run(`ownerRelation("Synthetic Bakery",{ownname:"SYNTHETIC BAKERY PROPERTIES LLC",mailadd:"9 OTHER RD",siteadd:"1 EXAMPLE ST"}).k`),'owner');
+  const t=JSON.parse(a.run(`JSON.stringify(ownerRelation("Synthetic Bakery",{ownname:"EXAMPLE HOLDINGS LLC",mailadd:"9 OTHER RD",siteadd:"1 EXAMPLE ST"}))`));
+  assert.equal(t.k,'tenant'); assert.match(t.s,/EXAMPLE HOLDINGS LLC/);
+  assert.equal(a.run(`ownerRelation("Synthetic Bakery",{}).k`),'unknown');
+});

@@ -473,6 +473,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .kc-num{width:100%;min-height:52px;font-size:20px;font-weight:600;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);box-sizing:border-box}
 .kc .kc-ctb,.kc .kc-ctb:visited{color:#fff}
 @media (prefers-color-scheme: dark){.kc .kc-ctb,.kc .kc-ctb:visited{color:#000}}
+.kc-linkbtn{width:100%;border:0;background:none;cursor:pointer;font-family:var(--body)}
 .kc-link{display:block;text-align:center;margin-top:12px;font-weight:600;font-size:15px;color:var(--tint)}
 .kc-src{text-align:center;font-size:12px;color:var(--muted);margin:6px 0 0}
 .kc-shim{display:inline-block;color:var(--muted);animation:kc-fade 1s ease-in-out infinite alternate}@keyframes kc-fade{from{opacity:.45}to{opacity:1}}
@@ -800,7 +801,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .ff-sel select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--ink);font:600 15px var(--body);padding:0;width:100%;min-height:22px}
 .ff-sel.on{border-color:var(--tint);background:var(--tint-soft)}.ff-sel.on select{color:var(--tint)}
 .ff-unk{margin:0 12px 6px;min-height:36px;border:0;background:none;color:var(--tint);font:600 14px var(--body);cursor:pointer;text-align:left;padding:0 4px}
-.ff-bulk{padding-top:0}
+.ff-bulk{padding-top:0}.fr-main b.fr-new{display:inline;font-size:12px;font-weight:800;color:#fff;background:#C8175F;border-radius:6px;padding:1px 6px;margin-right:2px}
 .ff-list{list-style:none;margin:0;padding:0;overflow-y:auto;border-top:.5px solid var(--line)}
 .fr{padding:10px 12px 10px 16px;border-bottom:.5px solid var(--line)}.fr.on{background:var(--tint-soft)}
 .fr-main{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit;cursor:pointer;min-height:44px}
@@ -5139,6 +5140,7 @@ function parseMapQuery(raw){
   if(/^\d{5}$/.test(q)){ out.kind="zip"; out.where=q; return out; }
   if(/^\d+\s+\S/.test(q)) return out; // a street address
   if(/\b(small|local|locally|independent|independently|mom (and|&) pop|family owned|owner operated|non-chain|not chains?)\b/.test(q)){ out.local=true; q=q.replace(/\b(locally|independently) (owned|operated)( (and|&|or|\/) ?(owned|operated))?\b|\b(owner operated|non-chain|not chains?)\b/g,"local").replace(/\blocal(\s+local)+\b/g,"local").trim(); }
+  if(/\b(new|newly opened|just opened|recently opened|brand new)\b/.test(q)){ out.newer=true; q=q.replace(/\b(brand new|newly opened|just opened|recently opened|new)\b/g," ").replace(/\s+/g," ").trim(); }
   if(/\bopen (now|right now)\b/.test(q)){ out.openNow=true; q=q.replace(/\bopen (right )?now\b/,"").trim(); }
   const tw=parseTimeWords(q); q=tw.q; Object.assign(out, tw.t);
   if(/\bopen today\b/.test(q)) q=q.replace(/\bopen today\b/,"").trim();
@@ -5151,7 +5153,7 @@ function parseMapQuery(raw){
   const bare=what.replace(/\b(small|local|independent|family owned|mom (and|&) pop)\b/g,"").trim();
   const cat=BIZ_CATS.find(c=>c.k!=="retail" && c.words.test(bare)) || BIZ_CATS.find(c=>c.words.test(bare)); // "barbershops" is a salon, not retail
   const generic=GENERIC_BIZ.test(what) || /^(business(es)?|shops?|stores?)$/.test(bare);
-  if(generic || cat || out.sub || out.local || out.openNow || out.at || out.closeBy || (where && !/\d/.test(what))){
+  if(generic || cat || out.sub || out.local || out.newer || out.openNow || out.at || out.closeBy || (where && !/\d/.test(what))){
     out.kind="biz"; out.what=bare||what; out.cat=generic&&!cat?null:cat||null; out.generic=generic&&!cat; out.where=where;
     // Words that aren't a category or a modifier make it a name ("star beauty world"): look the name up first.
     const filler=/^(all|any|the|and|of|small|local|independent|family|owned|operated|mom|pop|business|businesses|shops?|stores?|places?|companies|commercial|open|now|today|me|that|are|is)$/;
@@ -5349,7 +5351,7 @@ nwr["name"]["healthcare"](${b});
 nwr["name"]["amenity"~"^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|bank|pharmacy|fuel|dentist|doctors|clinic|veterinary|car_wash|car_rental|childcare|kindergarten|place_of_worship|community_centre|library|post_office)$"](${b});
 nwr["name"]["tourism"~"^(hotel|motel|guest_house)$"](${b});
 nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
-);out center tags 600;`;
+);out center meta 600;`;
   // Ask the main server first and bring in a mirror every 1.5 s until one answers; the first answer wins and the
   // rest are cancelled. The whole search gives up after 20 s instead of waiting on each busy server in turn.
   const ctl=typeof AbortController!=="undefined"?new AbortController():null, t=setTimeout(()=>ctl?.abort(),20000);
@@ -5368,7 +5370,7 @@ nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
     return {key:e.type+"/"+e.id, name:String(t.name), ll:[lat,lng], tags:t, type:bizTypeLabel(t), cat:bizCategory(t),
       addr:street, city:t["addr:city"]||"", zip:String(t["addr:postcode"]||"").slice(0,5),
       phone:t.phone||t["contact:phone"]||"", email:(e=>/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(e)?e:"")(String(t.email||t["contact:email"]||"").split(/[;,]/)[0].trim()), website:(w=>safeHttpUrl(/^https?:/i.test(w)?w:(w?"https://"+w:""))||"")(String(t.website||t["contact:website"]||"")),
-      chain:!!(t.brand||t["brand:wikidata"]||t["brand:wikipedia"]), hoursText:t.opening_hours||"", hours:parseOsmHours(t.opening_hours),
+      chain:!!(t.brand||t["brand:wikidata"]||t["brand:wikipedia"]), operator:String(t.operator||t.owner||"").slice(0,80), newish:bizNewish(t,e), hoursText:t.opening_hours||"", hours:parseOsmHours(t.opening_hours),
       osm:`https://www.openstreetmap.org/${e.type}/${e.id}`};
   }).filter(Boolean);
 }
@@ -5386,7 +5388,7 @@ async function runBizSearch(pq){
   else bounds=_fmMap.getBounds();
   const span=Math.max(bounds.getNorth()-bounds.getSouth(), bounds.getEast()-bounds.getWest());
   if(span>1.2){ toast("That area is too big. Zoom in, or search a town or ZIP."); return; }
-  UI.biz={pq, items:null, loading:true, f:{local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.named?"":(pq.cat?.k||""), sub:pq.named?null:(pq.sub||null), day:pq.day??(pq.at||pq.closeBy?0:null), at:pq.at||"", closeBy:pq.closeBy||"", unknown:false, sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
+  UI.biz={pq, items:null, loading:true, f:{newer:!!pq.newer, local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.named?"":(pq.cat?.k||""), sub:pq.named?null:(pq.sub||null), day:pq.day??(pq.at||pq.closeBy?0:null), at:pq.at||"", closeBy:pq.closeBy||"", unknown:false, sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
   renderFinder();
   try{
     let items=await fetchBusinesses(bounds);
@@ -5415,10 +5417,18 @@ function bizFiltered(){
   const B=UI.biz; if(!B?.items) return [];
   const now=new Date(), f=B.f;
   const timed=bizTimeFilterOn(f);
-  let list=B.items.filter(i=>(!f.local||!i.chain) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && (!f.sub||f.sub.test(i.tags,i.name)) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
+  let list=B.items.filter(i=>(!f.local||!i.chain) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
   const from=_gpsLast||B.from;
   list.forEach(i=>i.mi=from?geoDist(from,i.ll):0);
   return f.sort==="az" ? list.sort((a,b)=>a.name.localeCompare(b.name)) : list.sort((a,b)=>a.mi-b.mi);
+}
+// "New": the place says it opened in the last year (start_date / opening_date), or it first appeared on
+// OpenStreetMap in the last year and has barely been edited since. A hint, not a record of when it opened.
+function bizNewish(t, e, now=new Date()){
+  const yearAgo=new Date(now); yearAgo.setFullYear(now.getFullYear()-1); const cut=yearAgo.toISOString().slice(0,10);
+  const start=String(t.start_date||t.opening_date||"").slice(0,10);
+  if(/^\d{4}/.test(start)) return start.length===4 ? +start>=now.getFullYear() : start>=cut;
+  return !!(e && e.version<=2 && String(e.timestamp||"").slice(0,10)>=cut);
 }
 function bizTimeFilterOn(f){ return f.day!=null || !!f.at || !!f.closeBy; }
 // How many more would show if places with no posted hours were included.
@@ -5494,26 +5504,6 @@ function drawBizPins(){
   }
 }
 function fmtHm(hm){ const [h,m]=hm.split(":").map(Number); return `${h%12||12}${m?":"+String(m).padStart(2,"0"):""} ${h<12?"AM":"PM"}`; }
-function bizHoursLine(i, now=new Date()){
-  const st=hoursStatusAt(i.hours,now), d=WEEKDAYS[now.getDay()], c=i.hours?.close_by_day?.[d], o=i.hours?.open_by_day?.[d];
-  if(st==="open"||st==="soon") return [`Open${c&&c!=="23:59"?" · Closes "+fmtHm(c):""}`,"fp-open"];
-  if(st==="closed") return [`Closed${o&&c&&now.getHours()*60+now.getMinutes()<+o.slice(0,2)*60+ +o.slice(3)?" · Opens "+fmtHm(o):""}`,"fp-closed"];
-  return [i.hoursText?"Hours: "+clip(i.hoursText,40):"Hours not listed",""];
-}
-function bizPinPopup(i){
-  const [hrs,hcls]=bizHoursLine(i), el=document.createElement("div"), [color]=bizIconOf(i);
-  el.className="fp"; el.style.minWidth="240px";
-  el.innerHTML=`<div class="fp-top"><div class="fp-name">${esc(i.name)}</div><span class="fp-pill" style="background:#fff;color:#1C2022;border:1px solid #1C2022">Not on list</span></div>
-    <div class="fp-meta"><span style="color:${color};font-weight:700">${esc(i.type||"Business")}</span>${i.chain?" · Chain":" · Local"}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}</div>
-    ${i.addr?`<div class="fp-meta">${esc([i.addr,i.city].filter(Boolean).join(", "))}</div>`:""}
-    <div class="fp-hours ${hcls}">${esc(hrs)}</div>
-    <div class="fp-row"><button class="pin-quick fq-accent" data-bp="add">+ Add to my list</button><a class="fq-line" href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a></div>
-    <div class="fp-row" style="margin-top:6px">${i.phone?`<a class="fq-line" href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}<a class="fq-line" href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.website?`<a class="fq-line" href="${esc(i.website)}" target="_blank" rel="noopener">Website</a>`:""}</div>
-    <div class="fp-row" style="margin-top:6px;grid-template-columns:1fr"><a class="fq-line" href="${esc(googleSearchUrl([i.name,i.addr,i.city].filter(Boolean).join(" ")))}" target="_blank" rel="noopener">Reviews and photos on Google</a></div>
-    <p class="fp-meta" style="margin:8px 0 0">From OpenStreetMap</p>`;
-  el.querySelector('[data-bp="add"]').addEventListener("click",async ev=>{ ev.stopPropagation(); _fmMap?.closePopup(); await addBizToList(i); });
-  return el;
-}
 // A business from the map as a stop: name, address, pin, and what it publishes about itself (phone, email, website).
 function bizAccount(item){
   const b={name:item.name, addr:item.addr, city:item.city, zip:item.zip, phone:item.phone||"", contact:"", bizType:item.type, list:"rep", origin:"rep", discovery:{kind:"independent"}, pin:{lat:+item.ll[0].toFixed(6), lon:+item.ll[1].toFixed(6)}};
@@ -5610,7 +5600,7 @@ async function addStopToDay(id, date=todayStr()){
 function bizRowHtml(i, idx, now){
   const rush=likelyRush(i.tags, now);
   const ol=openStatusLine(i.hours, now), hrs=`<span class="${{good:"g",warn:"w",bad:"r"}[ol.tone]||""}">${esc(ol.t==="Hours not listed"?"Hours unknown":ol.t)}</span>`;
-  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${esc(i.type)}${i.chain?" · Chain":" · Local"}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
+  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${i.newish?'<b class="fr-new">New</b> ':""}${esc(i.type)}${i.chain?" · Chain":" · Local"}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
   <div class="fr-acts"><a href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a>${i.phone?`<a href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}<a href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.website?`<a href="${esc(i.website)}" target="_blank" rel="noopener">Website</a>`:""}<button data-fr="add" data-i="${idx}" class="${i.onList?"":"pri"}">${i.onList?"On your list":"+ Add"}</button></div></li>`;
 }
 function renderFinder(){
@@ -5651,7 +5641,7 @@ function renderFinder(){
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div><button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
     <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
     ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including places with no posted hours ✕</button>`:""}
-    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${chip("newer","New this year",f.newer)}${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
@@ -5867,9 +5857,10 @@ async function parcelAtRaw(ll){
 async function showParcel(id){ return showParcelAt(geoOf(id)); }
 let _lastParcel=null;
 // Tap and hold anywhere on the map: the property record for that spot, before anything is added.
-function openParcelAt(ll){
-  _lastParcel=null;
-  openSheet("Property here", ()=>`<div class="stack"><p class="small muted" style="margin:0">${(+ll[0]).toFixed(5)}, ${(+ll[1]).toFixed(5)}</p><div id="parcel-box"></div></div>`,
+let _parcelBiz=null;
+function openParcelAt(ll, biz=null){
+  _lastParcel=null; _parcelBiz=biz;
+  openSheet(biz?.name?"Who owns it":"Property here", ()=>`<div class="stack"><p class="small muted" style="margin:0">${(+ll[0]).toFixed(5)}, ${(+ll[1]).toFixed(5)}</p><div id="parcel-box"></div></div>`,
     `<a class="btn" href="${esc(streetViewUrl(ll))}" target="_blank" rel="noopener">Street View</a><button class="btn primary" data-act="parceladd" data-lat="${ll[0]}" data-lng="${ll[1]}">Add business here</button>`);
   setTimeout(()=>showParcelAt(ll),0);
 }
@@ -5877,8 +5868,8 @@ async function showParcelAt(ll){
   const box=document.getElementById("parcel-box"); if(!box) return;
   if(!ll){ box.innerHTML=`<p class="small muted">Put this stop on the map first, then look up its property record.</p>`; return; }
   box.innerHTML=`<p class="small muted" role="status">Looking up the property record…</p>`;
-  let a; try{ a=await parcelAt(ll); }catch(e){ box.innerHTML=`<p class="small muted" role="status">Couldn't reach NC OneMap. Try again later.</p>`; return; }
-  if(!a){ box.innerHTML=`<p class="small muted" role="status">No parcel found at this spot. Try right on the building.</p>`; return; }
+  let a; try{ a=await parcelAt(ll); }catch(e){ box.innerHTML=(_parcelBiz?.name?businessOwnerHtml(_parcelBiz,null):"")+`<p class="small muted" role="status">Couldn't reach NC OneMap for the building owner. Try again later.</p>`; return; }
+  if(!a){ box.innerHTML=(_parcelBiz?.name?businessOwnerHtml(_parcelBiz,null):"")+`<p class="small muted" role="status">No parcel found at this spot. Try right on the building.</p>`; return; }
   _lastParcel=a;
   const money=v=>Number(v)>0?"$"+Math.round(Number(v)).toLocaleString():"";
   const row=(k,v)=>v?`<div class="pr-r"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`:"";
@@ -5888,10 +5879,31 @@ async function showParcelAt(ll){
   servedBy(ll).then(s=>{ const el=document.getElementById("pr-power"); if(el){ el.hidden=false; el.innerHTML=`<span>Power</span><b${s.duke===false?' style="color:var(--bad,#B3261E)"':""}>${esc(servedLine(s))}</b>`; } }).catch(()=>{});
   loadOutages({getWest:()=>ll[1]-.02, getSouth:()=>ll[0]-.02, getEast:()=>ll[1]+.02, getNorth:()=>ll[0]+.02}).then(list=>{ const line=outageLine(outagesNear(ll,list)); const el=document.getElementById("pr-out"); if(el && line){ el.hidden=false; el.innerHTML=`<span>Outage</span><b>${esc(line)}</b>`; } }).catch(()=>{});
   ownerParcelCount(a).then(c=>{ const el=document.getElementById("pr-portfolio"); if(el && c>1){ el.hidden=false; el.innerHTML=`<span>Same owner</span><b>${c} parcels in ${esc(a.cntyname)} County</b>`; } });
-  box.innerHTML=`<div class="card pr"><div class="pr-h">Property record</div>
+  box.innerHTML=(_parcelBiz?.name?businessOwnerHtml(_parcelBiz, a):"")+`<div class="card pr"><div class="pr-h">Building · property record</div>
     ${row("Owner of record",owner)}${row("Owner mail",occ)}<div class="pr-r" id="pr-portfolio" hidden></div><div class="pr-r" id="pr-power" hidden></div><div class="pr-r" id="pr-out" hidden></div>${row("Owner type",a.owntype)}${row("Use",use)}${row("Built",year)}${row("Buildings",Number(a.structno)>1?a.structno:"")}${row("Last sale",sold&&sold>"1900"?fmtDate(sold)+" "+sold.slice(0,4):"")}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
     <div class="pr-acts">${owner?`<button class="btn" data-act="copyowner" data-owner="${esc(owner)}">Copy owner</button>`:""}<a class="btn" href="https://www.sosnc.gov/online_services/search" target="_blank" rel="noopener">NC business registry</a></div>
     <p class="small muted" style="margin:8px 0 0">${esc(a.sourceagnt||"County")} records via NC OneMap. Built year is the building's, not the HVAC's. The owner of record is often the landlord, not the business. Search the registry by hand for the registered agent and officials; it doesn't allow automated lookups. Not saved to this stop.</p></div>`;
+}
+// Business owner vs. building owner. The county record names who owns the land and building; the business
+// is often a tenant. Compare the two names, and point to the public registries that name who runs the business.
+const ENTITY_WORDS=/\b(llc|l l c|inc|incorporated|corp|corporation|co|company|ltd|lp|llp|pllc|pc|pa|trust|trustees?|properties|property|realty|holdings|investments?|group|enterprises?|partners|partnership|the|and|of|dba)\b/g;
+function nameTokens(x){ return norm(x).replace(/[^a-z0-9 ]/g," ").replace(ENTITY_WORDS," ").split(/\s+/).filter(t=>t.length>2); }
+function ownerRelation(bizName, parcel, operator=""){
+  const owner=[parcel?.ownname,parcel?.ownname2].filter(Boolean).join(" ");
+  if(!owner) return {k:"unknown", t:"Building owner not found"};
+  const o=new Set(nameTokens(owner)), b=[...nameTokens(bizName), ...nameTokens(operator)];
+  if(b.some(t=>o.has(t))) return {k:"owner", t:"The business likely owns the building", s:"The owner of record shares its name"};
+  const occ=ownerOccupancy(parcel);
+  if(/landlord/.test(occ)) return {k:"tenant", t:"The business likely rents", s:"Building owner: "+owner+" (gets mail elsewhere)"};
+  return {k:"tenant", t:"The building owner isn't the business", s:"Building owner: "+owner+". Could be the owner personally; ask."};
+}
+function businessOwnerHtml(biz, parcel){
+  const rel=ownerRelation(biz.name, parcel, biz.operator), q=encodeURIComponent(biz.name);
+  return `<div class="card pr"><div class="pr-h">Business · ${esc(biz.name)}</div>
+    <div class="pr-r"><span>Owner or tenant</span><b style="color:${rel.k==="owner"?"var(--good,#137333)":"inherit"}">${esc(rel.t)}</b></div>${rel.s?`<p class="small muted" style="margin:2px 0 8px">${esc(rel.s)}</p>`:""}
+    ${biz.operator?`<div class="pr-r"><span>Operator listed</span><b>${esc(biz.operator)}</b></div>`:""}
+    <div class="pr-acts"><a class="btn" href="https://opencorporates.com/companies/us_nc?q=${q}" target="_blank" rel="noopener">Who runs it (OpenCorporates)</a><a class="btn" href="https://www.sosnc.gov/online_services/search/by_title/_Business_Registration" target="_blank" rel="noopener">NC registry</a></div>
+    <p class="small muted" style="margin:8px 0 0">The NC business registry lists the company's registered agent and officers, usually the owner. Managers aren't in any public record; ask at the door and save the name as the contact. Sends only the business name.</p></div>`;
 }
 // ---- Per-stop address lookup from the business screen (asks first) ----
 let lookupPending=false;
@@ -6198,7 +6210,8 @@ function kcRenderStop(){
       <div class="kc-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-kc="out" data-v="${k}">${t}</button>`).join("")}</div>`}
       ${locked?"":planned&&!pos?`<div class="kc-onroute">${ROUTE_ICON}On ${esc(dayWord(Math.round((new Date(planned[0]+"T12:00:00")-new Date(todayStr()+"T12:00:00"))/864e5),planned[0]))}'s route</div>`:kcDayButtons(hs?.next||null, "stopday", pos)}
       ${a.publicContact||a.myPhone?kcContacts({mine:a.myPhone, mineFrom:a.myPhoneFrom, listed:a.publicContact?a.phone:"", email:a.publicContact?a.email:"", website:a.website, addMine:"addphone"}):kcContacts({website:a.website, addMine:"addphone"})}
-      ${kcActs(ll, a.myPhone||(a.publicContact?a.phone:""), `<button class="kc-a" data-kc="record">${kcSvg(KC_ICON.open,20)}<span>Full record</span></button>`)}`;
+      ${kcActs(ll, a.myPhone||(a.publicContact?a.phone:""), `<button class="kc-a" data-kc="record">${kcSvg(KC_ICON.open,20)}<span>Full record</span></button>`)}
+      ${ll?`<button class="kc-link kc-linkbtn" data-kc="whoowns">Who owns the business and the building</button>`:""}`;
   } else body=kcStepHtml(id);
   kcShow(kcHead(KC_ICON.pin, ps.fill, nice(a.name)||"(no name)", sub, pill)+body);
 }
@@ -6290,6 +6303,7 @@ function kcClick(e){
   if(k==="next"){ const id=v, ll=geoOf(id); if(ll) _fmMap.flyTo(ll, Math.max(_fmMap.getZoom(),17), {duration:.6}); return openKnockCard(id); }
   if(k==="addbiz"){ const i=KC.biz; return addBizToList(i).then(()=>{ if(i.onList) openKnockCard(i.onList); }); }
   if(k==="from"){ KC.d.from=v; return kcRender(); }
+  if(k==="whoowns"){ const biz=KC.mode==="biz"?{name:KC.biz.name, operator:KC.biz.operator||""}:{name:nice(S.accounts[KC.id]?.name||""), operator:""}, ll=KC.mode==="biz"?KC.biz.ll:geoOf(KC.id); closeKnockCard(); return openParcelAt(ll, biz); }
   if(k==="addphone"){ const a=S.accounts[KC.id]; KC.step="phone"; KC.d={num:a?.myPhone||"", from:a?.myPhoneFrom||"card"}; kcRender(); return setTimeout(()=>document.querySelector("[data-kc-phone]")?.focus(),50); }
   if(k==="savephone") return kcSavePhone(false);
   if(k==="clearphone") return kcSavePhone(true);
@@ -6316,6 +6330,7 @@ function kcRenderBiz(){
     <button class="kc-save ghost" data-kc="addbiz">${kcSvg(KC_ICON.add,22)} Add to my list</button>
     ${kcContacts({listed:i.phone, email:i.email, website:i.website, addMine:"bizphone"})}
     ${kcActs(i.ll, i.phone)}
+    <button class="kc-link kc-linkbtn" data-kc="whoowns">Who owns the business and the building</button>
     <a class="kc-link" href="${esc(googleSearchUrl([i.name,i.addr,i.city].filter(Boolean).join(" ")))}" target="_blank" rel="noopener">Reviews, photos and Google's hours</a>
     <p class="kc-src">Hours and contacts from OpenStreetMap</p>`);
 }
