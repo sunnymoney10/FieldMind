@@ -14,7 +14,7 @@ Everything here can be built with free public data or on the phone, with no paid
 | 7 | Credit check help: where the credit shows on the bill, and a dated "credit verified" with what the customer saw | Next |
 | 8 | Existing participation and upgrades: record a legacy 30% site, suggest 50/75% and the winter option (BYOK), kept separate from new enrollments | Next |
 | 9 | Calendar files for follow-ups and firm appointments (timed, with a 30-minute reminder); the next follow-up now shows on the business overview | Done (Dec 5) |
-| 10 | Opportunity clock on the business screen: best time to approach, decision-maker availability, rush (estimate), event fit, unknowns, each with its reason | Next |
+| 10 | When to go on the business screen: open now, likely busy time and best window by business type (labelled estimates), who to ask for and when, and what is still unknown | Done (Dec 5) |
 | 11 | Event-weather heads-up on Today from the National Weather Service (free API): heat or cold advisories, afternoons 92°F+ and nights 25°F or colder, labelled a rule of thumb | Done (Dec 5) |
 | 12 | Morning prep on Today: hours left, appointments, due commitments, route, open filters | Next |
 | 13 | Print: appointment sticker or leave-behind label via the phone's print sheet (AirPrint or a Bluetooth label printer's own print service) | Next |

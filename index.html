@@ -666,6 +666,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 
 .wx{background:var(--surface);border-radius:12px;padding:12px 14px;margin:10px 0}.wx.quiet{color:var(--muted);font-size:14px;padding:10px 14px}
 .wx-h{font-weight:700;font-size:16px;margin-bottom:6px}.wx-l{display:flex;flex-wrap:wrap;gap:6px}
+.when .wtg{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:.5px solid var(--line);font-size:15px}.when .k + .wtg{border-top:0}
+.when .wtg span{color:var(--muted);flex-shrink:0}.when .wtg b{font-weight:600;text-align:right}.when b.good{color:#1B7F4B}.when b.warn{color:#A15C00}.when b.bad{color:#B3261E}
 /* enrollment lifecycle */
 .enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
 .enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
@@ -1787,6 +1789,43 @@ function scheduledAvailability(id,day,clock){
   const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
   return minutes(close)-minutes(clock)<=60?"soon":"open";
 }
+// ---- When to go: open hours minus the busy times typical for the business type, plus who decides.
+// Rhythms are estimates by type and say so; confirmed hours and the rep's notes always win. ----
+const RHYTHMS=[
+  {re:/restaurant|grill|diner|pizza|bbq|barbecue|kitchen|cafe|coffee|bakery|deli|taqueria|buffet|wings|burger|sushi|chinese|mexican|food/i, label:"Restaurant", busy:[["11:30","13:30","lunch rush"],["17:00","19:30","dinner rush"]], best:"mid-afternoon, 2–4:30"},
+  {re:/bar\b|pub|tavern|brewery|lounge/i, label:"Bar", busy:[["17:00","23:59","evening crowd"]], best:"early afternoon"},
+  {re:/salon|barber|nail|beauty|spa|lash|brow|hair/i, label:"Salon", busy:[["10:00","13:00","appointments peak"]], best:"weekday mid-afternoon", busyDays:{6:[["09:00","17:00","Saturday appointments"]]}},
+  {re:/church|ministr|chapel|worship|temple|mosque/i, label:"Church", busy:[], best:"weekday mornings, when the office is staffed", busyDays:{0:[["00:00","23:59","services"]],3:[["18:00","21:00","midweek service"]]}},
+  {re:/gym|fitness|crossfit|yoga|martial|karate|dance/i, label:"Gym", busy:[["05:30","08:30","morning classes"],["16:30","19:30","evening classes"]], best:"late morning or early afternoon"},
+  {re:/daycare|child ?care|preschool|learning center|academy/i, label:"Childcare", busy:[["06:30","09:00","drop-off"],["15:30","18:00","pick-up"]], best:"mid-morning or nap time (12:30–2:30)"},
+  {re:/dentist|dental|clinic|medical|doctor|chiro|vet|animal hospital|physical therapy|optometr/i, label:"Medical", busy:[], best:"before 9:30 or around lunch, through the office manager"},
+  {re:/auto|tire|mechanic|car wash|body shop|repair|transmission|lube/i, label:"Auto shop", busy:[["07:30","09:30","morning drop-offs"],["16:30","18:00","pick-ups"]], best:"late morning"},
+  {re:/office|insurance|law|attorney|cpa|account|realty|real estate|financial|tax/i, label:"Office", busy:[], best:"mid-morning (9:30–11:30)"},
+  {re:/store|shop|market|boutique|retail|furniture|hardware|thrift|clothing|jewel|pharmacy|grocery|convenience/i, label:"Retail", busy:[["11:30","13:00","lunch shoppers"]], best:"weekday mornings", busyDays:{6:[["11:00","17:00","Saturday shoppers"]]}},
+];
+function rhythmFor(id){
+  const a=S.accounts[id], b=S.notes[id]?.brief, text=[a?.bizType,b?.bizType,b?.category,a?.name].filter(Boolean).join(" ");
+  return RHYTHMS.find(r=>r.re.test(text))||null;
+}
+function whenToGo(id, now=new Date()){
+  const day=WEEKDAYS[now.getDay()], clock=pad(now.getHours())+":"+pad(now.getMinutes()), n=S.notes[id];
+  const status=scheduledAvailability(id,day,clock), r=rhythmFor(id);
+  const busy=r?[...(r.busy||[]), ...((r.busyDays||{})[now.getDay()]||[])]:[];
+  const inBusy=busy.find(([s,e])=>clock>=s && clock<e);
+  const rows=[];
+  rows.push(status==="open"?{k:"Now",v:"Open",tone:"good"}:status==="soon"?{k:"Now",v:"Closes within the hour",tone:"warn"}:status==="closed"?{k:"Now",v:"Closed",tone:"bad"}:{k:"Now",v:"Hours unknown",tone:""});
+  if(inBusy) rows.push({k:"Busy now?",v:`Likely ${inBusy[2]} (estimate for a ${r.label.toLowerCase()})`,tone:"warn"});
+  if(r) rows.push({k:"Best window",v:`${r.best} (typical)`,tone:""});
+  const dm=n?.dm, route=n?.brief?.decision?.route||n?.brief?.decisionRoute;
+  if(dm?.name||dm?.best) rows.push({k:"Ask for",v:[dm.name&&`${dm.name}${dm.role?` (${dm.role})`:""}`, dm.best&&`best ${dm.best}`].filter(Boolean).join(" · "),tone:""});
+  else if(route && route!=="unknown") rows.push({k:"Who decides",v:{owner_operator:"Owner, usually on site",manager_needs_approval:"Manager needs approval",corporate:"Corporate decides",landlord:"Landlord involved"}[route]||route,tone:""});
+  const unknown=[status==="unknown"&&"hours", !r&&"business type", !(dm?.name)&&"who decides"].filter(Boolean);
+  return {rows, unknown};
+}
+function whenToGoCard(id){
+  const w=whenToGo(id);
+  return `<div class="fof when"><div class="k">When to go</div>${w.rows.map(x=>`<div class="wtg"><span>${esc(x.k)}</span><b class="${x.tone}">${esc(x.v)}</b></div>`).join("")}${w.unknown.length?`<p class="small muted" style="margin:6px 0 0">Not known yet: ${esc(w.unknown.join(", "))}.</p>`:""}</div>`;
+}
 function availabilityIds(ids,filter,now){
   if(!filter || filter==="all") return ids;
   const day=WEEKDAYS[now.getDay()],clock=pad(now.getHours())+":"+pad(now.getMinutes());
@@ -2652,7 +2691,7 @@ function accountBody(id){
   }
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
-  h += retSummary(id) + enrollCard(id) + programCard();
+  h += retSummary(id) + enrollCard(id) + (S.notes[id]?.enroll?"":whenToGoCard(id)) + programCard();
   if(appr) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   if(!b) h += `<div class="fof"><div class="k">Not researched yet</div><div class="q">Tap Research below.</div></div>`;

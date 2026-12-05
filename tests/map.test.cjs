@@ -366,3 +366,12 @@ test('upcoming installs are sorted and all go into one calendar file',()=>{
   assert.equal(a.run(`upcomingInstalls().join()`),'x,y');
   assert.match(a.run(`JSON.stringify(installEvent('x'))`),/"time":"09:30"/);
 });
+
+test('when to go: busy times by business type are estimates, not facts',()=>{
+  const a=app();
+  a.run(`S.accounts={r:{id:'r',name:'Synthetic Grill',addr:'1 A St'},o:{id:'o',name:'Synthetic Insurance Agency',addr:'2 A St'},x:{id:'x',name:'Synthetic Holdings',addr:'3 A St'}};S.notes={};`);
+  const r=a.run(`JSON.stringify(whenToGo('r', new Date(2026,11,7,12,0)).rows)`);
+  assert.match(r,/lunch rush \(estimate for a restaurant\)/);
+  assert.match(a.run(`JSON.stringify(whenToGo('o', new Date(2026,11,7,12,0)).rows)`),/mid-morning/);
+  assert.equal(a.run(`whenToGo('x').unknown.join()`),'hours,business type,who decides');
+});
