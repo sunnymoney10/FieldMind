@@ -668,6 +668,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .wx-h{font-weight:700;font-size:16px;margin-bottom:6px}.wx-l{display:flex;flex-wrap:wrap;gap:6px}
 .when .wtg{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:.5px solid var(--line);font-size:15px}.when .k + .wtg{border-top:0}
 .when .wtg span{color:var(--muted);flex-shrink:0}.when .wtg b{font-weight:600;text-align:right}.when b.good{color:#1B7F4B}.when b.warn{color:#A15C00}.when b.bad{color:#B3261E}
+.cc-yes[hidden]{display:none!important}
 /* enrollment lifecycle */
 .enroll .steps{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:2px}
 .enroll .steps li{display:flex;justify-content:space-between;align-items:center;padding:6px 0 6px 22px;position:relative;font-size:15px;color:var(--muted)}
@@ -3378,6 +3379,7 @@ document.addEventListener("click", async e => {
   else if(act==="import") openImport();
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
+  else if(act==="savecredit") saveCreditCheck(id);
   else if(act==="retics"){ const a=S.accounts[id], r=S.notes[id]?.ret; if(a&&r?.date){ const how=r.method==="call"?"Call":r.method==="text"?"Text":"Stop by";
       const desc=[`${how}${r.reason?": "+r.reason:""}`, r.note, S.notes[id]?.dm?.name?`Ask for ${S.notes[id].dm.name}${S.notes[id].dm.role?" ("+S.notes[id].dm.role+")":""}`:"", a.phone?`Phone: ${a.phone}`:""].filter(Boolean).join("\n");
       downloadIcs(`followup-${r.date}.ics`, icsFor(`${how}: ${a.name}`, r.date, desc, [a.addr,a.city,a.zip].filter(Boolean).join(", "), r.time||"", r.endTime||"")); } }
@@ -3863,12 +3865,15 @@ function enrollAction(id, now=new Date()){
   const e=S.notes[id]?.enroll; if(!e) return null;
   const today=todayStr(now);
   if(e.stage==="install_scheduled" && e.install && e.install<today) return {k:"confirm_install", t:"Confirm the install happened", due:true};
-  if(e.stage==="installed"){ const at=(e.history||[]).find(x=>x.stage==="installed")?.at; if(at && (now-new Date(at))/86400000>=CREDIT_CHECK_DAYS) return {k:"credit", t:"Check the first bill credit", due:true}; }
+  if(e.stage==="installed"){ const at=(e.history||[]).find(x=>x.stage==="installed")?.at, last=(e.creditChecks||[]).filter(c=>!c.found).pop();
+    if(last){ if((now-new Date(last.at))/86400000>=30) return {k:"credit", t:"Check the next bill for the credit", due:true}; }
+    else if(at && (now-new Date(at))/86400000>=CREDIT_CHECK_DAYS) return {k:"credit", t:"Check the first bill credit", due:true}; }
   if(e.stage==="agreed") return {k:"submit", t:"Submit the enrollment", due:true};
   return null;
 }
 async function advanceEnrollment(id){
   const n=note(id), e=n.enroll; const nx=enrollNext(e); if(!nx) return;
+  if(nx[0]==="credit_verified"){ openCreditCheck(id); return; }
   const before=JSON.parse(JSON.stringify(e));
   e.stage=nx[0]; e.history=(e.history||[]).concat({stage:nx[0], at:new Date().toISOString()});
   try{ if(await Store.saveNote(id)===false) throw Error(); }catch(err){ n.enroll=before; toast("Not saved. Try again."); return; }
@@ -3926,6 +3931,38 @@ function installsSection(limitDays){
   const pill=id=>{ const e=S.notes[id].enroll; return `<span class="pill ${e.install===t?"warn":""}">${e.install===t?"Today":fmtDate(e.install)}${e.installTime?" "+esc(e.installTime):""}${e.devices?` · ${esc(e.devices)}×`:""}</span>`; };
   return `<div class="section-h"><h2>Upcoming installs</h2><button class="btn ghost" data-act="allinstallics">Add all to calendar</button></div><div class="list">${ids.map(id=>accountRow(id,pill(id))).join("")}</div>`;
 }
+// ---- First bill credit: what the customer actually saw, dated. This is the proof the enrollment paid off. ----
+function expectedCredit(e){ const per=SUMMER_CREDIT[e?.level], d=Number(e?.devices)||0; return per&&d?per*d:null; }
+function openCreditCheck(id){
+  const n=note(id), e=n.enroll; if(!e) return;
+  const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
+  const exp=expectedCredit(e), back=()=>openAccount(id);
+  const V={found:"yes", date:todayStr(), amount:"", where:"Products and Services → EnergyWise for Business", how:"customer", note:""};
+  const body=()=>`<form id="ccform" class="stack" onsubmit="return false">
+    <p class="small muted" style="margin:0">${exp?`Expected about <b>$${exp}</b> a year (${esc(e.devices)} × $${SUMMER_CREDIT[e.level]} at ${esc(e.level)}%). `:""}The credit is a yearly bill credit and usually shows one to two bills after install.</p>
+    <div class="field"><span class="lab">On the bill?</span>${radios("found",{yes:"Yes, it's there",no:"Not yet"},V.found)}</div>
+    <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="cc_date">Bill date</label><input id="cc_date" name="date" type="date" value="${esc(V.date)}"></div>
+      <div class="field cc-yes" style="flex:1"><label for="cc_amount">Amount ($)</label><input id="cc_amount" name="amount" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(V.amount)}"></div></div>
+    <div class="field cc-yes"><label for="cc_where">Where on the bill</label><input id="cc_where" name="where" type="text" value="${esc(V.where)}"></div>
+    <div class="field"><span class="lab">How you know</span>${radios("how",{customer:"Customer read it to me",saw:"I saw the bill",duke:"Duke confirmed"},V.how)}</div>
+    <div class="field"><label for="cc_note">Note</label><input id="cc_note" name="note" type="text" autocomplete="off" placeholder="e.g. credit was split across two bills" value="${esc(V.note)}"></div></form>`;
+  openSheet("First bill credit", body, `<button class="btn" data-act="closesheet">Cancel</button><button class="btn primary" data-act="savecredit" data-id="${esc(id)}">Save</button>`, {back});
+  const sync=()=>{ const f=document.getElementById("ccform"); if(!f) return; const fd=new FormData(f); for(const k of ["found","date","amount","where","how","note"]) if(fd.has(k)) V[k]=String(fd.get(k)); f.querySelectorAll(".cc-yes").forEach(x=>x.hidden=V.found!=="yes"); };
+  setTimeout(()=>{ const f=document.getElementById("ccform"); if(f){ f.addEventListener("input",sync); f.addEventListener("change",sync); sync(); } },0);
+  UI.creditForm={id, V, sync};
+}
+async function saveCreditCheck(id){
+  const F=UI.creditForm; if(!F || F.id!==id) return; F.sync();
+  const V=F.V, n=note(id), e=n.enroll, before=JSON.parse(JSON.stringify(e));
+  if(!V.date){ toast("Add the bill date."); return; }
+  const check={at:new Date().toISOString(), billDate:V.date, found:V.found==="yes", how:V.how, note:V.note.trim()};
+  if(check.found){ const amt=Number(V.amount); if(V.amount!=="" && !(amt>=0)){ toast("Amount should be a number."); return; } if(V.amount!=="") check.amount=Math.round(amt*100)/100; check.where=V.where.trim(); }
+  e.creditChecks=(e.creditChecks||[]).concat(check);
+  if(check.found){ e.credit=check; e.stage="credit_verified"; e.history=(e.history||[]).concat({stage:"credit_verified", at:check.at}); }
+  try{ if(await Store.saveNote(id)===false) throw Error(); }catch(err){ n.enroll=before; toast("Not saved. Try again."); return; }
+  UI.creditForm=null; openAccount(id);
+  toast(check.found?`Credit verified${check.amount!=null?` · $${check.amount}`:""}`:"Noted. FieldMind will remind you to check the next bill.", {label:"Undo", fn:async()=>{ n.enroll=before; try{ await Store.saveNote(id); }catch(x){} openAccount(id); }});
+}
 // The next follow-up, on the first screen (details and history stay under Notes).
 function retSummary(id){
   const r=S.notes[id]?.ret; if(!r?.date) return "";
@@ -3941,8 +3978,10 @@ function enrollCard(id){
   return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${e.installTime?" "+esc(e.installTime):""}`:""}</div>
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     <ol class="steps">${steps}</ol>
-    ${nx?`<button class="btn primary" data-act="enrollnext" data-id="${esc(id)}">Mark ${esc(nx[1].toLowerCase())}</button>`:""}
-    <div class="row enroll-share">${S.accounts[id]?.phone?`<a class="btn" href="sms:${esc(S.accounts[id].phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">Text recap</a>`:""}<a class="btn" href="mailto:${esc(S.accounts[id]?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">Email recap</a>${e.install?`<button class="btn" data-act="installics" data-id="${esc(id)}">Add install to calendar</button>`:""}</div>
+    ${nx?`<button class="btn primary" data-act="enrollnext" data-id="${esc(id)}">${nx[0]==="credit_verified"?"Check the bill credit":`Mark ${esc(nx[1].toLowerCase())}`}</button>`:""}
+    <div class="row enroll-share">${S.accounts[id]?.phone?`<a class="btn" href="sms:${esc(S.accounts[id].phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">Text recap</a>`:""}<a class="btn" href="mailto:${esc(S.accounts[id]?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">Email recap</a>${e.install&&["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)?`<button class="btn" data-act="installics" data-id="${esc(id)}">Add install to calendar</button>`:""}</div>
+    ${e.credit?`<p class="small" style="margin:8px 0 0">Credit on the ${esc(fmtDate(e.credit.billDate))} bill${e.credit.amount!=null?`: <b>$${esc(e.credit.amount)}</b>`:""}${expectedCredit(e)?` (expected about $${expectedCredit(e)}/yr)`:""}${e.credit.where?` · ${esc(e.credit.where)}`:""} · ${esc({customer:"customer read it",saw:"you saw the bill",duke:"Duke confirmed"}[e.credit.how]||"")}</p>`:""}
+    ${(e.creditChecks||[]).filter(c=>!c.found).length&&!e.credit?`<p class="small muted" style="margin:8px 0 0">Not on the ${esc((e.creditChecks||[]).filter(c=>!c.found).map(c=>fmtDate(c.billDate)).join(", "))} bill${(e.creditChecks||[]).filter(c=>!c.found).length>1?"s":""} yet.</p>`:""}
     ${e.stage==="installed"?`<p class="small muted" style="margin:8px 0 0">The first credit usually shows within one to two bills after install. Ask the customer to look under Products and Services on their bill.</p>`:""}</div>`;
 }
 // EnergyWise Business summer credit per device per year (Duke FAQ, checked Dec 2026).

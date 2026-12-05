@@ -375,3 +375,19 @@ test('when to go: busy times by business type are estimates, not facts',()=>{
   assert.match(a.run(`JSON.stringify(whenToGo('o', new Date(2026,11,7,12,0)).rows)`),/mid-morning/);
   assert.equal(a.run(`whenToGo('x').unknown.join()`),'hours,business type,who decides');
 });
+
+test('first credit: "not yet" keeps the step open and re-arms the check 30 days later',async()=>{
+  const a=app();
+  a.run(`S.demo=true;S.accounts={x:{id:'x',name:'Synthetic',addr:'1 Main St'}};S.notes={};toast=()=>{};openAccount=()=>{};openSheet=()=>{};`);
+  a.run(`startEnrollment(note('x'),{install:'2026-09-10',devices:3,level:'75'});const e=S.notes.x.enroll;e.stage='installed';e.history.push({stage:'installed',at:'2026-09-10T15:00:00Z'});`);
+  assert.equal(a.run(`expectedCredit(S.notes.x.enroll)`),450);
+  a.run(`UI.creditForm={id:'x',V:{found:'no',date:'2026-11-15',amount:'',where:'',how:'customer',note:''},sync(){}}`);
+  await a.run(`saveCreditCheck('x')`);
+  assert.equal(a.run(`S.notes.x.enroll.stage`),'installed');
+  a.run(`S.notes.x.enroll.creditChecks[0].at='2026-11-15T12:00:00Z'`);
+  assert.equal(a.run(`enrollAction('x', new Date('2026-11-30T12:00:00'))`),null);
+  assert.equal(a.run(`enrollAction('x', new Date('2026-12-20T12:00:00')).k`),'credit');
+  a.run(`UI.creditForm={id:'x',V:{found:'yes',date:'2026-12-15',amount:'450',where:'Products and Services',how:'saw',note:''},sync(){}}`);
+  await a.run(`saveCreditCheck('x')`);
+  assert.equal(a.run(`S.notes.x.enroll.stage+'/'+S.notes.x.enroll.credit.amount`),'credit_verified/450');
+});
