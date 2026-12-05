@@ -1,6 +1,6 @@
 # Local territory preparation · December 4
 
-Explore → Prepare territory scopes a route to all saved businesses or an imported batch. A batch includes premises carrying one of its source rows and off-list discoveries explicitly linked to its anchors. Independent discoveries remain available in All saved businesses. This is a planning scope, with territory ownership and reassignment still open.
+Map → list (tap the summary at the bottom) → Prepare territory scopes a route to all saved businesses or an imported batch. A batch includes premises carrying one of its source rows and off-list discoveries explicitly linked to its anchors. Independent discoveries remain available in All saved businesses. This is a planning scope, with territory ownership and reassignment still open.
 
 Choose a route date to review incomplete identities, ambiguous addresses, current-occupant conflicts, missing daily closing times, unknown decision-makers and existing contact restrictions. Review shows the research date when available. Address comparison flags possible conflicts within the selected scope and leaves the records separate. The review paginates at 25 stops and links to each original record.
 

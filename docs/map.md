@@ -1,6 +1,6 @@
 # Map (zero run cost)
 
-Everything on the Explore map runs in the browser on free, open components. No API keys, no paid services.
+Everything on the Map tab runs in the browser on free, open components. No API keys, no paid services.
 
 | Piece | What we use | Rules we follow |
 |---|---|---|
@@ -25,7 +25,7 @@ Everything on the Explore map runs in the browser on free, open components. No A
 | More AC units | Results filter and tag for small commercial types likely to have several central AC or heat-pump units (churches, clinics, childcare, gyms, restaurants, offices, showrooms), because summer credits are per thermostat. Lodging (room units) and big stores (building controls) are left out because Duke lists those setups as ineligible (`energyHeavy`). | Type-based guess, labelled by reason. |
 | Property owner | Business screen → Property owner: the parcel under the pin from NC OneMap statewide parcels (county tax data): owner of record, owner type, use, building and land value, acres. Copy owner, then search the NC business registry by hand. | Sends only the pin's coordinates. Shown on screen, never saved. Owner mailing address isn't shown (often a home). The registry forbids automated searches, so FieldMind only links to it. |
 | Live location | If the phone already allows it, the dot turns on by itself; otherwise a "Turn on" prompt. If blocked, the prompt opens step-by-step fixes for iPhone and Android. "Me" follows you until you drag the map. Used only on the phone; never saved or sent. | Needs https (GitHub Pages is). The Claude app may not pass location through. |
-| Installer and install runs | More → Installer: a name and the town they work from (stored in the rep's data, never in code; this repo is public). Enrollments waiting for install are grouped by install date and ordered out from the base and back. Send shares name, address, kW and level plus Google Maps links (≤3 waypoints each, the phone-browser limit). Never account numbers or contacts. | |
+| Installer and install runs | You → Tools → Installer: a name and the town they work from (stored in the rep's data, never in code; this repo is public). Enrollments waiting for install are grouped by install date and ordered out from the base and back. Send shares name, address, kW and level plus Google Maps links (≤3 waypoints each, the phone-browser limit). Never account numbers or contacts. | |
 | Offline shell | `sw.js` caches this site's own files (app + Leaflet). Cross-origin requests pass through untouched. | Registered only on https and never inside Claude artifacts. |
 
 Pure helpers (`parseMapQuery`, `parseOsmHours`, `hoursStatusAt`, `likelyRush`, `inUtility`, `simplifyRing`, `geoDist`, `planRoute`, `pointInPolygon`, `gridClusters`, `territoryProgress`, `routeCandidate`) are covered by `tests/map.test.cjs`.
@@ -36,6 +36,14 @@ Pure helpers (`parseMapQuery`, `parseOsmHours`, `hoursStatusAt`, `likelyRush`, `
 - **Bulk geocoding:** the US Census batch geocoder is free and built for this, but it has no browser access; it belongs in the research engine (`research/`), not the app.
 - **Live busyness ("popular times"):** no free or licensed source exists. Skip rush is an estimate and says so.
 - **Owner names and direct contacts:** paid tools (Apollo, Openmart and similar) cost money and often hold personal data. The free public source for NC is the Secretary of State business registry (registered agent and company officials); look it up by hand from the business name.
+
+## Screens
+
+Three tabs: **Map · Today · You**. There is no top bar.
+
+- **Map** fills the screen. At the top: one search field (stops, addresses, businesses, towns) with **+** beside it to add a business, then three quick filters (Open now · Come back · New). On the right: three buttons (Layers · Route · Me). Areas and install runs live inside Layers. Pinch to zoom; there are no zoom buttons. The summary at the bottom ("12 to knock · 3 today · 1 enrolled") opens the list.
+- **Today**: three numbers (visits today, due back, kW this month), one Next up card with Go and Open, the Workday timer, then three sections: Come back · Saved · Customers.
+- **You**: sync status, three progress tiles, your list (Import · Paste · Add), tools (Research · Installer · Hours and miles), then settings, backup and credits.
 
 ## Taps and gestures
 

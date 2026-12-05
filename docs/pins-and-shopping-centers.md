@@ -1,6 +1,6 @@
 # Map pins and shopping-center membership · December 4
 
-Built on WiseGuy PR #12 at 99e5275. Explore → Online street map → Drop business pin opens an unsaved business form at the selected coordinates. Use map center supports keyboard placement. The rep confirms the business and its acquisition source before saving. An active MIMO stop can be selected as the geographic anchor. Cancelling leaves the workspace untouched. The last street-map center and zoom are restored when the rep reopens the same route scope in the same browser session.
+Built on WiseGuy PR #12 at 99e5275. Map → + (add a business) opens an unsaved business form at the selected coordinates. Use map center supports keyboard placement. The rep confirms the business and its acquisition source before saving. An active MIMO stop can be selected as the geographic anchor. Cancelling leaves the workspace untouched. The last street-map center and zoom are restored when the rep reopens the same route scope in the same browser session.
 
 A business can be explicitly linked to a shopping center using a directory, on-site signage or a business representative, with a dated evidence note. The route directory lists only confirmed tenants in the selected route. Colocated pins, similar names and identical addresses do not assign tenants automatically. Corrections retain the per-business history and contact restrictions.
 

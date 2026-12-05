@@ -219,9 +219,6 @@ details.card>summary{cursor:pointer;font-weight:600}
 .cl{display:block;width:100%;text-align:left;background:var(--surface);border:2px solid transparent;border-radius:var(--r-md);padding:14px;cursor:pointer;color:var(--ink);font:inherit}
 .cl.open{border-color:var(--accent)}
 nav.tabs{grid-template-columns:repeat(5,1fr)!important;align-items:end}
-nav.tabs .center{display:flex;justify-content:center}
-nav.tabs .center button{width:62px;height:62px;border-radius:var(--r-full);background:var(--accent);margin-top:-22px;display:grid;place-items:center;padding:0;color:var(--carbon);box-shadow:0 4px 14px rgba(0,0,0,.35)}
-nav.tabs .center button svg{width:34px;height:34px}
 .hero h1{font-size:var(--fs-2xl);font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:6px 0 8px}
 .hero .addr{color:var(--muted);font-size:var(--fs-base)}
 .panel{margin:16px -16px -24px;padding:16px 16px 28px;border-radius:var(--r-pill) var(--r-pill) 0 0;min-height:65vh;display:flex;flex-direction:column;gap:14px}
@@ -385,22 +382,13 @@ header.top h1{letter-spacing:-.035em}/* Three voices: the source speaks in Plex 
 nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.quick-actions .btn{flex:1}.group-h button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px}@media(max-width:390px){header.top{gap:3px;padding-inline:10px}header.top .sync{font-size:var(--fs-xs)}header.top h1{font-size:var(--fs-lg)}} header.top .center button{width:44px;height:44px}header.top .center svg{width:32px;height:32px}
 
 /* Map view */
-.route-mode-toggle{display:flex;gap:6px;padding:10px 14px 0}
-.route-mode-toggle button{flex:1;padding:7px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:var(--fs-sm);cursor:pointer;transition:background .15s,color .15s}
-.route-mode-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.map-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;overflow-x:auto;scrollbar-width:none}
-.map-bar::-webkit-scrollbar{display:none}
-.map-bar .chips{margin:0;flex-wrap:nowrap;gap:6px}.map-bar .chip{white-space:nowrap;min-height:44px}
-.route-mode-toggle.compact{padding:0;gap:0;flex-shrink:0}
-.route-mode-toggle.compact button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:0}
-.route-mode-toggle.compact button:first-child{border-radius:var(--r-pill) 0 0 var(--r-pill)}.route-mode-toggle.compact button:last-child{border-radius:0 var(--r-pill) var(--r-pill) 0;border-left:0}
-#fm-map.searching .fm-legend,#fm-map.searching .fm-toolbar,#fm-map.searching .fm-loc,#fm-map.searching .fm-areas,#fm-map.searching .fm-card{display:none}
+#fm-map.searching .fm-toolbar,#fm-map.searching .fm-loc,#fm-map.searching .fm-areas,#fm-map.searching .fm-card{display:none}
 .fm-search[hidden]{display:none}
 .fm-search{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.fm-search form{flex:1}
 .fm-search .fm-cancel{border:0;background:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);font:600 17px var(--body);min-height:44px;padding:0 6px;cursor:pointer}
 .fm-search .fm-sr{flex-basis:100%}
-#fm-map.drawing .fm-search,#fm-map.drawing .fm-legend,#fm-map.drawing .fm-toolbar{display:none}
-#fm-map.popup-open .fm-card,#fm-map.popup-open .fm-loc,#fm-map.popup-open .fm-legend,#fm-map.popup-open .fm-areas{display:none}
+#fm-map.drawing .fm-search,#fm-map.drawing .fm-toolbar{display:none}
+#fm-map.popup-open .fm-card,#fm-map.popup-open .fm-loc,#fm-map.popup-open .fm-areas{display:none}
 .fm-stats span{white-space:nowrap}
 #view.map-active{overflow:hidden!important;padding:0!important;display:flex;flex-direction:column}
 #view.map-active>*{flex-shrink:0}
@@ -508,15 +496,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fq-line{background:#fff!important;border:1px solid #D6D1C6!important;color:#1C2022!important}
 .pin-quick:active,.fq-line:active{transform:scale(.97)}
 .fm-ov{position:absolute;z-index:900;font-family:var(--body)}
-.fm-legend{top:10px;left:10px;background:color-mix(in srgb,var(--surface) 92%,transparent);color:var(--ink);backdrop-filter:blur(6px);border-radius:var(--r);padding:8px;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .fm-leg-h{font-size:var(--fs-xs);color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 2px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.fm-leg-clear{background:none;border:0;color:var(--tint);font:600 var(--fs-xs) var(--body);text-transform:none;letter-spacing:0;cursor:pointer;padding:0 10px;min-height:44px}
-.fm-leg-row{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:var(--ink);font:500 var(--fs-sm) var(--body);padding:5px 6px;min-height:44px;border-radius:var(--r-sm);cursor:pointer;text-align:left}
-.fm-leg-row i{width:11px;height:11px;border-radius:var(--r-full);border:1.5px solid rgba(0,0,0,.15);flex-shrink:0}
-.fm-leg-row span{flex:1}.fm-leg-row b{color:var(--muted);font-weight:600}
-.fm-leg-row.on{background:var(--tint-soft)}.fm-leg-row.dim{opacity:.45}
-.fm-leg-car{opacity:.55;font-size:11px}.fm-legend.mini{padding:0 4px;min-width:0}.fm-leg-mini{display:flex;gap:8px;align-items:center;background:none;border:0;color:var(--ink);font:700 var(--fs-sm) var(--body);min-height:44px;padding:0 8px;cursor:pointer}.fm-leg-mini i{display:inline-block;width:10px;height:10px;border-radius:var(--r-full);margin-right:4px;border:1.5px solid rgba(0,0,0,.15);vertical-align:-1px;font-style:normal}
-.fm-leg-hide{background:none;border:0;color:var(--tint);font:600 var(--fs-xs) var(--body);cursor:pointer;padding:0 10px;min-height:44px;text-transform:none;letter-spacing:0}
 .fm-toolbar{right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .fm-toolbar button{width:50px;height:50px;border-radius:var(--r);background:rgba(28,32,34,.92);color:#F1EBDF;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .fm-toolbar small{font-size:10px;font-weight:600}
@@ -583,10 +563,6 @@ header.top{gap:2px!important;min-height:52px;padding:4px 8px 4px 14px!important;
 header.top .logo{width:30px;height:30px;margin-right:auto}
 header.top .sync{display:grid;place-items:center;width:44px;height:44px;background:none;border:0;padding:0;cursor:pointer;margin:0}
 header.top .sync .dot{width:9px;height:9px}
-header.top .iconbtn{width:44px;height:44px}
-header.top .center{display:contents}
-header.top .center button{width:44px!important;height:44px!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:var(--r-sm)!important;margin:0!important;padding:0;display:grid;place-items:center;cursor:pointer}
-header.top .center svg{width:28px!important;height:28px!important}
 .slim-banner{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:6px 6px 6px 14px;border-radius:var(--r);background:var(--accent-soft);color:var(--ink);font-size:var(--fs-sm)}
 .slim-banner span{flex:1;line-height:1.3}
 .slim-banner button{min-height:44px;border:0;background:none;color:var(--accent-text);font:600 var(--fs-sm) var(--body);padding:0 10px;cursor:pointer;white-space:nowrap}
@@ -697,11 +673,10 @@ nav.tabs button{color:var(--muted)}nav.tabs button[aria-current="page"]{color:va
 .hero-actions .btn,.hero-more .btn{border-radius:var(--r)!important}
 a{color:var(--tint)}
 /* segmented controls */
-.seg,.route-mode-toggle{background:var(--surface-2)!important;border-radius:9px!important;padding:2px!important;gap:0!important;display:flex}
-.seg button,.route-mode-toggle button{flex:1;border:0!important;background:none!important;color:var(--ink)!important;border-radius:7px!important;min-height:44px;font:600 14px var(--body)}
-.seg button[aria-pressed="true"],.route-mode-toggle button[aria-pressed="true"]{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
-@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"],.route-mode-toggle button[aria-pressed="true"]{background:#636366!important}}
-.route-mode-toggle{margin:10px 16px 0}
+.seg{background:var(--surface-2)!important;border-radius:9px!important;padding:2px!important;gap:0!important;display:flex}
+.seg button{flex:1;border:0!important;background:none!important;color:var(--ink)!important;border-radius:7px!important;min-height:44px;font:600 14px var(--body)}
+.seg button[aria-pressed="true"]{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{background:#636366!important}}
 /* inputs */
 input[type=text],input[type=number],input[type=date],input[type=time],input[type=url],input[type=search],input[type=tel],input[type=email],select,textarea{border:0!important;background:var(--surface)!important;border-radius:var(--r)!important;font-size:17px!important;min-height:44px}
 .field .lab{text-transform:uppercase!important;font-size:13px!important;font-weight:400!important;letter-spacing:0;color:var(--muted);margin:0 16px 6px}
@@ -825,6 +800,92 @@ body:has(#fm-map.finding) .toast{bottom:auto;top:calc(env(safe-area-inset-top) +
 #fm-map .leaflet-control-zoom a:first-child{border-bottom:1px solid rgba(241,235,223,.14)}
 #fm-map .leaflet-control-zoom a.leaflet-disabled{color:rgba(241,235,223,.35);background:rgba(28,32,34,.92)}
 @media (prefers-color-scheme: dark){.ff-acts button.pri,.fr-acts button.pri{color:#000}}
+
+/* ===== 2027 shell: three tabs, full-bleed map, floating controls (Apple HIG) ===== */
+header.top{display:none!important}
+#view{position:relative;padding-top:calc(env(safe-area-inset-top) + 6px)}
+#view.map-active{padding-top:0!important}
+nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+nav.tabs button{gap:3px;padding:8px 4px 6px;font-size:11px;font-weight:600;letter-spacing:.01em;min-height:50px}
+nav.tabs button svg{width:25px;height:25px}
+nav.tabs .badge{left:calc(50% + 8px)}
+.fm-head{top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;z-index:940;pointer-events:none}
+.fm-head>*{pointer-events:auto}
+.fm-top{display:flex;gap:8px}
+.fm-q{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--muted);font:500 16px var(--body);text-align:left;box-shadow:0 2px 14px rgba(0,0,0,.18);cursor:text}
+.fm-q span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-plus{flex:none;width:48px;height:48px;border:0;border-radius:14px;background:#1C2022;color:#DCEF55;display:grid;place-items:center;box-shadow:0 2px 14px rgba(0,0,0,.25);cursor:pointer;transition:transform .15s}
+.fm-plus:active{transform:scale(.92)}.fm-plus[aria-pressed="true"]{background:#FF3D8C;color:#fff}
+.fm-qf{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.fm-qf::-webkit-scrollbar{display:none}
+.fm-chip{flex:none;display:flex;align-items:center;gap:7px;height:38px;padding:0 14px;border:0;border-radius:999px;background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--ink);font:600 15px var(--body);box-shadow:0 1px 8px rgba(0,0,0,.16);cursor:pointer;transition:background .15s,transform .15s}
+.fm-chip:active{transform:scale(.95)}
+.fm-chip i{width:9px;height:9px;border-radius:50%;flex:none}
+.fm-chip.on{background:#1C2022;color:#F1EBDF}
+.fm-toolbar{top:calc(env(safe-area-inset-top) + 116px)!important;right:10px;gap:0!important;border-radius:14px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.2);background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.fm-toolbar button{width:48px!important;height:48px!important;border-radius:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important;position:relative}
+.fm-toolbar button+button{border-top:.5px solid var(--line)!important}
+.fm-toolbar button[aria-pressed="true"]{color:#FF3D8C!important}
+.fm-toolbar button b{position:absolute;top:5px;right:5px;margin:0!important}
+.fm-areas,.fm-loc{top:calc(env(safe-area-inset-top) + 116px)!important}
+.fm-areas{left:10px;right:68px;width:auto!important;background:var(--surface)!important;color:var(--ink)}
+.fm-search{top:calc(env(safe-area-inset-top) + 10px)!important}
+#fm-map.searching .fm-head,#fm-map.drawing .fm-qf{display:none}
+.fm-back{background:none;border:0;color:var(--tint);font:600 15px var(--body);padding:0 8px 0 0;min-height:36px;cursor:pointer;text-transform:none;letter-spacing:0}
+.fm-go{display:flex;flex-direction:column;margin:8px 0 2px;border-top:.5px solid var(--line)}
+.fm-go button{display:flex;align-items:center;gap:8px;min-height:46px;background:none;border:0;border-bottom:.5px solid var(--line);color:var(--ink);font:500 16px var(--body);text-align:left;cursor:pointer;padding:0 2px}
+.fm-go span{flex:1}.fm-go b{color:var(--muted);font-weight:500}.fm-go i{color:var(--muted);font-style:normal;font-size:20px}
+.fm-stats{bottom:18px!important;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.28)}
+.fm-stats button{display:flex;align-items:center;gap:14px;height:46px;padding:0 16px 0 18px;border:0;background:#1C2022;color:#F1EBDF;font:500 14px var(--body);white-space:nowrap;cursor:pointer}
+.fm-stats button b{display:inline;font-weight:800;font-size:16px;margin-right:3px;line-height:1}.fm-stats button span{font-size:14px!important;opacity:1!important}
+.fm-stats button span+span{padding-left:14px;border-left:1px solid rgba(241,235,223,.18)}
+.fm-stats button svg{color:#DCEF55;margin-left:2px}
+.list-h{display:flex;align-items:center;gap:10px;padding:8px 0 4px}
+.list-chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:4px -18px 0!important;padding:0 18px}.list-chips::-webkit-scrollbar{display:none}.list-chips .chip{flex:none;white-space:nowrap}
+.list-acts .btn{font-size:14px;padding-inline:8px}
+.list-h h1{flex:1;margin:0}
+.list-h .back{background:none;border:0;color:var(--tint);font:600 17px var(--body);min-height:44px;padding:0;cursor:pointer}
+
+.today-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:10px 0 14px}
+.today-h h1{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:0;line-height:1.05}
+.today-h p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.round-btn{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:pointer}
+.t3s{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.t3{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border:0;border-radius:16px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;font:inherit;box-shadow:0 1px 3px rgba(0,0,0,.05);transition:transform .15s}
+.t3:active{transform:scale(.97)}.t3[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
+.t3 b{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.05}.t3 b small{font-size:14px;font-weight:600;color:var(--muted);margin-left:1px}
+.t3 span{font-size:13px;color:var(--muted);font-weight:500}
+.next-up{background:#1C2022;color:#F1EBDF;border-radius:20px;padding:16px;margin:0 0 12px;box-shadow:0 6px 20px rgba(0,0,0,.14)}
+.next-up .nu-k{font-size:13px;font-weight:700;color:#DCEF55;letter-spacing:.01em}
+.next-up.bad .nu-k{color:#FF8AB8}
+.next-up .nu-t{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:4px;line-height:1.15}
+.next-up .nu-s{font-size:14px;opacity:.75;margin-top:3px}
+.next-up .nu-b{display:flex;gap:8px;margin-top:14px}.next-up .nu-b .btn{flex:1;min-height:48px;border-radius:14px;font-weight:700}
+.next-up .nu-b .btn.primary{background:#DCEF55!important;color:#1C2022!important;border:0}
+.next-up .nu-b .btn:not(.primary){background:rgba(241,235,223,.12)!important;color:#F1EBDF!important;border:0}
+.next-up.quiet{background:var(--surface);color:var(--ink)}.next-up.quiet .nu-b .btn.primary{background:#1C2022!important;color:#F1EBDF!important}
+.sec-empty{margin:2px 2px 8px}
+
+.wd.card{padding:12px 12px 10px!important;border-radius:16px}
+.wd .wd-head{margin-bottom:8px}.wd .wd-head h2{font-size:17px}
+.wd-grid{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:0!important;background:var(--bg);border-radius:12px;padding:3px}
+.wd-btn{min-height:40px!important;border:0!important;border-radius:10px!important;background:none!important;color:var(--ink)!important;font:600 14px var(--body)!important;box-shadow:none!important}
+.wd-btn.on{background:var(--surface)!important;box-shadow:0 1px 4px rgba(0,0,0,.15)!important;color:var(--accent-text,var(--ink))!important}
+
+.you-sync{background:none;border:0;padding:0;font:500 15px var(--body);color:var(--muted);cursor:default}
+.you-sync.ok{color:var(--good)}.you-sync.warn{color:var(--warn);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.you-month{width:auto!important;min-height:36px;padding:0 10px!important;border-radius:999px!important;font-size:14px!important}
+.t3 .meter{width:100%;margin-top:6px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.trio button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:72px;padding:12px;border:0;border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.trio button:first-child{background:#1C2022;color:#F1EBDF}.trio button:first-child span{color:rgba(241,235,223,.7)}
+.trio b{font-size:17px;font-weight:700}.trio span{font-size:13px;color:var(--muted)}
+.glist{background:var(--surface);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.grow{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:10px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.grow+.grow{border-top:.5px solid var(--line)}
+.grow span{flex:1;display:flex;flex-direction:column;min-width:0}.grow b{font-weight:600;font-size:16px}.grow small{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow i{font-style:normal;color:var(--muted);font-size:22px}
+.fm-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;color:#1C2022}.fm-fallback span{color:#5d6574;font-size:15px;margin-bottom:6px}
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -834,13 +895,12 @@ body:has(#fm-map.finding) .toast{bottom:auto;top:calc(env(safe-area-inset-top) +
     <svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#brain-mark"/></svg>
     <h1 class="sr-only">FieldMind</h1>
     <button class="sync" id="sync" type="button" aria-label="Sync status: Loading"><span class="dot" id="syncDot"></span><span id="syncText" class="sr-only">Loading</span></button>
-    <button class="iconbtn" data-tab="search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>    <button class="iconbtn" data-tab="more" aria-label="More tools"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="center"><button data-act="briefme" aria-label="Research and import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></button></div>  </header>
+  </header>
   <main id="view"></main>
   <nav class="tabs" aria-label="Sections">
-    <button data-tab="route" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Explore</button>
-    <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Today</button>
-    
-    <button data-tab="saves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Pipeline<span class="badge" id="retBadge" hidden></span></button>
+    <button data-tab="route" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</button>
+    <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Today<span class="badge" id="retBadge" hidden></span></button>
+    <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>You</button>
   </nav>
 </div>
 
@@ -1770,7 +1830,7 @@ const Store = {
     try{ localStorage.setItem("fieldmind.v1", data); return true; }
     catch(e){ // map caches are disposable: drop them before giving up on the rep's data
       try{ Object.keys(localStorage).filter(k=>k.startsWith("fieldmind.utility.")).forEach(k=>localStorage.removeItem(k)); localStorage.setItem("fieldmind.v1", data); return true; }
-      catch(e2){ toast("This browser won't keep data. Use Copy backup in More."); return false; } } },
+      catch(e2){ toast("This browser won't keep data. Use Copy backup in You."); return false; } } },
   async saveAccounts(){
     fieldSearchIndex=null;
     if(S.demo) return;
@@ -1830,10 +1890,11 @@ function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false
 /* ============ Rendering ============ */
 const tabPositions={};
 function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null,prepBatch:UI.prepBatch,routeDate:UI.routeDate})); }catch(e){} }
-function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
-document.querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
-  // On the map, the top search is the map's search (it finds your stops, addresses and businesses): one search, not two.
-  if(b.dataset.tab==="search" && b.closest("header") && UI.tab==="route" && UI.routeMode!=="list" && document.querySelector("#fm-map .fm-search")){ setMapSearch(true); return; }
+function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
+// Three tabs (Map · Today · You). Tapping the tab you're on scrolls it back to the top, as on iOS.
+document.querySelectorAll("nav.tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
+  if(b.dataset.tab===UI.tab && UI.tab!=="route"){ $("#view").scrollTo?.({top:0,behavior:"smooth"}); return; }
+  if(b.dataset.tab==="route" && UI.tab==="route" && UI.routeMode==="list"){ UI.routeMode="map"; render(); return; }
   setTab(b.dataset.tab); }));
 
 function render(reuseSearch=false){
@@ -1842,13 +1903,12 @@ function render(reuseSearch=false){
   const v = $("#view");
   const r = returnsList().filter(x=>x.overdue||x.due).length;
   const badge=$("#retBadge"); badge.hidden=!r; badge.textContent=r;
-  v.innerHTML = topBanner() + ({route:viewRoute, search:viewAccounts, saves:viewSaves, more:viewInsights, today:viewToday, accounts:viewAccounts}[UI.tab]||viewRoute)();
+  v.innerHTML = topBanner() + ({route:viewRoute, search:viewAccounts, saves:viewToday, more:viewInsights, today:viewToday, accounts:viewAccounts}[UI.tab]||viewRoute)();
   try{ const hasMap=!!document.getElementById("fm-map"); v.classList.toggle("map-active", hasMap); if(!hasMap && _fmMap){ _fmMap.closePopup(); _stopGPS(); } }catch(e){} // map stays built; GPS pauses while it is off screen
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
   if(UI.tab==="today") loadEventWeather();
 }
 function topBanner(){
-  if(UI.tab==="more" && Store.mode==="local" && Store.localMsg) return `<div class="slim-banner warn"><span>Saved on this phone only.</span><button data-act="backup">Back up</button></div>`;
   return "";
 }
 const KEEP_UP=new Set(["LLC","PLLC","INC","NC","DBA","HVAC","II","III","IV","USA","PC","PA","LP","LLP","BBQ","YMCA","CPA","DDS","MD","NE","NW","SE","SW","DNC"]);
@@ -1995,45 +2055,75 @@ const starSvg = on => `<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"
 function glanceCard(due, planned, now=new Date()){
   const t=todayStr(now), tm=new Date(now); tm.setDate(tm.getDate()+1); const tomorrow=todayStr(tm);
   const inst=upcomingInstalls(), instToday=inst.filter(id=>S.notes[id].enroll.install===t), instTomorrow=inst.filter(id=>S.notes[id].enroll.install===tomorrow);
-  const timed=due.filter(r=>r.time && !r.overdue).sort((a,b)=>a.time.localeCompare(b.time));
-  const nextUp=timed.find(r=>r.time>=pad(now.getHours())+":"+pad(now.getMinutes()));
   const needs=Object.keys(S.accounts).filter(id=>{ const a=enrollAction(id, now); return a && a.k!=="submit"; });
   const submit=Object.keys(S.accounts).filter(id=>enrollAction(id, now)?.k==="submit");
-  const end=S.meta.dayEnd||"17:00", [eh,em]=end.split(":").map(Number), left=(eh*60+em)-(now.getHours()*60+now.getMinutes());
   const rows=[];
-  if(nextUp) rows.push({t:`Next: ${displayClock(nextUp.time)} · ${nice(S.accounts[nextUp.id]?.name||"")}`, s:COMMITMENT_KINDS[nextUp.kind]||"Follow-up", open:nextUp.id, tone:"info"});
   if(instToday.length) rows.push({t:`${instToday.length} install${instToday.length===1?"":"s"} today`, s:instToday.map(id=>nice(S.accounts[id].name)).slice(0,2).join(", "), open:instToday[0], tone:"warn"});
   if(instTomorrow.length) rows.push({t:`${instTomorrow.length} install${instTomorrow.length===1?"":"s"} tomorrow`, s:"Confirm the time with the customer", open:instTomorrow[0]});
-  const over=due.filter(r=>r.overdue).length, dueNow=due.length-over;
-  if(dueNow) rows.push({t:`${dueNow} follow-up${dueNow===1?"":"s"} due today`, s:timed.length?`${timed.length} at a set time`:"Any time today", tab:"saves"});
-  if(over) rows.push({t:`${over} overdue follow-up${over===1?"":"s"}`, s:"Reschedule or close them out", tab:"saves", tone:"bad"});
-  if(submit.length) rows.push({t:`${submit.length} enrollment${submit.length===1?"":"s"} to submit`, s:"Agreed but not yet submitted to Duke", tab:"saves", tone:"warn"});
-  if(needs.length) rows.push({t:`${needs.length} customer${needs.length===1?"":"s"} need a next step`, s:"Install confirmation or bill credit", tab:"saves"});
-  if(planned.length) rows.push({t:`${planned.length} planned stop${planned.length===1?"":"s"}`, s:"Open the route", route:true});
-  if(left>0 && left<12*60) rows.push({t:`${Math.floor(left/60)}h ${left%60}m until ${displayClock(end)}`, s:"Field time left today", quiet:true});
+  if(submit.length) rows.push({t:`${submit.length} enrollment${submit.length===1?"":"s"} to submit`, s:"Agreed but not yet submitted to Duke", jump:"sec-cust", tone:"warn"});
+  if(needs.length) rows.push({t:`${needs.length} customer${needs.length===1?"":"s"} need a next step`, s:"Install confirmation or bill credit", jump:"sec-cust"});
   if(!rows.length) return "";
-  return `<div class="glance">${rows.map(r=>`<button class="gl-row ${r.tone||""}" ${r.open?`data-open="${esc(r.open)}"`:r.tab?`data-act="gltab" data-t="${r.tab}"`:r.route?`data-act="glroute"`:"disabled"}><span><b>${esc(r.t)}</b><small>${esc(r.s)}</small></span>${r.quiet?"":"<i>›</i>"}</button>`).join("")}</div>`;
+  return `<div class="glance">${rows.map(r=>`<button class="gl-row ${r.tone||""}" ${r.open?`data-open="${esc(r.open)}"`:r.jump?`data-act="todayjump" data-to="${r.jump}"`:"disabled"}><span><b>${esc(r.t)}</b><small>${esc(r.s)}</small></span>${r.quiet?"":"<i>›</i>"}</button>`).join("")}</div>`;
+}
+// The one stop to do next, and why. Timed comebacks first, then anything due, then saved stops.
+function nextUpToday(now=new Date()){
+  const hm=pad(now.getHours())+":"+pad(now.getMinutes());
+  const due=returnsList().filter(r=>(r.overdue||r.due) && !S.accounts[r.id]?.suppressed);
+  const timed=due.filter(r=>r.due && isClockTime(r.time) && r.time>=hm).sort((x,y)=>x.time.localeCompare(y.time))[0];
+  if(timed) return {id:timed.id, why:`Come back at ${displayClock(timed.time)}`, tone:"info"};
+  const any=due.find(r=>!r.time || !isClockTime(r.time) || r.overdue);
+  if(any) return {id:any.id, why:any.overdue?`Come back · overdue since ${fmtDate(any.date)}`:"Come back today", tone:any.overdue?"bad":"warn"};
+  const saved=clusters(Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !S.accounts[id].suppressed && !(lastVisit(id) && todayStr(new Date(lastVisit(id).at))===todayStr(now)))).flatMap(c=>c.ids)[0];
+  if(saved) return {id:saved, why:"Saved for today"};
+  return null;
+}
+// Comebacks, soonest first. "firm" = confirmed appointments, "calls" = flexible callbacks.
+function followUps(filter="all"){
+  const list=returnsList().filter(r=>filter==="all" || (filter==="firm" ? r.kind==="confirmed" : r.method==="call" && r.kind!=="confirmed"));
+  const tag=r=>`<span class="pill ${r.overdue?"bad":r.due?"warn":""}">${r.overdue?"Overdue · "+fmtDate(r.date):r.due?"Today":fmtDate(r.date)}${r.time?" · "+esc(isClockTime(r.time)?displayClock(r.time):r.time):""}${r.endTime?"–"+esc(isClockTime(r.endTime)?displayClock(r.endTime):r.endTime):""}</span>${r.kind==="confirmed"?'<span class="pill good">Confirmed</span>':""}`;
+  return list.length ? `<div class="list">${list.map(r=>accountRow(r.id,tag(r))).join("")}</div>` : "";
+}
+function showOnMap(id){
+  UI.routeMode="map"; if(UI.sheet){ UI.sheet=null; $("#sheet").hidden=true; }
+  setTab("route");
+  let tries=0; const go=()=>{ if(_fmMap && document.getElementById("fm-map")===_fmMap.getContainer()) goToStop(id); else if(++tries<40) setTimeout(go,100); };
+  setTimeout(go,50);
 }
 function viewToday(){
-  const month = todayStr().slice(0,7), st = stats(month), tgt = Number(S.meta.target)||200;
-  const due = returnsList().filter(r=>r.overdue||r.due);
-  const dueIds = new Set(due.map(r=>r.id));
-  const planned = Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
-  const todayVisits = allVisits().filter(v=>todayStr(new Date(v.at))===todayStr());
-  const byZip = {}; planned.forEach(id=>{ const z=S.accounts[id].zip||"No ZIP"; (byZip[z]=byZip[z]||[]).push(id); });
-  let html = `<div class="route-h"><h1>Today</h1></div>${glanceCard(due, planned)}${workdayCard()}<div id="wx">${wxCardHtml()}</div><div class="tiles">
-    <div class="tile"><div class="n">${st.kw.toFixed(1)}<span class="muted" style="font-size:var(--fs-md)"> / ${tgt} kW</span></div><div class="l">This month</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
-    <div class="tile"><div class="n">${st.optins}<span class="muted" style="font-size:var(--fs-md)"> opt-in${st.optins===1?"":"s"}</span></div><div class="l">${st.hours.toFixed(1)} h of visits this month</div></div>
-  </div>`;
-  html += installsSection(7);
-  html += `<div class="section-h"><h2>Returns due</h2><span class="muted">${due.length}</span></div>`;
-  html += due.length ? `<div class="list">${due.map(r=>accountRow(r.id, `<span class="pill ${r.overdue?"bad":"warn"}">${r.overdue?"Overdue "+fmtDate(r.date):"Today"}${r.time?" "+esc(isClockTime(r.time)?displayClock(r.time):r.time):""}</span>${r.kind==="confirmed"?'<span class="pill good">Confirmed</span>':r.kind==="vague"?'<span class="pill">Flexible</span>':""}`)).join("")}</div>` : `<div class="card muted small">No returns due today.</div>`;
-  html += `<div class="section-h"><h2>Planned stops</h2><span class="muted">${planned.length}</span></div>`;
-  if(planned.length){ const unb = planned.filter(id=>!S.notes[id]?.brief).length; if(unb) html += `<div class="card small spread" style="margin-bottom:4px"><span>${unb} planned stop${unb===1?" has":"s have"} no brief yet.</span><button class="btn" data-act="reqtoday">Copy research request</button></div>`; for(const c of clusters(planned)) html += `<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span>${c.ids.length}</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`; }
-  else html += `<div class="card small muted">Star the stops you're working today. They group here by street, in list order.</div>`;
-  html += `<div class="section-h"><h2>Logged today</h2><span class="muted">${todayVisits.length} visit${todayVisits.length===1?"":"s"}</span></div>`;
-  html += todayVisits.length ? `<div class="list">${todayVisits.slice().reverse().map(v=>accountRow(v.accountId)).join("")}</div>` : `<div class="card small muted">Visits you log today show up here.</div>`;
-  return html;
+  const now=new Date(), month=todayStr(now).slice(0,7), st=stats(month), tgt=Number(S.meta.target)||200;
+  const due=returnsList().filter(r=>r.overdue||r.due), dueIds=new Set(returnsList().map(r=>r.id));
+  const saved=Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
+  const todayVisits=allVisits().filter(v=>todayStr(new Date(v.at))===todayStr(now));
+  const customers=Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll);
+  const dateLine=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div><button class="round-btn" data-tab="search" aria-label="Find a stop"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>`;
+  if(!Object.keys(S.accounts).length) return h+firstRun();
+  // Three numbers
+  const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
+  h+=`<div class="t3s">${tile(todayVisits.length,todayVisits.length===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog)}${tile(due.length,"due back",'data-act="todayjump" data-to="sec-back"')}${tile(`${Math.round(st.kw*10)/10}<small>/${tgt}</small>`,"kW this month",'data-act="todayjump" data-to="sec-cust"')}</div>`;
+  if(UI.todayLog) h+= todayVisits.length ? `<div class="list">${todayVisits.slice().reverse().map(v=>accountRow(v.accountId)).join("")}</div>` : `<p class="muted small" style="margin:4px 2px 12px">Visits you log today show up here.</p>`;
+  // Next up
+  const nx=nextUpToday(now);
+  if(nx){ const a=S.accounts[nx.id];
+    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b"><button class="btn primary" data-act="showonmap" data-id="${esc(nx.id)}">Go</button><button class="btn" data-open="${esc(nx.id)}">Open</button></div></section>`;
+  } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary" data-act="glroute">Open the map</button></div></section>`;
+  h+=glanceCard(due, saved, now);
+  h+=`<div id="wx">${wxCardHtml()}</div>`;
+  h+=workdayCard(now);
+  // Three sections: Come back · Saved · Customers
+  h+=`<div class="section-h" id="sec-back"><h2>Come back</h2><span class="muted">${returnsList().length}</span></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
+  h+=`<div class="section-h"><h2>Saved</h2><span class="muted">${saved.length}</span></div>`;
+  if(saved.length){ const unb=saved.filter(id=>!S.notes[id]?.brief).length;
+    for(const c of clusters(saved)) h+=`<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span>${c.ids.length}</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`;
+    if(unb) h+=`<button class="btn ghost block" data-act="reqtoday">Copy research request for ${unb} saved stop${unb===1?"":"s"}</button>`;
+  } else h+=`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
+  h+=`<div class="section-h" id="sec-cust"><h2>Customers</h2><span class="muted">${customers.length}</span></div>`;
+  if(customers.length){
+    const stagePill=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return `<span class="pill ${x?"warn":""}">${esc(x?x.t:STAGE_LABEL[e.stage])}${e.install&&e.stage==="install_scheduled"?" · "+esc(fmtDate(e.install)):""}</span>`; };
+    const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
+    h+=installsSection(0)+`<div class="list">${[...needs,...rest].map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
+  } else h+=`<p class="muted small sec-empty">Businesses you enroll show up here with their next step.</p>`;
+  return h;
 }
 
 /* In-memory search index. Reuse only during consecutive queries over the current workspace. */
@@ -2149,14 +2239,24 @@ function viewInsightsBase(quality=""){
   UI.month = UI.month && months.includes(UI.month) ? UI.month : cur;
   const st = stats(UI.month), tgt=Number(S.meta.target)||200;
   const mLabel = m => { const [y,mm]=m.split("-").map(Number); return new Date(y,mm-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"}); };
-  let html = `<div class="route-h"><h1>More</h1></div><div class="row" style="margin-bottom:12px"><select id="monthSel" aria-label="Month" style="width:auto">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
-  <div class="tiles">
-    <div class="tile"><div class="n">${st.optins}<span class="muted" style="font-size:var(--fs-md)"> opt-in${st.optins===1?"":"s"}</span></div><div class="l">${st.hours.toFixed(1)} h of visits${st.perHour?` · ${st.perHour.toFixed(2)} per hour`:""}</div></div>
-    <div class="tile"><div class="n">${st.kw.toFixed(1)}</div><div class="l">Rep-recorded visit kW of ${tgt} target</div><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
-    <div class="tile"><div class="n">${st.visits}</div><div class="l">Visits</div></div>
+  const cloud=Store.mode==="cloud", sync=cloud?`<span class="you-sync ok">● Synced across your devices</span>`:Store.mode==="local"?`<button class="you-sync warn" data-act="backup">● On this phone · Back up</button>`:`<span class="you-sync">Loading…</span>`;
+  let html = `<div class="today-h"><div><h1>${esc(S.meta.repName?S.meta.repName.split(" ")[0]:"You")}</h1><p>${sync}</p></div><select id="monthSel" aria-label="Month" class="you-month">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
+  <div class="t3s">
+    <div class="t3"><b>${st.optins}</b><span>opt-in${st.optins===1?"":"s"}${st.perHour?` · ${st.perHour.toFixed(2)}/h`:""}</span></div>
+    <div class="t3"><b>${Math.round(st.kw*10)/10}<small>/${tgt}</small></b><span>kW recorded</span><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
+    <div class="t3"><b>${st.visits}</b><span>visit${st.visits===1?"":"s"}${st.hours>=0.1?` · ${st.hours.toFixed(1)} h`:""}</span></div>
+  </div>`;
+  // Your list: the three ways stops arrive
+  html += `<div class="section-h"><h2>Your list</h2><span class="muted">${Object.keys(S.accounts).length} stops</span></div><div class="trio"><button data-act="import" aria-label="Import list"><b>Import</b><span>A list file</span></button><button data-act="dirpaste" aria-label="Paste directory"><b>Paste</b><span>A directory</span></button><button data-act="add" aria-label="Add business"><b>Add</b><span>One business</span></button></div>`;
+  const inst=S.meta.installer, researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length;
+  const row=(act,t,sub,extra="")=>`<button class="grow" data-act="${act}"${extra}><span><b>${t}</b><small>${sub}</small></span><i>›</i></button>`;
+  html += `<div class="section-h"><h2>Tools</h2></div><div class="glist">
+    ${row("briefme","Research",`${researched} of ${Object.keys(S.accounts).length} stops researched`)}
+    ${row("instedit","Installer",inst?esc((inst.name||"Installer")+" · "+inst.place)+(inst.ll?"":" · not found on the map yet"):"Add who installs and where they start")}
+    ${row("wd-csv","Hours and miles","Export for mileage and timesheets")}
   </div>`;
   { const mt=monthTotals(UI.month);
-    html += `<div class="section-h"><h2>Hours and miles</h2><span class="muted">${mt.days} day${mt.days===1?"":"s"}</span></div><div class="card wd-month">${mt.days?`<div class="wd-tot"><span><b>${fmtDur(mt.work)}</b> worked</span><span><b>${fmtDur(mt.drive)}</b> driving</span><span><b>${fmtDur(mt.field)}</b> field</span><span><b>${fmtDur(mt.meeting)}</b> meetings</span><span><b>${mt.allMiles}</b> mi${mt.between?` <span class="muted">(incl. ${Math.round(mt.between*10)/10} est.)</span>`:""}</span></div>`:`<p class="muted small" style="margin:0">Time your day from the Workday card on Today.</p>`}<button class="btn" data-act="wd-csv" style="margin-top:10px">Export hours and miles</button></div>`; }
+    if(mt.days) html += `<div class="section-h"><h2>Hours and miles</h2><span class="muted">${mt.days} day${mt.days===1?"":"s"}</span></div><div class="card wd-month">${mt.days?`<div class="wd-tot"><span><b>${fmtDur(mt.work)}</b> worked</span><span><b>${fmtDur(mt.drive)}</b> driving</span><span><b>${fmtDur(mt.field)}</b> field</span><span><b>${fmtDur(mt.meeting)}</b> meetings</span><span><b>${mt.allMiles}</b> mi${mt.between?` <span class="muted">(incl. ${Math.round(mt.between*10)/10} est.)</span>`:""}</span></div>`:`<p class="muted small" style="margin:0">Time your day from the Workday card on Today.</p>`}</div>`; }
   html += `<div class="section-h"><h2>Outcomes</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
@@ -2175,12 +2275,7 @@ function viewInsightsBase(quality=""){
   if(st.visits) html += `<div class="section-h"><h2>Discovery source</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(DISCOVERY_LABELS[kind],row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
 
 
-  html += `<div class="section-h"><h2>Your list</h2></div><div class="row"><button class="btn" data-act="import">Import list</button><button class="btn" data-act="dirpaste">Paste directory</button><button class="btn" data-act="add">Add business</button></div>`;
   html += quality;
-  const inst=S.meta.installer;
-  html += `<div class="section-h"><h2>Installer</h2></div>` + (inst
-    ? `<div class="card spread"><div><b>${esc(inst.name||"Installer")}</b><div class="muted small">Works from ${esc(inst.place)}${inst.ll?"":" · location not found yet"}</div></div><button class="btn" data-act="instedit">Change</button></div>`
-    : `<div class="card"><p class="small muted" style="margin:0 0 8px">Add who installs your enrollments and the town they work from. Install runs on the map start and end there.</p><button class="btn" data-act="instedit">Add installer</button></div>`);
   html += `<details class="fold"><summary>Settings and backup</summary><div class="inner stack">
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
     <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="repName">Your name (for labels)</label><input id="repName" type="text" autocomplete="name" value="${esc(S.meta.repName||"")}"></div><div class="field" style="flex:1"><label for="repPhone">Your phone</label><input id="repPhone" type="tel" autocomplete="tel" value="${esc(S.meta.repPhone||"")}"></div></div>
@@ -2407,30 +2502,26 @@ function viewRoute(){
   const mode = UI.routeMode==="list" ? "list" : "map";
   const f = date===today ? (UI.availabilityFilter||"all") : "all";
   const ids = availabilityIds(allIds, f, now);
-  // Hours chips: evidence-backed (confirmed or published hours), today only
-  const counts = date===today ? Object.fromEntries(Object.keys(AVAILABILITY_FILTERS).map(k=>[k, k==="all"?allIds.length:availabilityIds(allIds,k,now).length])) : null;
-  // "Open now" is always offered: it also filters the businesses on the map, not just your stops.
-  const chips = counts ? Object.entries(AVAILABILITY_FILTERS).filter(([k])=>k==="all"||k==="open"||f===k||(mode==="list"&&counts[k])).map(([k,t])=>`<button class="chip${k==="open"?" chip-open":""}" data-af="${k}" aria-pressed="${f===k}">${k==="open"?'<span class="dot-open" aria-hidden="true"></span>':""}${k==="all"?"All":esc(t)}${allIds.length?` <span class="muted">${counts[k]}</span>`:""}</button>`).join("") : "";
-  const toggle = `<div class="route-mode-toggle${mode==="map"?" compact":""}"><button aria-pressed="${mode==="map"}" data-mode="map">Map</button><button aria-pressed="${mode==="list"}" data-mode="list">List</button></div>`;
   let h = inboxBanner();
   if(mode === "map"){
-    // The map always shows, even with no stops or a filter that matches none: search, location and pins still work.
-    h += `<div class="map-bar">${toggle}${chips?`<div class="chips" role="group" aria-label="Hours">${chips}</div>`:""}</div>`;
+    // The map fills the screen. Search, "+", quick filters and tools float over it (see buildOverlays).
     const _snapIds = ids.slice();
     if(typeof document !== "undefined" && typeof document.getElementById === "function") setTimeout(()=>initMap(_snapIds), 0);
     return h + `<div id="fm-map"></div>`;
-  } else {
-    h += `<div class="route-h" style="padding:0 14px"><h1>Explore</h1><span class="muted">${ids.length}${ids.length!==allIds.length?" of "+allIds.length:""} stop${allIds.length===1?"":"s"}</span></div>` + toggle;
-    if(chips) h += `<div class="chips" role="group" aria-label="Hours" style="padding:0 14px">${chips}</div>`;
-    h += `<div class="quick-actions" style="padding:0 14px"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="findstop">Find a stop</button><button class="btn" data-act="prep">Prepare territory</button><button class="btn" data-act="centers">Shopping centers</button></div>`;
-    if(UI.prepBatch) h += `<p class="small muted" style="padding:0 14px">Assignment list · ${esc(S.meta.batches?.find(b=>b.id===UI.prepBatch)?.file||"Selected import")}</p>`;
   }
+  // Hours chips: evidence-backed (confirmed or published hours), today only
+  const counts = date===today ? Object.fromEntries(Object.keys(AVAILABILITY_FILTERS).map(k=>[k, k==="all"?allIds.length:availabilityIds(allIds,k,now).length])) : null;
+  const chips = counts ? Object.entries(AVAILABILITY_FILTERS).filter(([k])=>k==="all"||k==="open"||f===k||counts[k]).map(([k,t])=>`<button class="chip${k==="open"?" chip-open":""}" data-af="${k}" aria-pressed="${f===k}">${k==="open"?'<span class="dot-open" aria-hidden="true"></span>':""}${k==="all"?"All":esc(t)}${allIds.length?` <span class="muted">${counts[k]}</span>`:""}</button>`).join("") : "";
+  h += `<div class="list-h"><button class="back" data-mode="map" aria-label="Back to the map">‹ Map</button><h1>Stops</h1><span class="muted">${ids.length}${ids.length!==allIds.length?" of "+allIds.length:""}</span></div>`;
+  if(chips) h += `<div class="chips list-chips" role="group" aria-label="Hours">${chips}</div>`;
+  h += `<div class="quick-actions list-acts"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="prep">Prepare territory</button><button class="btn" data-act="centers">Shopping centers</button></div>`;
+  if(UI.prepBatch) h += `<p class="small muted" style="padding:0 16px">Assignment list · ${esc(S.meta.batches?.find(b=>b.id===UI.prepBatch)?.file||"Selected import")}</p>`;
   if(!Object.keys(S.accounts).length) return h + firstRun();
   if(!allIds.length) return h + `<div class="empty">No active stops on ${esc(fmtDate(date))}. Review set-aside stops in Prepare territory.</div>`;
   if(!ids.length) return h + `<div class="empty">No stops match this hours filter.</div>`;
 
   // List mode (original view)
-  h += `<div style="padding:0 14px"><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
+  h += `<div><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
   if(routeHoursResearch(ids,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
   h += `</div>`;
   const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted"];
@@ -2454,27 +2545,7 @@ function viewRoute(){
     flush();
     h += "</section>";
   });
-  if(shown < ids.length) h += `<div style="padding:0 14px 24px"><button class="btn" data-act="routeall" style="width:100%">Show all ${ids.length} stops</button><p class="muted small" style="margin-top:6px">Showing the first ${shown}. Search finds any stop.</p></div>`;
-  return h;
-}
-function viewSaves(){
-  const filter=UI.pipelineFilter||"all";
-  const list=returnsList().filter(r=>filter==="all" || (filter==="firm" ? r.kind==="confirmed" : r.method==="call" && r.kind!=="confirmed")), due=list.filter(r=>r.overdue||r.due), later=list.filter(r=>!r.overdue&&!r.due), dueIds=new Set(due.map(r=>r.id));
-  const saved=filter==="all"?Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id)):[];
-  const tag=r=>`<span class="pill ${r.overdue?"bad":r.due?"warn":""}">${r.overdue?"Overdue · ":""}${fmtDate(r.date)} · ${esc(COMMITMENT_KINDS[r.kind]||"Follow-up")}${r.time?" "+esc(r.time):""}${r.endTime?"–"+esc(r.endTime):""}</span>`;
-  let h=`<div class="route-h"><h1>Pipeline</h1></div><div class="quick-actions" aria-label="Filter follow-ups">${Object.entries({all:"All",firm:"Firm appointments",calls:"Flexible callbacks"}).map(([key,label])=>`<button class="btn" data-act="pipelinefilter" data-filter="${key}" aria-pressed="${filter===key}">${label}</button>`).join("")}</div>`;
-  if(due.length) h+=`<div class="section-h" style="margin-top:0"><h2>Due</h2></div><div class="list">${due.map(r=>accountRow(r.id,tag(r))).join("")}</div>`;
-  if(saved.length) h+=`<div class="section-h"><h2>Saved</h2></div><div class="list">${saved.map(id=>accountRow(id)).join("")}</div>`;
-  if(later.length) h+=`<div class="section-h"><h2>Coming up</h2></div><div class="list">${later.map(r=>accountRow(r.id,tag(r))).join("")}</div>`;
-  if(filter==="all") h+=installsSection(0);
-  const customers=filter==="all"?Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll):[];
-  if(customers.length){
-    const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
-    const stagePill=id=>{ const e=S.notes[id].enroll, a=enrollAction(id); return `<span class="pill ${a?"warn":""}">${esc(a?a.t:STAGE_LABEL[e.stage])}${e.install&&e.stage==="install_scheduled"?" · "+esc(fmtDate(e.install)):""}</span>`; };
-    if(needs.length) h+=`<div class="section-h"><h2>Customers · next step</h2></div><div class="list">${needs.map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
-    if(rest.length) h+=`<div class="section-h"><h2>Customers</h2></div><div class="list">${rest.map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
-  }
-  if(!due.length&&!saved.length&&!later.length&&!customers.length) h+=`<div class="empty">${filter==="all"?"Tap the bookmark on a stop to save it here.":"No matching follow-ups."}</div>`;
+  if(shown < ids.length) h += `<div style="padding:0 0 24px"><button class="btn" data-act="routeall" style="width:100%">Show all ${ids.length} stops</button><p class="muted small" style="margin-top:6px">Showing the first ${shown}. Search finds any stop.</p></div>`;
   return h;
 }
 function openBriefMe(){
@@ -3510,7 +3581,6 @@ function workdayCard(now=new Date()){
   const btn=(k,label)=>`<button class="wd-btn${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}">${label}</button>`;
   let h=`<section class="wd card"><div class="wd-head"><h2>Workday</h2><button class="wd-link" data-act="wd-add">Add earlier time</button></div>`;
   if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
-  else if(!es.length) h+=`<p class="muted small" style="margin:2px 0 10px">Tap what you're doing now. Tap again when it changes.</p>`;
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   if(cur) h+=`<button class="wd-end" data-act="wd-end">End day</button>`;
   if(es.length){
@@ -3619,6 +3689,7 @@ document.addEventListener("click", async e => {
   const bt = e.target.closest("[data-btab]"); if(bt){ UI.briefTab=bt.dataset.btab; UI.sheet&&UI.sheet.refresh(); return; }
   const sf = e.target.closest("[data-srcf]"); if(sf){ UI.srcFilter=sf.dataset.srcf; UI.sheet&&UI.sheet.refresh(); return; }
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
+  const tabBtn = e.target.closest("#view [data-tab], #sheet [data-tab]"); if(tabBtn){ if(UI.sheet) dismissSheet?.(); setTab(tabBtn.dataset.tab); return; }
   const b = e.target.closest("[data-act]"); if(!b) return;
   const id=b.dataset.id, act=b.dataset.act;
   if(act==="findstop") setTab("search");
@@ -3628,7 +3699,9 @@ document.addEventListener("click", async e => {
   else if(act==="savecredit") saveCreditCheck(id);
   else if(act==="printlabel") printLabel(id, b.dataset.kind);
   else if(act==="glroute"){ UI.routeMode="map"; setTab("route"); }
-  else if(act==="gltab") setTab(b.dataset.t);
+  else if(act==="todaylog"){ UI.todayLog=!UI.todayLog; render(); }
+  else if(act==="todayjump") document.getElementById(b.dataset.to)?.scrollIntoView({behavior:"smooth",block:"start"});
+  else if(act==="showonmap") showOnMap(id);
   else if(act==="existing") openExisting(id);
   else if(act==="saveexisting") saveExisting(id);
   else if(act==="retics"){ const a=S.accounts[id], r=S.notes[id]?.ret; if(a&&r?.date){ const how=r.method==="call"?"Call":r.method==="text"?"Text":"Stop by";
@@ -3714,7 +3787,6 @@ document.addEventListener("click", async e => {
   }
   else if(act==="prepreview") openPrepDecision(id);
   else if(act==="saveprep") await UI.savePrep();
-  else if(act==="pipelinefilter"){ UI.pipelineFilter=b.dataset.filter; render(); }
   else if(act==="editplan") openCommitmentPlan(id);
   else if(act==="saveplan") await UI.savePlan();
   else if(["clearret","completeret","markattempted"].includes(act)){
@@ -3997,7 +4069,9 @@ function loadLeaflet(cb){
   _leafletLoading = true;
   const sources = [["vendor/leaflet/leaflet.css","vendor/leaflet/leaflet.js"],["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"]];
   const tryAt = i => {
-    if(i>=sources.length){ _leafletLoading=false; _leafletCallbacks=[]; toast("Map couldn't load. The list view still works."); return; }
+    if(i>=sources.length){ _leafletLoading=false; _leafletCallbacks=[];
+      document.querySelectorAll("#fm-map").forEach(el=>{ if(!el.querySelector(".fm-fallback")) el.innerHTML=`<div class="fm-fallback"><b>The map couldn't load</b><span>Check your signal. Your stops are all in the list.</span><button class="btn primary" data-mode="list">Show the list</button></div>`; });
+      return; }
     const [cssHref, jsSrc] = sources[i];
     const css=document.createElement("link"); css.rel="stylesheet"; css.href=cssHref; document.head.appendChild(css);
     const js=document.createElement("script"); js.src=jsSrc;
@@ -4282,7 +4356,7 @@ function labelHtml(id, kind){
   return `<div class="label">${head}${body}${me?`<div class="lb-me">${esc(me)}</div>`:""}</div>`;
 }
 function printLabel(id, kind){
-  if(!S.meta.repName && !S.meta.repPhone){ toast("Tip: add your name and phone in More → Settings to put them on labels."); }
+  if(!S.meta.repName && !S.meta.repPhone){ toast("Tip: add your name and phone in You → Settings to put them on labels."); }
   const el=document.getElementById("printArea"); el.innerHTML=labelHtml(id, kind);
   document.body.classList.add("printing-label");
   const done=()=>{ document.body.classList.remove("printing-label"); el.innerHTML=""; window.removeEventListener("afterprint",done); };
@@ -4480,47 +4554,35 @@ function buildOverlays(){
   const ids=_fmIds, today=todayStr();
   const counts={}; ids.forEach(id=>{ const k=accountStatus(id).k; counts[k]=(counts[k]||0)+1; });
 
-  // Legend: compact pill by default; expanded rows filter the map
-  const sf=UI.mapStatusFilter||"all", keys=Object.keys(PIN_STYLES).filter(k=>counts[k]);
-  if(!keys.length){ /* nothing on the map yet: no empty legend pill */ }
-  else if(!UI.mapLegendOpen){
-    const total=keys.reduce((t,k)=>t+counts[k],0);
-    const leg=_overlay(`<button class="fm-leg-mini" aria-label="Your stops by status. Tap to filter." aria-expanded="false">${keys.length===1?`<span><i style="background:${PIN_STYLES[keys[0]].fill}"></i>${total} ${esc(String(PIN_LABEL[keys[0]]||"").toLowerCase())}</span>`:keys.map(k=>`<span><i style="background:${PIN_STYLES[k].fill}"></i>${counts[k]}</span>`).join("")}${sf!=="all"?"<span>· filtered</span>":""}<span class="fm-leg-car" aria-hidden="true">▾</span></button>`, "fm-legend mini");
-    leg.querySelector("button").addEventListener("click",()=>{ UI.mapLegendOpen=true; buildOverlays(); });
-  } else {
-    const rows=keys.map(k=>{ const g=STATUS_GROUP(k), on=sf===g;
-      return `<button class="fm-leg-row${on?" on":""}${sf!=="all"&&!on?" dim":""}" data-sf="${g}" aria-pressed="${on}"><i style="background:${PIN_STYLES[k].fill}"></i><span>${PIN_LABEL[k]}</span><b>${counts[k]}</b></button>`; }).join("");
-    const leg=_overlay(`<div class="fm-leg-h"><span>Show</span><span>${sf!=="all"?`<button data-sf="all" class="fm-leg-clear">All</button>`:""}<button class="fm-leg-hide" aria-label="Collapse legend">Hide</button></span></div>${rows}`, "fm-legend");
-    leg.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = b.dataset.sf==="all"||UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; mapRefresh(); }));
-    leg.querySelector(".fm-leg-hide").addEventListener("click",()=>{ UI.mapLegendOpen=false; buildOverlays(); });
-  }
+  // Top: one search field with "+" beside it (add a business), then three quick filters. Like Apple Maps.
+  const sf=UI.mapStatusFilter||"all", open=UI.availabilityFilter==="open";
+  const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const qf=(attr,on,label,dot)=>`<button class="fm-chip${on?" on":""}" ${attr} aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
+  const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="Search a business or address">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',18)}<span>Search a business or address</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic('<path d="M12 5v14M5 12h14"/>',22)}</button></div>
+    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}</div>`, "fm-head");
+  head.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
+  head.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; UI.mapPanel=null; mapRefresh(); });
+  head.querySelector('[data-af]').addEventListener("click",()=>{ UI.availabilityFilter=open?"all":"open"; haptic(6); render(); setTimeout(()=>drawBizPins(),0); });
+  head.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; haptic(6); mapRefresh(); }));
 
-  // Toolbar (bottom-right)
-  const routing=!!UI.mapRoute?.ids?.length;
-  const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  // Right: three round buttons. Layers (map style, areas, installs) · Route · Me.
+  const routing=!!UI.mapRoute?.ids?.length, nInst=S.meta.installer?pendingInstalls().length:0;
   const tb=_overlay(`
-    <button data-tool="search" aria-label="Search an address or business">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}<small>Search</small></button>
-    <button data-tool="layers" aria-label="Map layers" aria-pressed="${UI.mapPanel==="layers"}">${ic('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>')}<small>Layers</small></button>
-    <button data-tool="pin" aria-label="Drop a business pin" aria-pressed="${!!UI.placingPin}">${ic('<path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><path d="M12 7v6M9 10h6"/>')}<small>Pin</small></button>
-    ${S.meta.installer?(()=>{ const n=pendingInstalls().length; return `<button data-tool="installs" aria-label="Install runs${n?", "+n+" waiting":""}" aria-pressed="${UI.mapPanel==="installs"||!!UI.mapInstall}">${ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>')}${n?`<b>${n}</b>`:""}<small>Installs</small></button>`; })():""}
-    <button data-tool="areas" aria-label="Areas" aria-pressed="${UI.mapPanel==="areas"}">${ic('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')}<small>Areas</small></button>
-    <button data-tool="route" aria-label="${routing?"End route":"Plan route"}" aria-pressed="${routing}">${ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>')}<small>${routing?"End":"Route"}</small></button>
-    <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" stroke-opacity=".35"/>')}<small>Me</small></button>`, "fm-toolbar");
-  tb.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
-  tb.querySelector('[data-tool="layers"]').addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="layers"?null:"layers"; buildOverlays(); });
-  tb.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; mapRefresh(); });
+    <button data-tool="layers" aria-label="Map layers and areas" aria-pressed="${["layers","areas","installs"].includes(UI.mapPanel)}">${ic('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>')}${nInst?`<b>${nInst}</b>`:""}</button>
+    <button data-tool="route" aria-label="${routing?"End route":"Plan a route to the nearest stops"}" aria-pressed="${routing}">${routing?ic('<path d="M6 6l12 12M18 6L6 18"/>'):ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>')}</button>
+    <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic(_gpsWatch&&_gpsFollow?'<path d="M3 11l18-8-8 18-2-8z" fill="currentColor"/>':'<path d="M3 11l18-8-8 18-2-8z"/>')}</button>`, "fm-toolbar");
+  tb.querySelector('[data-tool="layers"]').addEventListener("click",()=>{ UI.mapPanel = ["layers","areas","installs"].includes(UI.mapPanel)?null:"layers"; buildOverlays(); });
   tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(UI.locState==="denied"){ openLocationHelp(); return; } _gpsFollow=true; if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); buildOverlays(); });
-  tb.querySelector('[data-tool="installs"]')?.addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="installs"?null:"installs"; buildOverlays(); });
   tb.querySelector('[data-tool="route"]').addEventListener("click",()=>{ if(UI.mapRoute?.ids?.length){ UI.mapRoute=null; saveRoute(); mapRefresh(); } else { _startGPS(); planMapRoute(); } });
-  tb.querySelector('[data-tool="areas"]').addEventListener("click",()=>{ UI.mapPanel = UI.mapPanel==="areas"?null:"areas"; buildOverlays(); });
 
   // Areas panel
   if(UI.mapPanel==="installs"){
     const inst=S.meta.installer||{}, runs=installRuns();
-    const body = !inst.ll ? `<p class="fm-area-empty">Couldn't place ${esc(inst.place||"the installer's town")} on the map. Update it in More → Installer.</p>`
+    const body = !inst.ll ? `<p class="fm-area-empty">Couldn't place ${esc(inst.place||"the installer's town")} on the map. Update it in You → Installer.</p>`
       : runs.length ? runs.map((r,i)=>`<div class="fm-run"><b>${r.date?esc(fmtDate(r.date)):"No install date yet"}</b><span>${r.ids.length+r.unplaced.length} stop${r.ids.length+r.unplaced.length===1?"":"s"}${r.miles?` · ~${Math.round(r.miles)} mi loop from ${esc(inst.place)}`:""}${r.unplaced.length?` · ${r.unplaced.length} not on map`:""}</span><div><button data-run-map="${i}" ${r.ids.length?"":"disabled"}>Show</button><button class="pri" data-run-send="${i}">Send</button></div></div>`).join("")
       : `<p class="fm-area-empty">No enrollments waiting for install.</p>`;
-    const panel=_overlay(`<div class="fm-leg-h">Installs · ${esc(inst.name||"Installer")}</div>${body}`, "fm-areas fm-runs");
+    const panel=_overlay(`<div class="fm-leg-h"><button class="fm-back" data-goto="layers">‹ Layers</button><span>Installs · ${esc(inst.name||"Installer")}</span></div>${body}`, "fm-areas fm-runs");
+    panel.querySelector("[data-goto]").addEventListener("click",()=>{ UI.mapPanel="layers"; buildOverlays(); });
     panel.querySelectorAll("[data-run-map]").forEach(b=>b.addEventListener("click",()=>{ const r=runs[+b.dataset.runMap]; UI.mapInstall={date:r.date}; UI.mapPanel=null; mapRefresh(); const lls=r.ids.map(geoOf).concat([inst.ll]); _fmMap.fitBounds(L.latLngBounds(lls),{paddingTopLeft:[24,130], paddingBottomRight:[76,190]}); }));
     panel.querySelectorAll("[data-run-send]").forEach(b=>b.addEventListener("click",()=>shareRun(runs[+b.dataset.runSend])));
   }
@@ -4532,7 +4594,9 @@ function buildOverlays(){
       <label class="fm-tog"><input type="checkbox" data-util ${S.meta.showUtility?"checked":""}><span>${esc(utilityName())} service area</span></label>
       <label class="fm-tog"><input type="checkbox" data-lmi ${S.meta.showLmi?"checked":""}><span>Low-to-moderate income tracts (HUD)</span></label>
       <label class="fm-tog"><input type="checkbox" data-out ${S.meta.showOutages?"checked":""}><span>Power outages now (Duke)</span></label>
-      <p class="fm-area-empty"><b>Tip:</b> press and hold anywhere for the address, the businesses there and the property owner.</p><p class="fm-area-empty">Satellite: NC OneMap and USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
+      <div class="fm-go"><button data-goto="areas"><span>Areas</span><b>${(S.meta.territories||[]).length||""}</b><i>›</i></button>${S.meta.installer?`<button data-goto="installs"><span>Install runs</span><b>${pendingInstalls().length||""}</b><i>›</i></button>`:""}</div>
+      <p class="fm-area-empty">Press and hold anywhere for the address, who's there and the owner.</p>`, "fm-areas fm-layers");
+    panel.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>{ UI.mapPanel=b.dataset.goto; buildOverlays(); }));
     panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); drawBizPins(); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
     panel.querySelector("[data-util]").addEventListener("change",e=>toggleUtilityLayer(e.target.checked));
     panel.querySelector("[data-satlabels]")?.addEventListener("change",async e=>{ S.meta.satLabels=e.target.checked; try{ await Store.saveMeta(); }catch(er){} setBaseLayer("sat"); });
@@ -4544,9 +4608,10 @@ function buildOverlays(){
     const terrs=S.meta.territories||[];
     const list=terrs.map(t=>{ const p=territoryProgress(t,ids), on=UI.mapTerritory===t.id;
       return `<div class="fm-area${on?" on":""}"><button class="fm-area-main" data-focus="${esc(t.id)}"><b>${esc(t.name)}</b><span>${p.worked} of ${p.total} worked · ${p.enrolled} enrolled</span><em style="--p:${p.pct}%"></em></button><button class="fm-area-x" data-del="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">✕</button></div>`; }).join("");
-    const panel=_overlay(`<div class="fm-leg-h">Areas</div>${list||`<p class="fm-area-empty">Outline the blocks you'll work, then route inside them.</p>`}<button class="fm-draw-btn" data-draw>+ Draw an area</button>`, "fm-areas");
+    const panel=_overlay(`<div class="fm-leg-h"><button class="fm-back" data-goto="layers">‹ Layers</button><span>Areas</span></div>${list||`<p class="fm-area-empty">Outline the blocks you'll work, then route inside them.</p>`}<button class="fm-draw-btn" data-draw>+ Draw an area</button>`, "fm-areas");
     panel.querySelectorAll("[data-focus]").forEach(b=>b.addEventListener("click",()=>{ const id=b.dataset.focus; UI.mapTerritory = UI.mapTerritory===id?null:id; const t=terrs.find(x=>x.id===id); if(UI.mapTerritory && t) _fmMap.fitBounds(L.latLngBounds(t.pts),{padding:[40,40]}); mapRefresh(); }));
     panel.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>deleteTerritory(b.dataset.del)));
+    panel.querySelector("[data-goto]").addEventListener("click",()=>{ UI.mapPanel="layers"; buildOverlays(); });
     panel.querySelector("[data-draw]").addEventListener("click",()=>{ UI.drawing={pts:[]}; UI.mapPanel=null; UI.mapTerritory=null; mapRefresh(); });
   }
 
@@ -4569,9 +4634,10 @@ function buildOverlays(){
     c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
     return;
   }
-  if(!UI.drawing && !UI.placingPin && !ids.length && Object.keys(S.accounts).length){
-    const c=_overlay(`<div class="fm-card-t">${UI.availabilityFilter==="open"?"None of your stops are open now":"No stops match this filter"}</div>${UI.availabilityFilter==="open"?`<div class="fm-card-s">Or their hours aren't known yet. Businesses that are open still show.</div>`:""}<div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button></div>`, "fm-card");
-    c.querySelector('[data-e="all"]').addEventListener("click",()=>{ UI.availabilityFilter="all"; render(); });
+  if(!UI.drawing && !UI.placingPin && Object.keys(S.accounts).length && (!ids.length || (sf!=="all" && !ids.some(pinVisible)))){
+    const c=_overlay(`<div class="fm-card-t">${sf==="return"?"No stops to come back to":sf==="unvisited"?"You've visited every stop":UI.availabilityFilter==="open"?"None of your stops are open now":"No stops match this filter"}</div>${UI.availabilityFilter==="open"?`<div class="fm-card-s">Or their hours aren't known yet. Businesses that are open still show.</div>`:""}<div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button><button data-e="list">List</button></div>`, "fm-card");
+    c.querySelector('[data-e="list"]').addEventListener("click",()=>{ UI.routeMode="list"; render(); });
+    c.querySelector('[data-e="all"]').addEventListener("click",()=>{ UI.availabilityFilter="all"; UI.mapStatusFilter="all"; render(); });
     return;
   }
 
@@ -4616,8 +4682,9 @@ function buildOverlays(){
   } else {
     let rem=0, vt=0, en=0;
     ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; const v=lastVisit(id); if(v && todayStr(new Date(v.at))===today) vt++; });
-    const stat=(v,l,cls)=>`<div class="${cls}"><b>${v}</b><span>${l}</span></div>`;
-    _overlay(stat(rem,"to knock","s1")+stat(vt,"today","s2")+stat(en,"enrolled","s3"), "fm-stats");
+    // One line, three numbers. Tap it for the list.
+    const pill=_overlay(`<button data-mode="list" aria-label="${rem} to knock, ${vt} visited today, ${en} enrolled. Show as a list."><span><b>${rem}</b> to knock</span><span><b>${vt}</b> today</span><span><b>${en}</b> enrolled</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button>`, "fm-stats");
+    pill.querySelector("button").addEventListener("click",()=>{ UI.routeMode="list"; render(); });
   }
 }
 
@@ -5623,12 +5690,11 @@ function initMap(ids){
     _fmIds=ids.slice();
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
     if(!_fmView){ try{ const v=JSON.parse(sessionStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
-    _fmMap=L.map(mapEl,{zoomControl:true, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
+    _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     // Credits: one small line in the corner ("ⓘ © OpenStreetMap"); tap it for every source.
     _fmMap.attributionControl.setPrefix(false);
     { const ac=_fmMap.attributionControl.getContainer(); ac.setAttribute("role","button"); ac.setAttribute("aria-label","Map credits"); ac.tabIndex=0;
       ac.addEventListener("click",e=>{ if(e.target.closest("a")) return; ac.classList.toggle("open"); }); }
-    _fmMap.zoomControl.setPosition("bottomleft");
     _fmMap.createPane("fmTerr").style.zIndex=350;
     setBaseLayer(S.meta.mapBase||"map");
     _terrLayer=L.layerGroup().addTo(_fmMap); _clusterLayer=L.layerGroup().addTo(_fmMap); _routeLayer=L.layerGroup().addTo(_fmMap);
@@ -5973,7 +6039,7 @@ $(".app").inert=true;
 $("#view").innerHTML=firstRun();
 Store.init();
 setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since]").forEach(el=>{ el.textContent=fmtDur((Date.now()-new Date(el.dataset.since))/60000); }); }, 30000);
-$("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from More.":"Loading…"));
+$("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from You.":"Loading…"));
 if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>

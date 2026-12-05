@@ -127,7 +127,7 @@ test('mobile recovery screen retries from a checkpoint and returns to the migrat
     assert.equal(data.meta._fieldMigration.phase,'copy');
     await page.getByRole('button',{name:'Retry recovery'}).click();
     await page.waitForFunction(()=>Store.mode==='cloud' && Store.ready);
-    await page.locator('header button[data-tab="search"]').click();
+    await page.locator('nav [data-tab="today"]').click();await page.locator('#view [data-tab="search"]').click();
     await page.locator('#q').fill('Synthetic Annex');
     await page.locator('[data-open="annex"]').click();
     assert.equal(await page.evaluate(()=>S.accounts[S.accounts.annex.discovery.anchorId].name),'Synthetic Workshop');

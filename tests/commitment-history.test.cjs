@@ -50,7 +50,7 @@ test('an availability window survives failed save, retry, rescheduling and compl
     await button('Save follow-up').click();
     await button('Mark attempted').waitFor();
     const orig=await page.evaluate(()=>note('s').ret.commitmentId);
-    assert.equal(await page.evaluate(()=>{UI.pipelineFilter='calls';return viewSaves().includes('Synthetic Studio');}),true);
+    assert.equal(await page.evaluate(()=>{return followUps('calls').includes('Synthetic Studio');}),true);
     await page.evaluate(()=>{window.originalSave=Store.saveNote; Store.saveNote=async()=>false;});
     await button('Mark attempted').click();
     assert.equal(await page.evaluate(()=>note('s').commitmentHistory.length),1);
@@ -61,8 +61,8 @@ test('an availability window survives failed save, retry, rescheduling and compl
     await page.getByLabel('Window end (optional)',{exact:true}).fill('');
     await button('Save follow-up').click();
     await button('Mark completed').waitFor();
-    assert.equal(await page.evaluate(()=>viewSaves().includes('Synthetic Studio')),false);
-    assert.equal(await page.evaluate(()=>{UI.pipelineFilter='firm';return viewSaves().includes('Synthetic Studio');}),true);
+    assert.equal(await page.evaluate(()=>followUps('calls').includes('Synthetic Studio')),false);
+    assert.equal(await page.evaluate(()=>{return followUps('firm').includes('Synthetic Studio');}),true);
     await button('Mark completed').click();
     await button('Plan follow-up').waitFor();
     await page.reload();

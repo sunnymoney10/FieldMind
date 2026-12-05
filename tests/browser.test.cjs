@@ -8,7 +8,7 @@ test('browser: mobile workflows and hostile imported evidence',async()=>{
   await page.goto('https://fieldmind.test/');
   await page.waitForFunction(()=>Store.mode==='local');
   assert.equal(await page.locator('nav.tabs button[data-tab]').count(),3);
-  await page.locator('header button[data-tab="search"]').click();
+  await page.locator('nav [data-tab="today"]').click();await page.locator('#view [data-tab="search"]').click();
   // The app starts empty (no built-in examples); seed one synthetic business with a public finding.
   await page.evaluate(()=>{ S.accounts.seed={id:'seed',name:'Synthetic Search Shop',addr:'200 Fictional Way',city:'Exampleton',bizType:'Retail'}; note('seed').evidence=[{id:'e1',source:'Synthetic source',claim:'Synthetic public claim',dim:'business',basis:'observed'}]; render(); });
   await page.locator('#q').fill('Synthetic Search');await page.locator('[data-open]').first().click();
@@ -50,7 +50,7 @@ test('mobile boot migrates a saved discovery once and restores its map destinati
     assert.equal(await page.evaluate(()=>localStorage.getItem('fieldmind.v1')),before);
     assert.deepEqual(await page.evaluate(()=>geoOf('found')),[35.5,-77.5]);
     assert.equal(await page.evaluate(()=>S.accounts[S.accounts.found.discovery.anchorId].name),'Synthetic Anchor');
-    await page.locator('header button[data-tab="search"]').click();
+    await page.locator('nav [data-tab="today"]').click();await page.locator('#view [data-tab="search"]').click();
     await page.locator('#q').fill('Synthetic Annex');
     await page.locator('[data-open="found"]').click();
     assert.ok(await page.locator('a[href*="35.5"][href*="77.5"]').count()>0);
