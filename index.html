@@ -419,6 +419,8 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .kc{position:absolute;left:8px;right:8px;bottom:8px;z-index:1200;background:var(--surface);color:var(--ink);border-radius:24px;box-shadow:0 14px 44px rgba(0,0,0,.30),0 0 0 1px rgba(0,0,0,.04);padding:8px 16px 16px;max-height:80%;overflow:auto;overscroll-behavior:contain;
   transform:translateY(calc(100% + 24px));transition:transform .34s cubic-bezier(.2,.9,.25,1.08);font-family:var(--body)}
 .kc.in{transform:none}
+.kc.floating{position:fixed;z-index:3000;bottom:calc(8px + env(safe-area-inset-bottom));max-height:86%}
+.kc-dim{position:fixed;inset:0;z-index:2999;background:rgba(10,12,14,.35)}
 @media (prefers-reduced-motion: reduce){.kc{transition:none}}
 .kc-grab{width:42px;height:5px;border-radius:3px;background:var(--line-strong);opacity:.6;margin:0 auto 10px}
 .kc-h{display:flex;gap:12px;align-items:flex-start}
@@ -716,7 +718,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .toast:not(:has(button)){padding:14px 18px!important}
 .toast button{border:0;background:none;color:#FF85B6;font:600 15px var(--body);min-height:44px;min-width:60px;padding:0 12px;border-radius:10px;cursor:pointer}
 /* one-tap outcomes on the business screen */
-.quick-log{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.quick-log{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
 .quick-log button{min-height:52px;border:0;border-radius:var(--r);background:var(--surface);color:var(--ink);font:600 13px/1.2 var(--body);padding:4px 6px;cursor:pointer}
 .quick-log button.pri{background:var(--tint);color:#fff}
 @media (prefers-color-scheme: dark){.quick-log button.pri{color:#000}}
@@ -3613,7 +3615,7 @@ document.addEventListener("click", async e => {
   const cl = e.target.closest("[data-cluster]"); if(cl){ UI.openCluster = UI.openCluster===cl.dataset.cluster?null:cl.dataset.cluster; render(); return; }
   const md = e.target.closest("[data-mode]"); if(md){ UI.routeMode=md.dataset.mode; render(); return; }
   const af = e.target.closest("[data-af]"); if(af){ UI.availabilityFilter=af.dataset.af; render(); setTimeout(()=>drawBizPins(),0); haptic(6); return; }
-  const ql = e.target.closest("[data-qlog]"); if(ql){ logQuickDisposition(ql.dataset.id, ql.dataset.qlog); return; }
+  const ql = e.target.closest("[data-qlog]"); if(ql){ kcStart(ql.dataset.id, ql.dataset.qlog); return; }
   const bt = e.target.closest("[data-btab]"); if(bt){ UI.briefTab=bt.dataset.btab; UI.sheet&&UI.sheet.refresh(); return; }
   const sf = e.target.closest("[data-srcf]"); if(sf){ UI.srcFilter=sf.dataset.srcf; UI.sheet&&UI.sheet.refresh(); return; }
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
@@ -4317,9 +4319,9 @@ function creditHint(level,devices){
 }
 function quickLogRow(id){
   const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
-  const b=(act,label,cls="")=>`<button class="${cls}" data-qlog="${act}" data-id="${esc(id)}">${label}</button>`;
+  const b=(act)=>{ const o=KC_OUT[act]; return `<button class="kc-o" data-qlog="${act}" data-id="${esc(id)}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,26)}<span>${o.t}</span></button>`; };
   const n=S.notes[id];
-  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent","No answer")}${b("followup","Come back")}${b("not_interested","Not interested")}${b("optin","Enrolled…","pri")}</div>${!n?.existing&&!n?.enroll?`<button class="btn ghost ql-existing" data-act="existing" data-id="${esc(id)}">Already has Duke's thermostat?</button>`:""}`;
+  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent")}${b("followup")}${b("not_interested")}${b("optin")}</div>${!n?.existing&&!n?.enroll?`<button class="btn ghost ql-existing" data-act="existing" data-id="${esc(id)}">Already has Duke's thermostat?</button>`:""}`;
 }
 // ---- Pins and clusters ----
 function makePin(id){
@@ -5720,8 +5722,8 @@ function stopInsight(id, now=new Date()){
 
 // ---- The card ----
 function kcHost(){
-  const host=document.getElementById("fm-map"); if(!host) return null;
-  if(KC.el && KC.el.isConnected) return KC.el;
+  const sheetOpen=!$("#sheet").hidden, map=document.getElementById("fm-map"), host=sheetOpen||!map?document.body:map;
+  if(KC.el && KC.el.isConnected){ if(KC.el.parentNode!==host){ host.appendChild(KC.el); } KC.el.classList.toggle("floating",host===document.body); return KC.el; }
   const el=document.createElement("div"); el.className="kc"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","false");
   if(typeof L!=="undefined"){ L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
   el.addEventListener("click",kcClick);
@@ -5731,7 +5733,7 @@ function kcHost(){
   el.addEventListener("pointermove",e=>{ if(y0==null) return; dy=Math.max(0,e.clientY-y0); el.style.transform=`translateY(${dy}px)`; });
   const end=()=>{ if(y0==null) return; el.style.transition=""; el.style.transform=""; if(dy>90) closeKnockCard(); y0=null; };
   el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
-  host.appendChild(el); KC.el=el; return el;
+  host.appendChild(el); el.classList.toggle("floating",host===document.body); KC.el=el; return el;
 }
 function kcShow(html){
   const el=kcHost(); if(!el) return;
@@ -5751,6 +5753,19 @@ function openKnockCard(id, step="main"){
   _fmMap?.closePopup(); KC.mode="stop"; KC.id=id; KC.biz=null; KC.step=step; KC.d={}; kcRender(); haptic();
 }
 function openBizCard(item){ _fmMap?.closePopup(); KC.mode="biz"; KC.biz=item; KC.id=null; KC.step="main"; kcRender(); haptic(); }
+// Start an outcome with its smart defaults, from the map card or the full record: same flow everywhere.
+function kcStart(id, v){
+  const a=S.accounts[id]; if(!a) return;
+  if(a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
+  haptic();
+  if(v==="optin"){ closeKnockCard(); return openVisit(id,{result:"optin"}); }
+  KC.mode="stop"; KC.id=id; KC.step=v; KC.d={};
+  const t=suggestTimes(id)[0], when=t?t.date+"|"+t.time:"none";
+  if(v==="dm_absent") KC.d={sub:"nobody", when};
+  if(v==="followup") KC.d={kind:"vague", when};
+  if(v==="not_interested") KC.d={sub:"no_reason", again:"180"};
+  kcRender();
+}
 function kcHead(icon, color, title, sub, pill){
   return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}</div>${pill||""}<button class="kc-x" data-kc="close" aria-label="Close">${kcSvg('<path d="M6 6l12 12M18 6L6 18"/>',20)}</button></div>`;
 }
@@ -5843,12 +5858,13 @@ async function kcSave(){
   haptic(18); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
   KC.d={logged:v, before, plan:plan?(plan.time?fmtDate(plan.date)+" "+displayClock(plan.time):fmtDate(plan.date)):""};
   KC.step="done"; kcRender();
+  if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 async function kcUndo(){
   const id=KC.id, n=note(id), b=KC.d.before; if(!b) return;
   n.visits=b.visits; n.ret=b.ret; if(b.hist) n.commitmentHistory=b.hist; else delete n.commitmentHistory; n.today=b.today;
   try{ await Store.saveNote(id); }catch(e){}
-  mapRefresh(); toast("Undone"); KC.step="main"; KC.d={}; kcRender();
+  mapRefresh(); toast("Undone"); KC.step="main"; KC.d={}; kcRender(); if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 function pulseAt(ll, color){
   if(!_fmMap||!ll||typeof L==="undefined") return;
@@ -5861,17 +5877,12 @@ function kcClick(e){
   const k=b.dataset.kc, v=b.dataset.v;
   if(k==="close") return closeKnockCard();
   if(k==="record"){ const id=KC.id; closeKnockCard(); return openAccount(id); }
-  if(k==="out"){ haptic();
-    if(v==="optin"){ const id=KC.id; closeKnockCard(); return openVisit(id,{result:"optin"}); }
-    KC.step=v; KC.d={};
-    if(v==="dm_absent"){ KC.d.sub="nobody"; KC.d.when=(suggestTimes(KC.id)[0]||{}).date ? suggestTimes(KC.id)[0].date+"|"+suggestTimes(KC.id)[0].time : "none"; }
-    if(v==="followup"){ const t=suggestTimes(KC.id)[0]; KC.d.when=t?t.date+"|"+t.time:"none"; KC.d.kind="vague"; }
-    if(v==="not_interested"){ KC.d.sub="no_reason"; KC.d.again="180"; }
-    return kcRender(); }
+  if(k==="out") return kcStart(KC.id, v);
   if(["sub","when","ask","kind","again"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v; return kcRender(); }
-  if(k==="back"){ KC.step="main"; KC.d={}; return kcRender(); }
+  if(k==="back"){ if(KC.el?.classList.contains("floating")) return closeKnockCard(); KC.step="main"; KC.d={}; return kcRender(); }
   if(k==="save") return kcSave();
   if(k==="undo") return kcUndo();
+  if(k==="next" && KC.el?.classList.contains("floating")){ closeKnockCard(); dismissSheet(); UI.routeMode="map"; setTab("route"); return setTimeout(()=>goToStop(v),350); }
   if(k==="next"){ const id=v, ll=geoOf(id); if(ll) _fmMap.flyTo(ll, Math.max(_fmMap.getZoom(),17), {duration:.6}); return openKnockCard(id); }
   if(k==="addbiz"){ const i=KC.biz; return addBizToList(i).then(()=>{ if(i.onList) openKnockCard(i.onList); }); }
   if(k==="bizpick"){ const i=_spotNear[+v]; if(i) openBizCard(i); return; }

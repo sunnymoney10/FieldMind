@@ -94,3 +94,23 @@ test('suppressed stops cannot be logged from the card or the ring',async()=>{
     assert.equal(await p.locator('.kr').count(),0);
   } finally { await browser.close(); }
 });
+
+test('the full record uses the same outcome tiles and one-question flow, then refreshes',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const p=await setup(browser,{dark:true});
+    await p.evaluate(()=>{ S.notes.a={visits:[],evidence:[]}; openAccount('a'); });
+    await p.locator('#sheet [data-qlog="not_interested"]').click();
+    await p.locator('.kc.floating.in').waitFor();
+    await p.getByText('What was behind it?').waitFor();
+    if(SHOTS) await p.waitForTimeout(400), await p.screenshot({path:SHOTS+'/record-step.png'});
+    await p.getByRole('button',{name:'Landlord / corporate decides'}).click();
+    await p.getByRole('button',{name:'Save',exact:true}).click();
+    await p.locator('.kc-done').waitFor();
+    const n=await p.evaluate(()=>S.notes.a);
+    assert.equal(n.visits[0].result,'not_interested'); assert.equal(n.visits[0].sub,'landlord');
+    assert.ok(n.ret?.date,'a check-back date is planned');
+    await p.locator('.kc .kc-save.ghost').click();
+    assert.equal(await p.locator('#sheet').isHidden(),false,'the record stays open underneath');
+  } finally { await browser.close(); }
+});
