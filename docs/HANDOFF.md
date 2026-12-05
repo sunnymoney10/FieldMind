@@ -27,7 +27,7 @@
 - **Shopping-center sheet:** counts, each tenant's status (`tenantStatus`), Property owner, and "Other tenants here".
 - **Duke outages:** public ArcGIS feed `Duke_Energy_Distribution_Outages_Public/FeatureServer/0`. Shown as a map layer, a warning card on a stop's overview (within ¾ mile), and a line on the property card.
 - **Power provider:** NC Commerce `Electric_Utility_Service_Areas_V2` layers 3 (municipal) and 2 (co-op). Inside one, the card says "not a Duke customer". Data is from 2018, so it's approximate.
-- **Paste a directory:** `parseDirectoryText`, reached from List → "Paste directory". It adds public businesses as `origin:"rep", source:"directory"`, skips duplicates, and places pins only after the user agrees.
+- **Paste a directory:** `parseDirectoryText`, reached from List → "Paste directory". It adds public businesses as `origin:"rep", source:"directory"`, skips duplicates, and pins each one automatically like every other stop (`placeAllStops`).
 - **Data sources and credits** in Settings (`DATA_CREDITS`). The OSM credit also shows on satellite.
 
 ## Next up

@@ -3223,8 +3223,8 @@ function openDirectoryPaste(){
     const before=S; S={...S, accounts:next};
     try{ if(await Store.saveAccounts()===false) throw Error("Not saved"); }catch(e){ S=before; toast("Not saved. Try again."); return; }
     dismissSheet(); render();
-    const placeable=ids.filter(id=>S.accounts[id].addr && (S.accounts[id].city||S.accounts[id].zip));
-    toast(`Added ${ids.length} business${ids.length===1?"":"es"}`, placeable.length?{label:"Place on map", fn:async()=>{ if(!await ask("Place them on the map?",`Send ${placeable.length} business address${placeable.length===1?"":"es"} to OpenStreetMap's free lookup, one per second. Nothing else is sent.`)) return; placeable.forEach(enqueueGeocode); toast("Placing pins in the background."); }}:null);
+    placeAllStops();
+    toast(`Added ${ids.length} business${ids.length===1?"":"es"}${ids.some(id=>S.accounts[id].addr)?" · placing pins":""}`);
   };
   const renderDirSheet=()=>openSheet("Paste a directory", body, `<button class="btn primary block" data-act="diradd" ${D.items&&D.pick.size?"":"disabled"}>Add ${D.items?D.pick.size:""} to my list</button>`);
   renderDirSheet();
