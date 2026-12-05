@@ -55,6 +55,8 @@ On a business's card (a map pin, or a stop on your list):
 
 **Who owns the business and the building** (on every card) looks up the county property record for the spot and compares the owner of record with the business name: "The business likely owns the building" when they share a name, otherwise "The business likely rents" with the building owner's name. Who runs the business comes from public registries, opened as links with the business name: OpenCorporates and the NC Secretary of State (registered agent and officers). Managers aren't in any public record; ask at the door and save the name as the contact.
 
+**Building details: A/C, heat, year** (on the property sheet, Sampson County so far) opens the county's own property card for the parcel, where Comm Bldg Summary shows Air (central or not) and the heat system. See `docs/counties/sampson.md`.
+
 Hours, phone, email and website come from OpenStreetMap, which is free and can be missing or out of date. Google's own listing data needs a paid Google Places API key, and Google's terms don't allow keeping it; the card links to the business on Google Maps to compare.
 
 ## Base map

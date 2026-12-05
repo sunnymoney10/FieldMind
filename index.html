@@ -5850,7 +5850,7 @@ async function ownerParcelCount(a){
   try{ const r=await fetch(NC_PARCELS+"?where="+encodeURIComponent(w)+"&returnCountOnly=true&f=json"); if(!r.ok) return null; const j=await r.json(); return Number.isFinite(j.count)?j.count:null; }catch(e){ return null; }
 }
 async function parcelAtRaw(ll){
-  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ownname,ownname2,owntype,parusedesc,parusecode,parusedsc2,improvval,landval,parval,gisacres,siteadd,scity,szip,cntyname,parno,saledatetx,structyear,structno,mailadd,mcity,sourceagnt&returnGeometry=false&f=json";
+  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ownname,ownname2,owntype,parusedesc,parusecode,parusedsc2,improvval,landval,parval,gisacres,siteadd,scity,szip,cntyname,parno,altparno,nparno,saledatetx,structyear,structno,mailadd,mcity,sourceagnt&returnGeometry=false&f=json";
   const r=await fetch(url); if(!r.ok) throw Error("parcel "+r.status);
   const a=(await r.json()).features?.[0]?.attributes; return a||null;
 }
@@ -5881,8 +5881,19 @@ async function showParcelAt(ll){
   ownerParcelCount(a).then(c=>{ const el=document.getElementById("pr-portfolio"); if(el && c>1){ el.hidden=false; el.innerHTML=`<span>Same owner</span><b>${c} parcels in ${esc(a.cntyname)} County</b>`; } });
   box.innerHTML=(_parcelBiz?.name?businessOwnerHtml(_parcelBiz, a):"")+`<div class="card pr"><div class="pr-h">Building · property record</div>
     ${row("Owner of record",owner)}${row("Owner mail",occ)}<div class="pr-r" id="pr-portfolio" hidden></div><div class="pr-r" id="pr-power" hidden></div><div class="pr-r" id="pr-out" hidden></div>${row("Owner type",a.owntype)}${row("Use",use)}${row("Built",year)}${row("Buildings",Number(a.structno)>1?a.structno:"")}${row("Last sale",sold&&sold>"1900"?fmtDate(sold)+" "+sold.slice(0,4):"")}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
+    ${(c=>c?`<div class="pr-acts"><a class="btn primary" href="${esc(c.href)}" target="_blank" rel="noopener">Building details: A/C, heat, year</a></div><p class="small muted" style="margin:4px 0 8px">${esc(c.tip)} From ${esc(c.site)}.</p>`:"")(countyCardLink(a))}
     <div class="pr-acts">${owner?`<button class="btn" data-act="copyowner" data-owner="${esc(owner)}">Copy owner</button>`:""}<a class="btn" href="https://www.sosnc.gov/online_services/search" target="_blank" rel="noopener">NC business registry</a></div>
     <p class="small muted" style="margin:8px 0 0">${esc(a.sourceagnt||"County")} records via NC OneMap. Built year is the building's, not the HVAC's. The owner of record is often the landlord, not the business. Search the registry by hand for the registered agent and officials; it doesn't allow automated lookups. Not saved to this stop.</p></div>`;
+}
+// County property cards with the building itself: heat system, air (central or not), year built, square feet.
+// Opens the county's own page for the parcel; nothing is copied into FieldMind. Add counties as they're checked.
+const COUNTY_CARDS={
+  SAMPSON:{site:"sampsonlandrecords.com", url:id=>`https://sampsonlandrecords.com/PT/Datalets/Datalet.aspx?UseSearch=no&pin=${encodeURIComponent(id)}`, search:"https://sampsonlandrecords.com/PT/search/commonsearch.aspx?mode=address", id:/^\d{9,12}$/, tip:"Open Comm Bldg Summary for Air (central or not), heat system, year built and square feet."},
+};
+function countyCardLink(parcel){
+  const c=COUNTY_CARDS[String(parcel?.cntyname||"").toUpperCase().replace(/\s+COUNTY$/,"")]; if(!c) return null;
+  const id=[parcel.parno,parcel.altparno,parcel.nparno].map(x=>String(x||"").replace(/\s/g,"")).find(x=>c.id.test(x));
+  return {href:id?c.url(id):c.search, tip:id?c.tip:"Search the address, then open Comm Bldg Summary for A/C and heat.", site:c.site};
 }
 // Business owner vs. building owner. The county record names who owns the land and building; the business
 // is often a tenant. Compare the two names, and point to the public registries that name who runs the business.

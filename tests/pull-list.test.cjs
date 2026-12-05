@@ -68,3 +68,11 @@ test('new businesses and owner-vs-tenant',()=>{
   assert.equal(t.k,'tenant'); assert.match(t.s,/EXAMPLE HOLDINGS LLC/);
   assert.equal(a.run(`ownerRelation("Synthetic Bakery",{}).k`),'unknown');
 });
+
+test('Sampson County parcels link to the county card with heat and A/C',()=>{
+  const a=app();
+  const c=JSON.parse(a.run(`JSON.stringify(countyCardLink({cntyname:"Sampson",parno:"2405.10-26-8092",altparno:"12000206001"}))`));
+  assert.equal(c.href,'https://sampsonlandrecords.com/PT/Datalets/Datalet.aspx?UseSearch=no&pin=12000206001');
+  assert.match(JSON.parse(a.run(`JSON.stringify(countyCardLink({cntyname:"SAMPSON",parno:"x"}))`)).href,/commonsearch/);
+  assert.equal(a.run(`countyCardLink({cntyname:"Wake",parno:"1"})`),null);
+});
