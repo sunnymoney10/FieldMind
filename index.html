@@ -409,6 +409,14 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-map-tiles{filter:saturate(.7) brightness(.97)}
 .fm-tip{background:#1C2022;color:#F1EBDF;border:0;border-radius:var(--r-sm);font-size:var(--fs-sm);padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .fm-tip::before{display:none}
+.fm-bz{position:relative;width:26px;height:26px}
+.fm-bz i{position:absolute;inset:0;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);display:grid;place-items:center}
+.fm-bz svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fm-bz b{position:absolute;left:30px;top:50%;transform:translateY(-50%);white-space:nowrap;font:700 13px/1.15 var(--body);letter-spacing:-.01em;pointer-events:none;
+  color:#1C2022;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff,0 0 5px #fff}
+.fm-sat .fm-bz b{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8)}
+.fm-bz b[hidden]{display:none}
+.fp-open{color:#1B6B5A}.fp-closed{color:#9A3324}
 .fm-pin-popup .leaflet-popup-content-wrapper{border-radius:var(--r);padding:0;box-shadow:0 6px 24px rgba(0,0,0,.22)}
 .fm-pin-popup .leaflet-popup-content{margin:14px 14px 12px;width:auto!important;font-family:var(--body);color:#1C2022}
 .fp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:3px}
@@ -4429,7 +4437,7 @@ function buildOverlays(){
       <label class="fm-tog"><input type="checkbox" data-lmi ${S.meta.showLmi?"checked":""}><span>Low-to-moderate income tracts (HUD)</span></label>
       <label class="fm-tog"><input type="checkbox" data-out ${S.meta.showOutages?"checked":""}><span>Power outages now (Duke)</span></label>
       <p class="fm-area-empty"><b>Tip:</b> tap and hold any building for its property owner.</p><p class="fm-area-empty">Satellite: NC OneMap and USGS aerial imagery. Service area: federal utility territory map, approximate. Street View opens Google Maps from any pin.</p>`, "fm-areas fm-layers");
-    panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
+    panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); drawBizPins(); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
     panel.querySelector("[data-util]").addEventListener("change",e=>toggleUtilityLayer(e.target.checked));
     panel.querySelector("[data-bizpins]").addEventListener("change",async e=>{ S.meta.showBizPins=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(e.target.checked && _fmMap.getZoom()<BIZ_PIN_ZOOM) toast("Zoom in to a town to see businesses."); loadBizPins(); });
     panel.querySelector("[data-lmi]").addEventListener("change",async e=>{ S.meta.showLmi=e.target.checked; try{ await Store.saveMeta(); }catch(er){} if(S.meta.showLmi && _fmMap.getZoom()<10) toast("Zoom in to a town to see income tracts."); drawLmiLayer(); });
@@ -4464,7 +4472,7 @@ function buildOverlays(){
     c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
     return;
   }
-  if(!UI.drawing && !UI.placingPin && !ids.length){
+  if(!UI.drawing && !UI.placingPin && !ids.length && Object.keys(S.accounts).length){
     const c=_overlay(`<div class="fm-card-t">No stops match this filter</div><div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button></div>`, "fm-card");
     c.querySelector('[data-e="all"]').addEventListener("click",()=>{ UI.availabilityFilter="all"; render(); });
     return;
@@ -5008,28 +5016,63 @@ async function loadBizPins(){
   if(!_fmMap || _fmMap.getZoom()<BIZ_PIN_ZOOM || !bizPinsOn()) return;
   _bizPinBox=key; _bizPinItems=items; drawBizPins();
 }
+// Pins look like any map app's: a colored icon for the kind of business, and the name beside it when zoomed in.
+const BIZ_ICON={
+  food:["#E8710A",'<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 4-3 7h3v11"/>'],
+  retail:["#1A73E8",'<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/>'],
+  office:["#5F6B7A",'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'],
+  auto:["#4A6FA5",'<path d="M5 16V11l2-5h10l2 5v5M5 16h14M3 11h18"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>'],
+  beauty:["#C2185B",'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 16.5L18 4M16 16.5L6 4"/>'],
+  health:["#D93025",'<path d="M12 5v14M5 12h14"/>'],
+  fitness:["#0F9D8A",'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
+  faith:["#7B5CC4",'<path d="M12 3v18M7 8h10"/>'],
+  lodging:["#9334A8",'<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>'],
+  care:["#2E8B3E",'<circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3"/>'],
+};
+const BIZ_OTHER=["#5F6368",'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>'];
+function bizIconOf(i){ return BIZ_ICON[i.cat?.k]||BIZ_OTHER; }
 function drawBizPins(){
   if(!_bizPinLayer || !_fmMap) return;
   _bizPinLayer.clearLayers();
+  _fmMap.getContainer().classList.toggle("fm-sat", (S.meta.mapBase||"map")==="sat");
   if(!bizPinsOn() || _fmMap.getZoom()<BIZ_PIN_ZOOM || UI.drawing || UI.placingPin) return;
-  const labels=_fmMap.getZoom()>=18;
-  for(const i of _bizPinItems){
-    i.onList=nearestNamed(i); if(i.onList) continue; // your own stop's pin is already there
-    const m=L.circleMarker(i.ll,{radius:_fmMap.getZoom()<15?4:6, color:"#1C2022", weight:_fmMap.getZoom()<15?1.5:2, fillColor:"#fff", fillOpacity:1});
-    m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip", permanent:labels});
-    m.bindPopup(()=>bizPinPopup(i),{maxWidth:290, minWidth:230, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,180]});
+  const z=_fmMap.getZoom(), icons=z>=15, names=z>=16, view=_fmMap.getBounds().pad(0.2), taken=[];
+  // Labels skip any that would overlap one already drawn, so the map stays readable.
+  const fits=(pt,w)=>{ const r={x1:pt.x-13,x2:pt.x+30+w,y1:pt.y-13,y2:pt.y+13}; if(taken.some(o=>r.x1<o.x2&&r.x2>o.x1&&r.y1<o.y2&&r.y2>o.y1)) return false; taken.push(r); return true; };
+  const list=_bizPinItems.filter(i=>view.contains(i.ll) && !(i.onList=nearestNamed(i))) // your own stop's pin is already there
+    .sort((a,b)=>(a.chain-b.chain)||(a.name.length-b.name.length));
+  for(const i of list){
+    const [color,glyph]=bizIconOf(i); let m;
+    if(icons){
+      const show=names && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
+      m=L.marker(i.ll,{keyboard:false, title:i.name, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12],
+        html:`<div class="fm-bz"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
+    } else {
+      m=L.circleMarker(i.ll,{radius:5, color:"#fff", weight:1.5, fillColor:color, fillOpacity:1});
+      m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip"});
+    }
+    m._fmBiz=i;
+    m.bindPopup(()=>bizPinPopup(i),{maxWidth:300, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,180]});
     _bizPinLayer.addLayer(m);
   }
 }
+function fmtHm(hm){ const [h,m]=hm.split(":").map(Number); return `${h%12||12}${m?":"+String(m).padStart(2,"0"):""} ${h<12?"AM":"PM"}`; }
+function bizHoursLine(i, now=new Date()){
+  const st=hoursStatusAt(i.hours,now), d=WEEKDAYS[now.getDay()], c=i.hours?.close_by_day?.[d], o=i.hours?.open_by_day?.[d];
+  if(st==="open"||st==="soon") return [`Open${c&&c!=="23:59"?" · Closes "+fmtHm(c):""}`,"fp-open"];
+  if(st==="closed") return [`Closed${o&&c&&now.getHours()*60+now.getMinutes()<+o.slice(0,2)*60+ +o.slice(3)?" · Opens "+fmtHm(o):""}`,"fp-closed"];
+  return [i.hoursText?"Hours: "+clip(i.hoursText,40):"Hours not listed",""];
+}
 function bizPinPopup(i){
-  const st=hoursStatusAt(i.hours,new Date()), el=document.createElement("div");
-  const hrs=st==="open"?"Open now":st==="soon"?"Closes soon":st==="closed"?"Closed now":"Hours unknown";
+  const [hrs,hcls]=bizHoursLine(i), el=document.createElement("div"), [color]=bizIconOf(i);
   el.className="fp"; el.style.minWidth="240px";
   el.innerHTML=`<div class="fp-top"><div class="fp-name">${esc(i.name)}</div><span class="fp-pill" style="background:#fff;color:#1C2022;border:1px solid #1C2022">Not on list</span></div>
-    <div class="fp-meta">${esc([i.addr,i.city].filter(Boolean).join(", "))}${i.type?(i.addr?" · ":"")+esc(i.type):""}${i.chain?" · Chain":" · Local"}</div>
-    <div class="fp-hours">${hrs}</div>
+    <div class="fp-meta"><span style="color:${color};font-weight:700">${esc(i.type||"Business")}</span>${i.chain?" · Chain":" · Local"}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}</div>
+    ${i.addr?`<div class="fp-meta">${esc([i.addr,i.city].filter(Boolean).join(", "))}</div>`:""}
+    <div class="fp-hours ${hcls}">${esc(hrs)}</div>
     <div class="fp-row"><button class="pin-quick fq-accent" data-bp="add">+ Add to my list</button><a class="fq-line" href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a></div>
-    <div class="fp-row" style="margin-top:6px"><a class="fq-line" href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.phone?`<a class="fq-line" href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}</div>
+    <div class="fp-row" style="margin-top:6px">${i.phone?`<a class="fq-line" href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}<a class="fq-line" href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.website?`<a class="fq-line" href="${esc(i.website)}" target="_blank" rel="noopener">Website</a>`:""}</div>
+    <div class="fp-row" style="margin-top:6px;grid-template-columns:1fr"><a class="fq-line" href="${esc(googleSearchUrl([i.name,i.addr,i.city].filter(Boolean).join(" ")))}" target="_blank" rel="noopener">Reviews and photos on Google</a></div>
     <p class="fp-meta" style="margin:8px 0 0">From OpenStreetMap</p>`;
   el.querySelector('[data-bp="add"]').addEventListener("click",async ev=>{ ev.stopPropagation(); _fmMap?.closePopup(); await addBizToList(i); });
   return el;
