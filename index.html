@@ -977,7 +977,7 @@ const OUTCOMES = {
 };
 const SUBS = {
   location_issue:{q:"What is the site issue?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", cannot_find:"Could not locate business", temp_closed:"Temporarily closed — revisit, not permanently closed"}},
-  not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"Gas heat / no eligible cooling", equipment:"Incompatible equipment", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", other:"Other — explain in notes"}},
+  not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"No eligible cooling (gas heat alone does not disqualify)", equipment:"Incompatible equipment", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", other:"Other — explain in notes"}},
   dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour"}},
   followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"“Come back sometime”", busy:"Decision-maker busy right now", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours"}},
   unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
@@ -1789,6 +1789,10 @@ function participationCSV(){
 function stats(month){
   const vs = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
+  const visitDates=[...new Set(vs.map(v=>todayStr(new Date(v.at))))];
+  const acquisitionMinutes=date=>dayEntries(date).filter(e=>e.kind==="field"||e.kind==="drive").reduce((sum,e)=>sum+entryMinutes(e),0);
+  const trackedDays=visitDates.filter(date=>acquisitionMinutes(date)>0);
+  const fieldMinutes=Object.keys(S.meta.workdays||{}).filter(date=>date.startsWith(month)).reduce((sum,date)=>sum+acquisitionMinutes(date),0);
   const opt = vs.filter(v=>v.result==="optin");
   const kw = opt.reduce((s,v)=>s+(Number(v.kw)||0),0);
   const by = {}; for(const v of vs){ const b = by[v.result] || (by[v.result]={n:0,subs:{}}); b.n++; if(v.sub) b.subs[v.sub]=(b.subs[v.sub]||0)+1; }
@@ -1802,7 +1806,7 @@ function stats(month){
     row.visits++;
     if(visit.result==="optin") row.optins++;
   }
-  return {discoveryCounts, visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour: mins? opt.length/(mins/60) : 0, days:new Set(vs.map(v=>todayStr(new Date(v.at)))).size};
+  return {discoveryCounts, visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour: fieldMinutes>0 && trackedDays.length===visitDates.length ? opt.length/(fieldMinutes/60) : null, fieldMinutes, trackedDays:trackedDays.length, days:new Set(vs.map(v=>todayStr(new Date(v.at)))).size};
 }
 
 /* ============ Persistence ============ */
@@ -2119,14 +2123,20 @@ function glanceCard(due, planned, now=new Date()){
 }
 // The one stop to do next, and why. Timed comebacks first, then anything due, then saved stops.
 function nextUpToday(now=new Date()){
-  const hm=pad(now.getHours())+":"+pad(now.getMinutes());
-  const due=returnsList().filter(r=>(r.overdue||r.due) && !S.accounts[r.id]?.suppressed);
-  const timed=due.filter(r=>r.due && isClockTime(r.time) && r.time>=hm).sort((x,y)=>x.time.localeCompare(y.time))[0];
-  if(timed) return {id:timed.id, why:`Come back at ${displayClock(timed.time)}`, tone:"info"};
-  const any=due.find(r=>!r.time || !isClockTime(r.time) || r.overdue);
-  if(any) return {id:any.id, why:any.overdue?`Come back · overdue since ${fmtDate(any.date)}`:"Come back today", tone:any.overdue?"bad":"warn"};
-  const saved=clusters(Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !S.accounts[id].suppressed && !(lastVisit(id) && todayStr(new Date(lastVisit(id).at))===todayStr(now)))).flatMap(c=>c.ids)[0];
-  if(saved) return {id:saved, why:"Saved for today"};
+  const date=todayStr(now), day=WEEKDAYS[now.getDay()], hm=pad(now.getHours())+":"+pad(now.getMinutes());
+  const eligible=id=>S.accounts[id] && !["suppressed","locked_out"].includes(readiness(id).k) && accountStatus(id).k!=="closed";
+  const reachable=r=>["call","text"].includes(r.method) || scheduledAvailability(r.id,day,hm)!=="closed";
+  const due=returnsList().filter(r=>r.date<=date && eligible(r.id) && reachable(r));
+  const timed=due.filter(r=>r.date===date && isClockTime(r.time) && r.time<=hm).sort((a,b)=>a.time.localeCompare(b.time))[0];
+  if(timed){
+    const missed=timed.endTime ? timed.endTime<hm : timed.time<hm;
+    return {id:timed.id, why:missed?"Check missed return · "+displayClock(timed.time):"Come back now · "+displayClock(timed.time), tone:missed?"warn":"info"};
+  }
+  const any=due.find(r=>r.date<date || !isClockTime(r.time));
+  if(any) return {id:any.id, why:any.date<date?"Come back · overdue since "+fmtDate(any.date):"Come back today", tone:any.date<date?"bad":"warn"};
+  const saved=clusters(Object.keys(S.accounts).filter(id=>S.notes[id]?.today && eligible(id) && !S.notes[id]?.ret?.date && !S.notes[id]?.enroll && !S.notes[id]?.existing && scheduledAvailability(id,day,hm)!=="closed" && !(lastVisit(id) && todayStr(new Date(lastVisit(id).at))===date))).flatMap(c=>c.ids);
+  const next=saved.find(id=>["open","soon"].includes(scheduledAvailability(id,day,hm))) || saved[0];
+  if(next) return {id:next, why:scheduledAvailability(next,day,hm)==="unknown"?"Saved · verify hours":"Saved for today"};
   return null;
 }
 // Comebacks, soonest first. "firm" = confirmed appointments, "calls" = flexible callbacks.
@@ -2294,9 +2304,9 @@ function viewInsightsBase(quality=""){
   const cloud=Store.mode==="cloud", sync=Cloud.on?`<button class="you-sync ok" data-act="syncnow" data-cloud-status>${esc(Cloud.status())}</button>`:cloud?`<span class="you-sync ok">● Synced across your devices</span>`:Store.mode==="local"?`<button class="you-sync warn" data-act="backup">● On this phone · Back up</button>`:`<span class="you-sync">Loading…</span>`;
   let html = `<div class="today-h"><div><h1>${esc(S.meta.repName?S.meta.repName.split(" ")[0]:"You")}</h1><p>${sync}</p></div><select id="monthSel" aria-label="Month" class="you-month">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
   <div class="t3s">
-    <div class="t3"><b>${st.optins}</b><span>opt-in${st.optins===1?"":"s"}${st.perHour?` · ${st.perHour.toFixed(2)}/h`:""}</span></div>
+    <div class="t3"><b>${st.optins}</b><span>opt-in${st.optins===1?"":"s"}${st.perHour!=null?` · ${st.perHour.toFixed(2)}/field h`:""}</span></div>
     <div class="t3"><b>${Math.round(st.kw*10)/10}<small>/${tgt}</small></b><span>kW recorded</span><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
-    <div class="t3"><b>${st.visits}</b><span>visit${st.visits===1?"":"s"}${st.hours>=0.1?` · ${st.hours.toFixed(1)} h`:""}</span></div>
+    <div class="t3"><b>${st.visits}</b><span>visit${st.visits===1?"":"s"}${st.fieldMinutes>=6?` · ${(st.fieldMinutes/60).toFixed(1)} tracked field h`:""}</span></div>
   </div>`;
   // Account: sign in once, then the same stops on every device
   if(Cloud.available() || Cloud.on){
@@ -3172,7 +3182,7 @@ function visitCard(id,v){
 function openVisit(id, opts={}){
   const _a=S.accounts[id]; if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Cannot log a visit — account is not eligible for contact."); return; }
   const n=note(id), back=()=>openAccount(id);
-  const V = {result:"", sub:"", gates:[], minutes:10, notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:"", devices:""};
+  const V = {result:"", sub:"", gates:[], minutes:"", notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:"", devices:""};
   if(opts.result && OUTCOMES[opts.result]) V.result=opts.result;
   const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
@@ -3231,13 +3241,14 @@ function openVisit(id, opts={}){
     read();
     if(!V.result){ toast("Pick what happened first."); return; }
     if(SUBS[V.result] && !V.sub){ toast("Pick the detail behind that outcome."); return; }
-    const v = {id:uid(), discovery:{...discoveryOf(_a)}, at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:Number(V.minutes)||0, notes:V.notes.trim()};
+    const v = {id:uid(), discovery:{...discoveryOf(_a)}, at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:V.minutes!=="" && Number.isFinite(Number(V.minutes)) && Number(V.minutes)>=0 ? Number(V.minutes) : null, notes:V.notes.trim()};
     if(V.briefUsed||V.occMatch||V.routeSeen) v.fieldCheck = {briefUsed:V.briefUsed||"", occMatch:V.occMatch||"", routeSeen:V.routeSeen||"", briefRoute:n.brief?.decision?.route||"", briefOccupant:n.brief?.occupant?.name||"", briefResearchedAt:n.brief?.researchedAt||""};
-    if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; v.devices=Math.max(0,Math.round(Number(V.devices)||0))||""; if(V.installTime) v.installTime=V.installTime; startEnrollment(n, v); }
+    if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; v.devices=Math.max(0,Math.round(Number(V.devices)||0))||""; if(V.installTime) v.installTime=V.installTime; }
     if(V.retEnd && (!V.retDate || V.retKind!=="window" || !V.retTime || V.retEnd<=V.retTime)){
       toast("Choose a dated availability window with an earlier start.");return;
     }
     const before=structuredClone(n);
+    if(V.result==="optin") startEnrollment(n,v);
     n.visits.push(v);
     if(V.retDate){ const r={date:V.retDate, time:V.retTime, kind:V.retKind||"vague", note:V.retNote.trim(), status:"pending", attempts:0}; if(V.retEnd) r.endTime=V.retEnd; if(V.retMethod) r.method=V.retMethod; if(V.retReason.trim()) r.reason=V.retReason.trim(); changeCommitment(n,"planned",r,v.id); }
     else if(V.result==="optin" || V.result==="unqualified" || V.result==="not_eligible" || V.result==="not_interested" || (V.result==="location_issue" && ["perm_closed","vacant"].includes(V.sub))) changeCommitment(n,"closed",null,v.id);
@@ -4279,7 +4290,7 @@ async function logQuickDisposition(id, act){
   if(act==="optin"){ openVisit(id,{result:"optin"}); return; } // enrollment needs level and kW
   const n=note(id), subMap={dm_absent:"nobody", not_interested:"no_reason", followup:"vague"};
   const before={ret:n.ret, today:n.today}, routeBefore=UI.mapRoute?.ids?.slice()||null;
-  const v={id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", gates:[], minutes:0, notes:""};
+  const v={id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", discovery:{...discoveryOf(_a)}, gates:[], minutes:null, notes:""};
   n.visits.push(v);
   if(act==="not_interested") n.ret=null;
   n.today=false;
