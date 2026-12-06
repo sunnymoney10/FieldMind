@@ -451,12 +451,12 @@ test('Duke outage feed rows parse, stale rows drop, nearby outages sum',()=>{
   assert.equal(a.run('outageLine([])'),'');
 });
 
-test('city utilities and co-ops mean Duke programs do not apply',()=>{
+test('mapped city utilities and co-ops are evidence, not account verification',()=>{
   const a=app();
   assert.equal(a.run('servedByFrom(["City of Sampletown"],[]).duke'),false);
   assert.equal(a.run('servedByFrom([],["Sample EMC"]).kind'),'cooperative');
   assert.equal(a.run('servedByFrom([],[]).duke'),null,'no local utility mapped: unknown, not a yes');
-  assert.match(a.run('servedLine(servedByFrom(["City of Sampletown"],[]))'),/not a Duke customer/);
+  assert.match(a.run('servedLine(servedByFrom(["City of Sampletown"],[]))'),/mapped here.*verify actual service/);
 });
 
 test('shopping-center tenant status puts commitments ahead of visits',()=>{
@@ -504,4 +504,19 @@ test('a day by time: walking a strip fits many doors, driving between far-apart 
   const spread=n(0.07); // about 5 miles apart
   assert.ok(spread>=12 && spread<=20, 'spread out: '+spread);
   assert.equal(a.run(`fitDay(null, Array.from({length:40},(_,i)=>({id:'r'+i, ll:[35+i*0.07,-78]})), new Set(['r39'])).ids.includes('r39')`),true,'a due come-back always stays');
+});
+
+
+test('utility evidence distinguishes original internal lists, reimports and confirmed center peers',()=>{
+  const a=app();
+  a.run(`globalThis.rows=[["Business","Address","ZIP"],["Example","100 Example St","00000"]]; globalThis.mapping={name:0,addr:1,zip:2}; globalThis.original=rowsToAccounts(rows,mapping,"mimo","b1",true)[0]; globalThis.reimport=rowsToAccounts(rows,mapping,"mimo","b2")[0];`);
+  assert.equal(a.run('original.utilityEvidence'),'internal_list');
+  assert.equal(a.run('reimport.utilityEvidence'),undefined);
+  assert.equal(a.run('mergeImport({[original.id]:original},[reimport]).accounts[original.id].utilityEvidence'),'internal_list');
+  assert.equal(a.run('redactAccount(original).utilityEvidence'),'internal_list');
+  assert.equal(a.run('redactAccount({...original,list:"rep"}).utilityEvidence'),undefined);
+  a.run(`S.accounts={anchor:{...original,id:"anchor"},peer:{id:"peer",list:"rep"},other:{id:"other",list:"rep"}}; S.notes={anchor:{centerHistory:[{action:"confirm",centerId:"center1"}]},peer:{centerHistory:[{action:"confirm",centerId:"center1"}]}};`);
+  assert.equal(a.run('utilityEvidenceFor("anchor").kind'),'internal');
+  assert.equal(a.run('utilityEvidenceFor("peer").kind'),'shared');
+  assert.equal(a.run('utilityEvidenceFor("other")'),null);
 });
