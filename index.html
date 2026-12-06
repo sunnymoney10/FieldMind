@@ -188,7 +188,6 @@ textarea{min-height:80px;resize:vertical}
 .modal[hidden]{display:none}
 .modal .box{background:var(--surface);border-radius:var(--r-md);padding:18px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:var(--r);font-size:var(--fs-base);z-index:50;max-width:90%}
-.toast[hidden]{display:none}
 .logo{width:30px;height:30px;flex:none}
 .brief{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .brief .story{padding:14px;border-bottom:1px solid var(--line);font-size:var(--fs-md);line-height:1.5}
@@ -268,7 +267,6 @@ nav.tabs{grid-template-columns:repeat(5,1fr)!important;align-items:end}
 
 /* ---- Legibility and decluttering (Nov 15) ---- */
 .small{font-size:var(--fs-base)}.fof .k,.dims .dk,.h-sub{font-family:var(--body);font-size:var(--fs-base);font-weight:700;letter-spacing:.01em;text-transform:none}
-.fof .k{color:var(--accent-text)}
 .dossier .src,.src-card .m,.mapgrid .col,.mono{font-family:var(--body);font-size:var(--fs-base)}
 .src-card .m{color:var(--muted)}
 .group-h{text-transform:none !important;letter-spacing:0 !important;font-size:var(--fs-base);font-weight:700;color:var(--ink)}
@@ -288,7 +286,6 @@ body{font-size:var(--fs-md);line-height:1.5}
 .item .t{font-size:var(--fs-lg);font-weight:700}
 .item .s{font-size:var(--fs-md);margin-top:2px}
 .stop-hours{display:block;font-weight:700;font-size:var(--fs-md);margin-top:4px;overflow-wrap:anywhere}
-.stop-hours.warn{color:var(--warn)}
 .route-date{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .route-date input{width:auto;max-width:100%}
 .route-tier{margin-top:18px}
@@ -4248,31 +4245,6 @@ function pinVisible(id){
 }
 
 // ---- Popup + quick disposition ----
-function pinPopupHtml(id){
-  const a=S.accounts[id], n=S.notes[id], hours=stopHours(id, todayStr(), new Date()), st=accountStatus(id), ps=pinStyle(id), v=lastVisit(id);
-  const brief=n?.brief?.story?.summary, bizType=a.bizType||"";
-  const pillFg = st.k==="enrolled" ? "#1C2022" : "#fff";
-  let lastLine="";
-  if(v){ const days=Math.round((Date.now()-new Date(v.at))/86400000); lastLine=`<div class="fp-meta">${days===0?"Today":days===1?"Yesterday":days+"d ago"} · ${esc(OUTCOMES[v.result]?.label||v.result)}</div>`; }
-  const hoursColor = hours.rank===0?"#1B6B5A":hours.rank<=1?"#5d6f80":hours.rank<=3?"#7A5410":"#9A3324";
-  const ri = (UI.mapRoute?.ids||[]).indexOf(id);
-  return `<div class="fp">
-    <div class="fp-top"><div class="fp-name">${ri>-1?`<span class="fp-num">${ri+1}</span>`:""}${esc(a.name||"(no name)")}</div><span class="fp-pill" style="background:${ps.fill};color:${pillFg}">${esc(PIN_LABEL[st.k]||st.t)}</span></div>
-    <div class="fp-meta">${esc([a.addr,a.city].filter(Boolean).join(", "))}${bizType?" · "+esc(bizType):""}</div>
-    ${lastLine}
-    <div class="fp-hours" style="color:${hoursColor}">${esc(hours.label)}</div>
-    ${st.k==="enrolled" && S.meta.installer?.ll && geoOf(id) ? `<div class="fp-meta">${geoDist(S.meta.installer.ll, geoOf(id)).toFixed(0)} mi from ${esc(S.meta.installer.name||"installer")}'s base${v?.install?` · install ${esc(fmtDate(v.install))}`:""}</div>` : ""}
-    ${brief?`<div class="fp-brief">${esc(clip(brief,120))}</div>`:""}
-    <div class="fp-grid">
-      <button class="pin-quick fq-good" data-pinid="${esc(id)}" data-pinact="optin">✓ Enrolled</button>
-      <button class="pin-quick fq-plain" data-pinid="${esc(id)}" data-pinact="not_interested">✕ Not interested</button>
-      <button class="pin-quick fq-warn" data-pinid="${esc(id)}" data-pinact="dm_absent">↩ DM unavailable</button>
-      <button class="pin-quick fq-accent" data-pinid="${esc(id)}" data-pinact="followup">↗ Follow-up</button>
-    </div>
-    <div class="fp-row"><button class="pin-quick fq-line" data-pinid="${esc(id)}" data-pinact="open">Open full record</button><a class="fq-line" href="${esc(navUrl(geoOf(id)))}" target="_blank" rel="noopener">Directions</a></div>
-    <div class="fp-row" style="margin-top:6px"><a class="fq-line" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener">Street View</a></div>
-  </div>`;
-}
 function navUrl(ll){
   if(!ll) return "#";
   const ios = typeof navigator!=="undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent||"");
