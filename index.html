@@ -4157,6 +4157,7 @@ function routeCandidate(id, now=new Date()){
   if(a.suppressed || readiness(id).k==="locked_out") return false;
   const k=accountStatus(id).k; if(k==="enrolled"||k==="closed") return false;
   if(visitedToday(id)) return false;
+  const ret=S.notes[id]?.ret?.date; if(k==="returning" && ret && ret>todayStr(now)) return false; // told them a later day: not on today's route
   return stopHours(id, todayStr(now), now).rank <= 3;
 }
 

@@ -75,6 +75,11 @@ test('route candidates exclude suppressed, enrolled, closed and already-worked s
   const c=id=>a.run(`routeCandidate('${id}')`);
   assert.equal(c('sup'),false); assert.equal(c('enr'),false); assert.equal(c('today'),false); assert.equal(c('nogeo'),false);
   assert.equal(c('ok'), a.run(`stopHours('ok').rank<=3`));
+  // Told to come back on a later day: off today's route until then.
+  a.run(`S.accounts.later={id:'later',name:'Synthetic later',addr:'2 Main St'}; note('later').geo={lat:35,lng:-78};
+    note('later').visits.push({id:'3',at:'2020-01-01T12:00:00Z',result:'followup',sub:'',gates:[]});
+    const d=new Date(); d.setDate(d.getDate()+3); note('later').ret={date:todayStr(d)};`);
+  assert.equal(c('later'),false);
 });
 
 test('map loads vendored Leaflet first; only OpenFreeMap and public-domain aerials are kept offline',()=>{
