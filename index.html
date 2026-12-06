@@ -4194,8 +4194,23 @@ function loadLeaflet(cb){
 let _fmMap=null, _fmIds=[], _pinLayers={}, _clusterLayer=null, _routeLayer=null, _terrLayer=null, _drawLayer=null, _fmView=null;
 let _gpsMarker=null, _gpsAccCircle=null, _gpsWatch=null, _gpsLast=null, _gpsWanted=false, _gpsFollow=false, _searchPin=null, _baseLayer=null;
 const CLUSTER_MIN_ZOOM = 15, CLUSTER_MIN_PINS = 30, ROUTE_MAX = 60;
-// The Route button plans a day, not the whole map: about what one rep knocks in a day. Tap Route again for the next batch.
-const DAY_STOPS = 12;
+// The Route button plans a working day by time, not a fixed count: walking between stops on the same strip,
+// driving between spread-out ones, and time at each door. A cluster of strips fills with 25-30 visits; spread-out
+// rural stops, fewer. Tap Route again for the next batch.
+const DAY = {minutes:420, door:8, walkMi:0.15, walkMph:3, driveMph:22, park:3, max:30};
+function legMinutes(a, b){
+  if(!a || !b) return 0; const d=geoDist(a,b);
+  return d<=DAY.walkMi ? d/DAY.walkMph*60 : d/DAY.driveMph*60 + DAY.park;
+}
+// Keep stops in route order while the day has room; come-backs due today always stay.
+function fitDay(start, ordered, mustKeep=new Set()){
+  const out=[]; let t=0, cur=start;
+  for(const s of ordered){
+    const cost=legMinutes(cur, s.ll)+DAY.door;
+    if(mustKeep.has(s.id) || (t+cost<=DAY.minutes && out.length<DAY.max)){ out.push(s.id); t+=cost; cur=s.ll; }
+  }
+  return {ids:out, minutes:Math.round(t)};
+}
 
 const PIN_STYLES = {
   new:       { fill:"#8fa1b3", border:"#fff",    rm:1,    op:0.9 },
@@ -4636,15 +4651,17 @@ function loadRoute(){
 function planMapRoute(quiet){
   const cands=_fmIds.filter(id=>pinVisible(id) && routeCandidate(id)).map(id=>({id, ll:geoOf(id)}));
   if(!cands.length){ toast("No open, unworked stops in view. Clear a filter or pick another area."); return; }
-  // A day's route: come-backs due today first, then the nearest open stops (from you, or from the map centre), DAY_STOPS in all.
+  // A day's route: come-backs due today plus the nearest open stops, ordered, then trimmed to a working day of time.
   const from=_gpsLast||_center(), today=todayStr();
   const due=c=>{ const r=S.notes[c.id]?.ret?.date; return r && r<=today ? 0 : 1; };
-  const capped=cands.map(c=>({...c, dd:geoDist(from,c.ll)})).sort((a,b)=>due(a)-due(b) || a.dd-b.dd).slice(0,DAY_STOPS);
-  const ids=planRoute(_gpsLast, capped);
-  UI.mapRoute={ids, of:cands.length, grow:_geoQueue.length>0}; saveRoute();
+  const capped=cands.map(c=>({...c, dd:geoDist(from,c.ll)})).sort((a,b)=>due(a)-due(b) || a.dd-b.dd).slice(0,ROUTE_MAX);
+  const byId=Object.fromEntries(capped.map(c=>[c.id,c])), mustKeep=new Set(capped.filter(c=>!due(c)).map(c=>c.id));
+  const day=fitDay(_gpsLast||null, planRoute(_gpsLast, capped).map(id=>byId[id]), mustKeep), ids=day.ids;
+  UI.mapRoute={ids, of:cands.length, minutes:day.minutes, grow:_geoQueue.length>0}; saveRoute();
   mapRefresh();
   if(quiet){ toast(`Route updated · ${ids.length} stop${ids.length===1?"":"s"}`); return; }
   if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
+  else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} with walking, driving and ${DAY.door} min a door`);
   _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
 function _center(){ const c=_fmMap.getCenter(); return [c.lat,c.lng]; }

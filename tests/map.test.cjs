@@ -490,3 +490,12 @@ Sample Cleaners
   assert.equal(r[2].name,'Sample Cleaners'); assert.equal(r[2].phone,'(919) 555-0122');
   assert.equal(a.run('parseDirectoryText("").length'),0);
 });
+
+test('a day by time: walking a strip fits many doors, driving between far-apart stops fits fewer',()=>{
+  const a=app();
+  const n=sp=>a.run(`fitDay(null, Array.from({length:40},(_,i)=>({id:'r'+i, ll:[35+i*${sp},-78]}))).ids.length`);
+  assert.equal(n(0.0003),30,'about 30 m apart: capped at 30');
+  const spread=n(0.07); // about 5 miles apart
+  assert.ok(spread>=12 && spread<=20, 'spread out: '+spread);
+  assert.equal(a.run(`fitDay(null, Array.from({length:40},(_,i)=>({id:'r'+i, ll:[35+i*0.07,-78]})), new Set(['r39'])).ids.includes('r39')`),true,'a due come-back always stays');
+});

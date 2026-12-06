@@ -18,7 +18,7 @@ await page.clock.runFor(15000);await page.waitForTimeout(300);
 assert.deepEqual(await page.evaluate(()=>[UI.mapRoute.ids.length,Object.keys(S.accounts).filter(geoOf).length]),[10,10]);
 }finally{await b.close();}});
 
-test('the Route button plans a day: 12 stops, come-backs due today first',async()=>{
+test('the Route button plans a day by time: a tight cluster fills up, come-backs due today stay',async()=>{
   const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
   try{
     const page=await b.newPage({viewport:{width:390,height:844}});
@@ -28,13 +28,13 @@ test('the Route button plans a day: 12 stops, come-backs due today first',async(
       return r.abort();});
     await page.goto('https://fieldmind.test/');await page.waitForFunction(()=>Store.mode==='local');
     await page.evaluate(()=>{ startReal();
-      for(let i=0;i<20;i++){ S.accounts['s'+i]={id:'s'+i,name:'Synthetic Stop '+i,addr:(100+i)+' Fictional St',list:'approved'}; note('s'+i).geo={lat:35+i*0.0005,lng:-78.33}; }
-      const n=note('s19'); n.visits=[{id:'v',at:'2020-01-01T12:00:00Z',result:'followup',sub:'',gates:[]}]; n.ret={date:todayStr()}; // farthest, but due back today
+      for(let i=0;i<40;i++){ S.accounts['s'+i]={id:'s'+i,name:'Synthetic Stop '+i,addr:(100+i)+' Fictional St',list:'approved'}; note('s'+i).geo={lat:35+i*0.0005,lng:-78.33}; }
+      const n=note('s39'); n.visits=[{id:'v',at:'2020-01-01T12:00:00Z',result:'followup',sub:'',gates:[]}]; n.ret={date:todayStr()}; // farthest, but due back today
       render(); });
     await page.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map'));
     await page.evaluate(()=>{ _fmMap.setView([35.0,-78.33],14,{animate:false}); planMapRoute(); });
     const ids=await page.evaluate(()=>UI.mapRoute.ids);
-    assert.equal(ids.length,12);
-    assert.ok(ids.includes('s19'),'the come-back due today is on the route even though it is farthest');
+    assert.equal(ids.length,30,'40 stops a short walk apart: the day fills to 30');
+    assert.ok(ids.includes('s39'),'the come-back due today is on the route even though it is farthest');
   } finally { await b.close(); }
 });
