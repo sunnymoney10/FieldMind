@@ -136,6 +136,7 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .sheet header{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
 .sheet header h2{font-size:var(--fs-lg);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet .body{flex:1;overflow-y:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheet .foot .btn.danger{flex:0 0 auto;margin-right:auto;padding-left:4px;padding-right:18px;background:transparent;box-shadow:none} /* Delete sits apart from Save */
 .sheet .foot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);display:flex;gap:8px}
 .sheet .foot .btn{flex:1}
 
@@ -3248,7 +3249,12 @@ function openVisit(id, opts={}){
     finally{ savingVisit=false; commitmentWrites.delete(id); }
     routeDrop(id); dismissSheet();
     const inst=S.notes[id]?.enroll;
-    if(V.result==="optin" && inst?.install) toast(`Install ${fmtDate(inst.install)} saved`, {label:"Add to calendar", fn:()=>addInstallToCalendar(id)});
+    if(V.result==="optin"){ // the moment worth marking: what it's worth to them, and where the month stands
+      const d=Number(inst?.devices||V.devices)||0, per=SUMMER_CREDIT[inst?.level||V.level], mo=todayStr().slice(0,7);
+      const nMonth=Object.values(S.notes).filter(x=>(x.visits||[]).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;
+      const msg=`Enrolled ${nice(S.accounts[id]?.name||"")}${d&&per?` · about $${d*per} a year for them`:""} · ${nMonth<=1?"your first this month":`#${nMonth} this month`}`;
+      toast(msg, inst?.install?{label:"Add install to calendar", fn:()=>addInstallToCalendar(id)}:{label:"Open", fn:()=>openAccount(id)});
+    }
     else toast("Visit saved", {label:"Open", fn:()=>openAccount(id)});
   };
 }
