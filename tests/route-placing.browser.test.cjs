@@ -1,0 +1,18 @@
+// A route planned while a new list is still being placed on the map picks up the rest once they're placed. Synthetic only.
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const fs=require('fs'),path=require('path');const {chromium}=require('playwright');const R=path.join(__dirname,'..')+'/';
+test('route grows when the last stops are placed',async()=>{const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});try{const page=await b.newPage({viewport:{width:390,height:844}});
+await page.clock.install({time:new Date(2030,0,7,8,0)});let gi=0;
+await page.route('**/*',r=>{const u=new URL(r.request().url());
+ if(u.href==='https://fieldmind.test/')return r.fulfill({contentType:'text/html',body:fs.readFileSync(R+'index.html','utf8')});
+ const v=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);if(v&&fs.existsSync(R+v[1]))return r.fulfill({contentType:v[1].endsWith('.js')?'text/javascript':'text/css',body:fs.readFileSync(R+v[1])});
+ if(u.host==='nominatim.openstreetmap.org'){const i=gi++;return r.fulfill({contentType:'application/json',body:JSON.stringify([{lat:String(35+(i%5)*0.004),lon:String(-78.33+Math.floor(i/5)*0.006)}])});}
+ return r.abort();});
+await page.goto('https://fieldmind.test/');await page.waitForFunction(()=>Store.mode==='local');
+await page.evaluate(()=>{startReal();for(let i=0;i<10;i++)S.accounts['s'+i]={id:'s'+i,name:'Synthetic Stop '+i,addr:(100+i)+' Fictional St',city:'Clinton',zip:'28328',list:'approved'};render();});
+await page.waitForFunction(()=>_fmMap);await page.evaluate(()=>{for(const id in S.accounts)enqueueGeocode(id);});
+await page.clock.runFor(4500);await page.evaluate(()=>_fmMap.setView([35.008,-78.327],14,{animate:false}));
+await page.evaluate(()=>planMapRoute());assert.equal(await page.evaluate(()=>UI.mapRoute.ids.length),5);
+await page.clock.runFor(15000);await page.waitForTimeout(300);
+assert.deepEqual(await page.evaluate(()=>[UI.mapRoute.ids.length,Object.keys(S.accounts).filter(geoOf).length]),[10,10]);
+}finally{await b.close();}});

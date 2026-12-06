@@ -4623,15 +4623,17 @@ function loadRoute(){
   }
   if(UI.mapRoute && !UI.mapRoute.ids.length) UI.mapRoute=null;
 }
-function planMapRoute(){
+function planMapRoute(quiet){
   const cands=_fmIds.filter(id=>pinVisible(id) && routeCandidate(id)).map(id=>({id, ll:geoOf(id)}));
   if(!cands.length){ toast("No open, unworked stops in view. Clear a filter or pick another area."); return; }
   // A day's route: the ROUTE_MAX nearest open stops (from you, or from the map centre)
   const from=_gpsLast||_center();
   const capped=cands.length>ROUTE_MAX ? cands.map(c=>({...c, dd:geoDist(from,c.ll)})).sort((a,b)=>a.dd-b.dd).slice(0,ROUTE_MAX) : cands;
   const ids=planRoute(_gpsLast, capped);
-  UI.mapRoute={ids, of:cands.length}; saveRoute();
+  UI.mapRoute={ids, of:cands.length, grow:_geoQueue.length>0}; saveRoute();
   mapRefresh();
+  if(quiet){ toast(`Route updated · ${ids.length} stop${ids.length===1?"":"s"}`); return; }
+  if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
   _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
 function _center(){ const c=_fmMap.getCenter(); return [c.lat,c.lng]; }
@@ -4893,6 +4895,8 @@ async function drainGeocodeQueue(){
   }
   _geoDraining=false;
   if(_fmMap) buildOverlays();
+  // A route planned while stops were still being placed: plan it again now that they're all on the map.
+  if(_fmMap && UI.mapRoute?.grow){ UI.mapRoute.grow=false; planMapRoute(true); }
 }
 async function geocodeAccount(id){
   const a=S.accounts[id], street=String(a.addr||"").replace(/\s*,?\s*(?:\b(?:ste|suite|unit|bldg|building|apt)\b\.?|#).*$/i,"").trim();
