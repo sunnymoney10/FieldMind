@@ -4194,6 +4194,8 @@ function loadLeaflet(cb){
 let _fmMap=null, _fmIds=[], _pinLayers={}, _clusterLayer=null, _routeLayer=null, _terrLayer=null, _drawLayer=null, _fmView=null;
 let _gpsMarker=null, _gpsAccCircle=null, _gpsWatch=null, _gpsLast=null, _gpsWanted=false, _gpsFollow=false, _searchPin=null, _baseLayer=null;
 const CLUSTER_MIN_ZOOM = 15, CLUSTER_MIN_PINS = 30, ROUTE_MAX = 60;
+// The Route button plans a day, not the whole map: about what one rep knocks in a day. Tap Route again for the next batch.
+const DAY_STOPS = 12;
 
 const PIN_STYLES = {
   new:       { fill:"#8fa1b3", border:"#fff",    rm:1,    op:0.9 },
@@ -4634,9 +4636,10 @@ function loadRoute(){
 function planMapRoute(quiet){
   const cands=_fmIds.filter(id=>pinVisible(id) && routeCandidate(id)).map(id=>({id, ll:geoOf(id)}));
   if(!cands.length){ toast("No open, unworked stops in view. Clear a filter or pick another area."); return; }
-  // A day's route: the ROUTE_MAX nearest open stops (from you, or from the map centre)
-  const from=_gpsLast||_center();
-  const capped=cands.length>ROUTE_MAX ? cands.map(c=>({...c, dd:geoDist(from,c.ll)})).sort((a,b)=>a.dd-b.dd).slice(0,ROUTE_MAX) : cands;
+  // A day's route: come-backs due today first, then the nearest open stops (from you, or from the map centre), DAY_STOPS in all.
+  const from=_gpsLast||_center(), today=todayStr();
+  const due=c=>{ const r=S.notes[c.id]?.ret?.date; return r && r<=today ? 0 : 1; };
+  const capped=cands.map(c=>({...c, dd:geoDist(from,c.ll)})).sort((a,b)=>due(a)-due(b) || a.dd-b.dd).slice(0,DAY_STOPS);
   const ids=planRoute(_gpsLast, capped);
   UI.mapRoute={ids, of:cands.length, grow:_geoQueue.length>0}; saveRoute();
   mapRefresh();

@@ -16,3 +16,24 @@ await page.evaluate(()=>planMapRoute());assert.equal(await page.evaluate(()=>UI.
 await page.clock.runFor(15000);await page.waitForTimeout(300);
 assert.deepEqual(await page.evaluate(()=>[UI.mapRoute.ids.length,Object.keys(S.accounts).filter(geoOf).length]),[10,10]);
 }finally{await b.close();}});
+
+test('the Route button plans a day: 12 stops, come-backs due today first',async()=>{
+  const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const page=await b.newPage({viewport:{width:390,height:844}});
+    await page.route('**/*',r=>{const u=new URL(r.request().url());
+      if(u.href==='https://fieldmind.test/')return r.fulfill({contentType:'text/html',body:fs.readFileSync(R+'index.html','utf8')});
+      const v=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);if(v&&fs.existsSync(R+v[1]))return r.fulfill({contentType:v[1].endsWith('.js')?'text/javascript':'text/css',body:fs.readFileSync(R+v[1])});
+      return r.abort();});
+    await page.goto('https://fieldmind.test/');await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{ startReal();
+      for(let i=0;i<20;i++){ S.accounts['s'+i]={id:'s'+i,name:'Synthetic Stop '+i,addr:(100+i)+' Fictional St',list:'approved'}; note('s'+i).geo={lat:35+i*0.0005,lng:-78.33}; }
+      const n=note('s19'); n.visits=[{id:'v',at:'2020-01-01T12:00:00Z',result:'followup',sub:'',gates:[]}]; n.ret={date:todayStr()}; // farthest, but due back today
+      render(); });
+    await page.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map'));
+    await page.evaluate(()=>{ _fmMap.setView([35.0,-78.33],14,{animate:false}); planMapRoute(); });
+    const ids=await page.evaluate(()=>UI.mapRoute.ids);
+    assert.equal(ids.length,12);
+    assert.ok(ids.includes('s19'),'the come-back due today is on the route even though it is farthest');
+  } finally { await b.close(); }
+});
