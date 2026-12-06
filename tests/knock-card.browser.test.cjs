@@ -34,18 +34,22 @@ test('tap a stop: card, one question, a smart return time, then the next stop',a
     await p.evaluate(()=>_pinLayers.a.fire('click'));
     await p.locator('.kc.in').waitFor();
     if(SHOTS) await p.waitForTimeout(400), await p.screenshot({path:SHOTS+'/card.png'});
-    await p.getByRole('button',{name:'No answer'}).click();
+    await p.getByRole('button',{name:'DM unavailable'}).click();
     await p.getByText('Who did you reach?').waitFor();
     const chosen=await p.locator('.kc-c.on').allTextContents();
-    assert.ok(chosen.includes('Nobody available'),'a default answer is picked');
-    assert.ok(chosen.some(t=>/Today|Tomorrow|Mon|Tue|Wed|Thu|Fri|Sat/.test(t)),'a return time is suggested');
+    assert.deepEqual(chosen,['No follow-up'],'no reason or appointment invented');
+    assert.equal(await p.locator('.kc-c[data-kc="when"]').count(),1,'unknown hours do not invent slots');
+    await p.getByRole('button',{name:'Nobody available'}).click();
+    const tomorrow=await p.evaluate(()=>addDays(todayStr(),1));
+    await p.locator('[data-kc-date]').fill(tomorrow);
+    await p.locator('[data-kc-time]').fill('10:30');
     if(SHOTS) await p.screenshot({path:SHOTS+'/step.png'});
     await p.getByRole('button',{name:'Save',exact:true}).click();
     await p.locator('.kc-done').waitFor();
     if(SHOTS) await p.waitForTimeout(500), await p.screenshot({path:SHOTS+'/done.png'});
     const n=await p.evaluate(()=>S.notes.a);
     assert.equal(n.visits.length,1); assert.equal(n.visits[0].result,'dm_absent'); assert.equal(n.visits[0].sub,'nobody');
-    assert.ok(n.ret?.date,'a follow-up is planned');
+    assert.equal(n.ret?.date,tomorrow,'explicit follow-up is planned'); assert.equal(n.ret?.time,'10:30');
     assert.ok(!('lat' in n.visits[0]) && !('lng' in n.visits[0]),'no location is stored on the visit');
     assert.match(await p.locator('.kc-next').textContent(),/Sample Deli/,'next stop offered');
     // Undo puts everything back.
@@ -65,7 +69,7 @@ test('press and hold a stop: the quick-log ring logs with one slide',async()=>{
     await p.locator('.kr-b[data-v="followup"]').click();
     await p.locator('.kc-done').waitFor();
     const n=await p.evaluate(()=>S.notes.b);
-    assert.equal(n.visits[0].result,'followup'); assert.ok(n.ret?.date);
+    assert.equal(n.visits.length,1); assert.equal(n.visits[0].result,'followup'); assert.equal(n.visits[0].sub,'unknown'); assert.ok(!n.ret,'slide does not invent a commitment');
     if(SHOTS) await p.waitForTimeout(500), await p.screenshot({path:SHOTS+'/done-dark.png'});
   } finally { await browser.close(); }
 });
@@ -100,16 +104,16 @@ test('the full record uses the same outcome tiles and one-question flow, then re
   try{
     const p=await setup(browser,{dark:true});
     await p.evaluate(()=>{ S.notes.a={visits:[],evidence:[]}; openAccount('a'); });
-    await p.locator('#sheet [data-qlog="not_interested"]').click();
+    await p.locator('#sheet [data-qlog="followup"]').click();
     await p.locator('.kc.floating.in').waitFor();
-    await p.getByText('What was behind it?').waitFor();
+    await p.getByText('Why follow up?').waitFor();
     if(SHOTS) await p.waitForTimeout(400), await p.screenshot({path:SHOTS+'/record-step.png'});
-    await p.getByRole('button',{name:'Landlord / corporate decides'}).click();
+    await p.getByRole('button',{name:'Referred to corporate'}).click();
     await p.getByRole('button',{name:'Save',exact:true}).click();
     await p.locator('.kc-done').waitFor();
     const n=await p.evaluate(()=>S.notes.a);
-    assert.equal(n.visits[0].result,'not_interested'); assert.equal(n.visits[0].sub,'landlord');
-    assert.ok(n.ret?.date,'a check-back date is planned');
+    assert.equal(n.visits[0].result,'followup'); assert.equal(n.visits[0].sub,'corporate_referral');
+    assert.ok(!n.ret,'no date invented for corporate referral');
     await p.locator('.kc .kc-save.ghost').click();
     assert.equal(await p.locator('#sheet').isHidden(),false,'the record stays open underneath');
   } finally { await browser.close(); }

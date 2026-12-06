@@ -168,20 +168,22 @@ test("readiness locked_out takes priority over suppressed check", () => {
 
 /* ── approachLine ────────────────────────────────────────────── */
 
-test("approachLine uses known occupant name when research found one", () => {
+test("approachLine does not treat a verified occupant as a decision-maker", () => {
   const a = app();
   a.run(`
     S.accounts["q1"] = { id:"q1", name:"Synthetic Pizza", addr:"10 Fictional Way", city:"Raleigh" };
     S.notes["q1"] = { evidence:[], visits:[], brief:{
       decision:{route:"owner_operator", basis:"Google Maps listing"},
-      occupant:{name:"Maria Ramirez", status:"verified"},
+      occupant:{name:"Synthetic Pizza LLC", status:"verified"},
       profile:{}
     }};
   `);
   const r = a.run(`approachLine("q1")`);
   assert.ok(r);
-  assert.ok(r.line.includes("Maria"), "should use known occupant first name");
+  assert.ok(!r.line.includes("Synthetic"), "business name must not be presented as a contact");
   assert.ok(r.line.includes("Duke Energy"), "should mention Duke Energy account");
+  a.run(`S.notes.q1.dm={name:"Maria Ramirez",role:"Manager"};`);
+  assert.ok(a.run(`approachLine("q1").line`).includes("Maria Ramirez"),"actual field contact takes precedence");
 });
 
 test("approachLine uses known decision-maker title from decision.who", () => {
