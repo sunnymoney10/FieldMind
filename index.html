@@ -2009,14 +2009,15 @@ function publishedHours(n){
   return briefHours && briefDate >= n.postedHours.researchedAt ? briefHours : n.postedHours;
 }
 const AVAILABILITY_FILTERS={all:"All stops",open:"Open now",soon:"Closes within 60 min",unknown:"Hours to verify"};
-function scheduledAvailability(id,day,clock){
+// A field-confirmed partial day is not completed with unrelated public hours.
+function accountDaySchedule(id,day){
   const n=S.notes[id], confirmed=n?.siteSchedule?.days?.[day], posted=publishedHours(n);
-  let open,close;
-  if(confirmed && (confirmed.close===null || isClockTime(confirmed.close) || isClockTime(confirmed.open))){
-    ({open,close}=confirmed);
-  }else if(posted?.status==="found" && safeHttpUrl(posted.link)){
-    open=posted.open_by_day?.[day];close=posted.close_by_day?.[day];
-  }
+  if(confirmed && (confirmed.close===null || isClockTime(confirmed.close) || isClockTime(confirmed.open))) return {open:confirmed.open,close:confirmed.close,basis:"Business confirmed"};
+  if(posted?.status==="found" && safeHttpUrl(posted.link)) return {open:posted.open_by_day?.[day],close:posted.close_by_day?.[day],basis:"Posted hours"};
+  return {};
+}
+function scheduledAvailability(id,day,clock){
+  const {open,close}=accountDaySchedule(id,day);
   if(close===null) return "closed";
   if(!isClockTime(open) || !isClockTime(close) || open>=close) return "unknown";
   if(clock<open || clock>=close) return "closed";
@@ -2072,10 +2073,8 @@ function stopHours(id, date = todayStr(), now = new Date()){
   const day = WEEKDAYS[new Date(date+"T12:00:00").getDay()];
   const n = S.notes[id], publicHours = publishedHours(n), site = n?.siteSchedule || {};
   const confirmed = site.days?.[day];
-  const posted = publicHours?.status === "found" && safeHttpUrl(publicHours.link) ? publicHours.close_by_day?.[day] : undefined;
-  const hasConfirmation = confirmed?.close === null || isClockTime(confirmed?.close);
-  const close = hasConfirmation ? confirmed.close : posted;
-  const basis = hasConfirmation ? "Business confirmed" : "Posted hours";
+  const {open,close,basis}=accountDaySchedule(id,day);
+  const hasConfirmation=basis==="Business confirmed";
   const publishedUse = safeHttpUrl(publicHours?.extended_use_link) ? publicHours.extended_use : "";
   const special = ["events","camps","both","variable"].includes(site.special) ? site.special : publishedUse;
   const useLabels = {
@@ -2092,10 +2091,11 @@ function stopHours(id, date = todayStr(), now = new Date()){
       publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : "Hours not known · confirm before driving";
     return {label, rank:noContact ? 5 : comfortRisk ? 3 : 2, notice:comfortRisk};
   }
-  const passed = date === todayStr(now) && close <= clock;
-  const label = `${passed ? "Closed at" : "Closes"} ${displayClock(close)} · ${basis}`;
+  const overnight=isClockTime(open)&&close<open;
+  const passed = !overnight && date === todayStr(now) && close <= clock;
+  const label = overnight ? `Closes ${displayClock(close)} next day · ${basis}` : `${passed ? "Closed at" : "Closes"} ${displayClock(close)} · ${basis}`;
   if(noContact || passed) return {hasDay:true,label, rank:noContact ? 5 : 4, notice:comfortRisk};
-  if(comfortRisk || close > EARLY_CLOSE) return {hasDay:true,label, rank:3, notice:comfortRisk || "Later closing · check comfort impact"};
+  if(comfortRisk || overnight || close > EARLY_CLOSE) return {hasDay:true,label, rank:3, notice:comfortRisk || "Later closing · check comfort impact"};
   if(site.cooling==="neither") return {hasDay:true,label,rank:3,notice:"Cooling after closing unconfirmed · verify controllable load"};
   const fit = hasConfirmation && confirmed?.occupancy === "empty" && site.special === "none" && ["runs","pre_cool"].includes(site.cooling);
   const overlap = "Early closing · verify event overlap";
@@ -5286,14 +5286,14 @@ function hoursStatusAt(h, when=new Date()){
 function dayHours(h, day){
   if(!h) return null; const c=h.close_by_day?.[day], o=h.open_by_day?.[day];
   if(c===null) return {closed:true};
-  if(!isClockTime(c) || (isClockTime(o)&&o>=c)) return null;
+  if(!isClockTime(c) || (isClockTime(o)&&o===c)) return null;
   return {open:isClockTime(o)?o:null, close:c};
 }
 // The next time a place is open: today if it hasn't closed yet, else the next day it opens (within a week).
 function nextOpenTime(h, now=new Date()){
   if(!h) return null; const clock=pad(now.getHours())+":"+pad(now.getMinutes());
   for(let k=0;k<7;k++){ const d=new Date(now); d.setDate(d.getDate()+k);
-    const dh=dayHours(h, WEEKDAYS[d.getDay()]); if(!dh || dh.closed || (k===0 && clock>=dh.close)) continue;
+    const dh=dayHours(h, WEEKDAYS[d.getDay()]); if(!dh || dh.closed || (dh.open && dh.close<dh.open) || (k===0 && clock>=dh.close)) continue;
     return {k, date:todayStr(d), open:dh.open, close:dh.close, openNow:k===0 && !!dh.open && clock>=dh.open}; }
   return null;
 }
@@ -5328,12 +5328,13 @@ function hoursFit(h, f, now=new Date()){
 }
 // Week hours for a stop on the list: what the business confirmed, else its posted hours.
 function stopWeek(id){
-  const n=S.notes[id], posted=publishedHours(n), site=n?.siteSchedule?.days||{}, o={}, c={}; let any=false;
-  const usePosted=posted?.status==="found" && safeHttpUrl(posted.link);
-  for(const d of WEEKDAYS){ const cf=site[d];
-    if(cf && (cf.close===null || isClockTime(cf.close))){ c[d]=cf.close; if(isClockTime(cf.open)) o[d]=cf.open; any=true; continue; }
-    if(usePosted && posted.close_by_day && d in posted.close_by_day){ c[d]=posted.close_by_day[d]; if(isClockTime(posted.open_by_day?.[d])) o[d]=posted.open_by_day[d]; any=true; } }
-  return any?{open_by_day:o, close_by_day:c}:null;
+  const o={}, c={};
+  for(const d of WEEKDAYS){
+    const {open,close}=accountDaySchedule(id,d);
+    if(isClockTime(open)) o[d]=open;
+    if(close===null || isClockTime(close)) c[d]=close;
+  }
+  return Object.keys(c).length ? {open_by_day:o,close_by_day:c} : null;
 }
 const toMin=hm=>isClockTime(hm)?+hm.slice(0,2)*60+ +hm.slice(3):null;
 // Rush is an estimate from the type of business and the clock. No free source has live busyness.
@@ -6242,14 +6243,9 @@ const KC_ICON={dir:'<path d="M12 2l9 9-9 9-9-9z"/><path d="M9 12h5v-2l3 3-3 3v-2
 function haptic(ms=8){ try{ navigator.vibrate?.(ms); }catch(e){} }
 
 // ---- Times that fit this business: its hours, its rush, and what happened last time ----
-function dayWindow(id, date){
-  const n=S.notes[id], day=WEEKDAYS[new Date(date+"T12:00:00").getDay()], ph=publishedHours(n), conf=n?.siteSchedule?.days?.[day];
-  const close=conf && (conf.close===null||isClockTime(conf.close)||isClockTime(conf.open)) ? conf.close : ph?.status==="found"&&safeHttpUrl(ph.link)?ph.close_by_day?.[day]:undefined;
-  const open=conf && (conf.close===null||isClockTime(conf.close)||isClockTime(conf.open)) ? conf.open : ph?.status==="found"&&safeHttpUrl(ph.link)?ph.open_by_day?.[day]:undefined;
-  if(close===null) return null; // closed that day
-  const known=isClockTime(close)&&isClockTime(open)&&open<close;
-  if(!known) return null; // Never manufacture a schedule for an unknown or split day.
-  return {open,close,known};
+function dayWindow(id,date){
+  const {open,close}=accountDaySchedule(id,WEEKDAYS[new Date(date+"T12:00:00").getDay()]);
+  return isClockTime(open)&&isClockTime(close)&&open<close ? {open,close,known:true} : null;
 }
 const hm2m=t=>+t.slice(0,2)*60+ +t.slice(3,5), m2hm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
 function addDays(date,k){ const d=new Date(date+"T12:00:00"); d.setDate(d.getDate()+k); return todayStr(d); }
@@ -6397,13 +6393,13 @@ function kcDoneHtml(id){
     <div class="kc-row"><button class="kc-back" data-kc="undo">Undo</button><button class="kc-save ghost" data-kc="close">Done</button></div>`;
 }
 function nextStopAfter(id){
-  const from=geoOf(id)||_gpsLast; if(!from) return null; const today=todayStr();
+  const from=geoOf(id)||_gpsLast; if(!from) return null; const now=new Date(), today=todayStr(now), day=WEEKDAYS[now.getDay()], clock=pad(now.getHours())+":"+pad(now.getMinutes());
   let best=null;
   for(const k of (_fmIds||[])){ if(k===id) continue; const a=S.accounts[k], ll=geoOf(k); if(!a||!ll||a.suppressed) continue;
     const st=accountStatus(k).k; if(!["new","mimo","returning"].includes(st)) continue;
     const v=lastVisit(k); if(v && todayStr(new Date(v.at))===today) continue;
-    if(stopHours(k).rank>=4 || scheduledAvailability(k,WEEKDAYS[new Date().getDay()],pad(new Date().getHours())+":"+pad(new Date().getMinutes()))==="closed") continue;
-    const r=S.notes[k]?.ret; if(r?.date>today || (r?.date===today && isClockTime(r.time) && r.time>pad(new Date().getHours())+":"+pad(new Date().getMinutes())) || ["call","text"].includes(r?.method)) continue;
+    if(stopHours(k).rank>=4 || scheduledAvailability(k,day,clock)==="closed") continue;
+    const r=S.notes[k]?.ret; if(r?.date>today || (r?.date===today && isClockTime(r.time) && r.time>clock) || ["call","text"].includes(r?.method)) continue;
     const mi=geoDist(from,ll); if(!best||mi<best.mi) best={id:k,mi}; }
   return best;
 }
@@ -6591,11 +6587,8 @@ function openQuickRing(id, pt){
 }
 function closeQuickRing(){ if(_ring){ const el=_ring.el; el.classList.remove("in"); setTimeout(()=>el.remove(),200); _ring=null; } }
 async function quickRingLog(id,k){
-  // Fast path: log with the smart default (a suggested return for No answer / Come back), then offer Undo and Details.
-  KC.mode="stop"; KC.id=id; KC.step=k; KC.d={};
-  if(k==="dm_absent"){ const t=suggestTimes(id)[0]; KC.d={sub:"nobody", when:t?t.date+"|"+t.time:"none"}; }
-  if(k==="followup"){ const t=suggestTimes(id)[0]; KC.d={kind:"vague", when:t?t.date+"|"+t.time:"none"}; }
-  if(k==="not_interested") KC.d={sub:"no_reason", again:"180"};
+  // The slide records an outcome, not an invented reason or return appointment.
+  KC.mode="stop"; KC.id=id; KC.step=k; KC.d={when:"none",again:"none"};
   await kcSave();
 }
 
