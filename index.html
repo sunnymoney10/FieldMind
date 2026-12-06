@@ -976,12 +976,12 @@ const OUTCOMES = {
   other:        {label:"Other (legacy)", official:"Other (legacy)", tone:""}
 };
 const SUBS = {
-  location_issue:{q:"What is the site issue?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", cannot_find:"Could not locate business", temp_closed:"Temporarily closed — revisit, not permanently closed"}},
-  not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"No eligible cooling (gas heat alone does not disqualify)", equipment:"Incompatible equipment", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", other:"Other — explain in notes"}},
-  dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour"}},
-  followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"“Come back sometime”", busy:"Decision-maker busy right now", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours"}},
+  location_issue:{q:"What is the site issue?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", cannot_find:"Could not locate business", occupant_changed:"Different current occupant — verify", temp_closed:"Temporarily closed — revisit, not permanently closed"}},
+  not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"No eligible cooling (gas heat alone does not disqualify)", equipment:"Incompatible equipment", wifi:"Wi-Fi confirmed incompatible", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", other:"Other — explain in notes"}},
+  dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour", owner_offsite:"Owner off-site", dm_busy:"Decision-maker busy", unknown:"Not established"}},
+  followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"“Come back sometime”", busy:"Decision-maker busy right now", interested_busy:"Interested — busy now", corporate_referral:"Referred to corporate", landlord_referral:"Landlord approval needed", family_referral:"Spouse / family decision-maker", partner_referral:"Partner approval needed", equipment_check:"Equipment or participation to verify", customer_review:"Customer needs time to review", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours", unknown:"Reason not established"}},
   unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
-  not_interested:{q:"What was behind it?", opts:{incentive:"Incentive not worth it", comfort:"Comfort concerns", distrust:"Distrust of utility programs", landlord:"Landlord / corporate decides", no_reason:"No reason given", other:"Something else"}}
+  not_interested:{q:"What was behind it?", opts:{incentive:"Incentive not worth it", comfort:"Comfort concerns", event_overlap:"Customers present during events", seasonal_use:"Seasonal / after-hours use", control:"Concern about thermostat control", distrust:"Distrust of utility programs", landlord:"Landlord / corporate decides (legacy)", no_reason:"No reason given", other:"Something else"}}
 };
 const RETURNABLE = new Set(["dm_absent","followup","temp_closed","wrong_suite","cannot_find","landlord","busy"]);
 const GATES = [
@@ -1539,6 +1539,8 @@ const lastVisit = id => { const v = S.notes[id]?.visits; return v && v.length ? 
 
 function accountStatus(id){
   const n = S.notes[id], v = lastVisit(id);
+  if(n?.existing && !n?.ret?.date) return {k:"enrolled", t:"Already participating", tone:"good"};
+  if(!v && n?.ret?.date) return {k:"returning", t:"Return "+fmtDate(n.ret.date), tone:"info"};
   if(!v) return {k:"new", t:"Not visited", tone:""};
   if(v.result==="optin") return {k:"enrolled", t:"Enrolled", tone:"good"};
   if(n && n.ret && n.ret.date) return {k:"returning", t:"Return "+fmtDate(n.ret.date), tone:"info"};
@@ -3169,7 +3171,7 @@ function openDispute(id, evId){
 }
 function visitCard(id,v){
   const o=OUTCOMES[v.result]||OUTCOMES.other, sub = v.sub && SUBS[v.result] ? SUBS[v.result].opts[v.sub] : "";
-  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.devices?` · ${esc(v.devices)} thermostat${v.devices==1?"":"s"}`:""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${esc(v.minutes||0)} min on site · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
+  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.devices?` · ${esc(v.devices)} thermostat${v.devices==1?"":"s"}`:""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${v.minutes==null?"Time not recorded":esc(v.minutes)+" min on site"} · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
 }
 
 /* ---- Visit form ---- */
@@ -3178,7 +3180,7 @@ function openVisit(id, opts={}){
   const n=note(id), back=()=>openAccount(id);
   const V = {result:"", sub:"", gates:[], minutes:"", notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:"", devices:""};
   if(opts.result && OUTCOMES[opts.result]) V.result=opts.result;
-  const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
+  const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).filter(([k])=>!(name==="sub"&&V.result==="not_interested"&&k==="landlord")).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
     let h = `<form id="vform" class="stack" onsubmit="return false">
       <div class="field"><span class="lab">What happened?</span>${radios("result", Object.fromEntries(Object.entries(OUTCOMES).filter(([k])=>!["unqualified","other"].includes(k)).map(([k,o])=>[k,o.label])), V.result)}</div>`;
@@ -3195,7 +3197,7 @@ function openVisit(id, opts={}){
         <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="dmName">Name</label><input id="dmName" name="dmName" type="text" autocomplete="off" value="${esc(V.dmName)}"></div>
         <div class="field" style="flex:1"><label for="dmRole">Role</label><input id="dmRole" name="dmRole" type="text" value="${esc(V.dmRole)}" placeholder="Owner, manager"></div></div>
         <div class="field"><label for="dmBest">Best time to reach</label><input id="dmBest" name="dmBest" type="text" value="${esc(V.dmBest)}"></div></div>`;
-      if(V.result==="optin") h += dmCard;
+      if(V.result==="optin" || V.result==="dm_absent" || V.result==="followup") h += dmCard;
       h += `<div class="field"><label for="vnotes">Notes</label><textarea id="vnotes" name="notes" placeholder="Who you spoke with, what to check next time">${esc(V.notes)}</textarea></div>`;
       h += `<details class="fold"><summary>More details</summary><div class="inner stack">`;
       if(!wantsReturn) h += retHtml;
@@ -3206,7 +3208,7 @@ function openVisit(id, opts={}){
         <div class="field"><span class="lab">How to reach them</span>${radios("retMethod",{stop_by:"Stop by",call:"Call",text:"Text"},V.retMethod)}</div>
         <div class="field"><label for="retReason">Reason to return</label><input id="retReason" name="retReason" type="text" value="${esc(V.retReason)}" placeholder="Owner in Monday morning"></div>
         <div class="field"><label for="retNote">Notes</label><input id="retNote" name="retNote" type="text" value="${esc(V.retNote)}" placeholder="Confirm with front desk first"></div></div>`;
-      if(V.result!=="optin") h += dmCard;
+      if(!["optin","dm_absent","followup"].includes(V.result)) h += dmCard;
       h += `<div class="card stack"><h3>Did the brief hold up?</h3>
         <div class="field"><span class="lab">Read the brief first?</span>${radios("briefUsed",{yes:"Yes",no:"No"},V.briefUsed)}</div>
         <div class="field"><span class="lab">Right business?</span>${radios("occMatch",{yes:"Yes",no:"No",unsure:"Couldn't tell",none:"No brief"},V.occMatch)}</div>
@@ -4479,7 +4481,7 @@ function openExisting(id){
   const n=note(id), x=n.existing||{}, back=()=>openAccount(id);
   const radios=(name,obj,val)=>`<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body=()=>`<form id="exform" class="stack" onsubmit="return false">
-    <p class="small muted" style="margin:0">For a business that already has Duke's thermostat. This is recorded apart from new enrollments.</p>
+    <p class="small muted" style="margin:0">Use only when current program participation is confirmed. Seeing a smart thermostat is not proof of enrollment.</p>
     <div class="field"><span class="lab">Cycling level now</span>${radios("level",{"30":"30% (older)","50":"50%","75":"75%",unknown:"Not sure"},x.level||"")}</div>
     <div class="field"><label for="ex_dev">Thermostats on the program</label><input id="ex_dev" name="devices" type="number" min="1" step="1" inputmode="numeric" value="${esc(x.devices||"")}"></div>
     <div class="field"><span class="lab">Do they know about the credit?</span>${radios("aware",{yes:"Yes, they see it",no:"No or not sure"},x.aware||"")}</div>
@@ -4572,7 +4574,7 @@ function quickLogRow(id){
   const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
   const b=(act)=>{ const o=KC_OUT[act]; return `<button class="kc-o" data-qlog="${act}" data-id="${esc(id)}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,26)}<span>${o.t}</span></button>`; };
   const n=S.notes[id];
-  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent")}${b("followup")}${b("not_interested")}${b("optin")}</div>${!n?.existing&&!n?.enroll?`<button class="btn ghost ql-existing" data-act="existing" data-id="${esc(id)}">Already has Duke's thermostat?</button>`:""}`;
+  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent")}${b("followup")}${b("not_interested")}${b("optin")}</div>${!n?.existing&&!n?.enroll?`<button class="btn ghost ql-existing" data-act="existing" data-id="${esc(id)}">Already participating? (confirmed)</button>`:""}`;
 }
 // ---- Pins and clusters ----
 function makePin(id){
@@ -6246,8 +6248,8 @@ function initMap(ids){
    Double tap → zoom (the map's own). Big targets, words with every icon, one question at a time. */
 const KC={el:null, mode:null, id:null, biz:null, ll:null, step:"main", d:{}};
 const KC_OUT={
-  dm_absent:{t:"No answer", c:"#B86E00", bg:"rgba(242,153,0,.16)", i:'<path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-1"/>'},
-  followup:{t:"Come back", c:"#1A73E8", bg:"rgba(26,115,232,.14)", i:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
+  dm_absent:{t:"DM unavailable", c:"#B86E00", bg:"rgba(242,153,0,.16)", i:'<path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-1"/>'},
+  followup:{t:"Follow-up", c:"#1A73E8", bg:"rgba(26,115,232,.14)", i:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
   not_interested:{t:"Not interested", c:"#C5221F", bg:"rgba(217,48,37,.13)", i:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/>'},
   optin:{t:"Enrolled", c:"#137333", bg:"rgba(30,142,62,.16)", i:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'}
 };
@@ -6339,9 +6341,9 @@ function kcStart(id, v){
   if(v==="optin"){ closeKnockCard(); return openVisit(id,{result:"optin"}); }
   KC.mode="stop"; KC.id=id; KC.step=v; KC.d={};
   const when="none"; // Suggested slots are choices, not customer commitments.
-  if(v==="dm_absent") KC.d={sub:"nobody", when};
-  if(v==="followup") KC.d={kind:"vague", when};
-  if(v==="not_interested") KC.d={sub:"no_reason", again:"none"};
+  if(v==="dm_absent") KC.d={sub:"", when};
+  if(v==="followup") KC.d={sub:"",kind:"vague", when};
+  if(v==="not_interested") KC.d={sub:"", again:"none"};
   kcRender();
 }
 function kcHead(icon, color, title, sub, pill){
@@ -6385,17 +6387,19 @@ function kcRenderStop(){
 function kcStepHtml(id){
   const s=KC.step, d=KC.d, chip=(k,v,label,on)=>`<button class="kc-c${on?" on":""}" data-kc="${k}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`;
   const times=()=>`<div class="kc-chips">${suggestTimes(id).map((t,i)=>chip("when",t.date+"|"+t.time,t.label,d.when===t.date+"|"+t.time)).join("")}${chip("when","none","No follow-up",d.when==="none")}</div>
-    <label class="kc-pick">Or pick a day <input type="date" data-kc-date min="${todayStr()}" value="${esc(d.when&&d.when!=="none"&&!suggestTimes(id).some(t=>t.date+"|"+t.time===d.when)?d.when.split("|")[0]:"")}"></label>`;
+    <label class="kc-pick">Or pick a day <input type="date" data-kc-date min="${todayStr()}" value="${esc(d.when&&d.when!=="none"&&!suggestTimes(id).some(t=>t.date+"|"+t.time===d.when)?d.when.split("|")[0]:"")}"></label>${d.when&&d.when!=="none"?`<label class="kc-pick">Time (optional)<input type="time" data-kc-time value="${esc(d.when.split("|")[1]||"")}"></label>`:""}`;
+  const observation=()=>`<label class="kc-pick">Field note (optional)<input type="text" data-kc-note maxlength="500" value="${esc(d.notes||"")}" placeholder="Name, best time, equipment…"></label>`;
+  const reason=()=>`<div class="kc-q">Why follow up?</div><div class="kc-chips">${Object.entries(SUBS.followup.opts).filter(([k])=>!["confirmed","window","vague"].includes(k)).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>`;
   const back=`<button class="kc-back" data-kc="back">${kcSvg('<path d="M15 6l-6 6 6 6"/>',20)}<span>Back</span></button>`;
   const save=(label="Save")=>`<button class="kc-save" data-kc="save">${label}</button>`;
   if(s==="dm_absent") return `<div class="kc-q">Who did you reach?</div><div class="kc-chips">${Object.entries(SUBS.dm_absent.opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
     <div class="kc-q">Come back when? <small>Suggested from their hours${(S.notes[id]?.visits||[]).some(v=>v.result==="dm_absent")?" and your last try":""}</small></div>${times()}
-    <div class="kc-row">${back}${save()}</div>`;
-  if(s==="followup") return `<div class="kc-q">When?</div>${times()}
+    ${observation()}<div class="kc-row">${back}${save()}</div>`;
+  if(s==="followup") return `${reason()}<div class="kc-q">When?</div>${times()}
     <div class="kc-q">Ask for</div><div class="kc-chips">${["owner","manager","account holder"].map(r=>chip("ask",r,r[0].toUpperCase()+r.slice(1),d.ask===r)).join("")}</div>
-    <div class="kc-q">How firm?</div><div class="kc-chips">${[["confirmed","Set appointment"],["window","They gave a window"],["vague","Come back sometime"]].map(([k,t])=>chip("kind",k,t,(d.kind||"vague")===k)).join("")}</div>
-    <div class="kc-row">${back}${save()}</div>`;
-  if(s==="not_interested") return `<div class="kc-q">What was behind it?</div><div class="kc-chips">${Object.entries(SUBS.not_interested.opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
+    <div class="kc-q">How firm?</div><div class="kc-chips">${[["confirmed","Set appointment"],["window","They gave a window"],["vague","Flexible"]].map(([k,t])=>chip("kind",k,t,(d.kind||"vague")===k)).join("")}</div>
+    ${d.when&&d.when!=="none"?`<div class="kc-q">Contact method</div><div class="kc-chips">${[["stop_by","Visit"],["call","Call"],["text","Text"]].map(([k,t])=>chip("method",k,t,d.method===k)).join("")}</div>`:""}${observation()}<div class="kc-row">${back}${save()}</div>`;
+  if(s==="not_interested") return `<div class="kc-q">What was behind it?</div><div class="kc-chips">${Object.entries(SUBS.not_interested.opts).filter(([k])=>k!=="landlord").map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
     <div class="kc-q">Try again?</div><div class="kc-chips">${[["90","In 3 months"],["180","In 6 months"],["365","Next year"],["none","Don't come back"]].map(([k,t])=>chip("again",k,t,(d.again||"none")===k)).join("")}</div>
     <div class="kc-row">${back}${save()}</div>`;
   if(s==="location_issue"||s==="not_eligible") return `<div class="kc-q">${esc(SUBS[s].q)}</div><div class="kc-chips">${Object.entries(SUBS[s].opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div><div class="kc-row">${back}${save()}</div>`;
@@ -6429,13 +6433,14 @@ async function kcSave(){
   if(s==="followup" && d.kind==="confirmed" && (!d.when || d.when==="none" || !isClockTime(d.when.split("|")[1]))){ toast("Choose a dated time for the confirmed appointment."); return; }
   const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today};
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
-  const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"nobody",followup:d.kind||"vague",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:"", discovery:{...discoveryOf(a)}, via:"card"};
+  const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
   n.visits.push(v); n.today=false;
   let plan=null;
   if((s==="dm_absent"||s==="followup") && d.when && d.when!=="none"){
-    const [date,time]=d.when.split("|"); plan={date, ...(time?{time}:{}), kind:s==="followup"?(d.kind||"vague"):"vague", status:"pending", attempts:0, reason:s==="dm_absent"?"No answer":"Asked to come back"};
+    const [date,time]=d.when.split("|"); plan={date, ...(time?{time}:{}), kind:s==="followup"?(d.kind||"vague"):"vague", status:"pending", attempts:0, reason:SUBS[s]?.opts[v.sub]||"Follow-up"};
     if(d.ask) plan.askFor=d.ask;
+    if(d.method) plan.method=d.method;
   }
   if(s==="not_interested" && ["90","180","365"].includes(d.again)){ const k=+d.again; plan={date:addDays(todayStr(),k), kind:"vague", status:"pending", attempts:0, reason:"Check back after a no"}; }
   if(plan){ if(n.ret && s==="dm_absent") changeCommitment(n,"attempted",null,v.id); changeCommitment(n,"planned",plan,v.id); }
@@ -6470,7 +6475,7 @@ function kcClick(e){
   if(k==="record"){ const id=KC.id; closeKnockCard(); return openAccount(id); }
   if(k==="equip"){ const id=KC.id; closeKnockCard(); return openEquip(id); }
   if(k==="out") return kcStart(KC.id, v);
-  if(["sub","when","ask","kind","again"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v; return kcRender(); }
+  if(["sub","when","ask","kind","again","method"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v; return kcRender(); }
   if(k==="back"){ if(KC.el?.classList.contains("floating")) return closeKnockCard(); KC.step="main"; KC.d={}; return kcRender(); }
   if(k==="save") return kcSave();
   if(k==="undo") return kcUndo();
@@ -6489,8 +6494,8 @@ function kcClick(e){
   if(k==="spotadd"){ const s=KC.d.spot||{}, ll=KC.ll; closeKnockCard(); return openAccountForm(null,null,{lat:+ll[0].toFixed(6),lon:+ll[1].toFixed(6)},{fields:{addr:s.street||"",city:s.city||"",zip:s.zip||""}}); }
   if(k==="owner"){ const ll=KC.ll; closeKnockCard(); return openParcelAt(ll); }
 }
-document.addEventListener?.("input",e=>{ if(e.target?.matches?.("[data-kc-phone]")) KC.d.num=e.target.value; });
-document.addEventListener?.("change",e=>{ if(e.target?.matches?.("[data-kc-date]") && e.target.value){ KC.d.when=e.target.value+"|"; kcRender(); } });
+document.addEventListener?.("input",e=>{ if(e.target?.matches?.("[data-kc-phone]")) KC.d.num=e.target.value; if(e.target?.matches?.("[data-kc-note]")) KC.d.notes=e.target.value; });
+document.addEventListener?.("change",e=>{ if(e.target?.matches?.("[data-kc-date]") && e.target.value){ KC.d.when=e.target.value+"|"; kcRender(); } else if(e.target?.matches?.("[data-kc-time]") && KC.d.when && KC.d.when!=="none"){ KC.d.when=KC.d.when.split("|")[0]+"|"+e.target.value; } });
 document.addEventListener?.("keydown",e=>{ if(e.key==="Escape" && KC.mode) closeKnockCard(); });
 
 function kcRenderBiz(){
