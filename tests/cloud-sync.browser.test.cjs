@@ -137,3 +137,24 @@ test('signed out, nothing is sent anywhere',async()=>{
     assert.equal(server.db.log.length,0);
   }finally{ await browser.close(); }
 });
+
+test('sign-in sends a bot-check token when a Turnstile key is set, and nothing extra when it is not',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const server=fakeServer();
+    const {page, errors}=await device(browser, server);
+    // Off: the request is exactly as before.
+    await page.evaluate(()=>Cloud.sendCode('rep@example.test', ''));
+    // On: a stand-in for Cloudflare's script hands back a token.
+    await page.route('https://challenges.cloudflare.com/**',r=>r.fulfill({contentType:'text/javascript',body:
+      'window.turnstile={render:(el,o)=>{setTimeout(()=>o.callback("tok-"+o.sitekey),0);return "w1";},remove(){}};'}));
+    const tok=await page.evaluate(()=>captchaToken('0xSYNTHETIC'));
+    assert.equal(tok,'tok-0xSYNTHETIC');
+    await page.evaluate(t=>Cloud.sendCode('rep@example.test', t), tok);
+    const sent=server.db.log.filter(l=>l.path==='/auth/v1/otp').map(l=>l.body);
+    assert.deepEqual(sent[0],{email:'rep@example.test', create_user:true});
+    assert.deepEqual(sent[1].gotrue_meta_security,{captcha_token:'tok-0xSYNTHETIC'});
+    assert.equal(await page.evaluate(()=>document.getElementById('fm-captcha')),null); // the widget is gone after use
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});

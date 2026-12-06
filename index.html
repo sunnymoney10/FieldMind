@@ -430,6 +430,8 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .kc-pill{flex-shrink:0;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;margin-top:4px;white-space:nowrap}.kc-pill.line{border:1.5px solid var(--line-strong);color:var(--ink)}
 .kc-x{flex:0 0 40px;height:40px;border-radius:20px;border:0;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;cursor:pointer;margin:-2px -6px 0 0}
 .kc-hours{font-size:16px;font-weight:700;margin:10px 0 0}.fm-coach .fm-coach-r{display:flex;gap:12px;align-items:center;margin:10px 0}.fm-coach-i{flex:0 0 40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;color:var(--ink)}
+#fm-captcha{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3000}
+.equip{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-2)}.equip .k{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.equip .q{font-size:15px;font-weight:600;margin:2px 0}.equip .btn{margin-top:6px}
 .fm-coach b{display:block;font-size:16px}.fm-coach small{display:block;font-size:14px;color:var(--muted);line-height:1.3}
 .kc-hours.muted{color:var(--muted);font-weight:600;font-size:15px}.kc-hours.good{color:#137333}.kc-hours.bad{color:#C5221F}
 @media (prefers-color-scheme: dark){.kc-hours.good{color:#81C995}.kc-hours.bad{color:#F28B82}}
@@ -3755,6 +3757,8 @@ document.addEventListener("click", async e => {
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="savecredit") saveCreditCheck(id);
+  else if(act==="equip") openEquip(id);
+  else if(act==="saveequip") saveEquip(id);
   else if(act==="printlabel") printLabel(id, b.dataset.kind);
   else if(act==="glroute"){ UI.routeMode="map"; setTab("route"); }
   else if(act==="signin") openSignIn();
@@ -4188,12 +4192,15 @@ const PIN_STYLES = {
   enrolled:  { fill:"#DCEF55", border:"#1C2022", rm:1.2,  op:1   },
   closed:    { fill:"#9A3324", border:"#fff",    rm:0.85, op:0.5 },
   mimo:      { fill:"#FF3D8C", border:"#fff",    rm:1.1,  op:1   },
+  installed: { fill:"#1C2022", border:"#DCEF55", rm:1.25, op:1   },
 };
-const PIN_LABEL = { new:"Not visited", visited:"Visited", returning:"Return scheduled", enrolled:"Enrolled", closed:"Not eligible", mimo:"Priority" };
+const PIN_LABEL = { new:"Not visited", visited:"Visited", returning:"Return scheduled", enrolled:"Enrolled", closed:"Not eligible", mimo:"Priority", installed:"Installed" };
 const STATUS_GROUP = k => k==="new"||k==="mimo" ? "unvisited" : k==="returning" ? "return" : "done";
 
+// Installed: the thermostats are in (enrollment marked installed or later, or already in the program).
+function isInstalled(id){ const n=S.notes[id]; return !!(n && (["installed","credit_verified"].includes(n.enroll?.stage) || n.existing)); }
 function pinStyle(id){
-  const st=accountStatus(id), s=PIN_STYLES[st.k]||PIN_STYLES.new;
+  const st=accountStatus(id), s=isInstalled(id)?PIN_STYLES.installed:(PIN_STYLES[st.k]||PIN_STYLES.new);
   return {...s, todayVisit: visitedToday(id)};
 }
 
@@ -4306,6 +4313,7 @@ async function advanceEnrollment(id){
   const before=JSON.parse(JSON.stringify(e));
   e.stage=nx[0]; e.history=(e.history||[]).concat({stage:nx[0], at:new Date().toISOString()});
   try{ if(await Store.saveNote(id)===false) throw Error(); }catch(err){ n.enroll=before; toast("Not saved. Try again."); return; }
+  if(nx[0]==="installed"){ openEquip(id); toast("Installed. Add what's there now.", {label:"Undo", fn:async()=>{ n.enroll=before; try{ await Store.saveNote(id); }catch(x){} closeSheet(); render(); }}); return; }
   if(UI.sheet) openAccount(id); else render();
   toast(STAGE_LABEL[nx[0]], {label:"Undo", fn:async()=>{ n.enroll=before; try{ await Store.saveNote(id); }catch(x){} if(UI.sheet) openAccount(id); else render(); }});
 }
@@ -4392,6 +4400,47 @@ async function saveCreditCheck(id){
   UI.creditForm=null; openAccount(id);
   toast(check.found?`Credit verified${check.amount!=null?` · $${check.amount}`:""}`:"Noted. FieldMind will remind you to check the next bill.", {label:"Undo", fn:async()=>{ n.enroll=before; try{ await Store.saveNote(id); }catch(x){} openAccount(id); }});
 }
+// ---- What's on site, once the install is done: the HVAC the thermostats control, as the rep or installer saw it.
+// Field-observed facts only (no model, serial or device numbers). Kept in the stop's notes as n.equip. ----
+const EQUIP_SYSTEMS={rtu:"Rooftop packaged units", split:"Split system (AC + furnace or air handler)", heatpump:"Heat pump", minisplit:"Mini-split", ptac:"Wall or window units (PTAC)", other:"Other"};
+const EQUIP_HEAT={gas:"Gas", electric:"Electric strips", heatpump:"Heat pump", none:"No heat", unknown:"Not sure"};
+function equipOf(id){ const n=S.notes[id]||{}; return n.equip||null; }
+function equipLine(q, devices){
+  if(!q) return "";
+  const units=Number(q.units)||0, t=Number(q.thermostats||devices)||0;
+  return [t?`${t} thermostat${t===1?"":"s"}`:"", units?`${units} AC unit${units===1?"":"s"}`:"", EQUIP_SYSTEMS[q.system]||"", q.heat&&q.heat!=="unknown"?`${EQUIP_HEAT[q.heat].toLowerCase()} heat`:"", q.tons?`${q.tons} tons total`:"", q.year?`about ${q.year}`:"", q.brand||""].filter(Boolean).join(" · ");
+}
+function equipHtml(id, compact){
+  const q=equipOf(id), dev=S.notes[id]?.enroll?.devices||S.notes[id]?.existing?.devices;
+  if(!q) return `<button class="btn ${compact?"block":""}" data-act="equip" data-id="${esc(id)}" ${compact?'data-kc="equip"':""}>Add what's installed</button>`;
+  return `<div class="equip"><div class="k">On site${q.at?` · ${esc(fmtDate(q.at))}`:""}</div><div class="q">${esc(equipLine(q, dev))}</div>${q.where?`<div class="small">Thermostats: ${esc(q.where)}</div>`:""}${q.note?`<div class="small muted">${esc(q.note)}</div>`:""}<button class="btn ghost small" data-act="equip" data-id="${esc(id)}" ${compact?'data-kc="equip"':""}>Edit equipment</button></div>`;
+}
+function openEquip(id){
+  const n=note(id), q=n.equip||{}, back=()=>openAccount(id), dev=n.enroll?.devices||n.existing?.devices||"";
+  const radios=(name,obj,val)=>`<div class="opts" role="radiogroup">${Object.entries(obj).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
+  const num=(name,label,val,step="1")=>`<div class="field" style="flex:1"><label for="eq_${name}">${label}</label><input id="eq_${name}" name="${name}" type="number" min="0" step="${step}" inputmode="decimal" value="${esc(val??"")}"></div>`;
+  const txt=(name,label,val,ph)=>`<div class="field"><label for="eq_${name}">${label}</label><input id="eq_${name}" name="${name}" type="text" autocomplete="off" placeholder="${esc(ph)}" value="${esc(val||"")}"></div>`;
+  const body=()=>`<form id="eqform" class="stack" onsubmit="return false">
+    <p class="small muted" style="margin:0">What's there now, so the card shows it next time. Skip anything you don't know.</p>
+    <div class="row" style="flex-wrap:nowrap">${num("thermostats","Thermostats",q.thermostats||dev)}${num("units","AC units",q.units)}${num("tons","Total tons",q.tons,"0.5")}</div>
+    <div class="field"><span class="lab">System</span>${radios("system",EQUIP_SYSTEMS,q.system||"")}</div>
+    <div class="field"><span class="lab">Heat</span>${radios("heat",EQUIP_HEAT,q.heat||"")}</div>
+    <div class="row" style="flex-wrap:nowrap">${num("year","Units about (year)",q.year)}<div style="flex:1">${txt("brand","Brand",q.brand,"e.g. Carrier, Trane")}</div></div>
+    ${txt("where","Where the thermostats are",q.where,"e.g. sales floor, back office")}
+    ${txt("note","Note",q.note,"e.g. one unit is older and short-cycles")}</form>`;
+  openSheet("What's installed", body, `<button class="btn" data-act="closesheet">Later</button><button class="btn primary" data-act="saveequip" data-id="${esc(id)}">Save</button>`, {back});
+}
+async function saveEquip(id){
+  const f=document.getElementById("eqform"); if(!f) return;
+  const fd=new FormData(f), n=note(id), before=n.equip, g=k=>String(fd.get(k)||"").trim();
+  const int=(k,max)=>{ const v=Math.round(Number(g(k))); return v>0&&v<=max?v:""; };
+  const tons=Number(g("tons")), yr=int("year",2100);
+  const q={thermostats:int("thermostats",500), units:int("units",500), tons:tons>0&&tons<=5000?Math.round(tons*2)/2:"", system:g("system"), heat:g("heat"), year:yr>=1950?yr:"", brand:g("brand").slice(0,40), where:g("where").slice(0,120), note:g("note").slice(0,300), at:new Date().toISOString()};
+  n.equip=q;
+  try{ if(await Store.saveNote(id)===false) throw Error(); }catch(e){ n.equip=before; toast("Not saved. Try again."); return; }
+  openAccount(id); mapRefresh?.();
+  toast("Equipment saved", {label:"Undo", fn:async()=>{ n.equip=before; try{ await Store.saveNote(id); }catch(e){} openAccount(id); }});
+}
 // ---- Already in the program: record what's there now (kept apart from new enrollments) and show the
 // paths worth checking. Amounts are current program terms; the customer's own level and credit get confirmed with Duke. ----
 function openExisting(id){
@@ -4428,6 +4477,7 @@ function existingCard(id){
   if(x.aware==="no") paths.push(`<b>Show them the credit:</b> it's a yearly credit under Products and Services on the bill.`);
   return `<div class="fof"><div class="k">Already in the program${x.level&&x.level!=="unknown"?` · ${esc(x.level)}%`:""}${d?` · ${d} thermostat${d===1?"":"s"}`:""}</div>
     ${paths.length?`<ul class="ex-paths">${paths.map(p=>`<li>${p}</li>`).join("")}</ul>`:`<div class="q">Nothing to change. Check back at renewal.</div>`}
+    ${equipHtml(id)}
     <div class="row" style="margin-top:6px"><button class="btn" data-act="existing" data-id="${esc(id)}">Edit</button><button class="btn" data-act="participation" data-id="${esc(id)}">Record an upgrade</button></div></div>`;
 }
 // ---- Leave-behind labels: printed through the phone's own print sheet (AirPrint, or a label printer's
@@ -4476,6 +4526,7 @@ function enrollCard(id){
     <div class="row enroll-share">${S.accounts[id]?.phone?`<a class="btn" href="sms:${esc(S.accounts[id].phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">Text recap</a>`:""}<a class="btn" href="mailto:${esc(S.accounts[id]?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">Email recap</a>${e.install&&["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)?`<button class="btn" data-act="installics" data-id="${esc(id)}">Add install to calendar</button><button class="btn" data-act="printlabel" data-kind="install" data-id="${esc(id)}">Print label</button>`:""}</div>
     ${e.credit?`<p class="small" style="margin:8px 0 0">Credit on the ${esc(fmtDate(e.credit.billDate))} bill${e.credit.amount!=null?`: <b>$${esc(e.credit.amount)}</b>`:""}${expectedCredit(e)?` (expected about $${expectedCredit(e)}/yr)`:""}${e.credit.where?` · ${esc(e.credit.where)}`:""} · ${esc({customer:"customer read it",saw:"you saw the bill",duke:"Duke confirmed"}[e.credit.how]||"")}</p>`:""}
     ${(e.creditChecks||[]).filter(c=>!c.found).length&&!e.credit?`<p class="small muted" style="margin:8px 0 0">Not on the ${esc((e.creditChecks||[]).filter(c=>!c.found).map(c=>fmtDate(c.billDate)).join(", "))} bill${(e.creditChecks||[]).filter(c=>!c.found).length>1?"s":""} yet.</p>`:""}
+    ${["installed","credit_verified"].includes(e.stage)?equipHtml(id):""}
     ${e.stage==="installed"?`<p class="small muted" style="margin:8px 0 0">The first credit usually shows within one to two bills after install. Ask the customer to look under Products and Services on their bill.</p>`:""}</div>`;
 }
 // EnergyWise Business summer credit per device per year (Duke FAQ, checked Dec 2026).
@@ -6218,7 +6269,7 @@ function kcRenderStop(){
   const locked=a.suppressed || readiness(id).k==="locked_out";
   const dist=_gpsLast&&ll?geoDist(_gpsLast,ll):null;
   const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"");
-  const pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"?"#1C2022":"#fff"}">${esc(PIN_LABEL[st.k]||st.t)}</span>`;
+  const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"&&!inst?"#1C2022":"#fff"}">${esc(inst?"Installed":PIN_LABEL[st.k]||st.t)}</span>`;
   let body="";
   if(KC.step==="main"){
     const tip=stopInsight(id);
@@ -6226,6 +6277,7 @@ function kcRenderStop(){
     const pos=(UI.mapRoute?.ids||[]).indexOf(id)+1, planned=Object.entries(S.meta.planned||{}).find(([d,ids])=>ids.includes(id));
     body=`${hs&&hs.t!=="Hours not listed"?kcHoursHtml(hs.t, hs.tone)+weekHoursHtml(wk):kcHoursHtml(unknownHrs?"Hours not known yet":hl, unknownHrs?"muted":hours.rank>=4?"bad":hours.rank<=1?"good":"")}
       ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.spark,18)}<span>${esc(tip)}</span></div>`:""}
+      ${isInstalled(id)?equipHtml(id,true):""}
       ${locked?`<div class="kc-tip warn"><span>Not eligible for contact. Check the record before knocking.</span></div>`:`
       <div class="kc-q2">How did it go?</div>
       <div class="kc-out">${Object.entries(KC_OUT).map(([k,o])=>`<button class="kc-o" data-kc="out" data-v="${k}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,28)}<span>${o.t}</span></button>`).join("")}</div>
@@ -6316,6 +6368,7 @@ function kcClick(e){
   const k=b.dataset.kc, v=b.dataset.v;
   if(k==="close") return closeKnockCard();
   if(k==="record"){ const id=KC.id; closeKnockCard(); return openAccount(id); }
+  if(k==="equip"){ const id=KC.id; closeKnockCard(); return openEquip(id); }
   if(k==="out") return kcStart(KC.id, v);
   if(["sub","when","ask","kind","again"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v; return kcRender(); }
   if(k==="back"){ if(KC.el?.classList.contains("floating")) return closeKnockCard(); KC.step="main"; KC.d={}; return kcRender(); }
@@ -6461,7 +6514,26 @@ function knockMapGestures(){
    Only what the app already keeps is synced (docs/data-boundary.md); the server also rejects
    utility identifiers. The publishable key below is meant to be public: row-level security
    limits every request to the signed-in rep's own rows. */
-const CLOUD = {url:"https://eyvwbxfudthqaahclxrj.supabase.co", key:"sb_publishable_IuafIFBfAyu-TBCGHptlGA_JIGecJNs"};
+const CLOUD = {url:"https://eyvwbxfudthqaahclxrj.supabase.co", key:"sb_publishable_IuafIFBfAyu-TBCGHptlGA_JIGecJNs",
+  // Bot protection for sign-in: a Cloudflare Turnstile site key (public). Empty = off. Turn it on together with
+  // Supabase → Authentication → Attack Protection → CAPTCHA (Turnstile, same site's secret key); see docs/accounts.md.
+  captcha:""};
+// Turnstile: loaded only when someone asks for a sign-in code, never for the app itself (offline use is untouched).
+// Usually invisible; it shows a checkbox only when Cloudflare isn't sure the person is a person.
+let _tsLoad=null;
+function captchaToken(siteKey=CLOUD.captcha){
+  if(!siteKey) return Promise.resolve("");
+  _tsLoad=_tsLoad||new Promise((ok,no)=>{ const sc=document.createElement("script"); sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async=true; sc.onload=ok; sc.onerror=()=>{ _tsLoad=null; no(new Error("Couldn't load the check that you're a person.")); }; document.head.appendChild(sc); });
+  return _tsLoad.then(()=>new Promise((ok,no)=>{
+    let box=document.getElementById("fm-captcha"); if(box){ try{ turnstile.remove(box.dataset.wid); }catch(e){} box.remove(); }
+    box=document.createElement("div"); box.id="fm-captcha"; document.body.appendChild(box);
+    const done=(fn,v)=>{ clearTimeout(t); try{ turnstile.remove(wid); }catch(e){} box.remove(); fn(v); };
+    const t=setTimeout(()=>done(no,new Error("The check that you're a person timed out. Try again.")),60000);
+    const wid=turnstile.render(box,{sitekey:siteKey, appearance:"interaction-only", action:"signin",
+      callback:tok=>done(ok,tok), "error-callback":()=>done(no,new Error("Couldn't confirm you're a person. Try again.")), "expired-callback":()=>done(no,new Error("The check expired. Try again."))});
+    box.dataset.wid=wid;
+  }));
+}
 const LEGAL = {terms:"2026-12-05", privacy:"2026-12-05"};
 const SYNC_ARRAYS = ["visits","evidence","commitmentHistory","participation","centerHistory","prepDecisions"];
 function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); } return (h>>>0).toString(36)+":"+str.length; }
@@ -6520,7 +6592,7 @@ const Cloud = {
     try{ this.take(await this.req("/auth/v1/token?grant_type=refresh_token",{method:"POST",auth:false,body:{refresh_token:s.refresh_token}})); }
     catch(e){ if(e.status>=400 && e.status<500){ this.end("Your sign-in ended on this device. Sign in again to keep syncing."); } throw e; }
   },
-  async sendCode(email){ await this.req("/auth/v1/otp",{method:"POST",auth:false,body:{email, create_user:true}}); },
+  async sendCode(email, captcha=""){ await this.req("/auth/v1/otp",{method:"POST",auth:false,body:{email, create_user:true, ...(captcha?{gotrue_meta_security:{captcha_token:captcha}}:{})}}); },
   async verify(email, token){
     this.take(await this.req("/auth/v1/verify",{method:"POST",auth:false,body:{type:"email", email, token}}));
     let st={}; try{ st=JSON.parse(localStorage.getItem("fieldmind.sync")||"{}"); }catch(e){}
@@ -6654,7 +6726,7 @@ async function signInAct(act){
     const email=($("#si_email")?.value||"").trim().toLowerCase(); V.email=email;
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ V.msg="Enter your email address."; UI.sheet.refresh(); return; }
     V.busy=true; V.msg=""; UI.sheet.refresh();
-    try{ await Cloud.sendCode(email); V.step="code"; }
+    try{ await Cloud.sendCode(email, await captchaToken()); V.step="code"; }
     catch(e){ V.msg=e.status===429?"Too many codes requested. Wait a minute and try again.":e instanceof TypeError?"No connection. Try again when you have signal.":"Couldn't send the code. "+e.message; }
     V.busy=false; UI.sheet.refresh(); setTimeout(()=>$("#si_code")?.focus(),50); return;
   }

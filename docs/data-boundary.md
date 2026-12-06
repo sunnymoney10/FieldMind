@@ -14,6 +14,7 @@ FieldMind holds what a rep can say out loud in a parking lot: who the business i
 | Phone, email and contact name | Anything public (Google listing, website, card, state records, research) or that the rep learned in the field (`publicContact: true`). Only contacts from a Duke or Itron list or system are excluded. A business added from the map brings the phone, email and website it publishes on OpenStreetMap. |
 | The rep's own number for a business (`myPhone`, `myPhoneFrom: card \| owner`) | Typed by the rep from the business's card, or given to the rep by the owner or manager at the door. Shown first on the card with Call. Never from a list: `redactAccount` drops it unless the rep confirmed it (`publicContact: true`). |
 | Planned routes (`meta.route`, `meta.planned[date]`) | Stop ids only, for today and for later days. A later day's plan becomes that morning's route. |
+| What's on site after install (`notes.equip`: thermostats, AC units, system, heat, tons, approximate year, brand, where the thermostats are, a note) | Seen by the rep or installer in the field. No model, serial or device numbers. |
 | Installer name and base town | The rep's own settings. Never in code. |
 
 ## What FieldMind never keeps

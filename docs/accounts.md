@@ -17,6 +17,7 @@ Signing in is optional. The phone stays the working copy, so FieldMind works off
 
 1. **Authentication → URL Configuration:** Site URL `https://sunnymoney10.github.io/FieldMind/`, and add the same URL to Redirect URLs.
 2. **Authentication → Email Templates:** in both *Magic Link* and *Confirm signup*, include the code, for example `Your FieldMind code is {{ .Token }}`. Without `{{ .Token }}` the email has only a link.
+3. **Bot protection (before inviting other reps):** in Cloudflare (free), Turnstile → Add widget for `sunnymoney10.github.io`, mode Managed. Copy the **site key** into `CLOUD.captcha` in `index.html`. In Supabase, **Authentication → Attack Protection → Enable CAPTCHA protection**, provider Turnstile, paste the **secret key**. Do both together: with only the Supabase side on, sign-in fails; with only the app side on, bots can still skip it. Supabase's built-in rate limits on sign-in emails stay on as well.
 3. **Authentication → SMTP (before inviting many reps):** the built-in email sender is rate-limited and meant for testing. Add a custom SMTP sender (for example Resend or Postmark) so codes arrive reliably.
 
 ## Legal pages
