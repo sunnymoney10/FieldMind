@@ -789,6 +789,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 /* finder: area card and business results */
 .fm-finder{position:absolute;z-index:955;left:8px;right:8px;bottom:8px;max-height:min(58%,460px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:0 -2px 20px rgba(0,0,0,.22);font-family:var(--body);overflow:hidden}
 .fm-finder[hidden]{display:none}
+/* One scroll for the whole panel: filters, buttons, results and footnote. Nothing shrinks, so the list never collapses to a sliver; the title and close stay on top. */
+.fm-finder{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-height:min(66%,560px)}.fm-finder>*{flex-shrink:0}.fm-finder .ff-list{overflow:visible}.fm-finder .ff-h{position:sticky;top:0;z-index:2;background:var(--surface)}
 #fm-map.finding .fm-card,#fm-map.finding .fm-stats,#fm-map.finding .fm-loc,#fm-map.finding .leaflet-control-zoom{display:none}
 .fm-sr .fm-cats button{display:inline-flex;align-items:center;width:auto;border:1px solid var(--line)}
 .ff-h{display:flex;align-items:center;gap:8px;padding:12px 8px 6px 16px}.ff-h div{flex:1;min-width:0}.ff-h b{display:block;font-size:19px;font-weight:700;letter-spacing:-.02em}.ff-h span{font-size:13px;color:var(--muted)}
