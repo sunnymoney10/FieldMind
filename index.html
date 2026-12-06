@@ -1984,9 +1984,8 @@ function briefDepth(n){
 }
 function accountRow(id, extra="", date, now, matchLabel=""){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id);
-  const ev=(n?.evidence||[]).length;
   const stripe = st.k==="returning" && n.ret.date<=todayStr() ? "bad" : (st.tone==="good"?"good":st.k==="returning"?"info":st.k==="closed"?"":"");
-  const rd = readiness(id), alts = a.altNames||[];
+  const rd = readiness(id);
   const allMimo = S._allMimo;
   const tag = rd.k==="suppressed" ? `<span class="pill bad">Don't contact</span>` :
     rd.k==="locked_out" ? `<span class="pill warn">Not eligible${rd.eligibleAfter?" · "+fmtEligMonth(rd.eligibleAfter):""}</span>` :
@@ -2103,7 +2102,7 @@ function stopHours(id, date = todayStr(), now = new Date()){
   return {hasDay:true,label, rank:fit ? 0 : 1, notice:fit ? (site.cooling === "runs" ? "AC runs after closing" : "Needs scheduled pre-cooling") : overlap};
 }
 function stopHoursLine(id, date, now){
-  const hours = stopHours(id,date,now), short = String(hours.label).split(" · ")[0];
+  const hours = stopHours(id,date,now), short = String(hours.label);
   return `<span class="stop-hours ${hours.rank >= 2 ? "warn" : ""}" title="${esc(hours.label)}">${esc(short)}</span>`;
 }
 const starSvg = on => `<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
@@ -2725,7 +2724,7 @@ function approachLine(id){
   const a=S.accounts[id]; if(!a) return null;
   const n=S.notes[id], b=n?.brief;
   if(n?.dm?.name) return {line:`Ask for ${esc(n.dm.name)}. Confirm who handles the utility account.`,context:"Field contact"};
-  const d=b?.decision||{}, occ=b?.occupant, name=occ?.name||"";
+  const d=b?.decision||{};
   const bizName=String(a.name||"").toUpperCase();
   const addr=String(a.addr||"");
 
@@ -2957,7 +2956,7 @@ async function startWise(id,key){
 }
 function openAccount(id){
   const a=S.accounts[id]; if(!a) return;
-  const n=note(id), srcN = n.evidence.length + (a.device||a.list==="mimo"?1:0);
+  const n=note(id);
   const rd=readiness(id);
   const noContact = a.suppressed || rd.k==="locked_out";
   openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn primary" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Log visit</button>`,
@@ -4267,8 +4266,8 @@ function pinPopupHtml(id){
     <div class="fp-grid">
       <button class="pin-quick fq-good" data-pinid="${esc(id)}" data-pinact="optin">✓ Enrolled</button>
       <button class="pin-quick fq-plain" data-pinid="${esc(id)}" data-pinact="not_interested">✕ Not interested</button>
-      <button class="pin-quick fq-warn" data-pinid="${esc(id)}" data-pinact="dm_absent">↩ No answer</button>
-      <button class="pin-quick fq-accent" data-pinid="${esc(id)}" data-pinact="followup">↗ Come back</button>
+      <button class="pin-quick fq-warn" data-pinid="${esc(id)}" data-pinact="dm_absent">↩ DM unavailable</button>
+      <button class="pin-quick fq-accent" data-pinid="${esc(id)}" data-pinact="followup">↗ Follow-up</button>
     </div>
     <div class="fp-row"><button class="pin-quick fq-line" data-pinid="${esc(id)}" data-pinact="open">Open full record</button><a class="fq-line" href="${esc(navUrl(geoOf(id)))}" target="_blank" rel="noopener">Directions</a></div>
     <div class="fp-row" style="margin-top:6px"><a class="fq-line" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener">Street View</a></div>
@@ -4279,28 +4278,12 @@ function navUrl(ll){
   const ios = typeof navigator!=="undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent||"");
   return ios ? `https://maps.apple.com/?daddr=${ll[0]},${ll[1]}` : `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}`;
 }
-async function logQuickDisposition(id, act){
-  const _a=S.accounts[id];
-  if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Account not eligible for contact."); return; }
-  if(act==="open"){ openAccount(id); return; }
-  if(act==="optin"){ openVisit(id,{result:"optin"}); return; } // enrollment needs level and kW
-  const n=note(id), subMap={dm_absent:"nobody", not_interested:"no_reason", followup:"vague"};
-  const before={ret:n.ret, today:n.today}, routeBefore=UI.mapRoute?.ids?.slice()||null;
-  const v={id:uid(), at:new Date().toISOString(), result:act, sub:subMap[act]||"", discovery:{...discoveryOf(_a)}, gates:[], minutes:null, notes:""};
-  n.visits.push(v);
-  if(act==="not_interested") n.ret=null;
-  n.today=false;
-  try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }catch(e){ n.visits=n.visits.filter(x=>x!==v); Object.assign(n,before); toast("Not saved. Try again."); return; }
-  if(_fmMap) _fmMap.closePopup();
-  routeDrop(id);
-  if(UI.sheet) dismissSheet(); else { mapRefresh(); if(!_fmMap || !document.getElementById?.("fm-map")) render(); }
-  toast(`${OUTCOMES[act]?.label || "Logged"} · ${clip(nice(S.accounts[id]?.name||""),22)}`, {label:"Undo", fn:async()=>{
-    n.visits=n.visits.filter(x=>x.id!==v.id); n.ret=before.ret; n.today=before.today;
-    if(routeBefore){ UI.mapRoute={ids:routeBefore}; saveRoute(); }
-    try{ await Store.saveNote(id); }catch(e){}
-    if(_fmMap && document.getElementById?.("fm-map")) mapRefresh(); else render();
-    toast("Undone");
-  }});
+function logQuickDisposition(id, act){
+  if(!S.accounts[id]) return;
+  _fmMap?.closePopup();
+  if(act==="open") return openAccount(id);
+  if(!Object.hasOwn(OUTCOMES,act)) return;
+  return kcStart(id,act);
 }
 
 // Talking points from Duke Energy's EnergyWise Business FAQ (checked December 2026) and program video.
@@ -5303,7 +5286,7 @@ function hoursStatusAt(h, when=new Date()){
 function dayHours(h, day){
   if(!h) return null; const c=h.close_by_day?.[day], o=h.open_by_day?.[day];
   if(c===null) return {closed:true};
-  if(!isClockTime(c)) return null;
+  if(!isClockTime(c) || (isClockTime(o)&&o>=c)) return null;
   return {open:isClockTime(o)?o:null, close:c};
 }
 // The next time a place is open: today if it hasn't closed yet, else the next day it opens (within a week).
@@ -5311,7 +5294,7 @@ function nextOpenTime(h, now=new Date()){
   if(!h) return null; const clock=pad(now.getHours())+":"+pad(now.getMinutes());
   for(let k=0;k<7;k++){ const d=new Date(now); d.setDate(d.getDate()+k);
     const dh=dayHours(h, WEEKDAYS[d.getDay()]); if(!dh || dh.closed || (k===0 && clock>=dh.close)) continue;
-    return {k, date:todayStr(d), open:dh.open, close:dh.close, openNow:k===0 && (!dh.open || clock>=dh.open)}; }
+    return {k, date:todayStr(d), open:dh.open, close:dh.close, openNow:k===0 && !!dh.open && clock>=dh.open}; }
   return null;
 }
 function dayWord(k, date){ return k===0?"today":k===1?"tomorrow":new Date(date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"}); }
@@ -5319,11 +5302,11 @@ function dayWord(k, date){ return k===0?"today":k===1?"tomorrow":new Date(date+"
 function openStatusLine(h, now=new Date()){
   const nx=nextOpenTime(h, now), dh=h&&dayHours(h, WEEKDAYS[now.getDay()]);
   if(!h || (!nx && !Object.values(h.close_by_day||{}).some(v=>v===null))) return {t:"Hours not listed", tone:"", next:null};
-  if(!nx) return {t:"Closed all week", tone:"bad", next:null};
+  if(!nx) return WEEKDAYS.every(d=>h?.close_by_day?.[d]===null) ? {t:"Closed all week",tone:"bad",next:null} : {t:"Next opening unknown",tone:"",next:null};
   const span=`${nx.open?fmtHm(nx.open)+"–":"until "}${fmtHm(nx.close)}`;
   if(nx.k===0 && nx.openNow){ const left=(+nx.close.slice(0,2)*60+ +nx.close.slice(3))-(now.getHours()*60+now.getMinutes());
     return {t:`Open · Closes ${fmtHm(nx.close)}`, tone:left<=60?"warn":"good", next:nx}; }
-  if(nx.k===0) return {t:`Closed · Opens ${fmtHm(nx.open)} today`, tone:"warn", next:nx};
+  if(nx.k===0) return nx.open ? {t:`Closed · Opens ${fmtHm(nx.open)} today`,tone:"warn",next:nx} : {t:`Opening time unknown · Closes ${fmtHm(nx.close)}`,tone:"",next:null};
   return {t:`Closed ${dh&&!dh.closed?"for today":"today"} · Open ${dayWord(nx.k,nx.date)} ${span}`, tone:"bad", next:nx};
 }
 function weekHoursHtml(h){
@@ -6261,8 +6244,8 @@ function haptic(ms=8){ try{ navigator.vibrate?.(ms); }catch(e){} }
 // ---- Times that fit this business: its hours, its rush, and what happened last time ----
 function dayWindow(id, date){
   const n=S.notes[id], day=WEEKDAYS[new Date(date+"T12:00:00").getDay()], ph=publishedHours(n), conf=n?.siteSchedule?.days?.[day];
-  const close=conf && (conf.close===null || isClockTime(conf.close)) ? conf.close : ph?.close_by_day?.[day];
-  const open=isClockTime(conf?.open)?conf.open:ph?.open_by_day?.[day];
+  const close=conf && (conf.close===null||isClockTime(conf.close)||isClockTime(conf.open)) ? conf.close : ph?.status==="found"&&safeHttpUrl(ph.link)?ph.close_by_day?.[day]:undefined;
+  const open=conf && (conf.close===null||isClockTime(conf.close)||isClockTime(conf.open)) ? conf.open : ph?.status==="found"&&safeHttpUrl(ph.link)?ph.open_by_day?.[day]:undefined;
   if(close===null) return null; // closed that day
   const known=isClockTime(close)&&isClockTime(open)&&open<close;
   if(!known) return null; // Never manufacture a schedule for an unknown or split day.
@@ -6419,7 +6402,8 @@ function nextStopAfter(id){
   for(const k of (_fmIds||[])){ if(k===id) continue; const a=S.accounts[k], ll=geoOf(k); if(!a||!ll||a.suppressed) continue;
     const st=accountStatus(k).k; if(!["new","mimo","returning"].includes(st)) continue;
     const v=lastVisit(k); if(v && todayStr(new Date(v.at))===today) continue;
-    if(stopHours(k).rank>=4) continue;
+    if(stopHours(k).rank>=4 || scheduledAvailability(k,WEEKDAYS[new Date().getDay()],pad(new Date().getHours())+":"+pad(new Date().getMinutes()))==="closed") continue;
+    const r=S.notes[k]?.ret; if(r?.date>today || (r?.date===today && isClockTime(r.time) && r.time>pad(new Date().getHours())+":"+pad(new Date().getMinutes())) || ["call","text"].includes(r?.method)) continue;
     const mi=geoDist(from,ll); if(!best||mi<best.mi) best={id:k,mi}; }
   return best;
 }
@@ -6457,10 +6441,19 @@ async function kcSave(){
   if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 async function kcUndo(){
-  const id=KC.id, n=note(id), b=KC.d.before; if(!b) return;
+  const id=KC.id, b=KC.d.before, logged=KC.d.logged;
+  if(!id || !b || !logged || commitmentWrites.has(id)) return;
+  const n=note(id);
+  if(n.visits.at(-1)?.id!==logged.id){ toast("Record has changed. Open the full record to review."); return; }
+  const current=structuredClone(n);
+  commitmentWrites.add(id);
   n.visits=b.visits; n.ret=b.ret; if(b.hist) n.commitmentHistory=b.hist; else delete n.commitmentHistory; n.today=b.today;
-  try{ await Store.saveNote(id); }catch(e){}
-  mapRefresh(); toast("Undone"); KC.step="main"; KC.d={}; kcRender(); if(UI.sheet?.account===id) UI.sheet.refresh?.();
+  try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
+  catch(e){ Object.assign(n,current); for(const k of Object.keys(n)) if(!Object.hasOwn(current,k)) delete n[k]; toast("Undo not saved. Try again."); return; }
+  finally{ commitmentWrites.delete(id); }
+  mapRefresh(); toast("Undone");
+  if(KC.id===id && KC.d.logged?.id===logged.id){ KC.step="main"; KC.d={}; kcRender(); }
+  if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 function pulseAt(ll, color){
   if(!_fmMap||!ll||typeof L==="undefined") return;
