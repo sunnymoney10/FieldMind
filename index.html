@@ -2127,7 +2127,9 @@ function glanceCard(due, planned, now=new Date()){
 function nextUpToday(now=new Date()){
   const date=todayStr(now), day=WEEKDAYS[now.getDay()], hm=pad(now.getHours())+":"+pad(now.getMinutes());
   const eligible=id=>S.accounts[id] && !["suppressed","locked_out"].includes(readiness(id).k) && accountStatus(id).k!=="closed";
-  const reachable=r=>["call","text"].includes(r.method) || scheduledAvailability(r.id,day,hm)!=="closed";
+  const availability=new Map();
+  const avail=id=>{ if(!availability.has(id)) availability.set(id,scheduledAvailability(id,day,hm)); return availability.get(id); };
+  const reachable=r=>["call","text"].includes(r.method) || avail(r.id)!=="closed";
   const actionFor=r=>["call","text"].includes(r.method)?r.method:"visit";
   const due=returnsList().filter(r=>r.date<=date && eligible(r.id) && reachable(r));
   const timed=due.filter(r=>r.date===date && isClockTime(r.time) && r.time<=hm).sort((a,b)=>a.time.localeCompare(b.time))[0];
@@ -2137,9 +2139,9 @@ function nextUpToday(now=new Date()){
   }
   const any=due.find(r=>r.date<date || !isClockTime(r.time));
   if(any) return {id:any.id, why:any.date<date?"Come back · overdue since "+fmtDate(any.date):"Come back today", tone:any.date<date?"bad":"warn", action:actionFor(any)};
-  const saved=clusters(Object.keys(S.accounts).filter(id=>S.notes[id]?.today && eligible(id) && !S.notes[id]?.ret?.date && !S.notes[id]?.enroll && !S.notes[id]?.existing && scheduledAvailability(id,day,hm)!=="closed" && !(lastVisit(id) && todayStr(new Date(lastVisit(id).at))===date))).flatMap(c=>c.ids);
-  const next=saved.find(id=>["open","soon"].includes(scheduledAvailability(id,day,hm))) || saved[0];
-  if(next) return {id:next, why:scheduledAvailability(next,day,hm)==="unknown"?"Saved · verify hours":"Saved for today"};
+  const saved=clusters(Object.keys(S.accounts).filter(id=>S.notes[id]?.today && eligible(id) && !S.notes[id]?.ret?.date && !S.notes[id]?.enroll && !S.notes[id]?.existing && avail(id)!=="closed" && !(lastVisit(id) && todayStr(new Date(lastVisit(id).at))===date))).flatMap(c=>c.ids);
+  const next=saved.find(id=>["open","soon"].includes(avail(id))) || saved[0];
+  if(next) return {id:next, why:avail(next)==="unknown"?"Saved · verify hours":"Saved for today"};
   return null;
 }
 // Comebacks, soonest first. "firm" = confirmed appointments, "calls" = flexible callbacks.
@@ -3967,7 +3969,7 @@ function wxPlace(){
 async function loadEventWeather(){ // sends an approximate location only: rounded to 0.01° (about half a mile)
   if(_wxLoading) return; const ll=wxPlace(); if(!ll) return;
   const key=todayStr()+"|"+ll.map(v=>(+v).toFixed(1)).join(",");
-  if(_wx?.key===key) return;
+  if(_wx?.key===key && Date.now()-_wx.at<3*3600e3) return;
   try{ const c=JSON.parse(localStorage.getItem("fieldmind.wx")||"null"); if(c?.key===key && Date.now()-c.at<3*3600e3){ _wx=c; paintWx(); return; } }catch(e){}
   _wxLoading=true;
   try{
@@ -3990,11 +3992,10 @@ function wxFlags(w){
 function wxCardHtml(){
   const w=_wx; if(!w) return "";
   const fl=wxFlags(w), today=w.periods.find(p=>p.day)||w.periods[0];
-  if(!fl.length) return today?`<div class="wx quiet"><span>${esc(w.place||"Here")}: ${esc(today.name)} ${esc(today.t)}°${esc(today.unit)}. No event-type weather in the next few days.</span></div>`:"";
+  if(!fl.length) return today?`<div class="wx quiet"><span>${esc(w.place||"Here")}: ${esc(today.name)} ${esc(today.t)}°${esc(today.unit)}. No temperatures meeting the current weather screening thresholds in the forecast.</span></div>`:"";
   const hasHot=fl.some(f=>f.k==="hot"||/heat/i.test(f.t)), season=hasHot?"summer":"winter";
-  const ex=fl.find(f=>f.k===(season==="summer"?"hot":"cold"));
   return `<div class="wx"><div class="wx-h">Event weather ahead${w.place?` near ${esc(w.place)}`:""}</div><div class="wx-l">${fl.map(f=>`<span class="pill ${f.k==="alert"?"bad":"warn"}">${esc(f.t)}</span>`).join("")}</div>
-    <p class="small" style="margin:6px 0 0">Duke is most likely to call ${season} events on days like these. A fair way to say it: “events only run a few hours on the ${season==="summer"?"hottest afternoons":"coldest mornings"}, ${ex?`like ${esc(ex.t.split(":")[0])}`:"like these"}.” Duke announces actual events; this is a rule of thumb.</p>
+    <p class="small" style="margin:6px 0 0">Extreme ${season==="summer"?"heat":"cold"} can increase grid demand. These are weather screening signals, not a Duke dispatch forecast. Duke announces actual events.</p>
     <p class="small muted" style="margin:4px 0 0">National Weather Service forecast.</p></div>`;
 }
 function paintWx(){ const el=document.getElementById("wx"); if(el) el.innerHTML=wxCardHtml(); }
@@ -4505,7 +4506,7 @@ function retSummary(id){
   const r=S.notes[id]?.ret; if(!r?.date) return "";
   const how=r.method==="call"?"Call":r.method==="text"?"Text":r.method==="stop_by"?"Stop by":"Follow up";
   const when=r.date===todayStr()?"Today":fmtDate(r.date);
-  return `<div class="fof ${r.date<todayStr()?"attn":""}"><div class="k">Next follow-up</div><div class="q">${esc(when)}${r.time?" at "+esc(r.time):""} · ${esc(how)}${r.reason?` · ${esc(r.reason)}`:""}</div>
+  return `<div class="fof ${r.date<todayStr()?"attn":""}"><div class="k">Next follow-up</div><div class="q">${esc(when)}${r.time?" at "+esc(isClockTime(r.time)?displayClock(r.time):r.time):""} · ${esc(how)}${r.reason?` · ${esc(r.reason)}`:""}</div>
     <div class="row" style="margin-top:8px"><button class="btn" data-act="completeret" data-id="${esc(id)}" aria-label="Mark follow-up done">Done</button><button class="btn" data-act="retics" data-id="${esc(id)}">Add to calendar</button><button class="btn" data-act="printlabel" data-kind="followup" data-id="${esc(id)}">Print label</button><button class="btn ghost" data-act="editplan" data-id="${esc(id)}">Change</button></div></div>`;
 }
 function enrollCard(id){
@@ -6245,12 +6246,12 @@ function stopInsight(id, now=new Date()){
   const n=S.notes[id], ret=n?.ret, visits=n?.visits||[], last=visits[visits.length-1], parts=[];
   const ll=geoOf(id), here=_gpsLast&&ll?geoDist(_gpsLast,ll)*5280:null;
   if(here!=null && here<350) parts.push("You're here.");
-  if(ret?.date){ const due=ret.date<=todayStr(now);
-    parts.push(`${due?"Follow-up due":"Follow-up "+fmtDate(ret.date)}${ret.time?" at "+displayClock(ret.time):""}${ret.askFor?` · ask for the ${ret.askFor}`:""}.`); }
+  if(ret?.date){ const date=todayStr(now), clock=pad(now.getHours())+":"+pad(now.getMinutes()), due=ret.date<date || (ret.date===date && (!isClockTime(ret.time)||ret.time<=clock));
+    parts.push(`${due?"Follow-up due":ret.date===date?"Follow-up today":"Follow-up "+fmtDate(ret.date)}${ret.time?" at "+displayClock(ret.time):""}${ret.askFor?` · ask for the ${ret.askFor}`:""}.`); }
   const tries=visits.filter(v=>v.result==="dm_absent").length;
   if(last){ const h=new Date(last.at).getHours(), when=new Date(last.at).toLocaleDateString(undefined,{weekday:"short"})+" "+displayClock(pad(h)+":"+pad(new Date(last.at).getMinutes()));
     parts.push(`Last: ${(KC_OUT[last.result]?.t||OUTCOMES[last.result]?.label||"visit").toLowerCase()} ${when}${tries>=2?` (${tries} tries)`:""}.`);
-    if(last.result==="dm_absent" && h>=12 && h===new Date(now).getHours()-0) parts.push("Mornings may work better."); }
+    if(last.result==="dm_absent" && h>=12 && now.getHours()>=12) parts.push("Try a morning if hours allow."); }
   const brief=n?.brief?.story?.summary; if(brief && parts.length<2) parts.push(clip(brief,110));
   return parts.slice(0,3).join(" ");
 }
