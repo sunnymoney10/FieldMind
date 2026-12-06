@@ -6577,15 +6577,17 @@ function openQuickRing(id, pt){
   r.innerHTML=`<div class="kr-dim"></div><div class="kr-c" style="left:${x}px;top:${y}px"><div class="kr-dot"></div><div class="kr-name">${esc(clip(nice(a.name),26))}</div>${keys.map((k,i)=>{ const o=KC_OUT[k];
     return `<button class="kr-b" data-v="${k}" style="--oc:${o.c};--dx:${Math.round(Math.cos(ang[i])*R)}px;--dy:${Math.round(Math.sin(ang[i])*R)}px;transition-delay:${i*25}ms">${kcSvg(o.i,24)}<span>${o.t}</span></button>`; }).join("")}</div>`;
   if(typeof L!=="undefined"){ L.DomEvent.disableClickPropagation(r); }
-  host.appendChild(r); _ring={el:r, id, over:null};
+  host.appendChild(r); const ring={el:r,id,over:null}; _ring=ring;
   requestAnimationFrame(()=>r.classList.add("in"));
-  const pick=k=>{ closeQuickRing(); if(k==="optin") return openVisit(id,{result:"optin"}); quickRingLog(id,k); };
+  const pick=k=>{ if(_ring!==ring) return; closeQuickRing(); if(k==="optin") return openVisit(id,{result:"optin"}); quickRingLog(id,k); };
   r.addEventListener("click",e=>{ e.stopPropagation(); const b=e.target.closest(".kr-b"); if(b) pick(b.dataset.v); else closeQuickRing(); });
-  const move=e=>{ const t=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".kr-b"); r.querySelectorAll(".kr-b").forEach(b=>b.classList.toggle("hot",b===t)); if(t&&_ring&&_ring.over!==t){ _ring.over=t; haptic(5); } if(!t&&_ring) _ring.over=null; };
-  const up=e=>{ document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",up); const t=_ring?.over; if(t) pick(t.dataset.v); };
-  document.addEventListener("pointermove",move); document.addEventListener("pointerup",up);
+  const move=e=>{ if(_ring!==ring) return; const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".kr-b"), t=hit&&r.contains(hit)?hit:null; r.querySelectorAll(".kr-b").forEach(b=>b.classList.toggle("hot",b===t)); if(t&&ring.over!==t) haptic(5); ring.over=t; };
+  const up=()=>{ if(_ring!==ring) return; const t=ring.over; ring.cleanup(); if(t) pick(t.dataset.v); };
+  const cancel=()=>{ if(_ring===ring) closeQuickRing(); };
+  ring.cleanup=()=>{ document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",up); document.removeEventListener("pointercancel",cancel); };
+  document.addEventListener("pointermove",move); document.addEventListener("pointerup",up); document.addEventListener("pointercancel",cancel);
 }
-function closeQuickRing(){ if(_ring){ const el=_ring.el; el.classList.remove("in"); setTimeout(()=>el.remove(),200); _ring=null; } }
+function closeQuickRing(){ if(_ring){ const ring=_ring; _ring=null; ring.cleanup?.(); ring.el.style.pointerEvents="none"; ring.el.classList.remove("in"); setTimeout(()=>ring.el.remove(),200); } }
 async function quickRingLog(id,k){
   // The slide records an outcome, not an invented reason or return appointment.
   KC.mode="stop"; KC.id=id; KC.step=k; KC.d={when:"none",again:"none"};
