@@ -2126,14 +2126,15 @@ function nextUpToday(now=new Date()){
   const date=todayStr(now), day=WEEKDAYS[now.getDay()], hm=pad(now.getHours())+":"+pad(now.getMinutes());
   const eligible=id=>S.accounts[id] && !["suppressed","locked_out"].includes(readiness(id).k) && accountStatus(id).k!=="closed";
   const reachable=r=>["call","text"].includes(r.method) || scheduledAvailability(r.id,day,hm)!=="closed";
+  const actionFor=r=>["call","text"].includes(r.method)?r.method:"visit";
   const due=returnsList().filter(r=>r.date<=date && eligible(r.id) && reachable(r));
   const timed=due.filter(r=>r.date===date && isClockTime(r.time) && r.time<=hm).sort((a,b)=>a.time.localeCompare(b.time))[0];
   if(timed){
     const missed=timed.endTime ? timed.endTime<hm : timed.time<hm;
-    return {id:timed.id, why:missed?"Check missed return · "+displayClock(timed.time):"Come back now · "+displayClock(timed.time), tone:missed?"warn":"info"};
+    return {id:timed.id, why:missed?"Check missed return · "+displayClock(timed.time):"Come back now · "+displayClock(timed.time), tone:missed?"warn":"info", action:actionFor(timed)};
   }
   const any=due.find(r=>r.date<date || !isClockTime(r.time));
-  if(any) return {id:any.id, why:any.date<date?"Come back · overdue since "+fmtDate(any.date):"Come back today", tone:any.date<date?"bad":"warn"};
+  if(any) return {id:any.id, why:any.date<date?"Come back · overdue since "+fmtDate(any.date):"Come back today", tone:any.date<date?"bad":"warn", action:actionFor(any)};
   const saved=clusters(Object.keys(S.accounts).filter(id=>S.notes[id]?.today && eligible(id) && !S.notes[id]?.ret?.date && !S.notes[id]?.enroll && !S.notes[id]?.existing && scheduledAvailability(id,day,hm)!=="closed" && !(lastVisit(id) && todayStr(new Date(lastVisit(id).at))===date))).flatMap(c=>c.ids);
   const next=saved.find(id=>["open","soon"].includes(scheduledAvailability(id,day,hm))) || saved[0];
   if(next) return {id:next, why:scheduledAvailability(next,day,hm)==="unknown"?"Saved · verify hours":"Saved for today"};
@@ -2167,7 +2168,7 @@ function viewToday(){
   // Next up
   const nx=nextUpToday(now);
   if(nx){ const a=S.accounts[nx.id];
-    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b"><button class="btn primary" data-act="showonmap" data-id="${esc(nx.id)}">Go</button><button class="btn" data-open="${esc(nx.id)}">Open</button></div></section>`;
+    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary" data-open="${esc(nx.id)}">${nx.action==="call"?"Call details":"Text details"}</button>`:`<button class="btn primary" data-act="showonmap" data-id="${esc(nx.id)}">Go</button>`}<button class="btn" data-open="${esc(nx.id)}">Open</button></div></section>`;
   } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary" data-act="glroute">Open the map</button></div></section>`;
   h+=glanceCard(due, saved, now);
   h+=`<div id="wx">${wxCardHtml()}</div>`;
@@ -2720,7 +2721,8 @@ function openInbox(){
    Returns {line, context} or null when not enough signal is available. */
 function approachLine(id){
   const a=S.accounts[id]; if(!a) return null;
-  const b=S.notes[id]?.brief;
+  const n=S.notes[id], b=n?.brief;
+  if(n?.dm?.name) return {line:`Ask for ${esc(n.dm.name)}. Confirm who handles the utility account.`,context:"Field contact"};
   const d=b?.decision||{}, occ=b?.occupant, name=occ?.name||"";
   const bizName=String(a.name||"").toUpperCase();
   const addr=String(a.addr||"");
@@ -2737,15 +2739,7 @@ function approachLine(id){
   const hasTherm = b?.thermostats?.low >= 3; // 3+ thermostats = not a small single-occupant space
 
   // 3. Decide approach context
-  // A. Known occupant from research — use their name
-  if(name && occ && (occ.status==="verified"||occ.status==="found")){
-    const firstName = name.trim().split(/\s+/)[0];
-    return {
-      line: `Ask for ${esc(firstName)} or whoever handles the Duke Energy account.`,
-      context: "Known occupant"
-    };
-  }
-
+  // Occupant identity is a business identity, not a person to ask for.
   // B. Known decision route with a named person or title
   if(d.who){
     return {
@@ -2758,7 +2752,7 @@ function approachLine(id){
   if(isMfg || (hasTherm && (isChain||isLargeOffice))){
     return {
       line: "Ask for the facilities manager or whoever oversees building utilities.",
-      context: isMfg ? "Manufacturing or industrial — multi-meter site" : "Large facility with multiple thermostats"
+      context: isMfg ? "Industrial business type · verify facility authority" : "Possible larger facility · inferred"
     };
   }
 
@@ -2789,7 +2783,7 @@ function approachLine(id){
   // G. Generic small business fallback — avoid "the owner" per rep feedback
   return {
     line: "Ask for whoever handles the electricity or Duke Energy account.",
-    context: "Small business — decision-maker not yet established"
+    context: "Decision-maker not yet established"
   };
 }
 
@@ -6266,11 +6260,11 @@ function haptic(ms=8){ try{ navigator.vibrate?.(ms); }catch(e){} }
 function dayWindow(id, date){
   const n=S.notes[id], day=WEEKDAYS[new Date(date+"T12:00:00").getDay()], ph=publishedHours(n), conf=n?.siteSchedule?.days?.[day];
   const close=conf && (conf.close===null || isClockTime(conf.close)) ? conf.close : ph?.close_by_day?.[day];
-  const open=ph?.open_by_day?.[day];
+  const open=isClockTime(conf?.open)?conf.open:ph?.open_by_day?.[day];
   if(close===null) return null; // closed that day
-  const known=isClockTime(close);
-  if(!known && (day==="sun")) return null; // unknown Sunday: don't suggest it
-  return {open:isClockTime(open)?open:"09:00", close:known?close:"17:00", known};
+  const known=isClockTime(close)&&isClockTime(open)&&open<close;
+  if(!known) return null; // Never manufacture a schedule for an unknown or split day.
+  return {open,close,known};
 }
 const hm2m=t=>+t.slice(0,2)*60+ +t.slice(3,5), m2hm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
 function addDays(date,k){ const d=new Date(date+"T12:00:00"); d.setDate(d.getDate()+k); return todayStr(d); }
@@ -6285,7 +6279,7 @@ function suggestTimes(id, now=new Date()){
     const name=k===1?"Tomorrow":new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"});
     const morning=m2hm(Math.min(hm2m(w.open)+60, hm2m(w.close)-60)), afternoon=m2hm(Math.max(hm2m(w.open)+60, Math.min(14*60, hm2m(w.close)-90)));
     const slots=preferMorning?[morning,afternoon]:[afternoon,morning];
-    for(const t of slots){ if(out.length<4 && !out.some(o=>o.date===d&&o.time===t)) out.push({date:d, time:t, label:`${name} ${displayClock(t)}`}); }
+    for(const t of slots){ if(t>=w.open && t<w.close && out.length<4 && !out.some(o=>o.date===d&&o.time===t)) out.push({date:d, time:t, label:`${name} ${displayClock(t)}`}); }
   }
   return out.slice(0,4);
 }
@@ -6344,10 +6338,10 @@ function kcStart(id, v){
   haptic();
   if(v==="optin"){ closeKnockCard(); return openVisit(id,{result:"optin"}); }
   KC.mode="stop"; KC.id=id; KC.step=v; KC.d={};
-  const t=suggestTimes(id)[0], when=t?t.date+"|"+t.time:"none";
+  const when="none"; // Suggested slots are choices, not customer commitments.
   if(v==="dm_absent") KC.d={sub:"nobody", when};
   if(v==="followup") KC.d={kind:"vague", when};
-  if(v==="not_interested") KC.d={sub:"no_reason", again:"180"};
+  if(v==="not_interested") KC.d={sub:"no_reason", again:"none"};
   kcRender();
 }
 function kcHead(icon, color, title, sub, pill){
@@ -6402,7 +6396,7 @@ function kcStepHtml(id){
     <div class="kc-q">How firm?</div><div class="kc-chips">${[["confirmed","Set appointment"],["window","They gave a window"],["vague","Come back sometime"]].map(([k,t])=>chip("kind",k,t,(d.kind||"vague")===k)).join("")}</div>
     <div class="kc-row">${back}${save()}</div>`;
   if(s==="not_interested") return `<div class="kc-q">What was behind it?</div><div class="kc-chips">${Object.entries(SUBS.not_interested.opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
-    <div class="kc-q">Try again?</div><div class="kc-chips">${[["90","In 3 months"],["180","In 6 months"],["365","Next year"],["none","Don't come back"]].map(([k,t])=>chip("again",k,t,(d.again||"180")===k)).join("")}</div>
+    <div class="kc-q">Try again?</div><div class="kc-chips">${[["90","In 3 months"],["180","In 6 months"],["365","Next year"],["none","Don't come back"]].map(([k,t])=>chip("again",k,t,(d.again||"none")===k)).join("")}</div>
     <div class="kc-row">${back}${save()}</div>`;
   if(s==="location_issue"||s==="not_eligible") return `<div class="kc-q">${esc(SUBS[s].q)}</div><div class="kc-chips">${Object.entries(SUBS[s].opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div><div class="kc-row">${back}${save()}</div>`;
   if(s==="done") return kcDoneHtml(id);
@@ -6427,11 +6421,15 @@ function nextStopAfter(id){
 }
 // Save one knock: the visit, the follow-up plan, and whether the rep was at the door (distance only, never a location).
 async function kcSave(){
-  const id=KC.id, s=KC.step, d=KC.d, n=note(id), a=S.accounts[id];
+  const id=KC.id, s=KC.step, d=KC.d, a=S.accounts[id];
+  if(!a || commitmentWrites.has(id) || !Object.hasOwn(OUTCOMES,s)) return;
+  const n=note(id);
   if(!a || a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
+  if(SUBS[s] && !d.sub && ["location_issue","not_eligible"].includes(s)){ toast("Choose the reason first."); return; }
+  if(s==="followup" && d.kind==="confirmed" && (!d.when || d.when==="none" || !isClockTime(d.when.split("|")[1]))){ toast("Choose a dated time for the confirmed appointment."); return; }
   const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today};
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
-  const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"nobody",followup:d.kind||"vague",not_interested:"no_reason"}[s]||""), gates:[], minutes:0, notes:"", via:"card"};
+  const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"nobody",followup:d.kind||"vague",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:"", discovery:{...discoveryOf(a)}, via:"card"};
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
   n.visits.push(v); n.today=false;
   let plan=null;
@@ -6439,12 +6437,15 @@ async function kcSave(){
     const [date,time]=d.when.split("|"); plan={date, ...(time?{time}:{}), kind:s==="followup"?(d.kind||"vague"):"vague", status:"pending", attempts:0, reason:s==="dm_absent"?"No answer":"Asked to come back"};
     if(d.ask) plan.askFor=d.ask;
   }
-  if(s==="not_interested" && d.again!=="none"){ const k=+(d.again||180); plan={date:addDays(todayStr(),k), kind:"vague", status:"pending", attempts:0, reason:"Check back after a no"}; }
+  if(s==="not_interested" && ["90","180","365"].includes(d.again)){ const k=+d.again; plan={date:addDays(todayStr(),k), kind:"vague", status:"pending", attempts:0, reason:"Check back after a no"}; }
   if(plan){ if(n.ret && s==="dm_absent") changeCommitment(n,"attempted",null,v.id); changeCommitment(n,"planned",plan,v.id); }
   else if(n.ret && s==="dm_absent") changeCommitment(n,"attempted",null,v.id);
   else if(n.ret && ["not_interested","location_issue","not_eligible"].includes(s)) changeCommitment(n,"closed",null,v.id);
+  commitmentWrites.add(id);
   try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
   catch(e){ n.visits=before.visits; n.ret=before.ret; if(before.hist) n.commitmentHistory=before.hist; else delete n.commitmentHistory; n.today=before.today; toast("Not saved. Try again."); return; }
+  finally{ commitmentWrites.delete(id); }
+  if(KC.id!==id || KC.step!==s || KC.d!==d){ routeDrop(id); mapRefresh(); return; }
   haptic(18); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
   KC.d={logged:v, before, plan:plan?(plan.time?fmtDate(plan.date)+" "+displayClock(plan.time):fmtDate(plan.date)):""};
   KC.step="done"; kcRender();
