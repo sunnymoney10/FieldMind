@@ -3535,7 +3535,7 @@ function openImport(){
         toast("Import could not be saved. Your previous list is still available.");
         return;
       }
-    }catch(e){ return; }
+    }catch(e){ S=before; toast("Import could not be saved. Your previous list is still available."); return; }
     finally{ I.saving=false; }
     UI.sheet=null; $("#sheet").hidden=true; UI.filter="all"; UI.routeMode="map"; setTab("route");
     placeAllStops();
@@ -5852,7 +5852,7 @@ async function drawUtilityLayer(){
     if(!S.meta.showUtility || !_fmMap) return;
     polys.forEach(p=>L.polygon(p,{color:"#1F5FA8", weight:3, fillColor:"#2F6FB3", fillOpacity:.2, interactive:false}).addTo(_utilLayer));
     const c=_fmMap.getCenter(), inside=inUtility([c.lat,c.lng]);
-    toast(inside ? `Shaded blue: ${utilityName()} serves this area. Unshaded holes are towns or co-ops it doesn't serve.` : `${utilityName()} doesn't serve the center of this view. Its area is shaded blue.`);
+    toast(inside ? `Shaded blue: mapped ${utilityName()} service territory. Confirm individual service if uncertain.` : `Center of view is outside mapped ${utilityName()} territory. Individual service may differ.`);
   }catch(e){ toast(`Couldn't load the ${utilityName()} service area right now.`); }
 }
 
@@ -5923,7 +5923,7 @@ async function servedBy(ll){
   const [muni,coop]=await Promise.all([q(3),q(2)]);
   return _servedCache[key]=servedByFrom(muni,coop);
 }
-function servedLine(s){ if(!s) return ""; if(s.duke===false) return `${s.name} (${s.kind==="municipal"?"city utility":"co-op"}) · not a Duke customer, so Duke programs don't apply`; return "No city utility or co-op mapped here · likely Duke or another investor-owned utility"; }
+function servedLine(s){ if(!s) return ""; if(s.duke===false) return `${s.name} (${s.kind==="municipal"?"city utility":"co-op"}) mapped here · verify actual service if uncertain`; return "No city utility or co-op mapped here · actual provider unconfirmed"; }
 const HUD_LMI_SVC="https://services.arcgis.com/VTyQ9soqVukalItT/arcgis/rest/services/Low_to_Moderate_Income_Population_by_Tract/FeatureServer/4/query";
 let _lmiTracts=[], _lmiKeys=new Set(), _lmiLayer=null, _lmiTimer=null;
 async function loadLmi(bounds){
