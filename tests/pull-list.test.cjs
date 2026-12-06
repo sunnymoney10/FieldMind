@@ -76,3 +76,13 @@ test('Sampson County parcels link to the county card with heat and A/C',()=>{
   assert.match(JSON.parse(a.run(`JSON.stringify(countyCardLink({cntyname:"SAMPSON",parno:"x"}))`)).href,/commonsearch/);
   assert.equal(a.run(`countyCardLink({cntyname:"Wake",parno:"1"})`),null);
 });
+
+test('open at means open at that time: an 8 AM opener counts for open at 10; a late opener or a past-midnight closer is handled',()=>{
+  const a=app(), mon=`new Date(2030,0,7,7,0)`;
+  const fit=(o,c,f)=>a.run(`hoursFit({open_by_day:{mon:${JSON.stringify(o)}},close_by_day:{mon:${JSON.stringify(c)}}},${JSON.stringify(f)},${mon})`);
+  assert.equal(fit('08:00','17:00',{day:0,at:'10:00'}),'yes','opened at 8, still open at 10');
+  assert.equal(fit('11:00','19:00',{day:0,at:'10:00'}),'no','not open yet at 10');
+  assert.equal(fit('06:00','10:00',{day:0,at:'10:00'}),'no','closes right at 10');
+  assert.equal(fit('18:00','02:00',{day:0,at:'22:00'}),'yes','open past midnight');
+  assert.equal(fit('18:00','02:00',{day:0,closeBy:'18:00'}),'no','a past-midnight closer does not close by 6');
+});

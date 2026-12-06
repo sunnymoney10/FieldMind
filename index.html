@@ -5297,9 +5297,10 @@ function weekHoursHtml(h){
 function hoursFit(h, f, now=new Date()){
   const d=new Date(now); d.setDate(d.getDate()+(f.day||0)); const dh=dayHours(h, WEEKDAYS[d.getDay()]);
   if(dh?.closed) return "no"; if(!dh) return "unknown";
-  if(!f.day && dh.close<=pad(now.getHours())+":"+pad(now.getMinutes())) return "no"; // already closed today
-  if(f.at){ if(!dh.open) return "unknown"; if(!(dh.open<=f.at && f.at<dh.close)) return "no"; }
-  if(f.closeBy && dh.close>f.closeBy) return "no";
+  const late=dh.open && dh.close && dh.close<=dh.open; // closes after midnight (e.g. 6 PM–2 AM): open the rest of the night
+  if(!f.day && !late && dh.close<=pad(now.getHours())+":"+pad(now.getMinutes())) return "no"; // already closed today
+  if(f.at){ if(!dh.open) return "unknown"; if(!(dh.open<=f.at && (late || f.at<dh.close))) return "no"; } // open at = open at that time (opened earlier is fine)
+  if(f.closeBy && (late || dh.close>f.closeBy)) return "no";
   return "yes";
 }
 // Week hours for a stop on the list: what the business confirmed, else its posted hours.
