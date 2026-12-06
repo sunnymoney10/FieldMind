@@ -1064,10 +1064,11 @@ function guessMap(headers){
   }
   return map;
 }
-function rowsToAccounts(rows, map, list, batch){
+function rowsToAccounts(rows, map, list, batch, originalInternal=false){
   const headers = rows[0], out=[];
   for(const r of rows.slice(1)){
     const a = {list};
+    if(originalInternal && ["approved","mimo"].includes(list)) a.utilityEvidence="internal_list";
     for(const f of FIELDS){ if(f.list!==false && map[f.k]!=null && map[f.k]>-1) a[f.k] = (r[map[f.k]]||"").trim(); }
     if(!a.name && !a.addr) continue;
     a.id = accountId(a);
@@ -1114,6 +1115,7 @@ function mergeImport(existing, incoming){
     a.suppressed = !!previous?.suppressed || heldHere || a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
     if(heldHere && !previous?.suppressed) a.holdFrom = "address";
     a.discovery = discoveryOf(previous || a);
+    if(previous?.utilityEvidence==="internal_list" && ["approved","mimo"].includes(a.list)) a.utilityEvidence="internal_list";
     a.origin = "list";
     seen.add(a.id);
     const alts = [...new Set([...(namesById[a.id]||[]), previous?.name, ...(previous?.altNames||[])])].filter(n=>n && n!==a.name);
@@ -1131,7 +1133,7 @@ function mergeImport(existing, incoming){
    and contact details the rep confirms are public (as on the business's Google listing or card).
    FieldMind never keeps: account, premise, meter or device numbers, usage, rates, bill amounts, or contact details
    that came from a utility list or another system. Everything entering FieldMind passes through here. */
-const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","email","website","myPhone","myPhoneFrom","publicContact","batches","discovery","pin"]);
+const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","email","website","myPhone","myPhoneFrom","publicContact","batches","discovery","pin","utilityEvidence"]);
 const IDENT_KEY_RE = /acct|^account$|account[_\s-]*(no|num|number|id|ref|#)|utility[_\s-]*account|premise[_\s-]*(id|no|num|number|#)|meter|device[_\s-]*(id|no|num|number|serial)|serial|esiid|service[_\s-]*(id|point)|customer[_\s-]*(no|num|number|id|#)|usage|kwh|consumption|rate[_\s-]*(code|class|schedule)|tariff|bill|balance|ssn|tax[_\s-]*id|\bein\b/i;
 // One list row becomes: business name, status and date (for holds), and which import it came from. Nothing else.
 function redactRow(row, batch){
@@ -1164,6 +1166,7 @@ function redactAccount(a,accounts,renamed){
   const pin=confirmedMapPin(a.pin), discovery=cleanDiscovery(a.discovery,accounts||{},renamed||{});
   if(pin) out.pin=pin;
   if(discovery) out.discovery=discovery;
+  if(out.utilityEvidence!=="internal_list" || !["approved","mimo"].includes(out.list)) delete out.utilityEvidence;
   return out;
 }
 // Blank any known identifier that was typed or pasted into free text.
@@ -2807,6 +2810,14 @@ const IC = {
 const CHIP_FOR = {found:["ok","Found"], not_found:["line","Unknown"], not_checked:["line","Not verified"], conflict:["attn","Conflicting"]};
 function fchip(f, okLabel){ if(!f) return `<span class="chip line">Unknown</span>`; const [c,t]=CHIP_FOR[f.status]||CHIP_FOR.not_checked; return `<span class="chip ${c}">${esc(f.status==="found"&&okLabel?okLabel:t)}</span>`; }
 function clusterPos(id){ const cls=clusters(Object.keys(S.accounts)); for(const c of cls){ const i=c.ids.indexOf(id); if(i>-1) return {c, i:i+1, n:c.ids.length}; } return null; }
+// Internal assignments establish listed-premises service; confirmed shopping-center membership supports inference only.
+function utilityEvidenceFor(id){
+  const a=S.accounts[id]; if(!a) return null;
+  if(a.utilityEvidence==="internal_list" && ["approved","mimo"].includes(a.list)) return {kind:"internal", label:"Duke · internal list"};
+  const center=currentCenter(id); if(!center) return null;
+  const peer=Object.keys(S.accounts).find(key=>key!==id && S.accounts[key].utilityEvidence==="internal_list" && ["approved","mimo"].includes(S.accounts[key].list) && currentCenter(key)?.centerId===center.centerId);
+  return peer?{kind:"shared",label:"Duke likely · same shopping center"}:null;
+}
 function headerChips(id){
   const a=S.accounts[id], b=S.notes[id]?.brief, p=b?.profile||{}, rd=readiness(id), out=[];
   if(rd.k==="suppressed") out.push(`<span class="chip attn">Suppressed on list · don't contact</span>`);
@@ -2817,6 +2828,7 @@ function headerChips(id){
   else if(rd.k==="route") out.push(`<span class="chip warn">${esc(rd.t)}</span>`);
   else if(rd.k==="unknown") out.push(`<span class="chip warn">Decision-maker unknown</span>`);
   for(const [k,f] of Object.entries(p)) if(f && f.status==="conflict") out.push(`<span class="chip attn">${esc((FIELD_LABEL[k]||k))} conflict</span>`);
+  const utility=utilityEvidenceFor(id); if(utility) out.push(`<span class="chip ${utility.kind==="internal"?"dim":"line"}">${esc(utility.label)}</span>`);
   if(a.list==="mimo" && !S._allMimo) out.push(`<span class="chip dim">MIMO</span>`);
   const st=accountStatus(id); if(st.k!=="new") out.push(`<span class="chip dim">${esc(st.t)}</span>`);
   return out.join("");
@@ -3482,7 +3494,7 @@ function openDirectoryPaste(){
 
 /* ---- Import ---- */
 function openImport(){
-  const I = {rows:null, map:{}, list:"approved", fileName:""};
+  const I = {rows:null, map:{}, list:"approved", fileName:"", originalInternal:false};
   const body = () => {
     let h = `<div class="stack"><p style="margin:0">Choose your list's CSV file. Re-importing an updated list keeps your notes.</p>
       <label class="btn primary block filebtn">Choose file<input id="file" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" aria-label="Choose file"></label>
@@ -3491,7 +3503,7 @@ function openImport(){
     if(I.rows){
       const headers=I.rows[0];
       h += `<div class="card stack"><h3>${esc(I.fileName||"Pasted rows")} · ${I.rows.length-1} rows</h3>
-        <div class="field"><span class="lab">Which list is this?</span><div class="opts"><label class="opt"><input type="radio" name="ilist" value="approved" ${I.list==="approved"?"checked":""}><span>Approved list</span></label><label class="opt"><input type="radio" name="ilist" value="mimo" ${I.list==="mimo"?"checked":""}><span>MIMO list</span></label></div><span class="hint">On a MIMO list the device column describes the previous occupant's equipment.</span></div>
+        <div class="field"><span class="lab">Which list is this?</span><div class="opts"><label class="opt"><input type="radio" name="ilist" value="approved" ${I.list==="approved"?"checked":""}><span>Approved list</span></label><label class="opt"><input type="radio" name="ilist" value="mimo" ${I.list==="mimo"?"checked":""}><span>MIMO list</span></label></div><span class="hint">On a MIMO list the device column describes the previous occupant's equipment.</span></div><label class="opt"><input type="checkbox" id="originalInternal" ${I.originalInternal?"checked":""}><span>Original internal Duke list (not an export or reimport)</span></label><span class="hint">Only select this for an authorized original assignment. Other files do not establish utility service.</span>
         <div class="field"><span class="lab">Match your columns</span><div class="mapgrid">${FIELDS.filter(f=>f.list!==false).map(f=>`<label for="m_${f.k}">${f.t}</label><select id="m_${f.k}" data-map="${f.k}"><option value="-1">Not in this file</option>${headers.map((hd,i)=>`<option value="${i}" ${I.map[f.k]===i?"selected":""}>${esc(hd||"Column "+(i+1))}</option>`).join("")}</select>`).join("")}</div><span class="hint">Columns you don't match are kept under “Other columns”.</span></div>
         <div class="small muted">First row preview: ${esc((I.rows[1]||[]).slice(0,5).join(" · "))}</div></div>`;
     }
@@ -3502,6 +3514,7 @@ function openImport(){
     const fi=$("#file"); if(fi) fi.onchange = async () => { const f=fi.files[0]; if(!f) return; const text=await f.text(); load(text, f.name); };
     document.querySelectorAll("[data-map]").forEach(s=>s.onchange=()=>{ I.map[s.dataset.map]=Number(s.value); });
     document.querySelectorAll("input[name=ilist]").forEach(r=>r.onchange=()=>{ I.list=r.value; });
+    const original=$("#originalInternal"); if(original) original.onchange=()=>{ I.originalInternal=original.checked; };
   }
   function load(text, name){
     if(/^\s*\{/.test(text)){
@@ -3511,7 +3524,7 @@ function openImport(){
     }
     const rows=parseCSV(text);
     if(rows.length<2){ toast("That file needs a header row and at least one account."); return; }
-    I.batch=null; I.rows=rows; I.fileName=name||""; I.map=guessMap(rows[0]);
+    I.batch=null; I.originalInternal=false; I.rows=rows; I.fileName=name||""; I.map=guessMap(rows[0]);
     if(/mimo|move/i.test(name||"")) I.list="mimo";
     $("#sheetBody").innerHTML=body(); bind();
   }
@@ -3521,7 +3534,7 @@ function openImport(){
     if(!I.rows){ toast("Choose a file or paste rows first."); return; }
     if(I.map.name==null && I.map.addr==null){ toast("Match at least the business name or address column."); return; }
     const batch = I.batch ||= "b"+uid();
-    const incoming = rowsToAccounts(I.rows, I.map, I.list, batch);
+    const incoming = rowsToAccounts(I.rows, I.map, I.list, batch, I.originalInternal);
     if(!incoming.length){ toast("No rows had a name or address."); return; }
     const before = S;
     const r = mergeImport(S.accounts, incoming);
@@ -5971,7 +5984,7 @@ async function parcelAtRaw(ll){
   const r=await fetch(url); if(!r.ok) throw Error("parcel "+r.status);
   const a=(await r.json()).features?.[0]?.attributes; return a||null;
 }
-async function showParcel(id){ return showParcelAt(geoOf(id)); }
+async function showParcel(id){ return showParcelAt(geoOf(id),id); }
 let _lastParcel=null;
 // Tap and hold anywhere on the map: the property record for that spot, before anything is added.
 let _parcelBiz=null;
@@ -5981,7 +5994,7 @@ function openParcelAt(ll, biz=null){
     `<a class="btn" href="${esc(streetViewUrl(ll))}" target="_blank" rel="noopener">Street View</a><button class="btn primary" data-act="parceladd" data-lat="${ll[0]}" data-lng="${ll[1]}">Add business here</button>`);
   setTimeout(()=>showParcelAt(ll),0);
 }
-async function showParcelAt(ll){
+async function showParcelAt(ll,id=null){
   const box=document.getElementById("parcel-box"); if(!box) return;
   if(!ll){ box.innerHTML=`<p class="small muted">Put this stop on the map first, then look up its property record.</p>`; return; }
   box.innerHTML=`<p class="small muted" role="status">Looking up the property record…</p>`;
@@ -5993,11 +6006,12 @@ async function showParcelAt(ll){
   const owner=[a.ownname,a.ownname2].filter(Boolean).join(" & "), occ=ownerOccupancy(a);
   const use=[a.parusedesc&&a.parusedesc.length>2?a.parusedesc:"", a.parusedsc2].filter(Boolean).join(" · ")||a.parusecode;
   const year=Number(a.structyear)>1700?a.structyear:"", sold=String(a.saledatetx||"").slice(0,10);
-  servedBy(ll).then(s=>{ const el=document.getElementById("pr-power"); if(el){ el.hidden=false; el.innerHTML=`<span>Power</span><b${s.duke===false?' style="color:var(--bad,#B3261E)"':""}>${esc(servedLine(s))}</b>`; } }).catch(()=>{});
+  const utility=utilityEvidenceFor(id);
+  if(utility?.kind!=="internal") servedBy(ll).then(s=>{ const el=box.querySelector("#pr-power"); if(el){ el.hidden=false; el.innerHTML=`<span>Power</span><b>${esc(servedLine(s))}</b>`; } }).catch(()=>{});
   loadOutages({getWest:()=>ll[1]-.02, getSouth:()=>ll[0]-.02, getEast:()=>ll[1]+.02, getNorth:()=>ll[0]+.02}).then(list=>{ const line=outageLine(outagesNear(ll,list)); const el=document.getElementById("pr-out"); if(el && line){ el.hidden=false; el.innerHTML=`<span>Outage</span><b>${esc(line)}</b>`; } }).catch(()=>{});
   ownerParcelCount(a).then(c=>{ const el=document.getElementById("pr-portfolio"); if(el && c>1){ el.hidden=false; el.innerHTML=`<span>Same owner</span><b>${c} parcels in ${esc(a.cntyname)} County</b>`; } });
   box.innerHTML=(_parcelBiz?.name?businessOwnerHtml(_parcelBiz, a):"")+`<div class="card pr"><div class="pr-h">Building · property record</div>
-    ${row("Owner of record",owner)}${row("Owner mail",occ)}<div class="pr-r" id="pr-portfolio" hidden></div><div class="pr-r" id="pr-power" hidden></div><div class="pr-r" id="pr-out" hidden></div>${row("Owner type",a.owntype)}${row("Use",use)}${row("Built",year)}${row("Buildings",Number(a.structno)>1?a.structno:"")}${row("Last sale",sold&&sold>"1900"?fmtDate(sold)+" "+sold.slice(0,4):"")}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
+    ${row("Owner of record",owner)}${row("Owner mail",occ)}<div class="pr-r" id="pr-portfolio" hidden></div><div class="pr-r" id="pr-power" ${utility?"":"hidden"}>${utility?`<span>Power</span><b>${esc(utility.label)}</b>`:""}</div><div class="pr-r" id="pr-out" hidden></div>${row("Owner type",a.owntype)}${row("Use",use)}${row("Built",year)}${row("Buildings",Number(a.structno)>1?a.structno:"")}${row("Last sale",sold&&sold>"1900"?fmtDate(sold)+" "+sold.slice(0,4):"")}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
     ${(c=>c?`<div class="pr-acts"><a class="btn primary" href="${esc(c.href)}" target="_blank" rel="noopener">Building details: A/C, heat, year</a></div><p class="small muted" style="margin:4px 0 8px">${esc(c.tip)} From ${esc(c.site)}.</p>`:"")(countyCardLink(a))}
     <div class="pr-acts">${owner?`<button class="btn" data-act="copyowner" data-owner="${esc(owner)}">Copy owner</button>`:""}<a class="btn" href="https://www.sosnc.gov/online_services/search" target="_blank" rel="noopener">NC business registry</a></div>
     <p class="small muted" style="margin:8px 0 0">${esc(a.sourceagnt||"County")} records via NC OneMap. Built year is the building's, not the HVAC's. The owner of record is often the landlord, not the business. Search the registry by hand for the registered agent and officials; it doesn't allow automated lookups. Not saved to this stop.</p></div>`;
