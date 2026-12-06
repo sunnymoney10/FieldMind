@@ -12,7 +12,8 @@ await page.goto('https://fieldmind.test/');await page.waitForFunction(()=>Store.
 await page.evaluate(()=>{startReal();for(let i=0;i<10;i++)S.accounts['s'+i]={id:'s'+i,name:'Synthetic Stop '+i,addr:(100+i)+' Fictional St',city:'Clinton',zip:'28328',list:'approved'};render();});
 await page.waitForFunction(()=>_fmMap);await page.evaluate(()=>{for(const id in S.accounts)enqueueGeocode(id);});
 await page.clock.runFor(4500);await page.evaluate(()=>_fmMap.setView([35.008,-78.327],14,{animate:false}));
-await page.evaluate(()=>planMapRoute());assert.equal(await page.evaluate(()=>UI.mapRoute.ids.length),5);
+await page.evaluate(()=>planMapRoute());const early=await page.evaluate(()=>[UI.mapRoute.ids.length,Object.keys(S.accounts).filter(geoOf).length]);
+assert.equal(early[0],early[1]); assert.ok(early[1]<10,'planned while some stops were still being placed');
 await page.clock.runFor(15000);await page.waitForTimeout(300);
 assert.deepEqual(await page.evaluate(()=>[UI.mapRoute.ids.length,Object.keys(S.accounts).filter(geoOf).length]),[10,10]);
 }finally{await b.close();}});

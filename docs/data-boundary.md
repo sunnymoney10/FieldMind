@@ -15,6 +15,7 @@ FieldMind holds what a rep can say out loud in a parking lot: who the business i
 | The rep's own number for a business (`myPhone`, `myPhoneFrom: card \| owner`) | Typed by the rep from the business's card, or given to the rep by the owner or manager at the door. Shown first on the card with Call. Never from a list: `redactAccount` drops it unless the rep confirmed it (`publicContact: true`). |
 | Planned routes (`meta.route`, `meta.planned[date]`) | Stop ids only, for today and for later days. A later day's plan becomes that morning's route. |
 | What's on site after install (`notes.equip`: thermostats, AC units, system, heat, tons, approximate year, brand, where the thermostats are, a note) | Seen by the rep or installer in the field. No model, serial or device numbers. |
+| Posted hours, phone, website, email filled in from OpenStreetMap (`notes.postedHours`, `notes.osmMatch`, `notes.osmAt`) | Public listings. Only a map area is sent; a stop is matched by name within about 200 m and checked at most monthly. Never overwrites what the rep or research has. |
 | Installer name and base town | The rep's own settings. Never in code. |
 
 ## What FieldMind never keeps

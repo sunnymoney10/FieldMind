@@ -4908,6 +4908,7 @@ async function drainGeocodeQueue(){
   if(_fmMap) buildOverlays();
   // A route planned while stops were still being placed: plan it again now that they're all on the map.
   if(_fmMap && UI.mapRoute?.grow){ UI.mapRoute.grow=false; planMapRoute(true); }
+  fillStopsFromOsm().catch(()=>{});
 }
 async function geocodeAccount(id){
   const a=S.accounts[id], street=String(a.addr||"").replace(/\s*,?\s*(?:\b(?:ste|suite|unit|bldg|building|apt)\b\.?|#).*$/i,"").trim();
@@ -5592,6 +5593,57 @@ function bizAccount(item){
   if(b.phone||b.email) b.publicContact=true; // published on the business's own public listing
   return b;
 }
+// ---- Fill in list stops from their public OpenStreetMap listing: posted hours, phone, website, email.
+// Only a map area is sent (never a name or address); a stop is matched by name within about 200 m, and each
+// stop is checked at most once a month. Never overwrites what the rep or research already has. ----
+const OSM_FILL_DAYS=30, OSM_MATCH_MI=0.125;
+function osmMatchFor(id, items){
+  const a=S.accounts[id], ll=geoOf(id); if(!a||!ll) return null;
+  const mine=new Set(nameTokens(a.name)), nm=norm(a.name); let best=null, bestScore=0;
+  for(const it of items){
+    const d=geoDist(ll,it.ll); if(d>OSM_MATCH_MI*4) continue;
+    const theirs=nameTokens(it.name), shared=theirs.filter(t=>mine.has(t)).length;
+    let score=norm(it.name)===nm ? 2 : shared/Math.max(1,Math.min(mine.size,theirs.length));
+    if(d>OSM_MATCH_MI && score<2) continue; // farther than a block: only an exact name counts
+    if(score>=0.6 && score-d>bestScore){ best=it; bestScore=score-d; }
+  }
+  return best;
+}
+function osmFillNeeded(id, now=new Date()){
+  const a=S.accounts[id], n=S.notes[id]; if(!a || !geoOf(id) || a.suppressed) return false;
+  if(n?.osmAt && (now-new Date(n.osmAt))/864e5<OSM_FILL_DAYS) return false;
+  return !publishedHours(n) || !(a.publicContact&&a.phone) || !a.website;
+}
+let _osmFilling=false;
+async function fillStopsFromOsm(){
+  if(_osmFilling || typeof L==="undefined" || (typeof navigator!=="undefined" && navigator.onLine===false)) return 0;
+  const ids=Object.keys(S.accounts).filter(id=>osmFillNeeded(id)); if(!ids.length) return 0;
+  _osmFilling=true; let filled=0, acctChanged=false;
+  try{
+    const cells=new Map(); // about 2-mile squares, so each request stays small
+    for(const id of ids){ const ll=geoOf(id), k=Math.floor(ll[0]/0.03)+":"+Math.floor(ll[1]/0.03); if(!cells.has(k)) cells.set(k,[]); cells.get(k).push(id); }
+    for(const group of [...cells.values()].slice(0,8)){
+      const lls=group.map(geoOf), b=L.latLngBounds(lls).pad(0.02);
+      const bb=L.latLngBounds([b.getSouth()-0.003,b.getWest()-0.003],[b.getNorth()+0.003,b.getEast()+0.003]);
+      let items; try{ items=await fetchBusinesses(bb); }catch(e){ break; } // offline or busy: try again later
+      const at=new Date().toISOString();
+      for(const id of group){
+        const n=note(id), a=S.accounts[id], it=osmMatchFor(id, items); n.osmAt=at;
+        if(!it){ try{ await Store.saveNote(id); }catch(e){} continue; }
+        let got=false;
+        if(it.hours && !publishedHours(n)){ n.postedHours=bizHoursNote(it); got=true; }
+        if(it.phone && !(a.publicContact&&a.phone)){ a.phone=it.phone; a.publicContact=true; acctChanged=got=true; }
+        if(it.website && !a.website){ a.website=it.website; acctChanged=got=true; }
+        if(it.email && !a.email){ a.email=it.email; a.publicContact=true; acctChanged=got=true; }
+        if(got){ n.osmMatch={name:String(it.name).slice(0,120), link:it.osm, at}; filled++; }
+        try{ await Store.saveNote(id); }catch(e){}
+      }
+    }
+    if(acctChanged){ try{ await Store.saveAccounts(); }catch(e){} }
+  } finally { _osmFilling=false; }
+  if(filled){ toast(`Filled in hours or contacts for ${filled} stop${filled===1?"":"s"} from their public listings`); if(_fmMap) mapRefresh(); render(); }
+  return filled;
+}
 function bizHoursNote(item){ return {status:"found", value:item.hoursText, link:item.osm, researchedAt:new Date().toISOString().slice(0,10), ...item.hours}; }
 async function addBizToList(item){
   if(item.onList){ goToStop(item.onList); return; }
@@ -6134,6 +6186,7 @@ function initMap(ids){
       ac.addEventListener("click",e=>{ if(e.target.closest("a")) return; ac.classList.toggle("open"); }); }
     _fmMap.createPane("fmTerr").style.zIndex=350;
     setBaseLayer(S.meta.mapBase||"map");
+    setTimeout(()=>fillStopsFromOsm().catch(()=>{}),4000); // stops already on the map: fill in public hours and contacts
     _terrLayer=L.layerGroup().addTo(_fmMap); _clusterLayer=L.layerGroup().addTo(_fmMap); _routeLayer=L.layerGroup().addTo(_fmMap);
     ids.forEach(id=>{ const m=makePin(id); if(m) _pinLayers[id]=m; });
     const placed=Object.keys(_pinLayers);
