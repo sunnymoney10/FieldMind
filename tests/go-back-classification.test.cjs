@@ -9,6 +9,7 @@ const cases=[
 ["interested busy",note("followup","interested_busy"),"","unscheduled"],
 ["temporary closure",note("location_issue","temp_closed"),"","unscheduled"],
 ["confirmed dated return",note("followup","confirmed",{ret:{date:"2026-12-08",method:"visit"}}),"","scheduled"],
+["existing stop_by method",note("followup","confirmed",{ret:{date:"2026-12-08",method:"stop_by"}}),"","scheduled"],
 ["dated return without prior visit",{ret:{date:"2026-12-08"}},"","scheduled"],
 ["remote call",note("followup","vague",{ret:{date:"2026-12-08",method:"call"}}),"","remote"],
 ["remote text",note("dm_absent","",{ret:{date:"2026-12-08",method:"text"}}),"","remote"],
