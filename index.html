@@ -5875,7 +5875,7 @@ async function drawUtilityLayer(){
     if(!S.meta.showUtility || !_fmMap) return;
     polys.forEach(p=>L.polygon(p,{color:"#1F5FA8", weight:3, fillColor:"#2F6FB3", fillOpacity:.2, interactive:false}).addTo(_utilLayer));
     const c=_fmMap.getCenter(), inside=inUtility([c.lat,c.lng]);
-    toast(inside ? `Shaded blue: ${utilityName()} serves this area. Unshaded holes are towns or co-ops it doesn't serve.` : `${utilityName()} doesn't serve the center of this view. Its area is shaded blue.`);
+  toast(inside ? `Shaded blue: mapped ${utilityName()} coverage (approximate). Verify the retail account.` : `Center outside mapped ${utilityName()} coverage. Boundaries are approximate.`);
   }catch(e){ toast(`Couldn't load the ${utilityName()} service area right now.`); }
 }
 
@@ -5929,24 +5929,79 @@ async function checkOutageFor(id){
     const el=document.getElementById("outageLine"); if(el) el.innerHTML=html;
   }catch(e){}
 }
-// ---- Who supplies power at a spot: city utilities and electric co-ops (NC Commerce map of EIA/HIFLD territories, 2018) ----
-// Inside one of these, the business is not a Duke customer and Duke's programs don't apply. Boundaries are approximate.
+// ---- Retail utility evidence: map estimates, never verified account eligibility ----
 const NC_UTIL_SVC="https://services7.arcgis.com/l4SoFam7pHFLwURB/arcgis/rest/services/Electric_Utility_Service_Areas_V2/FeatureServer/";
-const _servedCache={};
-function servedByFrom(muni, coop){
-  const m=(muni||[])[0], c=(coop||[])[0];
-  if(m) return {kind:"municipal", name:m, duke:false};
-  if(c) return {kind:"cooperative", name:c, duke:false};
-  return {kind:"none", name:"", duke:null};
+const _servedCache=new Map();
+function utilityIdentity(name){
+  const n=String(name||"").toLowerCase().trim().replace(/[^a-z0-9]+/g," ").trim().replace(/ (inc|llc|corp|corporation)$/,"");
+  if(["duke energy progress","progress energy carolinas"].includes(n)) return "dep";
+  if(n==="duke energy carolinas") return "dec";
+  return n;
 }
+function reconcileUtilityClaims(sources,campaign){
+  const target=utilityIdentity(campaign),groups=new Map(),failures=[];
+  for(const src of sources){
+    if(src.status!=="ok"){ failures.push(src.id); continue; }
+    for(const c of src.claims){
+      const id=utilityIdentity(c.name);
+      if(!id){ failures.push(src.id); continue; }
+      if(!groups.has(id)) groups.set(id,{id,name:c.name,kinds:[],evidence:[]});
+      const g=groups.get(id);
+      if(c.kind&&!g.kinds.includes(c.kind)) g.kinds.push(c.kind);
+      g.evidence.push({source:src.id,sourceDate:c.sourceDate??null,name:c.name,kind:c.kind||null});
+    }
+  }
+  const candidates=[...groups.values()];
+  let status="unknown";
+  if(candidates.length>1||candidates.some(c=>c.kinds.includes("municipal")&&c.kinds.includes("cooperative"))) status="conflict";
+  else if(!failures.length&&candidates.length===1&&target){
+    const c=candidates[0], ambiguous=["duke","duke energy","progress energy","carolinas power light","carolina power light"].includes(c.id);
+    if(!ambiguous) status=c.id===target?"likely_campaign":"likely_other";
+    if(c.id===target&&c.kinds.some(k=>k==="municipal"||k==="cooperative")) status="conflict";
+  }
+  return {status,campaign,candidates,failures,duke:status==="likely_other"?false:null};
+}
+function parseUtilityClaims(j,source){
+  if(!j||j.error||j.exceededTransferLimit||!Array.isArray(j.features)) throw Error("Incomplete utility response");
+  return j.features.map(f=>{
+    const a=f.attributes||{},name=String(a[source.nameField]||"").trim();
+    if(!name) throw Error("Unnamed utility claim");
+    const type=String(a.type||"").toLowerCase();
+    const kind=source.kind||(type.includes("municipal")?"municipal":type.includes("coop")||type.includes("co-op")?"cooperative":type.includes("investor")?"investor":null);
+    return {name,kind,sourceDate:a.sourcedate??source.sourceDate??null};
+  });
+}
+function utilityPointKey(ll,campaign){ return JSON.stringify([utilityIdentity(campaign),ll[0],ll[1]]); }
 async function servedBy(ll){
-  const key=ll.map(v=>v.toFixed(4)).join(","); if(_servedCache[key]) return _servedCache[key];
-  const q=layer=>fetch(NC_UTIL_SVC+layer+"/query?geometry="+encodeURIComponent(ll[1]+","+ll[0])+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=NAME&returnGeometry=false&f=json")
-    .then(r=>{ if(!r.ok) throw Error("util "+r.status); return r.json(); }).then(j=>{ if(j.error) throw Error("util"); return (j.features||[]).map(f=>f.attributes?.NAME).filter(Boolean); });
-  const [muni,coop]=await Promise.all([q(3),q(2)]);
-  return _servedCache[key]=servedByFrom(muni,coop);
+  const campaign=utilityName();
+  if(!Array.isArray(ll)||ll.length!==2||!ll.every(Number.isFinite)||Math.abs(ll[0])>90||Math.abs(ll[1])>180) return reconcileUtilityClaims([{id:"invalid point",status:"error"}],campaign);
+  const key=utilityPointKey(ll,campaign),cached=_servedCache.get(key);
+  if(cached&&Date.now()-cached.at<15*60000) return cached.result;
+  const specs=[
+    {id:"NC municipal",url:NC_UTIL_SVC+"3/query",nameField:"NAME",kind:"municipal",sourceDate:"2018"},
+    {id:"NC cooperative",url:NC_UTIL_SVC+"2/query",nameField:"NAME",kind:"cooperative",sourceDate:"2018"},
+    {id:"PNNL retail",url:UTILITY_SVC,nameField:"name",fields:"name,type,sourcedate"}
+  ];
+  const sources=await Promise.all(specs.map(async spec=>{
+    const params=new URLSearchParams({where:"1=1",geometry:ll[1]+","+ll[0],geometryType:"esriGeometryPoint",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:spec.fields||spec.nameField,returnGeometry:"false",f:"json"});
+    try{
+      const r=await fetch(spec.url+"?"+params,{signal:AbortSignal.timeout(8000)});
+      if(!r.ok) throw Error("utility "+r.status);
+      return {id:spec.id,status:"ok",claims:parseUtilityClaims(await r.json(),spec)};
+    }catch(e){ return {id:spec.id,status:"error"}; }
+  }));
+  const result=reconcileUtilityClaims(sources,campaign);
+  if(!result.failures.length){ if(_servedCache.size>=500) _servedCache.delete(_servedCache.keys().next().value); _servedCache.set(key,{at:Date.now(),result}); }
+  return result;
 }
-function servedLine(s){ if(!s) return ""; if(s.duke===false) return `${s.name} (${s.kind==="municipal"?"city utility":"co-op"}) · not a Duke customer, so Duke programs don't apply`; return "No city utility or co-op mapped here · likely Duke or another investor-owned utility"; }
+function servedLine(s){
+  if(!s) return "";
+  const names=s.candidates.map(c=>c.name).join(" / "),suffix=" · map estimate only; verify retail account";
+  if(s.status==="conflict") return "Conflicting utility coverage: "+names+(s.failures.length?" · some sources unavailable":"")+suffix;
+  if(s.status==="likely_campaign") return "Likely "+s.campaign+suffix;
+  if(s.status==="likely_other") return "Likely "+names+" · outside "+s.campaign+" campaign"+suffix;
+  return (names?"Unresolved utility: "+names:"Utility unknown")+(s.failures.length?" · some sources unavailable":" · no decisive coverage")+suffix;
+}
 const HUD_LMI_SVC="https://services.arcgis.com/VTyQ9soqVukalItT/arcgis/rest/services/Low_to_Moderate_Income_Population_by_Tract/FeatureServer/4/query";
 let _lmiTracts=[], _lmiKeys=new Set(), _lmiLayer=null, _lmiTimer=null;
 async function loadLmi(bounds){
