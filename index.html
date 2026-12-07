@@ -1695,6 +1695,37 @@ function openCommitmentPlan(id,sessionRef=null){
     if(await saveCommitment(id,editing?"rescheduled":"planned",plan) && $("#commitmentForm")===form) back();
   };
 }
+// Derive a review queue without creating an appointment or mutating visit history.
+// Only explicit physical follow-ups belong in the map's acquisition go-back filter.
+function classifyGoBack(n={},restriction=""){
+  const v=n.visits?.at(-1), result=v?.result, sub=v?.sub;
+  if(["suppressed","locked_out"].includes(restriction)) return "excluded";
+  if(["not_interested","not_eligible","unqualified"].includes(result)||(result==="location_issue"&&["perm_closed","vacant"].includes(sub))) return "excluded";
+  if(n.existing||n.enroll||result==="optin") return "customer";
+  const history=n.commitmentHistory?.at(-1);
+  if(!n.ret?.date&&history&&["cancelled","completed","closed"].includes(history.action)){
+    const end=Date.parse(history.at||""),visit=Date.parse(v?.at||"");
+    if(!Number.isFinite(end)||!Number.isFinite(visit)||end>=visit||history.visitId===v?.id) return "excluded";
+  }
+  if(result==="followup"&&["corporate_referral","landlord_referral","family_referral","partner_referral","equipment_check","customer_review"].includes(sub)) return "review";
+  if(n.ret?.date){
+    if(["call","text","email"].includes(n.ret.method)) return "remote";
+    if(n.ret.method&& !["visit","in_person"].includes(n.ret.method)) return "review";
+    return "scheduled";
+  }
+  if(result==="dm_absent"||result==="followup"&&["busy","interested_busy","window","vague","unknown","closed_hours","temp_closed","confirmed",""].includes(sub||"unknown")||result==="location_issue"&&sub==="temp_closed") return "unscheduled";
+  if(result==="location_issue"&&["wrong_suite","cannot_find","occupant_changed"].includes(sub)) return "review";
+  return "excluded";
+}
+function goBackKind(id){
+  if(!S.accounts[id]) return "excluded";
+  return classifyGoBack(S.notes[id]||{},readiness(id).k);
+}
+function isVisitGoBack(id){ return ["scheduled","unscheduled"].includes(goBackKind(id)); }
+function goBackQueue(kind){
+  return Object.keys(S.accounts).filter(id=>goBackKind(id)===kind);
+}
+
 function returnsList(){
   const t = todayStr(), list=[];
   for(const [id,n] of Object.entries(S.notes)){ if(n.ret && n.ret.date && S.accounts[id]) list.push({id, ...n.ret, overdue:n.ret.date<t, due:n.ret.date===t}); }
@@ -2175,7 +2206,11 @@ function viewToday(){
   h+=`<div id="wx">${wxCardHtml()}</div>`;
   h+=workdayCard(now);
   // Three sections: Come back · Saved · Customers
-  h+=`<div class="section-h" id="sec-back"><h2>Come back</h2><span class="muted">${returnsList().length}</span></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
+  h+=`<div class="section-h" id="sec-back"><h2>Scheduled returns</h2><span class="muted">${returnsList().length}</span></div>`+(followUps()||`<p class="muted small sec-empty">No scheduled returns.</p>`);
+  for(const [kind,label] of [["unscheduled","Unscheduled go-backs"],["review","Needs review"]]){
+    const queue=clusters(goBackQueue(kind)).flatMap(c=>c.ids);
+    if(queue.length) h+=`<div class="section-h"><h2>${label}</h2><span class="muted">${queue.length}</span></div><div class="list">${queue.map(id=>accountRow(id)).join("")}</div>`;
+  }
   h+=`<div class="section-h"><h2>Saved</h2><span class="muted">${saved.length}</span></div>`;
   if(saved.length){ const unb=saved.filter(id=>!S.notes[id]?.brief).length;
     for(const c of clusters(saved)) h+=`<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span>${c.ids.length}</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`;
@@ -2247,17 +2282,21 @@ function indexedFieldMatches(query){
 function viewAccounts(){
   const ids = Object.keys(S.accounts);
   const q = norm(UI.q), matches=q?indexedFieldMatches(q):null;
-  const counts = {all:ids.length, new:0, mimo:0, researched:0, returning:0, enrolled:0, closed:0};
-  ids.forEach(id=>{ const k=accountStatus(id).k; if(counts[k]!=null) counts[k]++; if(S.accounts[id].list==="mimo") counts.mimo++; if(S.notes[id]?.brief) counts.researched++; });
+  const counts = {all:ids.length, new:0, mimo:0, researched:0, returning:0, goback:0, unscheduled:0, authority:0, remote:0, enrolled:0, closed:0};
+  ids.forEach(id=>{ const k=accountStatus(id).k; if(counts[k]!=null) counts[k]++; if(S.accounts[id].list==="mimo") counts.mimo++; if(S.notes[id]?.brief) counts.researched++; const g=goBackKind(id); if(g==="scheduled"||g==="unscheduled") counts.goback++; if(g==="unscheduled") counts.unscheduled++; if(g==="review") counts.authority++; if(g==="remote") counts.remote++; });
   const filt = ids.filter(id=>{
     const a=S.accounts[id], k=accountStatus(id).k;
     if(UI.filter==="mimo" && a.list!=="mimo") return false;
     if(UI.filter==="researched" && !S.notes[id]?.brief) return false;
-    if(!["all","mimo","researched"].includes(UI.filter) && k!==UI.filter) return false;
+    if(UI.filter==="goback" && !isVisitGoBack(id)) return false;
+    if(UI.filter==="unscheduled" && goBackKind(id)!=="unscheduled") return false;
+    if(UI.filter==="authority" && goBackKind(id)!=="review") return false;
+    if(UI.filter==="remote" && goBackKind(id)!=="remote") return false;
+    if(!["all","mimo","researched","goback","unscheduled","authority","remote"].includes(UI.filter) && k!==UI.filter) return false;
     if(matches && !matches.has(id)) return false;
     return true;
   });
-  const F = [["all","All"],["new","Not visited"],["returning","Returning"],["researched","Briefed"],["enrolled","Enrolled"],["closed","Closed out"]];
+  const F = [["all","All"],["new","Not visited"],["goback","Go-backs"],["unscheduled","Unscheduled"],["authority","Needs review"],["remote","Remote follow-up"],["returning","Scheduled returns"],["researched","Briefed"],["enrolled","Enrolled"],["closed","Closed out"]];
   if(counts.mimo && counts.mimo<ids.length) F.push(["mimo","MIMO"]);
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
   let html = `<div class="searchbar ios-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="search" id="q" type="search" placeholder="Name, address, notes, contact" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
@@ -2575,7 +2614,8 @@ function viewRoute(){
   const now=new Date(), today=todayStr(now), date=routeDay(), allIds=activeRouteIds(date);
   const mode = UI.routeMode==="list" ? "list" : "map";
   const f = date===today ? (UI.availabilityFilter||"all") : "all";
-  const ids = availabilityIds(allIds, f, now);
+  const hoursIds = availabilityIds(allIds, f, now);
+  const ids = mode==="list" && UI.mapStatusFilter==="return" ? hoursIds.filter(isVisitGoBack) : hoursIds;
   let h = inboxBanner();
   if(mode === "map"){
     // The map fills the screen. Search, "+", quick filters and tools float over it (see buildOverlays).
@@ -2588,11 +2628,12 @@ function viewRoute(){
   const chips = counts ? Object.entries(AVAILABILITY_FILTERS).filter(([k])=>k==="all"||k==="open"||f===k||counts[k]).map(([k,t])=>`<button class="chip${k==="open"?" chip-open":""}" data-af="${k}" aria-pressed="${f===k}">${k==="open"?'<span class="dot-open" aria-hidden="true"></span>':""}${k==="all"?"All":esc(t)}${allIds.length?` <span class="muted">${counts[k]}</span>`:""}</button>`).join("") : "";
   h += `<div class="list-h"><button class="back" data-mode="map" aria-label="Back to the map">‹ Map</button><h1>Stops</h1><span class="muted">${ids.length}${ids.length!==allIds.length?" of "+allIds.length:""}</span></div>`;
   if(chips) h += `<div class="chips list-chips" role="group" aria-label="Hours">${chips}</div>`;
+  h+=`<div class="chips list-chips" role="group" aria-label="Go-backs"><button class="chip" data-act="gobackfilter" aria-pressed="${UI.mapStatusFilter==="return"}">Go-backs ${allIds.filter(isVisitGoBack).length}</button></div>`;
   h += `<div class="quick-actions list-acts"><button class="btn primary" data-act="add">+ Add business</button><button class="btn" data-act="prep">Prepare territory</button><button class="btn" data-act="centers">Shopping centers</button></div>`;
   if(UI.prepBatch) h += `<p class="small muted" style="padding:0 16px">Assignment list · ${esc(S.meta.batches?.find(b=>b.id===UI.prepBatch)?.file||"Selected import")}</p>`;
   if(!Object.keys(S.accounts).length) return h + firstRun();
   if(!allIds.length) return h + `<div class="empty">No active stops on ${esc(fmtDate(date))}. Review set-aside stops in Prepare territory.</div>`;
-  if(!ids.length) return h + `<div class="empty">No stops match this hours filter.</div>`;
+  if(!ids.length) return h + `<div class="empty">No stops match the selected filters.</div>`;
 
   // List mode (original view)
   h += `<div><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
@@ -3767,7 +3808,8 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#view [data-tab], #sheet [data-tab]"); if(tabBtn){ if(UI.sheet) dismissSheet?.(); setTab(tabBtn.dataset.tab); return; }
   const b = e.target.closest("[data-act]"); if(!b) return;
   const id=b.dataset.id, act=b.dataset.act;
-  if(act==="findstop") setTab("search");
+  if(act==="gobackfilter"){ UI.mapStatusFilter=UI.mapStatusFilter==="return"?"all":"return"; render(); }
+  else if(act==="findstop") setTab("search");
   else if(act==="import") openImport();
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
@@ -4170,7 +4212,10 @@ function routeCandidate(id, now=new Date()){
   if(a.suppressed || readiness(id).k==="locked_out") return false;
   const k=accountStatus(id).k; if(k==="enrolled"||k==="closed") return false;
   if(visitedToday(id)) return false;
-  const ret=S.notes[id]?.ret?.date; if(k==="returning" && ret && ret>todayStr(now)) return false; // told them a later day: not on today's route
+  const plan=S.notes[id]?.ret, ret=plan?.date;
+  if(plan?.method && ["call","text","email"].includes(plan.method)) return false;
+  if(UI.mapStatusFilter==="return" && !isVisitGoBack(id)) return false;
+  if(k==="returning" && ret && ret>todayStr(now)) return false; // told them a later day: not on today's route
   return stopHours(id, todayStr(now), now).rank <= 3;
 }
 
@@ -4239,7 +4284,8 @@ function pinStyle(id){
 
 function pinVisible(id){
   const sf=UI.mapStatusFilter;
-  if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
+  if(sf==="return"){ if(!isVisitGoBack(id)) return false; }
+  else if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
   if(UI.mapTerritory){
     const t=(S.meta.territories||[]).find(x=>x.id===UI.mapTerritory), ll=geoOf(id);
     if(t && (!ll || !pointInPolygon(ll, t.pts))) return false;
