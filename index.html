@@ -1710,7 +1710,7 @@ function classifyGoBack(n={},restriction=""){
   if(result==="followup"&&["corporate_referral","landlord_referral","family_referral","partner_referral","equipment_check","customer_review"].includes(sub)) return "review";
   if(n.ret?.date){
     if(["call","text","email"].includes(n.ret.method)) return "remote";
-    if(n.ret.method&& !["visit","in_person"].includes(n.ret.method)) return "review";
+    if(n.ret.method&& !["stop_by","visit","in_person"].includes(n.ret.method)) return "review";
     return "scheduled";
   }
   if(result==="dm_absent"||result==="followup"&&["busy","interested_busy","window","vague","unknown","closed_hours","temp_closed","confirmed",""].includes(sub||"unknown")||result==="location_issue"&&sub==="temp_closed") return "unscheduled";
