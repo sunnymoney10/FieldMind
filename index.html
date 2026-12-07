@@ -2013,11 +2013,12 @@ const AVAILABILITY_FILTERS={all:"All stops",open:"Open now",soon:"Closes within 
 function accountDaySchedule(id,day){
   const n=S.notes[id], confirmed=n?.siteSchedule?.days?.[day], posted=publishedHours(n);
   if(confirmed && (confirmed.close===null || isClockTime(confirmed.close) || isClockTime(confirmed.open))) return {open:confirmed.open,close:confirmed.close,basis:"Business confirmed"};
-  if(posted?.status==="found" && safeHttpUrl(posted.link)) return {open:posted.open_by_day?.[day],close:posted.close_by_day?.[day],basis:"Posted hours"};
+  if(posted?.status==="found" && safeHttpUrl(posted.link)) return {open:posted.open_by_day?.[day],close:posted.close_by_day?.[day],alwaysOpen:posted.alwaysOpen===true,basis:"Posted hours"};
   return {};
 }
 function scheduledAvailability(id,day,clock){
-  const {open,close}=accountDaySchedule(id,day);
+  const {open,close,alwaysOpen}=accountDaySchedule(id,day);
+  if(alwaysOpen) return "open";
   if(close===null) return "closed";
   if(!isClockTime(open) || !isClockTime(close) || open>=close) return "unknown";
   if(clock<open || clock>=close) return "closed";
@@ -2073,7 +2074,7 @@ function stopHours(id, date = todayStr(), now = new Date()){
   const day = WEEKDAYS[new Date(date+"T12:00:00").getDay()];
   const n = S.notes[id], publicHours = publishedHours(n), site = n?.siteSchedule || {};
   const confirmed = site.days?.[day];
-  const {open,close,basis}=accountDaySchedule(id,day);
+  const {open,close,basis,alwaysOpen}=accountDaySchedule(id,day);
   const hasConfirmation=basis==="Business confirmed";
   const publishedUse = safeHttpUrl(publicHours?.extended_use_link) ? publicHours.extended_use : "";
   const special = ["events","camps","both","variable"].includes(site.special) ? site.special : publishedUse;
@@ -2085,6 +2086,7 @@ function stopHours(id, date = todayStr(), now = new Date()){
   const comfortRisk = notice || (occupied ? "Customers or staff during overlap" : "");
   const clock = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   const noContact = S.accounts[id].suppressed || deactivationInfo(id)?.eligible === false;
+  if(alwaysOpen) return {hasDay:true,label:"Posted open 24 hours · verify occupancy",rank:noContact?5:3,notice:comfortRisk||"Continuous posted hours · check comfort impact"};
   if(close === null) return {hasDay:true,label:`Closed ${date === todayStr(now) ? "today" : "that day"} · ${basis}`, rank:noContact ? 5 : 4, notice:comfortRisk};
   if(!isClockTime(close)){
     const label = publicHours?.status === "conflict" ? "Hours conflict · confirm before driving" :
@@ -4985,7 +4987,7 @@ function buildSearch(host){
     const q=inp.value.trim(); x.hidden=!q; if(!q){ show(chips()); return; }
     const m=localMatches(q), pq=parseMapQuery(q);
     const where=pq.where==="me"?"near you":pq.where?"in "+pq.where:"in this area";
-    const bizRow=pq.kind==="biz"?`<button type="button" data-biz="1"><b>${esc(pq.generic||!pq.what?(pq.local?"Local businesses":"Businesses"):pq.what)} ${esc(where)}</b><span>${pq.local?"Local only · ":""}${pq.openNow?"Open now · ":""}Filter by hours, rush, type and your list</span></button>`:"";
+    const bizRow=pq.kind==="biz"?`<button type="button" data-biz="1"><b>${esc(pq.generic||!pq.what?(pq.local?"Businesses without a brand tag":"Businesses"):pq.what)} ${esc(where)}</b><span>${pq.local?"No brand tag · ownership unverified · ":""}${pq.openNow?"Open now · ":""}Filter by hours, rush, type and your list</span></button>`:"";
     const zipRow=pq.kind==="zip"?`<button type="button" data-zip="1"><b>ZIP ${esc(q)}</b><span>Show the ZIP outline</span></button>`:"";
     show(bizRow+zipRow+(m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Address, town, county or place</span></button>`);
   };
@@ -5250,32 +5252,41 @@ function bizTypeLabel(tags){
   const s=String(raw).replace(/_/g," ").replace(/^yes$/,"business");
   return s ? s[0].toUpperCase()+s.slice(1) : "Business";
 }
-// OpenStreetMap opening_hours -> FieldMind's open_by_day / close_by_day. One same-day interval per day only.
+// Conservative weekly projection of OpenStreetMap opening_hours; complex schedules require review.
 function parseOsmHours(s){
   s=String(s||"").trim(); if(!s) return null;
-  const D=["su","mo","tu","we","th","fr","sa"], open={}, close={}; let any=false;
-  if(s==="24/7"){ WEEKDAYS.forEach(d=>{ open[d]="00:00"; close[d]="23:59"; }); return {open_by_day:open, close_by_day:close}; }
-  const seen=new Set();
-  for(const part of s.split(";").map(x=>x.trim()).filter(Boolean)){
+  if(s==="24/7") return {alwaysOpen:true,open_by_day:{},close_by_day:{}};
+  const D=["Su","Mo","Tu","We","Th","Fr","Sa"],open={},close={},seen=new Set();
+  // Legacy consumers support one interval per weekday. Do not flatten complex
+  // schedules, holidays, overnight ranges or ambiguous rule precedence.
+  for(const part of s.split(";").map(x=>x.trim())){
     const m=part.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*(.*)$/);
-    if(!m) return null;
-    const daysTxt=m[1]||"Mo-Su", time=m[2].trim(); const days=[];
-    for(const seg of daysTxt.split(",")){
-      const [a,b]=seg.split("-").map(x=>D.indexOf(x.toLowerCase())); if(a<0) return null;
+    if(!m||!part) return null;
+    const days=[];
+    for(const seg of (m[1]||"Mo-Su").split(",")){
+      const [a,b]=seg.split("-").map(x=>D.indexOf(x)); if(a<0) return null;
       if(b===undefined) days.push(a); else for(let i=a;;i=(i+1)%7){ days.push(i); if(i===b) break; }
     }
+    const time=m[2].trim();
     let o=null,c=null;
-    if(/^(off|closed)$/i.test(time)){ o=c=null; }
-    else { const t=time.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/); if(!t) { days.forEach(d=>{ seen.add(d); delete open[WEEKDAYS[d]]; delete close[WEEKDAYS[d]]; }); continue; }
-      o=t[1].padStart(2,"0")+":"+t[2]; c=t[3].padStart(2,"0")+":"+t[4]; if(c==="24:00") c="23:59"; if(c<=o) { days.forEach(d=>seen.add(d)); continue; } }
-    days.forEach(d=>{ seen.add(d); const k=WEEKDAYS[d]; if(o===null){ close[k]=null; } else { open[k]=o; close[k]=c; } any=true; });
+    if(!/^(off|closed)$/i.test(time)){
+      const t=time.match(/^(\d{1,2}):([0-5]\d)\s*-\s*(\d{1,2}):([0-5]\d)$/);
+      if(!t) return null;
+      o=t[1].padStart(2,"0")+":"+t[2]; c=t[3].padStart(2,"0")+":"+t[4];
+      if(!isClockTime(o)||!isClockTime(c)||c<=o) return null;
+    }
+    for(const d of days){
+      if(seen.has(d)) return null; seen.add(d);
+      const k=WEEKDAYS[d]; if(o!==null) open[k]=o; close[k]=c;
+    }
   }
-  if(!any) return null;
-  WEEKDAYS.forEach((k,i)=>{ if(!seen.has(i)) close[k]=null; }); // OSM: days not listed are closed
-  return {open_by_day:open, close_by_day:close};
+  if(!seen.size) return null;
+  // Unspecified days are not explicitly confirmed closed.
+  return {open_by_day:open,close_by_day:close};
 }
 function hoursStatusAt(h, when=new Date()){
   if(!h) return "unknown";
+  if(h.alwaysOpen===true) return "open";
   const d=WEEKDAYS[when.getDay()], clock=pad(when.getHours())+":"+pad(when.getMinutes()), o=h.open_by_day[d], c=h.close_by_day[d];
   if(c===null) return "closed";
   if(!o || !c) return "unknown";
@@ -5300,6 +5311,7 @@ function nextOpenTime(h, now=new Date()){
 function dayWord(k, date){ return k===0?"today":k===1?"tomorrow":new Date(date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"}); }
 // "Open · Closes 6 PM", "Closed · Opens 1 PM", "Closed today · Open tomorrow 9 AM–5 PM". tone: good | warn | bad | "".
 function openStatusLine(h, now=new Date()){
+  if(h?.alwaysOpen===true) return {t:"Posted open 24 hours",tone:"good",next:null};
   const nx=nextOpenTime(h, now), dh=h&&dayHours(h, WEEKDAYS[now.getDay()]);
   if(!h || (!nx && !Object.values(h.close_by_day||{}).some(v=>v===null))) return {t:"Hours not listed", tone:"", next:null};
   if(!nx) return WEEKDAYS.every(d=>h?.close_by_day?.[d]===null) ? {t:"Closed all week",tone:"bad",next:null} : {t:"Next opening unknown",tone:"",next:null};
@@ -5311,6 +5323,7 @@ function openStatusLine(h, now=new Date()){
 }
 function weekHoursHtml(h){
   if(!h) return "";
+  if(h.alwaysOpen===true) return `<p class="small muted">Posted hours: open 24 hours every day.</p>`;
   const today=new Date().getDay(), rows=[1,2,3,4,5,6,0].map(i=>{ const d=WEEKDAYS[i], dh=dayHours(h,d);
     const v=!dh?"Not listed":dh.closed?"Closed":`${dh.open?fmtHm(dh.open):"?"} – ${fmtHm(dh.close)}`;
     return `<tr${i===today?' class="on"':""}><th>${d[0].toUpperCase()+d.slice(1)}</th><td>${esc(v)}</td></tr>`; }).join("");
@@ -5318,6 +5331,7 @@ function weekHoursHtml(h){
 }
 // Does a place fit "open at 1 PM" / "closes by 3" on the chosen day? "yes", "no" or "unknown" (no posted hours).
 function hoursFit(h, f, now=new Date()){
+  if(h?.alwaysOpen===true) return f.closeBy?"no":"yes";
   const d=new Date(now); d.setDate(d.getDate()+(f.day||0)); const dh=dayHours(h, WEEKDAYS[d.getDay()]);
   if(dh?.closed) return "no"; if(!dh) return "unknown";
   const late=dh.open && dh.close && dh.close<=dh.open; // closes after midnight (e.g. 6 PM–2 AM): open the rest of the night
@@ -5328,6 +5342,7 @@ function hoursFit(h, f, now=new Date()){
 }
 // Week hours for a stop on the list: what the business confirmed, else its posted hours.
 function stopWeek(id){
+  if(WEEKDAYS.every(d=>accountDaySchedule(id,d).alwaysOpen)) return {alwaysOpen:true,open_by_day:{},close_by_day:{}};
   const o={}, c={};
   for(const d of WEEKDAYS){
     const {open,close}=accountDaySchedule(id,d);
@@ -5740,7 +5755,7 @@ async function addStopToDay(id, date=todayStr()){
 function bizRowHtml(i, idx, now){
   const rush=likelyRush(i.tags, now);
   const ol=openStatusLine(i.hours, now), hrs=`<span class="${{good:"g",warn:"w",bad:"r"}[ol.tone]||""}">${esc(ol.t==="Hours not listed"?"Hours unknown":ol.t)}</span>`;
-  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${i.newish?'<b class="fr-new">New</b> ':""}${esc(i.type)}${i.chain?" · Chain":" · Local"}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
+  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${i.newish?'<b class="fr-new">New</b> ':""}${esc(i.type)}${i.chain?" · Brand listed":" · Operator unknown"}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
   <div class="fr-acts"><a href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a>${i.phone?`<a href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}<a href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.website?`<a href="${esc(i.website)}" target="_blank" rel="noopener">Website</a>`:""}<button data-fr="add" data-i="${idx}" class="${i.onList?"":"pri"}">${i.onList?"On your list":"+ Add"}</button></div></li>`;
 }
 function renderFinder(){
@@ -5761,7 +5776,7 @@ function renderFinder(){
   const now=new Date(), f=B.f, list=bizFiltered();
   const cats=B.items?[...new Set(B.items.map(i=>i.cat?.k).filter(Boolean))].map(k=>BIZ_CATS.find(c=>c.k===k)):[];
   const chip=(k,label,on)=>`<button class="ff-chip${on?" on":""}" data-ff="${k}" aria-pressed="${!!on}">${label}</button>`;
-  const title=(f.local&&!B.pq.generic?"Local ":"")+(f.sub ? (f.local?f.sub.label.toLowerCase():f.sub.label) : B.pq.generic||!B.pq.what ? (f.local?"Local businesses":"Businesses") : (B.pq.whatRaw||B.pq.what.replace(/^./,c=>c.toUpperCase())).replace(/^Local /i,""));
+  const title=(f.local&&!B.pq.generic?"Unbranded listing · ":"")+(f.sub ? (f.local?f.sub.label.toLowerCase():f.sub.label) : B.pq.generic||!B.pq.what ? (f.local?"Businesses without a brand tag":"Businesses") : (B.pq.whatRaw||B.pq.what.replace(/^./,c=>c.toUpperCase())).replace(/^Local /i,""));
   const scope=B.pq.where&&B.pq.where!=="me" ? (A?.name||B.pq.where) : A?.name || (B.pq.where==="me"?"near you":"in this area");
   let body;
   if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p><div class="ff-acts"><button data-fr="close">Cancel</button></div>`;
@@ -5781,7 +5796,7 @@ function renderFinder(){
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div><button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
     <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
     ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including places with no posted hours ✕</button>`:""}
-    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${chip("newer","New this year",f.newer)}${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${chip("newer","New this year",f.newer)}${chip("local","No brand tag",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
@@ -6490,7 +6505,7 @@ document.addEventListener?.("keydown",e=>{ if(e.key==="Escape" && KC.mode) close
 function kcRenderBiz(){
   const i=KC.biz, [color,glyph]=bizIconOf(i), hs=openStatusLine(i.hours), nx=hs.next;
   const dist=_gpsLast?geoDist(_gpsLast,i.ll):null;
-  const sub=esc(i.type||"Business")+(i.chain?" · Chain":" · Local")+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(i.addr?`<br>${esc([i.addr,i.city].filter(Boolean).join(", "))}`:"");
+  const sub=esc(i.type||"Business")+(i.chain?" · Brand listed":" · Operator unknown")+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(i.addr?`<br>${esc([i.addr,i.city].filter(Boolean).join(", "))}`:"");
   const heavy=energyHeavy(i.tags);
   kcShow(kcHead(glyph, color, i.name, sub, `<span class="kc-pill line">Not on list</span>`)+
     `${kcHoursHtml(hs.t, hs.tone)}${weekHoursHtml(i.hours)}
