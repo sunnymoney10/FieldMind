@@ -5605,17 +5605,38 @@ function bizAccount(item){
 // Only a map area is sent (never a name or address); a stop is matched by name within about 200 m, and each
 // stop is checked at most once a month. Never overwrites what the rep or research already has. ----
 const OSM_FILL_DAYS=30, OSM_MATCH_MI=0.125;
-function osmMatchFor(id, items){
-  const a=S.accounts[id], ll=geoOf(id); if(!a||!ll) return null;
-  const mine=new Set(nameTokens(a.name)), nm=norm(a.name); let best=null, bestScore=0;
-  for(const it of items){
-    const d=geoDist(ll,it.ll); if(d>OSM_MATCH_MI*4) continue;
-    const theirs=nameTokens(it.name), shared=theirs.filter(t=>mine.has(t)).length;
-    let score=norm(it.name)===nm ? 2 : shared/Math.max(1,Math.min(mine.size,theirs.length));
-    if(d>OSM_MATCH_MI && score<2) continue; // farther than a block: only an exact name counts
-    if(score>=0.6 && score-d>bestScore){ best=it; bestScore=score-d; }
-  }
-  return best;
+// Strict admission for automatic enrichment, not for search/discovery.
+// An uncertain identity is preferable to copying another tenant's data.
+function osmAddressParts(raw,explicitUnit=""){
+  const str=String(raw||"").trim();
+  const hit=str.match(/(?:\s*,?\s+(?:ste|suite|unit)\.?\s+|\s*#\s*)([a-z0-9][a-z0-9-]*)\s*$/i);
+  const unit=norm(hit?.[1]||explicitUnit), supplied=norm(explicitUnit);
+  if(hit&&supplied&&unit!==supplied) return null;
+  const base=norm(hit?str.slice(0,hit.index):str).split(" ");
+  if(!/^\d+[a-z]?$/.test(base[0])||base.length<2) return null;
+  // Only standard street suffixes; no fuzzy street-name comparisons.
+  const suffix={street:"st",road:"rd",avenue:"ave",boulevard:"blvd",drive:"dr",lane:"ln",court:"ct",place:"pl",parkway:"pkwy",highway:"hwy",circle:"cir",terrace:"ter"};
+  const dirs={north:"n",south:"s",east:"e",west:"w",northeast:"ne",northwest:"nw",southeast:"se",southwest:"sw"};
+  const last=base.length-1;
+  if(dirs[base[last]]) base[last]=dirs[base[last]];
+  const suffixIndex=Object.values(dirs).includes(base[last])?last-1:last;
+  if(suffix[base[suffixIndex]]) base[suffixIndex]=suffix[base[suffixIndex]];
+  if(dirs[base[1]]) base[1]=dirs[base[1]];
+  return {base:base.join(" "),unit};
+}
+function osmExactIdentity(a,it){
+  if(!norm(a?.name)||norm(a.name)!==norm(it?.name)) return false;
+  const left=osmAddressParts(a.addr,a.suite||a.unit||""),right=osmAddressParts(it.addr,it.tags?.["addr:unit"]||it.tags?.["addr:suite"]||"");
+  if(!left||!right||left.base!==right.base||left.unit!==right.unit) return false;
+  const cityA=norm(a.city),cityB=norm(it.city),zipA=String(a.zip||"").match(/^\d{5}/)?.[0],zipB=String(it.zip||"").match(/^\d{5}/)?.[0];
+  if((cityA&&cityB&&cityA!==cityB)||(zipA&&zipB&&zipA!==zipB)) return false;
+  return !!((cityA&&cityA===cityB)||(zipA&&zipA===zipB));
+}
+function osmMatchFor(id,items){
+  const a=S.accounts[id],ll=geoOf(id);
+  if(!a||!Array.isArray(ll)||!ll.every(Number.isFinite)) return null;
+  const matches=items.filter(it=>Array.isArray(it.ll)&&it.ll.every(Number.isFinite)&&geoDist(ll,it.ll)<=OSM_MATCH_MI&&osmExactIdentity(a,it));
+  return matches.length===1?matches[0]:null;
 }
 function osmFillNeeded(id, now=new Date()){
   const a=S.accounts[id], n=S.notes[id]; if(!a || !geoOf(id) || a.suppressed) return false;
