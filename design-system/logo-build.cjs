@@ -22,8 +22,9 @@ function defs(id, { bg, glow }) {
 </defs>`;
 }
 // The mark itself. ring: an ink ring around the dot so it reads on light grounds. flat: no gradients (tiny sizes).
-// pulse: the beacon's rings, radiating from the point and passing under the line (Home Screen and carbon marks only).
-const PULSE = [[18, 0.5], [30, 0.32], [44, 0.18], [60, 0.09]];
+// pulse: the beacon's rings. Rings appear only where they move (the route's next stop); still marks stay clean,
+// the brain line and the lit beacon with its glow. Kept as an option, empty by design.
+const PULSE = [];
 function mark(id, { width, ring, glow, flat, pulse, dot = 10 }) {
   const stroke = flat ? C.pink : `url(#${id}s)`, fill = flat ? C.citron : `url(#${id}d)`;
   return `${pulse ? PULSE.map(([r, o]) => `<circle cx="${DOT[0]}" cy="${DOT[1]}" r="${r}" fill="none" stroke="${C.citron}" stroke-width="${(1.55 / pulse).toFixed(2)}" stroke-opacity="${o}"/>`).join("") : ""}${glow ? `<circle cx="${DOT[0]}" cy="${DOT[1]}" r="24" fill="url(#${id}g)"/>` : ""}<path d="${MARK}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>${ring ? `<circle cx="${DOT[0]}" cy="${DOT[1]}" r="${dot + 3.5}" fill="${C.ink}"/>` : ""}<circle cx="${DOT[0]}" cy="${DOT[1]}" r="${dot}" fill="${fill}"/>`;
