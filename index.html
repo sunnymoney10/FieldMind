@@ -1477,6 +1477,22 @@ html body .opt-t{flex:1;font-style:normal}
 html body .opt input:checked + span .opt-i{background:var(--oc);color:#fff}
 html body .opt input:checked + span{background:var(--surface-2)!important}
 @media (prefers-color-scheme: dark){ html body .opt-i{color:color-mix(in srgb,var(--oc) 55%,#fff);background:color-mix(in srgb,var(--oc) 26%,transparent)} html body .opt input:checked + span .opt-i{background:var(--oc);color:#fff} }
+
+/* ---- Stops: the stack behind a group reads as thin slivers, not empty cards (Dec 2026) ---- */
+html body .sg.stacked .sg-cards{padding-bottom:14px!important}
+html body .sg.stacked .sc:last-child{margin-bottom:0!important}
+html body .sg.stacked .sc:nth-child(2){margin-top:-66px!important;transform:scale(.94) translateY(12px)!important;opacity:.72}
+html body .sg.stacked .sc:nth-child(3){margin-top:-66px!important;transform:scale(.88) translateY(24px)!important;opacity:.45}
+html body .sg.stacked .sc:nth-child(n+2){box-shadow:var(--lift-sm)!important}
+html body .sg.stacked .sc:nth-child(n+4){display:none}
+
+/* ---- Money: the amount is the live number, set in the dot-matrix face (Dec 2026) ---- */
+html body .money-amt-in{display:flex;align-items:center;gap:6px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--lift-sm);padding:10px 18px;min-height:76px}
+html body .money-amt-in:focus-within{box-shadow:var(--lift-sm),0 0 0 3px var(--citron)}
+html body .money-amt-in span{font:900 30px/1 var(--dot);color:var(--muted)}
+html body .money-amt-in input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;padding:0!important;font:900 40px/1.1 var(--dot)!important;color:var(--ink);letter-spacing:.02em;-moz-appearance:textfield}
+html body .money-amt-in input::-webkit-outer-spin-button,html body .money-amt-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+html body .money-amt-in input::placeholder{color:var(--muted);opacity:.45}
 /* RDL-LAYER-END */
 </style>
 <body>
@@ -5170,8 +5186,8 @@ function moneyRateHtml(month, sm){
 function openMoneyForm(kind="spend", draft={}){
   const pay=kind==="pay", d={date:todayStr(), cat:"", ...draft};
   openSheet(pay?"Paycheck":"Spent on the job", ()=>`<form id="mform" class="stack" onsubmit="return false">
-    <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="m_amt">${pay?"Take-home amount":"Amount"}</label><input id="m_amt" name="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${esc(d.amount||"")}"></div>
-    <div class="field" style="flex:1"><label for="m_date">${pay?"Paid on":"Date"}</label><input id="m_date" name="date" type="date" value="${esc(d.date)}"></div></div>
+    <div class="field money-amt"><label for="m_amt">${pay?"Take-home amount":"Amount"}</label><div class="money-amt-in"><span aria-hidden="true">$</span><input id="m_amt" name="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${esc(d.amount||"")}"></div></div>
+    <div class="field"><label for="m_date">${pay?"Paid on":"Date"}</label><input id="m_date" name="date" type="date" value="${esc(d.date)}"></div>
     ${pay?`<p class="small muted" style="margin:0">Use the amount that hit your account. It's set against the hours you tracked since your last paycheck.</p>
       <details class="fold"><summary>Different pay period</summary><div class="inner row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="m_from">From</label><input id="m_from" name="from" type="date"></div><div class="field" style="flex:1"><label for="m_to">To</label><input id="m_to" name="to" type="date"></div></div></details>`
     :`<div class="field"><span class="lab">What for</span><div class="opts" role="radiogroup">${Object.entries(MONEY_CATS).map(([k,t])=>`<label class="opt"><input type="radio" name="cat" value="${k}" ${d.cat===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div></div>
