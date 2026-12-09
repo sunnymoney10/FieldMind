@@ -131,9 +131,9 @@ test('map search is an icon that opens a field, not a standing bar',()=>{
 test('fonts are self-hosted: no Google Fonts request and every face file exists',()=>{
   assert.doesNotMatch(html,/fonts\.googleapis|fonts\.gstatic/);
   const faces=[...html.matchAll(/@font-face\{font-family:"([^"]+)";src:url\("([^"]+)"\)/g)];
-  assert.deepEqual(faces.map(f=>f[1]).sort(),['Caveat','IBM Plex Mono','Inter','Inter Display']);
+  assert.deepEqual(faces.map(f=>f[1]).sort(),['Caveat','Doto','IBM Plex Mono','Inter','Inter Display','Urbanist']);
   for(const [,,file] of faces){ assert.ok(fs.existsSync(path.join(__dirname,'..',file)),file); }
-  for(const lic of ['LICENSE-Inter.txt','LICENSE-Caveat.txt','LICENSE-IBM-Plex.txt']) assert.ok(fs.existsSync(path.join(__dirname,'../vendor/fonts',lic)),lic);
+  for(const lic of ['LICENSE-Inter.txt','LICENSE-Caveat.txt','LICENSE-IBM-Plex.txt','LICENSE-urbanist.txt','LICENSE-doto.txt']) assert.ok(fs.existsSync(path.join(__dirname,'../vendor/fonts',lic)),lic);
   const sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
   for(const [,,file] of faces) assert.ok(sw.includes('./'+file),'service worker caches '+file);
 });
