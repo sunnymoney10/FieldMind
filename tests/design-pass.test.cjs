@@ -50,5 +50,6 @@ test('small counts in chips, rows, group headers and badges stay in the interfac
   const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
   assert.match(src,/html body \.sg-n,html body \.chip \.muted,html body \.num,[^{]*\{font-family:var\(--body\)!important/,'inline counts use Urbanist');
   assert.match(src,/html body \.tbadge,html body \.badge,html body nav\.tabs \.badge\{font-family:var\(--body\)!important/,'badges use Urbanist');
+  assert.match(src,/html body \.goal-bar b\{font:700 17px\/1 var\(--body\)!important/,'the goal line reads as one sentence');
   assert.match(src,/html body main:not\(:has\(#fm-map\)\)\{-webkit-mask-image:linear-gradient/,'lists fade under the dock, the map does not');
 });

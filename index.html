@@ -1423,10 +1423,10 @@ html body .trend-drop{stroke:var(--ink);stroke-opacity:.35;stroke-dasharray:3 3;
 html body .trend-f{display:flex;align-items:baseline;justify-content:space-between;font:500 12px var(--body);color:var(--muted);margin-top:6px}
 html body .trend-f b{font:600 26px/1 var(--dot);color:var(--ink)}
 @media (prefers-reduced-motion: reduce){ html body nav.tabs button,html body .btn,html body .round-btn{transition:none!important} html body nav.tabs button:active,html body .btn:active{transform:none} }
-/* numerical style: FieldMind Dots for numbers that stand on their own (stat tiles, timers, goal, money).
-   Small counts inside chips, row values, group headers and badges stay in Urbanist: at that size the dots blur. */
+/* numerical style: FieldMind Dots for numbers that stand on their own (stat tiles, timers, money).
+   Numbers inside a line of text (chips, row values, group headers, badges, "0 of 200 kW") stay in Urbanist: at that size the dots blur. */
 html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted{font-family:var(--body)!important;font-weight:600!important;font-size:inherit!important;letter-spacing:0;font-variant-numeric:tabular-nums}
-html body .goal-bar b{font:600 20px/1 var(--dot)!important}
+html body .goal-bar b{font:700 17px/1 var(--body)!important;font-variant-numeric:tabular-nums}
 html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--body)!important;font-weight:600!important;font-size:13px!important;line-height:1!important}
 html body .kc-c[data-kc="devices"],html body .kc-num{font-family:var(--dot)!important;font-weight:600!important;font-size:20px!important}
 html body .kc-num::placeholder{font-family:var(--body);font-weight:600;font-size:15px}
