@@ -20,10 +20,10 @@ test('search two ZIPs, jump between them, and route the first ZIP before the sec
     await p.evaluate(()=>{ _gpsLast=[35.80,-78.50]; }); // you're in the second ZIP, but asked for the first one first
     await p.evaluate(()=>mapSearchFor('11111 to 22222'));
     await p.locator('.fm-finder',{hasText:'2 ZIPs'}).waitFor();
-    assert.deepEqual(await p.locator('[data-fr="zipjump"]').allTextContents(),['1. 11111 2','2. 22222 2']);
+    assert.deepEqual(await p.locator('[data-fr="zipjump"]').allTextContents(),['1. 11111 2 stops','2. 22222 2 stops']);
     await p.locator('[data-fr="zipjump"][data-i="1"]').click();
     await p.locator('[data-fr="zipbiz"]',{hasText:'22222'}).waitFor();
-    await p.getByRole('button',{name:'Route these ZIPs in order'}).click();
+    await p.getByRole('button',{name:/Route these ZIPs in order/}).click();
     await p.waitForFunction(()=>UI.mapRoute?.ids?.length===4);
     const ids=await p.evaluate(()=>UI.mapRoute.ids);
     assert.deepEqual(ids.slice(0,2).sort(),['a1','a2'],'the first ZIP typed comes first'); assert.deepEqual(ids.slice(2).sort(),['b1','b2']);

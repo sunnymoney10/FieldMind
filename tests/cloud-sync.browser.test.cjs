@@ -81,7 +81,7 @@ test('sign in with an emailed code, sync to a second device, manage devices, del
     await A.page.evaluate(()=>{ startReal(); S.accounts.s1={id:'s1',name:'Synthetic Bakery',addr:'1 Example St',city:'Sampleville',list:'rep'}; note('s1').visits=[{id:'v1',at:'2030-01-01T10:00:00Z',result:'dm_absent',gates:[]}]; Store.saveLocal(); render(); });
     await signIn(A.page);
     assert.ok(server.db.items.has('account:s1') && server.db.items.has('note:s1') && server.db.items.has('meta:meta'));
-    assert.equal(server.db.profiles.get('u1').terms_version,'2026-12-05','terms acceptance is recorded at sign-in');
+    assert.equal(server.db.profiles.get('u1').terms_version,'2026-12-09','terms acceptance is recorded at sign-in');
 
     // Second device pulls the same stops, then logs a visit that the first device picks up.
     const B=await device(browser, server);
