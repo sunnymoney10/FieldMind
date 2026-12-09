@@ -2,7 +2,7 @@
 from pathlib import Path
 from datetime import datetime,timezone
 from time import perf_counter,sleep
-import asyncio,json,os,subprocess,requests,hashlib,urllib.parse,shutil
+import asyncio,json,os,subprocess,requests,hashlib,shutil
 from network_guard import public_url
 P=Path(__file__).resolve().parents[1];R=Path(os.environ.get('FIELDMIND_RUN_DIR',str(P/'results')));(R/'raw-local-only').mkdir(exist_ok=True)
 os.environ['CRAWL4_AI_BASE_DIRECTORY']='/tmp/fieldmind-crawl4ai';os.environ['LITELLM_LOCAL_MODEL_COST_MAP']='True';os.environ['DO_NOT_TRACK']='1'

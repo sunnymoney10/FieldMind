@@ -1,6 +1,6 @@
 """Manual check, not a unit test: import test list 001 and its research into the real app (index.html); report what it shows.
 Run: python3 scripts/testlist_import_check.py"""
-import asyncio, json, os, sys
+import asyncio, json, os
 import jsonschema
 from playwright.async_api import async_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
