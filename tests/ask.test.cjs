@@ -28,11 +28,12 @@ test('stats answer counts visits, decision-makers, enrollments, units and BYOK f
   assert.match(a.run('statsAnswer(periodRange("today"),true)'),/Enrollments: 1 of 2/);
 });
 test('Settings has every section, shows saved goals, and Ask can open it',()=>{
-  const a=app(); a.run('startReal(); S.meta.goals={weekEnroll:5}; S.meta.byokDefault="some"');
+  const a=app(); a.run('startReal(); S.meta.goals={weekEnroll:5}; S.meta.byokDefault="none"');
   const h=a.run('settingsHtml()');
   for(const sec of ['set-you','set-goals','set-work','set-map','set-enroll','set-help','set-data']) assert.match(h,new RegExp('id="'+sec+'"'));
   assert.match(h,/id="g_weekEnroll"[^>]*value="5"/);
-  assert.match(h,/data-k="byokDefault" data-v="some" aria-pressed="true"/);
+  assert.match(h,/data-k="byokDefault" data-v="no" aria-pressed="true"/);
+  assert.doesNotMatch(h,/data-k="byokDefault" data-v="some"/,'no "some" BYOK: it covers every enrolled thermostat or none');
   assert.match(label(a,'set my goals'),/Set your goals/); assert.match(label(a,'settings'),/Open Settings/);
 });
 test('Hey Siri says whether this copy is the one Siri will open',()=>{
