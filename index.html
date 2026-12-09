@@ -17,6 +17,7 @@
 <meta name="theme-color" content="#1C2022" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="vendor/fonts/inter-latin.woff" as="font" type="font/woff" crossorigin>
 <style>
+[hidden]{display:none!important}
 /* Fonts are served from this repo (vendor/fonts, SIL OFL): no Google Fonts request, works offline. */
 @font-face{font-family:"Inter";src:url("vendor/fonts/inter-latin.woff") format("woff");font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Inter Display";src:url("vendor/fonts/inter-latin.woff") format("woff");font-weight:100 900;font-style:normal;font-display:swap}
@@ -1049,6 +1050,9 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .hrow-t{display:flex;align-items:center;justify-content:space-between;gap:10px}.hrow-t b{font-size:var(--fs-lg)}.hrow-t select{width:auto;min-width:150px;min-height:44px}
 .hrow-c{display:flex;align-items:center;gap:8px}.hrow-c input{flex:1;min-width:0;min-height:44px}.hrow-c span{color:var(--muted)}.hrow-c[hidden]{display:none}
 @media (prefers-color-scheme: dark){.stops-next,.next-up:not(.quiet){background:#262B2E;box-shadow:inset 0 0 0 1px rgba(220,239,85,.18)}.stops-next .sc{background:#1C2022}}
+.kind-dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:2px}.choice.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.kc-ready{display:flex;flex-direction:column;gap:6px}.kc-rd{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--body);text-align:left;cursor:pointer}
+.kc-rd svg{flex:none;width:22px;height:22px;padding:3px;border-radius:50%;border:1.5px solid var(--line);color:transparent}.kc-rd.on{border-color:#30A46C}.kc-rd.on svg{background:#30A46C;border-color:#30A46C;color:#fff}
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -2588,6 +2592,7 @@ function glanceCard(due, planned, now=new Date()){
   if(submit.length) rows.push({t:`${submit.length} enrollment${submit.length===1?"":"s"} to submit`, s:"Agreed but not yet submitted to Duke", jump:"sec-cust", tone:"warn"});
   if(needs.length) rows.push({t:`${needs.length} customer${needs.length===1?"":"s"} need a next step`, s:"Install confirmation or bill credit", jump:"sec-cust"});
   for(const [d,ids] of Object.entries(S.meta.planned||{}).filter(([d,ids])=>d>t && ids.length).sort()) rows.push({t:`${d===tomorrow?"Tomorrow's":new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"})+"'s"} route · ${ids.length} stop${ids.length===1?"":"s"}`, s:ids.map(id=>nice(S.accounts[id]?.name||"")).filter(Boolean).slice(0,3).join(", ")+" · on your map that morning", quiet:true});
+  { const ab=areasDueBack(t); if(ab.length) rows.push({t:`${ab.length} pocket${ab.length===1?"":"s"} to come back to`, s:ab.map(x=>x.name).slice(0,3).join(", "), act:"pockets"}); }
   if(!rows.length) return "";
   return `<div class="glance">${rows.map(r=>`<button class="gl-row ${r.tone||""}" ${r.open?`data-open="${esc(r.open)}"`:r.act?`data-act="${r.act}" data-date="${esc(r.date||"")}"`:r.jump?`data-act="todayjump" data-to="${r.jump}"`:"disabled"}><span><b>${esc(r.t)}</b><small>${esc(r.s)}</small></span>${r.quiet?"":"<i>›</i>"}</button>`).join("")}</div>`;
 }
@@ -4788,6 +4793,25 @@ function workdaysCSV(month){
   }
   return lines.join("\n");
 }
+// The list you filtered (type, ZIPs, local only, more AC units, hours) as a spreadsheet. Public listing data only.
+function bizListCsv(list){
+  const head=["Name","Address","City","ZIP","Phone","Website","Email","Type","Locally run","More AC units","Posted hours","On my list","Latitude","Longitude"];
+  const rows=list.map(i=>[i.name,i.addr,i.city,i.zip,i.phone,i.website,i.email,i.cat?.label||i.type,isLocallyRun(i)?"Yes":"",energyHeavy(i.tags)?"Yes":"",i.hours?.value||"",i.onList?"Yes":"",i.ll?.[0]?.toFixed?.(5),i.ll?.[1]?.toFixed?.(5)]);
+  return [head,...rows].map(r=>r.map(csvCell).join(",")).join("\n");
+}
+function exportBizList(){
+  const B=UI.biz; if(!B?.items) return; const list=bizFiltered(); if(!list.length) return;
+  const slug=String(UI.mapArea?.name||B.pq?.whatRaw||"list").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"list";
+  downloadText(`fieldmind-${slug}-${todayStr()}.csv`, bizListCsv(list), `Copied ${list.length} rows. Paste into a spreadsheet.`);
+}
+// Your own stops (whatever Stops is showing) as a spreadsheet: names, addresses, public phone, where each stands.
+function stopsCsv(ids){
+  const head=["Name","Address","City","ZIP","Public phone","Status","Last visit","Outcome","Come back"];
+  const rows=ids.map(id=>{ const a=S.accounts[id], n=S.notes[id]||{}, v=lastVisit(id);
+    return [a.name,a.addr,a.city,a.zip,a.publicContact!==false?a.phone:"",accountStatus(id).t,v?todayStr(new Date(v.at)):"",v?OUTCOMES[v.result]?.label||v.result:"",n.ret?.date||""]; });
+  return [head,...rows].map(r=>r.map(csvCell).join(",")).join("\n");
+}
+function shownStopIds(){ const now=new Date(); return availabilityIds(Object.keys(S.accounts).filter(id=>!UI.areaCode||areaCodeOf(id)===UI.areaCode), UI.availabilityFilter||"all", now); }
 async function downloadText(name, text, fallbackMsg){
   try{ const dl = window.claude && await window.claude.use("downloads"); if(dl){ await dl.save({filename:name, data:text}); return; } }catch(e){}
   try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Downloaded "+name); return; }catch(e){}
@@ -4864,7 +4888,11 @@ document.addEventListener("click", async e => {
   else if(act==="cleanup") openCleanup();
   else if(act==="cleanupzip") cleanupZip(b.dataset.v);
   else if(act==="stopsmore") openSheet("More", ()=>{ const now=new Date(), today=todayStr(now), need=routeHoursResearch(availabilityIds(activeRouteIds(today),UI.availabilityFilter||"all",now),today,now).length;
-      return `<div class="choice-list"><button class="choice" data-mode="list">${fmIcon("calendar",22)}<b>Plan a day by hours</b><span>Pick a date; stops ranked by when they're open</span></button><button class="choice" data-act="prep">${fmIcon("layers",22)}<b>Prepare territory</b><span>Set stops aside before a route</span></button><button class="choice" data-act="centers">${fmIcon("building",22)}<b>Shopping centers</b><span>Find the centers on your list</span></button>${need?`<button class="choice" data-act="reqhours">${fmIcon("clock",22)}<b>Copy hours research request</b><span>${need} stop${need===1?"":"s"} without known hours</span></button>`:""}</div>`; }, "");
+      return `<div class="choice-list"><button class="choice" data-mode="list">${fmIcon("calendar",22)}<b>Plan a day by hours</b><span>Pick a date; stops ranked by when they're open</span></button><button class="choice" data-act="prep">${fmIcon("layers",22)}<b>Prepare territory</b><span>Set stops aside before a route</span></button><button class="choice" data-act="centers">${fmIcon("building",22)}<b>Shopping centers</b><span>Find the centers on your list</span></button><button class="choice" data-act="pockets">${fmIcon("layers",22)}<b>Pockets and areas</b><span>${(S.meta.territories||[]).length?`${(S.meta.territories||[]).filter(t=>areaKindOf(t)!=="work").length} pockets · ${(S.meta.territories||[]).length} areas`:"Draw an area on the map, then mark it"}</span></button><button class="choice" data-act="exportstops">${fmIcon("doc",22)}<b>Export these stops</b><span>${shownStopIds().length} as a spreadsheet (CSV)</span></button>${need?`<button class="choice" data-act="reqhours">${fmIcon("clock",22)}<b>Copy hours research request</b><span>${need} stop${need===1?"":"s"} without known hours</span></button>`:""}</div>`; }, "");
+  else if(act==="exportstops"){ const ids=shownStopIds(); downloadText(`fieldmind-stops-${todayStr()}.csv`, stopsCsv(ids), `Copied ${ids.length} rows.`); }
+  else if(act==="areakind") saveAreaKind(id, b.dataset.v);
+  else if(act==="areasave") saveAreaKind(id);
+  else if(act==="pockets"){ dismissSheet(); setTab("route"); UI.mapPanel="areas"; setTimeout(()=>{ try{ buildOverlays(); }catch(e){} },300); }
   else if(act==="acclear"){ UI.areaCode=null; mapRefresh(); render(); }
   else if(act==="acset"){ UI.q=""; UI.filter="all"; setAreaCode(b.dataset.v); render(); }
   else if(act==="stopsreset"){ UI.q=""; UI.filter="all"; render(); }
@@ -5843,7 +5871,7 @@ function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
   const i=ENROLL_STAGES.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
   const steps=ENROLL_STAGES.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
-  return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${installWhen(e)?" · "+esc(installWhen(e)):""}${isClockTime(e.arrive)?" · there from "+esc(displayClock(e.arrive)):""}`:""}</div>
+  return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${installWhen(e)?" · "+esc(installWhen(e)):""}${isClockTime(e.arrive)?" · there from "+esc(displayClock(e.arrive)):""}`:""}</div>${e.door?.name||e.door?.note?`<div class="q small">${fmIcon("person",14)} Lets the tech in: <b>${esc(e.door.name||"")}</b>${e.door.note?" · "+esc(e.door.note):""}</div>`:""}
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     ${byokLabel(e)?`<p class="small" style="margin:4px 0 0">${esc(byokLabel(e))}</p>`:""}
     ${S.accounts[id]?.otherOf&&S.accounts[S.accounts[id].otherOf]?`<p class="small muted" style="margin:4px 0 0">Same owner as <button class="linkbtn" data-open="${esc(S.accounts[id].otherOf)}">${esc(nice(S.accounts[S.accounts[id].otherOf].name))}</button></p>`:""}
@@ -6123,12 +6151,33 @@ function drawRoute(){
   });
 }
 
-// ---- Territories ----
+// ---- Territories and pockets ----
+// A drawn area can be marked: a pocket that pays (you've enrolled there), potential, or one to come back to on a date.
+const AREA_KINDS={work:{t:"Working area",c:"#FF3D8C"},pays:{t:"Pocket that pays",c:"#9DB021"},potential:{t:"Potential",c:"#3A86FF"},back:{t:"Come back",c:"#D97706"}};
+function areaKindOf(t){ return AREA_KINDS[t?.kind]?t.kind:"work"; }
+function areaLine(t){ const k=areaKindOf(t); return AREA_KINDS[k].t+(k==="back"&&t.back?" · "+fmtDate(t.back):"")+(t.note?" · "+t.note:""); }
+function openAreaKind(id){
+  const t=(S.meta.territories||[]).find(x=>x.id===id); if(!t) return;
+  openSheet(t.name, ()=>`<div class="choice-list">${Object.entries(AREA_KINDS).map(([k,v])=>`<button class="choice ${areaKindOf(t)===k?"on":""}" data-act="areakind" data-id="${esc(id)}" data-v="${k}"><b><span class="kind-dot" style="background:${v.c}"></span> ${v.t}</b><span>${{work:"Blocks you're working now",pays:"You've had success here; worth working again",potential:"Looks promising; not worked yet",back:"Return on a date"}[k]}</span></button>`).join("")}</div>
+    <div class="field" style="margin-top:12px"><label for="areaBack">Come back on</label><input id="areaBack" type="date" value="${esc(t.back||"")}"></div>
+    <div class="field"><label for="areaNote">Note</label><input id="areaNote" type="text" maxlength="80" value="${esc(t.note||"")}" placeholder="Strip with 4 salons, owners on site mornings"></div>`,
+    `<button class="btn primary" data-act="areasave" data-id="${esc(id)}">Save</button>`);
+}
+async function saveAreaKind(id, kind){
+  const t=(S.meta.territories||[]).find(x=>x.id===id); if(!t) return;
+  if(kind) t.kind=kind; const back=$("#areaBack")?.value||"", note=($("#areaNote")?.value||"").trim();
+  t.back=back||undefined; t.note=note||undefined; if(back && !kind && areaKindOf(t)==="work") t.kind="back";
+  try{ await Store.saveMeta(); }catch(e){}
+  if(kind) UI.sheet?.refresh?.(); else { dismissSheet(); toast(`${t.name}: ${AREA_KINDS[areaKindOf(t)].t}`); }
+  mapRefresh?.();
+}
+function areasDueBack(date=todayStr()){ return (S.meta.territories||[]).filter(t=>areaKindOf(t)==="back" && t.back && t.back<=date); }
 function drawTerritories(){
   _terrLayer.clearLayers();
   for(const t of S.meta.territories||[]){
     const focus=UI.mapTerritory===t.id, pr=territoryProgress(t, _fmIds);
-    const poly=L.polygon(t.pts,{color:"#FF3D8C", weight:focus?3:2, dashArray:focus?null:"4 6", fillColor:"#FF3D8C", fillOpacity:focus?0.07:0.03, interactive:false, pane:"fmTerr"});
+    const kc=AREA_KINDS[areaKindOf(t)].c, pocket=areaKindOf(t)!=="work";
+    const poly=L.polygon(t.pts,{color:kc, weight:focus?3:2, dashArray:focus||pocket?null:"4 6", fillColor:kc, fillOpacity:focus?0.1:pocket?0.08:0.03, interactive:false, pane:"fmTerr"});
     poly.bindTooltip(`${esc(t.name)} · ${pr.worked}/${pr.total}`, {permanent:true, direction:"center", className:"fm-terr-label"});
     _terrLayer.addLayer(poly);
   }
@@ -6146,7 +6195,7 @@ async function saveTerritory(){
   UI.drawing=null; UI.mapTerritory=t.id;
   try{ await Store.saveMeta(); }catch(e){}
   const pr=territoryProgress(t,_fmIds);
-  toast(`${t.name}: ${pr.total} stop${pr.total===1?"":"s"} inside`);
+  toast(`${t.name}: ${pr.total} stop${pr.total===1?"":"s"} inside`, {label:"Mark as pocket", fn:()=>openAreaKind(t.id)});
   mapRefresh();
 }
 async function deleteTerritory(id){
@@ -6226,10 +6275,11 @@ function buildOverlays(){
   if(UI.mapPanel==="areas"){
     const terrs=S.meta.territories||[];
     const list=terrs.map(t=>{ const p=territoryProgress(t,ids), on=UI.mapTerritory===t.id;
-      return `<div class="fm-area${on?" on":""}"><button class="fm-area-main" data-focus="${esc(t.id)}"><b>${esc(t.name)}</b><span>${p.worked} of ${p.total} worked · ${p.enrolled} enrolled</span><em style="--p:${p.pct}%"></em></button><button class="fm-area-x" data-del="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">✕</button></div>`; }).join("");
+      return `<div class="fm-area${on?" on":""}"><button class="fm-area-main" data-focus="${esc(t.id)}"><b><span class="kind-dot" style="background:${AREA_KINDS[areaKindOf(t)].c}"></span> ${esc(t.name)}</b><span>${esc(areaLine(t))} · ${p.worked}/${p.total} worked · ${p.enrolled} enrolled</span><em style="--p:${p.pct}%"></em></button><button class="fm-area-x" data-akind="${esc(t.id)}" aria-label="Mark ${esc(t.name)}">${fmIcon("save",16)}</button><button class="fm-area-x" data-del="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">✕</button></div>`; }).join("");
     const panel=_overlay(`<div class="fm-leg-h"><button class="fm-back" data-goto="layers">‹ Layers</button><span>Areas</span></div>${list||`<p class="fm-area-empty">Outline the blocks you'll work, then route inside them.</p>`}<button class="fm-draw-btn" data-draw>+ Draw an area</button>`, "fm-areas");
     panel.querySelectorAll("[data-focus]").forEach(b=>b.addEventListener("click",()=>{ const id=b.dataset.focus; UI.mapTerritory = UI.mapTerritory===id?null:id; const t=terrs.find(x=>x.id===id); if(UI.mapTerritory && t) _fmMap.fitBounds(L.latLngBounds(t.pts),{padding:[40,40]}); mapRefresh(); }));
     panel.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>deleteTerritory(b.dataset.del)));
+    panel.querySelectorAll("[data-akind]").forEach(b=>b.addEventListener("click",()=>openAreaKind(b.dataset.akind)));
     panel.querySelector("[data-goto]").addEventListener("click",()=>{ UI.mapPanel="layers"; buildOverlays(); });
     panel.querySelector("[data-draw]").addEventListener("click",()=>{ UI.drawing={pts:[]}; UI.mapPanel=null; UI.mapTerritory=null; mapRefresh(); });
   }
@@ -6643,6 +6693,8 @@ function dropSearchPin(p){
 // owner: locally owned franchise, licensee or co-op member (ask for the owner). corp: company-run (energy decisions usually at headquarters).
 // mixed: some of each (ask who owns this one).
 const BRAND_OWNERSHIP=[
+  ["corp",/\bwestlake ace\b/], // Ace stores owned by Ace's own subsidiary: decisions at headquarters
+  ["mixed",/\bnapa auto parts\b|\bnapa\b|\bcarquest\b|\bbest western\b/],
   ["owner",/\bpiggly wiggly\b|\biga\b|\bsave[- ]?a[- ]?lot\b|\bgrocery outlet\b|\bred & white\b|\bfood world\b/],
   ["owner",/\bace hardware\b|\btrue value\b|\bdo it best\b|\bhardware hank\b|\bbenjamin moore\b|\bhealth mart\b|\bgood neighbor pharmacy\b|\bleader pharmacy\b/],
   ["owner",/\bchick-?fil-?a\b|\bmcdonald'?s\b|\bhuddle house\b|\bdairy queen\b|\bdomino'?s\b|\bpizza hut\b|\blittle caesars\b|\bdunkin\b|\bburger king\b|\bwendy'?s\b|\bkfc\b|\bjersey mike'?s\b|\bfirehouse subs\b|\bmarco'?s pizza\b|\bpopeyes\b|\barby'?s\b/],
@@ -6659,7 +6711,7 @@ const BRAND_OWNERSHIP=[
 ];
 const OWNERSHIP={
   local:{t:"Likely local", note:"No brand in the listing. Confirm who owns it and who signs for the power bill."},
-  owner:{t:"Usually owner-operated", note:"This brand's stores are usually owned by a local franchisee or member. Ask for the owner, and who signs for the power bill."},
+  owner:{t:"Independent under a big sign", note:"Looks like a chain, but these stores are usually owned locally. The owner is often on site and pays the power bill. Don't skip it."},
   mixed:{t:"Chain · ask who owns it", note:"Some of these stores are company-run and some are locally owned. Ask who owns this one."},
   corp:{t:"Usually corporate", note:"This brand's stores are usually company-run, so energy decisions are often made at headquarters. Ask who handles the power bill."},
   chain:{t:"Chain · ownership unknown", note:"Part of a chain. Ask whether it's locally owned."},
@@ -6836,7 +6888,7 @@ function weekHoursHtml(h, id){
   const today=new Date().getDay(), rows=[1,2,3,4,5,6,0].map(i=>{ const d=WEEKDAYS[i], dh=dayHours(h,d);
     const v=!dh?"Not listed":dh.closed?"Closed":`${dh.open?fmtHm(dh.open):"?"} – ${fmtHm(dh.close)}`;
     return `<tr${i===today?' class="on"':""}><th>${d[0].toUpperCase()+d.slice(1)}</th><td>${esc(v)}</td></tr>`; }).join("");
-  return `<details class="kc-week"><summary>Hours this week</summary><table>${rows}</table>${id?`<button class="linkbtn" data-act="sitehours" data-id="${esc(id)}">Edit hours</button>`:""}</details>`;
+  return `<details class="kc-week"><summary>Hours this week</summary><table>${rows}</table>${id?`<button class="kc-link kc-linkbtn" data-kc="sitehours">Edit hours</button>`:""}</details>`;
 }
 // Does a place fit "open at 1 PM" / "closes by 3" on the chosen day? "yes", "no" or "unknown" (no posted hours).
 function hoursFit(h, f, now=new Date()){
@@ -7353,7 +7405,7 @@ function renderFinder(){
     body=`<p class="ff-msg">${B.items.length?(named?`OpenStreetMap doesn't list “${esc(B.pq.what)}” here.`:"Nothing matches these filters."):"OpenStreetMap has no matching businesses here."}</p>
       <div class="ff-acts">${named?`<button class="pri" data-fr="addnamed">Add “${esc(clip(B.pq.whatRaw||B.pq.what,24))}”</button>`:""}<a class="ffa-link" href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)&&!B.pq.raw.toLowerCase().includes(String(scope).toLowerCase())?" "+scope:"")))}" target="_blank" rel="noopener">Google Maps</a></div>`;
   }
-  else body=`<div class="ff-acts ff-bulk"><button class="pri" data-fr="routeall">${ROUTE_ICON} Route ${list.length>ROUTE_MAX?"nearest "+ROUTE_MAX:list.length===1?"it":"these "+list.length}${f.day?" "+esc(dayWord(f.day, addDays(todayStr(),f.day))):""}</button><button data-fr="addall">Add ${list.length>ROUTE_MAX?ROUTE_MAX:"all"} to my list</button></div><ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
+  else body=`<div class="ff-acts ff-bulk"><button class="pri" data-fr="routeall">${ROUTE_ICON} Route ${list.length>ROUTE_MAX?"nearest "+ROUTE_MAX:list.length===1?"it":"these "+list.length}${f.day?" "+esc(dayWord(f.day, addDays(todayStr(),f.day))):""}</button><button data-fr="addall">Add ${list.length>ROUTE_MAX?ROUTE_MAX:"all"} to my list</button><button data-fr="export">${fmIcon("doc",16)} Export ${list.length}</button></div><ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
   if(B.nearMiss && list.length) body=`<div class="ff-near"><span>No “${esc(B.pq.whatRaw||B.pq.what)}” in OpenStreetMap. Showing other ${esc(B.pq.cat.label.toLowerCase())} here.</span><button data-fr="addnamed">Add it</button></div>`+body;
   const unk=bizUnknownCount(), when=bizWhenLabel(f);
   const sel=(k,label,opts,v)=>`<label class="ff-sel${v!==""&&v!=null?" on":""}"><span>${label}</span><select data-fs="${k}" aria-label="${label}">${opts.map(([ov,ot])=>`<option value="${ov}"${String(v??"")===String(ov)?" selected":""}>${ot}</option>`).join("")}</select></label>`;
@@ -7417,6 +7469,7 @@ function finderClick(e){
   if(a==="add" && i) return addBizToList(i);
   if(a==="routeall") return routeBizList(true);
   if(a==="addall") return routeBizList(false);
+  if(a==="export") return exportBizList();
 }
 
 // ---- Utility service territory (public federal data via PNNL / HIFLD) ----
@@ -7976,7 +8029,10 @@ function kcStepHtml(id){
     ${q("BYOK too","byok","kept from your last enrollment")}<div class="kc-chips">${chip("byok","all","All units",byok==="all")}${chip("byok","some","Some",byok==="some")}${chip("byok","none","None",byok==="none")}${byok==="some"?`<input class="kc-num" type="number" min="1" inputmode="numeric" data-kc-f="byokUnits" aria-label="BYOK units" placeholder="How many" value="${esc(d.byokUnits||"")}">`:""}</div>`
     :`${q("What changed","upg","no Duke thermostats")}<div class="kc-chips">${BYOK_UPGRADES.map(([k,t])=>chip("upg",k,t,d.upg===k)).join("")}</div>${d.upg==="new"?levels():""}`}
     ${others}<button class="kc-link kc-linkbtn" data-kc="addother">+ Another location, same owner</button>
+    ${(()=>{ const r=d.ready||[]; const items=[["bill","Duke bill is in this business's name"],["info","They have the bill or account info handy"],["stat","Thermostat on the wall, not locked or central"]];
+      return `<div class="kc-q">Before you call Duke <small>${r.length}/3</small></div><div class="kc-ready">${items.map(([k,t])=>`<button class="kc-rd${r.includes(k)?" on":""}" data-kc="ready" data-v="${k}" aria-pressed="${r.includes(k)}">${kcSvg(FMI.check,16)}<span>${t}</span></button>`).join("")}</div>${r.length===3?`<div class="kc-tip good"><span>Ready. Call Duke together; it's a few minutes on speaker.</span></div>`:""}`; })()}
     <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
+    <div class="kc-q">Install day: who lets the tech in? <small>optional</small></div><div class="kc-two"><input data-kc-f="doorName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" aria-label="Who lets the tech in" value="${esc(d.doorName||"")}"><input data-kc-f="doorNote" type="text" autocomplete="off" placeholder="Opens 7 AM, stat in hallway" aria-label="Access note" value="${esc(d.doorNote||"")}"></div>
     <div class="kc-q">Install <small>if it's set</small></div><div class="kc-two" style="grid-template-columns:1fr"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"></div>
     ${d.install?(()=>{ const load=windowLoad(d.install, id), chk=windowCheck(d.iwin, d.arrive);
       const fits=INSTALL_WINDOWS.filter(w=>d.allwin||!isClockTime(d.arrive)||windowCheck(w.k,d.arrive).ok||d.iwin===w.k);
@@ -8153,6 +8209,7 @@ async function kcSave(){
   if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && d.iwin) v.installWindow=d.iwin; if(d.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v);
     before.participation=n.participation?.slice(); n.participation=[...(n.participation||[]), ...enrollEvents(v, v.discovery)];
     if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()};
+    if(n.enroll){ if(d.ready?.length) n.enroll.ready=[...d.ready]; const dn=String(d.doorName||"").trim(), dt=String(d.doorNote||"").trim(); if(dn||dt) n.enroll.door={name:dn, note:dt}; }
     if(isClockTime(d.arrive) && parseBestTime(n.dm?.best)!==d.arrive) n.dm={...(n.dm||{}), best:bestTimeText(d.arrive)}; }
   n.visits.push(v); n.today=false;
   let plan=null;
@@ -8221,6 +8278,8 @@ function kcClick(e){
   if(k==="out") return kcStart(KC.id, v);
   if(k==="logagain"){ UI.logAnother=KC.id; return kcRender(); }
   if(k==="allwin"){ KC.d.allwin=true; return kcRender(); }
+  if(k==="ready"){ const r=new Set(KC.d.ready||[]); r.has(v)?r.delete(v):r.add(v); KC.d.ready=[...r]; haptic(6); return kcRender(); }
+  if(k==="sitehours"){ const id=KC.id; closeKnockCard?.(); return openSiteHours(id); }
   if(k==="moresub"){ KC.d.moreSub=true; return kcRender(); }
   if(k==="mic") return listen(null, said=>cardHeard(said));
   if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg","iwin"].includes(k)){ haptic(5); KC.d[k]= (k==="ask"&&KC.d.ask===v) || (k==="iwin"&&KC.d.iwin===v&&!KC.d.miss) ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
