@@ -475,6 +475,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .kc-enr{display:flex;flex-direction:column;gap:8px;margin-top:6px}.kc-enr .kc-ds{text-align:center}
 .kc-row3{display:flex;gap:8px}.kc-row3 .kc-a{flex:1}
 .kc-del{color:var(--bad,#B3261E)}
+.kc-m{display:inline-flex;align-items:center;justify-content:center;gap:7px}.kc-m svg{flex:none;opacity:.8}
 .kc .kc-two input,.kc .kc-num,.kc .kc-pick input{background:var(--surface-2)!important;border-radius:12px!important}.kc .kc-num{border-radius:22px!important;width:64px!important;flex:none;padding:0 8px}
 .kc-c.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .kc-pick{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--muted)}.kc-pick input{width:auto;flex:1}
@@ -522,7 +523,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .kr.in .kr-b.hot{transform:translate(var(--dx),var(--dy)) scale(1.16);box-shadow:0 0 0 6px rgba(255,255,255,.55),0 8px 22px rgba(0,0,0,.4)}
 .fm-bz{position:relative;width:26px;height:26px}
 .fm-bz i{position:absolute;inset:0;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);display:grid;place-items:center}
-.fm-bz svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fm-bz svg{width:14px;height:14px;color:#fff;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .fm-bz b{position:absolute;left:30px;top:50%;transform:translateY(-50%);white-space:nowrap;font:700 13px/1.15 var(--body);letter-spacing:-.01em;pointer-events:none;
   color:#1C2022;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff,0 0 5px #fff}
 .fm-sat .fm-bz b{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8)}
@@ -971,14 +972,14 @@ nav.tabs .badge{left:calc(50% + 8px)}
   </header>
   <main id="view"></main>
   <nav class="tabs" aria-label="Sections">
-    <button data-tab="route" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</button>
-    <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>Today<span class="badge" id="retBadge" hidden></span></button>
-    <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>You</button>
+    <button data-tab="route" aria-current="page"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.6 9 4.2l6 2.4 5.5-2.4v13.2L15 19.8l-6-2.4-5.5 2.4z"/><circle cx="12" cy="11.6" r="2.1" fill="currentColor" stroke="none"/></svg>Map</button>
+    <button data-tab="today"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v3.6M16 3v3.6M3.5 10h17"/><circle cx="15.6" cy="15.4" r="2" fill="currentColor" stroke="none"/></svg>Today<span class="badge" id="retBadge" hidden></span></button>
+    <button data-tab="more"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 20.4c.9-3.7 3.6-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/></svg>You</button>
   </nav>
 </div>
 
 <section class="sheet" id="sheet" hidden aria-modal="true" role="dialog">
-  <header><button class="iconbtn" id="sheetBack" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2 id="sheetTitle"></h2><span id="sheetHead"></span></header>
+  <header><button class="iconbtn" id="sheetBack" aria-label="Close"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.8 5.4 8.2 12l6.6 6.6"/></svg></button><h2 id="sheetTitle"></h2><span id="sheetHead"></span></header>
   <div class="body" id="sheetBody"></div>
   <div class="foot" id="sheetFoot" hidden></div>
 </section>
@@ -1030,6 +1031,64 @@ const ACCESS_TIMING = new Set(["dm_absent","followup"]);
 
 /* ============ Utils ============ */
 const $ = s => document.querySelector(s);
+/* ---- FieldMind icons: one bold line, one point. 24 grid, 2.2 round stroke, currentColor. Source of truth for every icon in the app; the set is also in design-system/assets/Icons. ---- */
+const FMI={
+  map:"<path d=\"M3.5 6.6 9 4.2l6 2.4 5.5-2.4v13.2L15 19.8l-6-2.4-5.5 2.4z\"/><circle cx=\"12\" cy=\"11.6\" r=\"2.1\" fill=\"currentColor\" stroke=\"none\"/>",
+  today:"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M8 3v3.6M16 3v3.6M3.5 10h17\"/><circle cx=\"15.6\" cy=\"15.4\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/>",
+  you:"<circle cx=\"12\" cy=\"8.3\" r=\"3.8\"/><path d=\"M4.8 20.4c.9-3.7 3.6-5.6 7.2-5.6s6.3 1.9 7.2 5.6\"/>",
+  search:"<circle cx=\"10.6\" cy=\"10.6\" r=\"6.4\"/><path d=\"m15.4 15.4 4.6 4.6\"/>",
+  layers:"<path d=\"m12 3.6 8.6 4.7L12 13 3.4 8.3z\"/><path d=\"M3.4 12.9 12 17.6l8.6-4.7\"/>",
+  locate:"<path d=\"M20 4 4.4 10.6l6.4 2.6 2.6 6.4z\"/>",
+  route:"<path d=\"M8 18.6h7.6a3.4 3.4 0 0 0 0-6.8H8.4a3.4 3.4 0 0 1 0-6.8H16\"/><circle cx=\"5.2\" cy=\"18.6\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.8\" cy=\"5\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/>",
+  back:"<path d=\"M14.8 5.4 8.2 12l6.6 6.6\"/>",
+  chev:"<path d=\"m9.4 5.6 6.4 6.4-6.4 6.4\"/>",
+  close:"<path d=\"m6.4 6.4 11.2 11.2M17.6 6.4 6.4 17.6\"/>",
+  more:"<circle cx=\"5.5\" cy=\"12\" r=\"1.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.5\" cy=\"12\" r=\"1.9\" fill=\"currentColor\" stroke=\"none\"/>",
+  add:"<path d=\"M12 5v14M5 12h14\"/>",
+  check:"<path d=\"m5 12.6 4.4 4.4L19 7.4\"/>",
+  save:"<path d=\"M6.5 3.6h11v16.8L12 16.6l-5.5 3.8z\"/>",
+  directions:"<path d=\"M6.5 20v-6.3a3.7 3.7 0 0 1 3.7-3.7H19\"/><path d=\"M15.2 6.2 19 10l-3.8 3.8\"/>",
+  call:"<path d=\"M8.6 3.6H6.1a2.5 2.5 0 0 0-2.5 2.6c.4 7.9 6.3 13.8 14.2 14.2a2.5 2.5 0 0 0 2.6-2.5v-2.5l-4.2-1.6-2 2a11 11 0 0 1-5-5l2-2z\"/>",
+  street:"<circle cx=\"12\" cy=\"5\" r=\"2.3\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 9.2v5.4M8.2 21l3.8-6.4 3.8 6.4M7.8 11.6h8.4\"/>",
+  owner:"<circle cx=\"8\" cy=\"16\" r=\"4.2\"/><path d=\"m11 13 8.6-8.6M16.4 7.6l2.4 2.4M13.8 10.2l1.8 1.8\"/>",
+  record:"<path d=\"M5 6.6h14M5 12h14M5 17.4h8.4\"/><circle cx=\"18.4\" cy=\"17.4\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/>",
+  web:"<circle cx=\"12\" cy=\"12\" r=\"8.6\"/><path d=\"M3.6 12h16.8M12 3.4c2.7 2.4 2.7 14.8 0 17.2M12 3.4c-2.7 2.4-2.7 14.8 0 17.2\"/>",
+  insight:"<circle cx=\"12\" cy=\"12\" r=\"8.4\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/>",
+  pin:"<path d=\"M12 20.8s-6.6-5.6-6.6-10.6a6.6 6.6 0 0 1 13.2 0c0 5-6.6 10.6-6.6 10.6z\"/><circle cx=\"12\" cy=\"10.2\" r=\"2.2\" fill=\"currentColor\" stroke=\"none\"/>",
+  copy:"<rect x=\"8.6\" y=\"8.6\" width=\"11.8\" height=\"11.8\" rx=\"2.6\"/><path d=\"M15.4 8.6V6.2a2.6 2.6 0 0 0-2.6-2.6H6.2a2.6 2.6 0 0 0-2.6 2.6v6.6a2.6 2.6 0 0 0 2.6 2.6h2.4\"/>",
+  mail:"<rect x=\"3.2\" y=\"5.2\" width=\"17.6\" height=\"13.6\" rx=\"3\"/><path d=\"m4 7.6 8 5.6 8-5.6\"/>",
+  calendar:"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M8 3v3.6M16 3v3.6M3.5 10h17M12 12.8v5M9.5 15.3h5\"/>",
+  base:"<path d=\"M3.6 11.2 12 4.4l8.4 6.8\"/><path d=\"M5.8 9.6v10.6h12.4V9.6\"/><circle cx=\"12\" cy=\"15.2\" r=\"1.9\" fill=\"currentColor\" stroke=\"none\"/>",
+  ext:"<path d=\"M14 4h6v6M20 4l-8.4 8.4M18.4 14v4.4a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2V7.6a2 2 0 0 1 2-2H10\"/>",
+  info:"<circle cx=\"12\" cy=\"12\" r=\"8.6\"/><path d=\"M12 11v5.6\"/><circle cx=\"12\" cy=\"7.6\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/>",
+  dm_absent:"<circle cx=\"9.6\" cy=\"7.6\" r=\"3.4\"/><path d=\"M3.4 20c.8-3.5 3.1-5.4 6.2-5.4 1.2 0 2.3.3 3.2.8\"/><path d=\"M21 16.4h-5.8M17.8 13.6l-2.6 2.8 2.6 2.8\"/>",
+  followup:"<path d=\"M19.6 12a7.6 7.6 0 1 1-2.2-5.4\"/><path d=\"M19.8 4.2v3.6h-3.6M12 8.2V12l2.6 1.6\"/>",
+  not_interested:"<circle cx=\"12\" cy=\"12\" r=\"8.4\"/><path d=\"m6.2 6.2 11.6 11.6\"/>",
+  optin:"<rect x=\"3.6\" y=\"3.6\" width=\"16.8\" height=\"16.8\" rx=\"5.2\"/><path d=\"m8 12.4 2.8 2.8 5.4-5.6\"/>",
+  closed:"<path d=\"M4.2 9.4 5.6 4.4h12.8l1.4 5\"/><path d=\"M4.4 9.4v10.4h15.2V9.4M4.2 9.4h15.6M7.8 13h8.4M7.8 16.4h8.4\"/>",
+  not_eligible:"<path d=\"M12 3.6 21 19.4H3z\"/><path d=\"M12 9.6v4.4\"/><circle cx=\"12\" cy=\"16.8\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/>",
+  store:"<path d=\"M4.2 9.4 5.6 4.4h12.8l1.4 5\"/><path d=\"M4.4 9.4v10.4h15.2V9.4M4.2 9.4h15.6M9.6 19.8v-5h4.8v5\"/>",
+  building:"<path d=\"M5 20.6V5.4a1.8 1.8 0 0 1 1.8-1.8h6.4A1.8 1.8 0 0 1 15 5.4v15.2M15 9.6h2.2A1.8 1.8 0 0 1 19 11.4v9.2M3.4 20.6h17.2M8.4 7.6h3.2M8.4 11.4h3.2M8.4 15.2h3.2\"/>",
+  doc:"<path d=\"M6.4 3.6h7.4l4 4v12.8H6.4z\"/><path d=\"M13.6 3.6v4.2h4.2M9.2 12.4h5.6M9.2 16h3.6\"/>",
+  person:"<circle cx=\"12\" cy=\"8.3\" r=\"3.8\"/><path d=\"M4.8 20.4c.9-3.7 3.6-5.6 7.2-5.6s6.3 1.9 7.2 5.6\"/>",
+  clock:"<circle cx=\"12\" cy=\"12\" r=\"8.6\"/><path d=\"M12 7.4V12l3 1.8\"/>",
+  bolt:"<path d=\"M13.2 3 5 13.6h6.4L10.6 21l8.4-10.8h-6.4z\"/>",
+  device:"<circle cx=\"12\" cy=\"12\" r=\"8.6\"/><path d=\"M8.4 14.8a4.4 4.4 0 1 1 7.2 0\"/><circle cx=\"12\" cy=\"11.6\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/>",
+  tap:"<path d=\"M10 20.4c-2.4-.6-4-2.4-5-4.6l-.8-1.8a1.5 1.5 0 0 1 2.6-1.4L8.6 14V8.6a1.6 1.6 0 0 1 3.2 0V12h3.6a3 3 0 0 1 3 3v1.2c0 2.4-1.6 4.2-3.8 4.4z\"/><circle cx=\"10.2\" cy=\"3.6\" r=\"1.8\" fill=\"currentColor\" stroke=\"none\"/>",
+  hold:"<circle cx=\"12\" cy=\"12\" r=\"8.4\" stroke-dasharray=\"9.2 4\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/>",
+  b_food:"<path d=\"M7 3.4v7.2M4.8 3.4v4a2.2 2.2 0 0 0 4.4 0v-4M7 10.6v10M17.4 3.4c-2.2 1-3.2 4-3.2 7.4h3.2v9.8\"/>",
+  b_retail:"<path d=\"M5.6 8.4h12.8l-1 11.2H6.6z\"/><path d=\"M9 8.4V7a3 3 0 0 1 6 0v1.4\"/>",
+  b_office:"<rect x=\"3.6\" y=\"7.4\" width=\"16.8\" height=\"12.4\" rx=\"2.4\"/><path d=\"M9 7.4V5.6a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 5.6v1.8M3.6 12.6h16.8\"/>",
+  b_auto:"<path d=\"M4.6 15.6v-4l2-5h10.8l2 5v4z\"/><path d=\"M4.6 11.6h14.8\"/><circle cx=\"8\" cy=\"18.4\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"16\" cy=\"18.4\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/>",
+  b_beauty:"<circle cx=\"6.4\" cy=\"17.6\" r=\"2.6\"/><circle cx=\"17.6\" cy=\"17.6\" r=\"2.6\"/><path d=\"M8.4 15.8 18 4M15.6 15.8 6 4\"/>",
+  b_health:"<path d=\"M12 5v14M5 12h14\"/>",
+  b_fitness:"<path d=\"M6.4 7.6v8.8M17.6 7.6v8.8M3.6 10v4M20.4 10v4M6.4 12h11.2\"/>",
+  b_faith:"<path d=\"M12 3v18M7.4 8h9.2\"/>",
+  b_lodging:"<path d=\"M3.4 18.4V6.6M3.4 14.2h17.2v4.2M20.6 14.2v-2a3 3 0 0 0-3-3h-6.6v5\"/><circle cx=\"7.2\" cy=\"11.2\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/>",
+  b_care:"<circle cx=\"12\" cy=\"7\" r=\"3\"/><path d=\"M6.4 20.6v-2.4a5.6 5.6 0 0 1 11.2 0v2.4\"/>",
+  b_other:"<path d=\"M12 20.8s-6.6-5.6-6.6-10.6a6.6 6.6 0 0 1 13.2 0c0 5-6.6 10.6-6.6 10.6z\"/><circle cx=\"12\" cy=\"10.2\" r=\"2.2\" fill=\"currentColor\" stroke=\"none\"/>"
+};
+const fmIcon=(name,size=24,extra="")=>`<svg class="fmi" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra?" "+extra:""}>${FMI[name]||""}</svg>`;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Imported links are untrusted even when HTML-escaped (including restored backups).
 function safeHttpUrl(value){
@@ -2188,7 +2247,7 @@ function stopHoursLine(id, date, now){
   const hours = stopHours(id,date,now), short = String(hours.label);
   return `<span class="stop-hours ${hours.rank >= 2 ? "warn" : ""}" title="${esc(hours.label)}">${esc(short)}</span>`;
 }
-const starSvg = on => `<svg viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`;
+const starSvg = on => fmIcon("save",24,on?'style="fill:currentColor"':"");
 
 // ---- Today at a glance: one line per thing that needs you today, each a tap away. ----
 function glanceCard(due, planned, now=new Date()){
@@ -2243,7 +2302,7 @@ function viewToday(){
   const todayVisits=allVisits().filter(v=>todayStr(new Date(v.at))===todayStr(now));
   const customers=Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll);
   const dateLine=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
-  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div><button class="round-btn" data-tab="search" aria-label="Find a stop"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>`;
+  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div><button class="round-btn" data-tab="search" aria-label="Find a stop">${fmIcon("search",20)}</button></div>`;
   if(!Object.keys(S.accounts).length) return h+firstRun();
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
@@ -2343,10 +2402,10 @@ function viewAccounts(){
   const F = [["all","All"],["new","Not visited"],["returning","Returning"],["researched","Briefed"],["enrolled","Enrolled"],["closed","Closed out"]];
   if(counts.mimo && counts.mimo<ids.length) F.push(["mimo","MIMO"]);
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
-  let html = `<div class="searchbar ios-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="search" id="q" type="search" placeholder="Name, address, notes, contact" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
+  let html = `<div class="searchbar ios-search">${fmIcon("search",18)}<input class="search" id="q" type="search" placeholder="Name, address, notes, contact" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
   const qq=(UI.q||"").trim();
   const meant=qq?askedMeaning(qq):null; if(meant?.length) html += meaningHtml(meant);
-  if(qq) html += `<button class="map-search-row" data-act="mapsearch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span><b>Search the map for “${esc(qq)}”</b><small>Addresses, towns, ZIPs and businesses nearby</small></span></button>`;
+  if(qq) html += `<button class="map-search-row" data-act="mapsearch">${fmIcon("map",20)}<span><b>Search the map for “${esc(qq)}”</b><small>Addresses, towns, ZIPs and businesses nearby</small></span></button>`;
   if(!ids.length) return html + (qq?"":`<div class="search-empty"><p>Nothing to search yet. Your stops, notes and contacts show up here once you add them.</p><button class="btn" data-act="import">Import a list</button></div>`);
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
   if(!filt.length) return html + `<div class="empty">No accounts match.</div>`;
@@ -2873,18 +2932,7 @@ function approachLine(id){
 }
 
 /* ============ Brief ============ */
-const IC = {
-  store:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>`,
-  person:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>`,
-  bolt:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`,
-  clock:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
-  device:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 15c1-2 5-2 6 0" stroke-linecap="round"/><circle cx="9" cy="9" r="1"/></svg>`,
-  building:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13M9 21v-5h6v5M8 11h2M14 11h2"/></svg>`,
-  doc:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>`,
-  globe:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>`,
-  ext:`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>`,
-  info:`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>`
-};
+const IC = Object.fromEntries(["store","person","bolt","clock","device","building","doc","globe:web","ext","info"].map(x=>{ const [k,n]=x.split(":"); return [k, fmIcon(n||k,24)]; }));
 const CHIP_FOR = {found:["ok","Found"], not_found:["line","Unknown"], not_checked:["line","Not verified"], conflict:["attn","Conflicting"]};
 function fchip(f, okLabel){ if(!f) return `<span class="chip line">Unknown</span>`; const [c,t]=CHIP_FOR[f.status]||CHIP_FOR.not_checked; return `<span class="chip ${c}">${esc(f.status==="found"&&okLabel?okLabel:t)}</span>`; }
 function clusterPos(id){ const cls=clusters(Object.keys(S.accounts)); for(const c of cls){ const i=c.ids.indexOf(id); if(i>-1) return {c, i:i+1, n:c.ids.length}; } return null; }
@@ -3044,7 +3092,7 @@ function openAccount(id){
   const rd=readiness(id);
   const noContact = a.suppressed || rd.k==="locked_out";
   openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn primary" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Log visit</button>`,
-    {account:id, brand:true, head:`<button class="iconbtn ${n.today?"on":""}" id="sheetStar" data-star="${esc(id)}" aria-label="Save for today">${starSvg(n.today)}</button><button class="iconbtn" data-act="editacct" data-id="${esc(id)}" aria-label="Edit account"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`});
+    {account:id, brand:true, head:`<button class="iconbtn ${n.today?"on":""}" id="sheetStar" data-star="${esc(id)}" aria-label="Save for today">${starSvg(n.today)}</button><button class="iconbtn" data-act="editacct" data-id="${esc(id)}" aria-label="Edit account">${fmIcon("more",24)}</button>`});
 }
 function accountBody(id){
   const a=S.accounts[id], n=note(id), b=n.brief, pos=clusterPos(id);
@@ -5015,7 +5063,7 @@ function drawRoute(){
   _routeLayer.clearLayers();
   const inst=S.meta.installer;
   if(inst?.ll){
-    L.marker(inst.ll,{icon:L.divIcon({className:"", iconSize:[30,30], html:`<div class="fm-base"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></div>`}), keyboard:false, zIndexOffset:400})
+    L.marker(inst.ll,{icon:L.divIcon({className:"", iconSize:[30,30], html:`<div class="fm-base">${fmIcon("base",16)}</div>`}), keyboard:false, zIndexOffset:400})
       .bindTooltip(`${esc(inst.name||"Installer")} · ${esc(inst.place)}`, {direction:"top", offset:[0,-14], className:"fm-tip"}).addTo(_routeLayer);
     const run = UI.mapInstall ? installRuns().find(r=>r.date===UI.mapInstall.date) : null;
     if(run && run.ids.length){
@@ -5084,9 +5132,9 @@ function buildOverlays(){
 
   // Top: one search field with "+" beside it (add a business), then three quick filters. Like Apple Maps.
   const sf=UI.mapStatusFilter||"all", open=UI.availabilityFilter==="open";
-  const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const qf=(attr,on,label,dot)=>`<button class="fm-chip${on?" on":""}" ${attr} aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
-  const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="Search a business or address">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',18)}<span>Search a business or address</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic('<path d="M12 5v14M5 12h14"/>',22)}</button></div>
+  const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="Search a business or address">${ic(FMI.search,18)}<span>Search a business or address</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic(FMI.add,22)}</button></div>
     <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}</div>`, "fm-head");
   head.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
   head.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; UI.mapPanel=null; mapRefresh(); });
@@ -5096,9 +5144,9 @@ function buildOverlays(){
   // Right: three round buttons. Layers (map style, areas, installs) · Route · Me.
   const routing=!!UI.mapRoute?.ids?.length, nInst=S.meta.installer?pendingInstalls().length:0;
   const tb=_overlay(`
-    <button data-tool="layers" aria-label="Map layers and areas" aria-pressed="${["layers","areas","installs"].includes(UI.mapPanel)}">${ic('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>')}${nInst?`<b>${nInst}</b>`:""}</button>
-    <button data-tool="route" aria-label="${routing?"End route":"Plan a route to the nearest stops"}" aria-pressed="${routing}">${routing?ic('<path d="M6 6l12 12M18 6L6 18"/>'):ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/>')}</button>
-    <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic(_gpsWatch&&_gpsFollow?'<path d="M3 11l18-8-8 18-2-8z" fill="currentColor"/>':'<path d="M3 11l18-8-8 18-2-8z"/>')}</button>`, "fm-toolbar");
+    <button data-tool="layers" aria-label="Map layers and areas" aria-pressed="${["layers","areas","installs"].includes(UI.mapPanel)}">${ic(FMI.layers)}${nInst?`<b>${nInst}</b>`:""}</button>
+    <button data-tool="route" aria-label="${routing?"End route":"Plan a route to the nearest stops"}" aria-pressed="${routing}">${routing?ic(FMI.close):ic(FMI.route)}</button>
+    <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic(_gpsWatch&&_gpsFollow?FMI.locate.replace('<path ','<path fill="currentColor" '):FMI.locate)}</button>`, "fm-toolbar");
   tb.querySelector('[data-tool="layers"]').addEventListener("click",()=>{ UI.mapPanel = ["layers","areas","installs"].includes(UI.mapPanel)?null:"layers"; buildOverlays(); });
   tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(UI.locState==="denied"){ openLocationHelp(); return; } _gpsFollow=true; if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); buildOverlays(); });
   tb.querySelector('[data-tool="route"]').addEventListener("click",()=>{ if(UI.mapRoute?.ids?.length){ UI.mapRoute=null; saveRoute(); mapRefresh(); } else { _startGPS(); planMapRoute(); } });
@@ -5174,8 +5222,8 @@ function buildOverlays(){
   if(!UI.drawing && !UI.placingPin && ids.length && !S.meta.coachSeen && !UI.mapRoute?.ids?.length){
     const row=(svg,t,d)=>`<div class="fm-coach-r"><span class="fm-coach-i">${kcSvg(svg,22)}</span><span><b>${t}</b><small>${d}</small></span></div>`;
     const c=_overlay(`<div class="fm-card-t">Three ways to work the map</div>
-      ${row('<path d="M9 11V5a2 2 0 0 1 4 0v6"/><path d="M13 9a2 2 0 0 1 4 0v3a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-1.5-2.5a1.6 1.6 0 0 1 2.6-1.8L9 13"/>',"Tap a pin","See the business and log how it went.")}
-      ${row('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>',"Press and hold a pin","Slide to an outcome and let go. Fastest at the door.")}
+      ${row(FMI.tap,"Tap a pin","See the business and log how it went.")}
+      ${row(FMI.hold,"Press and hold a pin","Slide to an outcome and let go. Fastest at the door.")}
       ${row(KC_ICON.pin,"Press and hold the map","See the address and who's there, or add a business.")}
       <div class="fm-card-b"><button class="pri" data-c="ok">Got it</button></div>`, "fm-card fm-coach");
     c.querySelector('[data-c="ok"]').addEventListener("click",async()=>{ S.meta.coachSeen=true; try{ await Store.saveMeta(); }catch(e){} buildOverlays(); });
@@ -5212,7 +5260,7 @@ function buildOverlays(){
     let rem=0, vt=0, en=0;
     ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; const v=lastVisit(id); if(v && todayStr(new Date(v.at))===today) vt++; });
     // One line, three numbers. Tap it for the list.
-    const pill=_overlay(`<button data-mode="list" aria-label="${rem} to knock, ${vt} visited today, ${en} enrolled. Show as a list."><span><b>${rem}</b> to knock</span><span><b>${vt}</b> today</span><span><b>${en}</b> enrolled</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button>`, "fm-stats");
+    const pill=_overlay(`<button data-mode="list" aria-label="${rem} to knock, ${vt} visited today, ${en} enrolled. Show as a list."><span><b>${rem}</b> to knock</span><span><b>${vt}</b> today</span><span><b>${en}</b> enrolled</span>${fmIcon("record",16)}</button>`, "fm-stats");
     pill.querySelector("button").addEventListener("click",()=>{ UI.routeMode="list"; render(); });
   }
 }
@@ -5909,18 +5957,18 @@ async function loadBizPins(){
 }
 // Pins look like any map app's: a colored icon for the kind of business, and the name beside it when zoomed in.
 const BIZ_ICON={
-  food:["#E8710A",'<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 4-3 7h3v11"/>'],
-  retail:["#1A73E8",'<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/>'],
-  office:["#5F6B7A",'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'],
-  auto:["#4A6FA5",'<path d="M5 16V11l2-5h10l2 5v5M5 16h14M3 11h18"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>'],
-  beauty:["#C2185B",'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 16.5L18 4M16 16.5L6 4"/>'],
-  health:["#D93025",'<path d="M12 5v14M5 12h14"/>'],
-  fitness:["#0F9D8A",'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
-  faith:["#7B5CC4",'<path d="M12 3v18M7 8h10"/>'],
-  lodging:["#9334A8",'<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>'],
-  care:["#2E8B3E",'<circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3"/>'],
+  food:["#E8710A",FMI.b_food],
+  retail:["#1A73E8",FMI.b_retail],
+  office:["#5F6B7A",FMI.b_office],
+  auto:["#4A6FA5",FMI.b_auto],
+  beauty:["#C2185B",FMI.b_beauty],
+  health:["#D93025",FMI.b_health],
+  fitness:["#0F9D8A",FMI.b_fitness],
+  faith:["#7B5CC4",FMI.b_faith],
+  lodging:["#9334A8",FMI.b_lodging],
+  care:["#2E8B3E",FMI.b_care],
 };
-const BIZ_OTHER=["#5F6368",'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>'];
+const BIZ_OTHER=["#5F6368",FMI.b_other];
 function bizIconOf(i){ return BIZ_ICON[i.cat?.k]||BIZ_OTHER; }
 function drawBizPins(){
   if(!_bizPinLayer || !_fmMap) return;
@@ -6024,7 +6072,7 @@ async function addBizToList(item){
   renderFinder(); mapRefresh(); drawBizPins();
   toast(`Added ${clip(item.name,24)}`, {label:"Undo", fn:async()=>{ const s2={...S, accounts:{...S.accounts}}; delete s2.accounts[b.id]; S=s2; delete S.notes[b.id]; try{ await Store.saveAccounts(); await Store.deleteNote(b.id); }catch(e){} item.onList=null; _fmIds=_fmIds.filter(x=>x!==b.id); renderFinder(); mapRefresh(); drawBizPins(); }});
 }
-const ROUTE_ICON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:4px"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a4 4 0 0 0 0-8H8a4 4 0 0 1 0-8h8"/></svg>';
+const ROUTE_ICON=fmIcon("route",16,'style="vertical-align:-3px;margin-right:4px"');
 // Add many map businesses at once. Ones already on the list are matched, never duplicated, and keep their holds.
 async function addBizBatch(items){
   const accounts={...S.accounts}, added=[], ids=[], stamp=new Date().toISOString();
@@ -6590,14 +6638,14 @@ function initMap(ids){
    Double tap → zoom (the map's own). Big targets, words with every icon, one question at a time. */
 const KC={el:null, mode:null, id:null, biz:null, ll:null, step:"main", d:{}};
 const KC_OUT={
-  dm_absent:{t:"DM unavailable", c:"#B86E00", bg:"rgba(242,153,0,.16)", i:'<path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-1"/>'},
-  followup:{t:"Follow-up", c:"#1A73E8", bg:"rgba(26,115,232,.14)", i:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
-  not_interested:{t:"Not interested", c:"#C5221F", bg:"rgba(217,48,37,.13)", i:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/>'},
-  optin:{t:"Enrolled", c:"#137333", bg:"rgba(30,142,62,.16)", i:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'}
+  dm_absent:{t:"DM unavailable", c:"#B86E00", bg:"rgba(242,153,0,.16)", i:FMI.dm_absent},
+  followup:{t:"Follow-up", c:"#1A73E8", bg:"rgba(26,115,232,.14)", i:FMI.followup},
+  not_interested:{t:"Not interested", c:"#C5221F", bg:"rgba(217,48,37,.13)", i:FMI.not_interested},
+  optin:{t:"Enrolled", c:"#137333", bg:"rgba(30,142,62,.16)", i:FMI.optin}
 };
 const KC_MORE={location_issue:"Closed or vacant", not_eligible:"Not eligible"};
 const kcSvg=(p,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const KC_ICON={dir:'<path d="M12 2l9 9-9 9-9-9z"/><path d="M9 12h5v-2l3 3-3 3v-2"/>', call:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', street:'<circle cx="12" cy="5" r="2.5"/><path d="M12 8v6M9 21l3-7 3 7M8 11h8"/>', open:'<path d="M4 6h16M4 12h16M4 18h10"/>', web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>', add:'<path d="M12 5v14M5 12h14"/>', owner:'<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>', pin:'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>'};
+const KC_ICON={dir:FMI.directions, call:FMI.call, street:FMI.street, open:FMI.record, web:FMI.web, insight:FMI.insight, add:FMI.add, owner:FMI.owner, pin:FMI.pin};
 function haptic(ms=8){ try{ navigator.vibrate?.(ms); }catch(e){} }
 
 // ---- Times that fit this business: its hours, its rush, and what happened last time ----
@@ -6684,7 +6732,7 @@ function kcStart(id, v){
   kcRender();
 }
 function kcHead(icon, color, title, sub, pill){
-  return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}</div>${pill||""}<button class="kc-x" data-kc="close" aria-label="Close">${kcSvg('<path d="M6 6l12 12M18 6L6 18"/>',20)}</button></div>`;
+  return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}</div>${pill||""}<button class="kc-x" data-kc="close" aria-label="Close">${kcSvg(FMI.close,20)}</button></div>`;
 }
 function kcHoursHtml(label, cls){ return `<div class="kc-hours ${cls||""}">${esc(label)}</div>`; }
 function kcActs(ll, phone, extra=""){
@@ -6708,12 +6756,12 @@ function kcRenderStop(){
     const hl=String(hours.label).split(" · ")[0], unknownHrs=/unknown|conflict/i.test(hl), wk=stopWeek(id), hs=wk&&openStatusLine(wk);
     const pos=(UI.mapRoute?.ids||[]).indexOf(id)+1, planned=Object.entries(S.meta.planned||{}).find(([d,ids])=>ids.includes(id));
     body=`${hs&&hs.t!=="Hours not listed"?kcHoursHtml(hs.t, hs.tone)+weekHoursHtml(wk):kcHoursHtml(unknownHrs?"Hours not known yet":hl, unknownHrs?"muted":hours.rank>=4?"bad":hours.rank<=1?"good":"")}
-      ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.spark,18)}<span>${esc(tip)}</span></div>`:""}
+      ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(tip)}</span></div>`:""}
       ${isInstalled(id)?equipHtml(id,true):""}
       ${locked?`<div class="kc-tip warn"><span>Not eligible for contact. Check the record before knocking.</span></div>`:`
       <div class="kc-q2">How did it go?</div>
       <div class="kc-out">${Object.entries(KC_OUT).map(([k,o])=>`<button class="kc-o" data-kc="out" data-v="${k}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,28)}<span>${o.t}</span></button>`).join("")}</div>
-      <div class="kc-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-kc="out" data-v="${k}">${t}</button>`).join("")}</div>`}
+      <div class="kc-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-kc="out" data-v="${k}">${kcSvg(FMI[k==="location_issue"?"closed":"not_eligible"],18)}<span>${t}</span></button>`).join("")}</div>`}
       ${locked?"":planned&&!pos?`<div class="kc-onroute">${ROUTE_ICON}On ${esc(dayWord(Math.round((new Date(planned[0]+"T12:00:00")-new Date(todayStr()+"T12:00:00"))/864e5),planned[0]))}'s route</div>`:kcDayButtons(hs?.next||null, "stopday", pos)}
       ${a.publicContact||a.myPhone?kcContacts({mine:a.myPhone, mineFrom:a.myPhoneFrom, listed:a.publicContact?a.phone:"", email:a.publicContact?a.email:"", website:a.website, addMine:"addphone"}):kcContacts({website:a.website, addMine:"addphone"})}
       ${kcActs(ll, a.myPhone||(a.publicContact?a.phone:""), `<button class="kc-a" data-kc="record">${kcSvg(KC_ICON.open,20)}<span>Full record</span></button>`)}
@@ -6729,7 +6777,7 @@ function kcStepHtml(id){
     <label class="kc-pick">Or pick a day <input type="date" data-kc-date min="${todayStr()}" value="${esc(d.when&&d.when!=="none"&&!suggestTimes(id).some(t=>t.date+"|"+t.time===d.when)?d.when.split("|")[0]:"")}"></label>${d.when&&d.when!=="none"?`<label class="kc-pick">Time (optional)<input type="time" data-kc-time value="${esc(d.when.split("|")[1]||"")}"></label>`:""}`;
   const observation=()=>`<label class="kc-pick">Field note (optional)<input type="text" data-kc-note maxlength="500" value="${esc(d.notes||"")}" placeholder="Name, best time, equipment…"></label>`;
   const reason=()=>`<div class="kc-q">Why follow up?</div><div class="kc-chips">${Object.entries(SUBS.followup.opts).filter(([k])=>!["confirmed","window","vague"].includes(k)).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>`;
-  const back=`<button class="kc-back" data-kc="back">${kcSvg('<path d="M15 6l-6 6 6 6"/>',20)}<span>Back</span></button>`;
+  const back=`<button class="kc-back" data-kc="back">${kcSvg(FMI.back,20)}<span>Back</span></button>`;
   const save=(label="Save")=>`<button class="kc-save" data-kc="save">${label}</button>`;
   if(s==="optin"){
     const per=SUMMER_CREDIT[d.level], dv=Number(d.devices)||0;
@@ -6761,15 +6809,15 @@ function kcStepHtml(id){
 function kcDoneHtml(id){
   const v=KC.d.logged, a=S.accounts[id], doors=nextDoors(id), rt=routeNextAfter(id, doors); KC.d.doors=doors;
   const far=mi=>mi<0.1?Math.round(mi*5280)+" ft":mi.toFixed(1)+" mi";
-  const row=(x,i)=>`<button class="kc-nx${i===0?" first":""}" data-kc="${x.kind==="biz"?"nextbiz":"next"}" data-v="${x.kind==="biz"?i:esc(x.id)}"><span class="kc-nxt"><b>${esc(x.name)}</b><span>${esc(far(x.mi))}${x.sub?" · "+esc(x.sub):""}</span></span>${kcSvg('<path d="M9 6l6 6-6 6"/>',18)}</button>`;
+  const row=(x,i)=>`<button class="kc-nx${i===0?" first":""}" data-kc="${x.kind==="biz"?"nextbiz":"next"}" data-v="${x.kind==="biz"?i:esc(x.id)}"><span class="kc-nxt"><b>${esc(x.name)}</b><span>${esc(far(x.mi))}${x.sub?" · "+esc(x.sub):""}</span></span>${kcSvg(FMI.chev,18)}</button>`;
   const e=v?.result==="optin"?S.notes[id]?.enroll:null;
   const enroll=e?`<div class="kc-enr">${!(e.history||[]).some(h=>h.stage==="submitted")?`<button class="kc-save" data-kc="calledin">Called it in</button>`:`<div class="kc-ds">Submitted to Duke ✓</div>`}
-      <div class="kc-row3">${a?.phone?`<a class="kc-a" href="sms:${esc(a.phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg(KC_ICON.call,18)}<span>Text recap</span></a>`:""}<a class="kc-a" href="mailto:${esc(a?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',18)}<span>Email recap</span></a>${e.install?`<button class="kc-a" data-kc="installcal">${kcSvg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',18)}<span>Install to calendar</span></button>`:""}</div></div>`:"";
+      <div class="kc-row3">${a?.phone?`<a class="kc-a" href="sms:${esc(a.phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg(KC_ICON.call,18)}<span>Text recap</span></a>`:""}<a class="kc-a" href="mailto:${esc(a?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg(FMI.mail,18)}<span>Email recap</span></a>${e.install?`<button class="kc-a" data-kc="installcal">${kcSvg(FMI.calendar,18)}<span>Install to calendar</span></button>`:""}</div></div>`:"";
   const needsPlan=!KC.d.plan && v && ["dm_absent","followup"].includes(v.result);
-  return `<div class="kc-done"><div class="kc-check">${kcSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>',34)}</div><div class="kc-dt">${esc(KC_OUT[v?.result]?.t||OUTCOMES[v?.result]?.label||"Logged")}</div>${KC.d.plan?`<div class="kc-ds">Back ${esc(KC.d.plan)}</div>`:""}${KC.d.extra?`<div class="kc-ds">${esc(KC.d.extra)}</div>`:""}</div>
+  return `<div class="kc-done"><div class="kc-check">${kcSvg(FMI.check,34)}</div><div class="kc-dt">${esc(KC_OUT[v?.result]?.t||OUTCOMES[v?.result]?.label||"Logged")}</div>${KC.d.plan?`<div class="kc-ds">Back ${esc(KC.d.plan)}</div>`:""}${KC.d.extra?`<div class="kc-ds">${esc(KC.d.extra)}</div>`:""}</div>
     ${enroll}
     ${needsPlan?`<div class="kc-q">No return set. Come back</div><div class="kc-chips">${[["1","Tomorrow"],["3","In 3 days"],["7","Next week"]].map(([k,t])=>`<button class="kc-c" data-kc="quickplan" data-v="${k}">${t}</button>`).join("")}</div>`:""}
-    ${doors.length||rt?`<div class="kc-nexts"><div class="kc-nk">Next door</div>${doors.map(row).join("")}${rt?`<button class="kc-nx route" data-kc="next" data-v="${esc(rt.id)}"><span class="kc-nxt"><b>${ROUTE_ICON} ${esc(rt.name)}</b><span>Next on your route · ${esc(far(rt.mi))}</span></span>${kcSvg('<path d="M9 6l6 6-6 6"/>',18)}</button>`:""}</div>`:`<div class="kc-tip"><span>Nothing else open nearby. Search the map for the next block.</span></div>`}
+    ${doors.length||rt?`<div class="kc-nexts"><div class="kc-nk">Next door</div>${doors.map(row).join("")}${rt?`<button class="kc-nx route" data-kc="next" data-v="${esc(rt.id)}"><span class="kc-nxt"><b>${ROUTE_ICON} ${esc(rt.name)}</b><span>Next on your route · ${esc(far(rt.mi))}</span></span>${kcSvg(FMI.chev,18)}</button>`:""}</div>`:`<div class="kc-tip"><span>Nothing else open nearby. Search the map for the next block.</span></div>`}
     <div class="kc-row">${a?.origin==="rep"?`<button class="kc-back" data-kc="delstop">Delete stop</button>`:""}<button class="kc-back" data-kc="undo">Undo</button><button class="kc-save ghost" data-kc="close">Done</button></div>`;
 }
 // The next door, not the next route stop: what's open and closest from here, on your list or not.
@@ -6945,7 +6993,7 @@ function kcRenderBiz(){
   const heavy=energyHeavy(i.tags);
   kcShow(kcHead(glyph, color, i.name, sub, `<span class="kc-pill line">Not on list</span>`)+
     `${kcHoursHtml(hs.t, hs.tone)}${weekHoursHtml(i.hours)}
-    ${heavy?`<div class="kc-tip">${kcSvg(KC_ICON.spark,18)}<span>${esc(heavy)}. ${likelyRush(i.tags,new Date())?esc(likelyRush(i.tags,new Date()))+".":""}</span></div>`:""}
+    ${heavy?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(heavy)}. ${likelyRush(i.tags,new Date())?esc(likelyRush(i.tags,new Date()))+".":""}</span></div>`:""}
     ${kcDayButtons(nx, "bizday")}
     <button class="kc-save ghost" data-kc="addbiz">${kcSvg(KC_ICON.add,22)} Add to my list</button>
     ${kcContacts({listed:i.phone, email:i.email, website:i.website, addMine:"bizphone"})}
@@ -6979,7 +7027,7 @@ function kcPhoneStep(){
     <input class="kc-num" data-kc-phone type="tel" inputmode="tel" autocomplete="off" placeholder="(919) 555-0100" value="${esc(d.num||"")}" aria-label="Phone number">
     <div class="kc-q">Where's it from?</div><div class="kc-chips">${chip("card","Their card")}${chip("owner","The owner or manager gave it")}</div>
     <p class="kc-src" style="text-align:left">Shows first on this card, above the listed number. Never a number from your list.</p>
-    <div class="kc-row"><button class="kc-back" data-kc="back">${kcSvg('<path d="M15 6l-6 6 6 6"/>',20)}<span>Back</span></button>${S.accounts[KC.id]?.myPhone?`<button class="kc-back" data-kc="clearphone">Remove</button>`:""}<button class="kc-save" data-kc="savephone">Save</button></div>`;
+    <div class="kc-row"><button class="kc-back" data-kc="back">${kcSvg(FMI.back,20)}<span>Back</span></button>${S.accounts[KC.id]?.myPhone?`<button class="kc-back" data-kc="clearphone">Remove</button>`:""}<button class="kc-save" data-kc="savephone">Save</button></div>`;
 }
 async function kcSavePhone(clear){
   const id=KC.id, a=S.accounts[id]; if(!a) return;
