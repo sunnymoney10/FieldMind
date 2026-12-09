@@ -1874,6 +1874,37 @@ function openCommitmentPlan(id,sessionRef=null){
     if(await saveCommitment(id,editing?"rescheduled":"planned",plan) && $("#commitmentForm")===form) back();
   };
 }
+// Derive a review queue without creating an appointment or mutating visit history.
+// Only explicit physical follow-ups belong in the map's acquisition go-back filter.
+function classifyGoBack(n={},restriction=""){
+  const v=n.visits?.at(-1), result=v?.result, sub=v?.sub;
+  if(["suppressed","locked_out"].includes(restriction)) return "excluded";
+  if(["not_interested","not_eligible","unqualified"].includes(result)||(result==="location_issue"&&["perm_closed","vacant"].includes(sub))) return "excluded";
+  if(n.existing||n.enroll||result==="optin") return "customer";
+  const history=n.commitmentHistory?.at(-1);
+  if(!n.ret?.date&&history&&["cancelled","completed","closed"].includes(history.action)){
+    const end=Date.parse(history.at||""),visit=Date.parse(v?.at||"");
+    if(!Number.isFinite(end)||!Number.isFinite(visit)||end>=visit||history.visitId===v?.id) return "excluded";
+  }
+  if(result==="followup"&&["corporate_referral","landlord_referral","family_referral","partner_referral","equipment_check","customer_review"].includes(sub)) return "review";
+  if(n.ret?.date){
+    if(["call","text","email"].includes(n.ret.method)) return "remote";
+    if(n.ret.method&& !["stop_by","visit","in_person"].includes(n.ret.method)) return "review";
+    return "scheduled";
+  }
+  if(result==="dm_absent"||result==="followup"&&["busy","interested_busy","window","vague","unknown","closed_hours","temp_closed","confirmed",""].includes(sub||"unknown")||result==="location_issue"&&sub==="temp_closed") return "unscheduled";
+  if(result==="location_issue"&&["wrong_suite","cannot_find","occupant_changed"].includes(sub)) return "review";
+  return "excluded";
+}
+function goBackKind(id){
+  if(!S.accounts[id]) return "excluded";
+  return classifyGoBack(S.notes[id]||{},readiness(id).k);
+}
+function isVisitGoBack(id){ return ["scheduled","unscheduled"].includes(goBackKind(id)); }
+function goBackQueue(kind){
+  return Object.keys(S.accounts).filter(id=>goBackKind(id)===kind);
+}
+
 function returnsList(){
   const t = todayStr(), list=[];
   for(const [id,n] of Object.entries(S.notes)){ if(n.ret && n.ret.date && S.accounts[id]) list.push({id, ...n.ret, overdue:n.ret.date<t, due:n.ret.date===t}); }
@@ -2659,11 +2690,17 @@ function viewToday(){
   let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div></div>`;
   if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
   // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
-  const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length;
+  const goQ=k=>clusters(goBackQueue(k)).flatMap(c=>c.ids), unsched=goQ("unscheduled"), review=goQ("review");
+  const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length+unsched.length+review.length;
   const seg=(k,t,n)=>`<button data-act="todaypage" data-v="${k}" aria-pressed="${pg===k}">${t}${n?` <span class="muted">${n}</span>`:""}</button>`;
   h=`<div class="today-pages${UI.todaySlide?(UI.todaySlide>0?" slide-l":" slide-r"):""}">`+h; UI.todaySlide=0;
   h+=`<div class="seg today-seg" role="tablist" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backN)}${seg("saved","Saved",saved.length)}${seg("customers","Customers",customers.length)}</div>`;
-  if(pg==="back") return h+`<div id="sec-back"></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
+  if(pg==="back"){
+    // Dated returns first, then go-backs with no date yet and ones that need a decision. Nothing here invents a date.
+    const queue=(label,ids)=>ids.length?`<div class="section-h"><h2>${label}</h2><span class="muted">${ids.length}</span></div><div class="list">${ids.map(id=>accountRow(id)).join("")}</div>`:"";
+    const fu=followUps(), extra=queue("Go back, no date set",unsched)+queue("Needs review",review);
+    return h+`<div id="sec-back"></div>`+((fu||extra)?fu+extra:`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
+  }
   if(pg==="saved"){
     if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
     const unb=saved.filter(id=>!S.notes[id]?.brief).length;
@@ -2751,10 +2788,11 @@ function indexedFieldMatches(query){
   return matches;
 }
 // Stops: every stop as a stack of cards, grouped by what's next. Tap a stack to fan it out, tap a card to open it in place.
-const STOP_GROUPS=[["due","Come back today"],["back","Come back later"],["new","To knock"],["visited","Knocked"],["enrolled","Enrolled"],["closed","Closed out"]];
+const STOP_GROUPS=[["due","Come back today"],["back","Come back later"],["goback","Go back, no date"],["new","To knock"],["visited","Knocked"],["enrolled","Enrolled"],["closed","Closed out"]];
 function stopGroupOf(id){
   const st=accountStatus(id), n=S.notes[id];
   if(st.k==="returning") return n?.ret?.date && n.ret.date<=todayStr() ? "due" : "back";
+  if(st.k!=="new" && st.k!=="mimo" && goBackKind(id)==="unscheduled") return "goback";
   return STOP_GROUPS.some(g=>g[0]===st.k) ? st.k : "visited";
 }
 function stopGroups(ids){
@@ -2764,7 +2802,7 @@ function stopGroups(ids){
   g.due.sort(byRet); g.back.sort(byRet);
   g.new=clusters(g.new).flatMap(c=>c.ids);
   const last=id=>lastVisit(id)?.date||"";
-  ["visited","enrolled","closed"].forEach(k=>g[k].sort((x,y)=>last(y).localeCompare(last(x))));
+  ["goback","visited","enrolled","closed"].forEach(k=>g[k].sort((x,y)=>last(y).localeCompare(last(x))));
   return g;
 }
 // The one stop worth doing next: a come-back due today, then the closest stop not yet knocked.
@@ -5351,7 +5389,9 @@ function routeCandidate(id, now=new Date()){
   if(a.suppressed || readiness(id).k==="locked_out") return false;
   const k=accountStatus(id).k; if(k==="enrolled"||k==="closed") return false;
   if(visitedToday(id)) return false;
-  const ret=S.notes[id]?.ret?.date; if(k==="returning" && ret && ret>todayStr(now)) return false; // told them a later day: not on today's route
+  const plan=S.notes[id]?.ret, ret=plan?.date;
+  if(["call","text","email"].includes(plan?.method)) return false; // a call or text back isn't a drive
+  if(k==="returning" && ret && ret>todayStr(now)) return false; // told them a later day: not on today's route
   return stopHours(id, todayStr(now), now).rank <= 3;
 }
 
@@ -5498,7 +5538,8 @@ function pinVisible(id){
   if(!knockAgeOk(id)) return false;
   if(UI.areaCode && areaCodeOf(id)!==UI.areaCode) return false;
   const sf=UI.mapStatusFilter;
-  if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
+  if(sf==="return"){ if(!isVisitGoBack(id)) return false; }
+  else if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
   if(UI.mapTerritory){
     const t=(S.meta.territories||[]).find(x=>x.id===UI.mapTerritory), ll=geoOf(id);
     if(t && (!ll || !pointInPolygon(ll, t.pts))) return false;
