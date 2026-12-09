@@ -7735,11 +7735,29 @@ function osmExactIdentity(a,it){
   if((cityA&&cityB&&cityA!==cityB)||(zipA&&zipB&&zipA!==zipB)) return false;
   return !!((cityA&&cityA===cityB)||(zipA&&zipA===zipB));
 }
+// Most listings carry no address, so an exact match alone would almost never fill hours.
+// Same name within a block counts when it is the only candidate and no address, suite, city or ZIP contradicts it.
+function osmNameMatch(a,it){
+  if(norm(a?.name)&&norm(a.name)===norm(it?.name)) return true;
+  const mine=new Set(nameTokens(a?.name)),theirs=nameTokens(it?.name),shared=theirs.filter(t=>mine.has(t)).length;
+  return mine.size>0&&theirs.length>0&&shared/Math.min(mine.size,theirs.length)>=0.6;
+}
+function osmContradicts(a,it){
+  const cityA=norm(a.city),cityB=norm(it.city),zipA=String(a.zip||"").match(/^\d{5}/)?.[0],zipB=String(it.zip||"").match(/^\d{5}/)?.[0];
+  if((cityA&&cityB&&cityA!==cityB)||(zipA&&zipB&&zipA!==zipB)) return true;
+  if(!String(a.addr||"").trim()||!String(it.addr||"").trim()) return false;
+  const left=osmAddressParts(a.addr,a.suite||a.unit||""),right=osmAddressParts(it.addr,it.tags?.["addr:unit"]||it.tags?.["addr:suite"]||"");
+  if(!left||!right) return true; // both claim an address but one can't be read: don't guess
+  return left.base!==right.base||(left.unit&&right.unit&&left.unit!==right.unit);
+}
 function osmMatchFor(id,items){
   const a=S.accounts[id],ll=geoOf(id);
   if(!a||!Array.isArray(ll)||!ll.every(Number.isFinite)) return null;
-  const matches=items.filter(it=>Array.isArray(it.ll)&&it.ll.every(Number.isFinite)&&geoDist(ll,it.ll)<=OSM_MATCH_MI&&osmExactIdentity(a,it));
-  return matches.length===1?matches[0]:null;
+  const near=items.filter(it=>Array.isArray(it.ll)&&it.ll.every(Number.isFinite)&&geoDist(ll,it.ll)<=OSM_MATCH_MI);
+  const exact=near.filter(it=>osmExactIdentity(a,it));
+  if(exact.length) return exact.length===1?exact[0]:null;
+  const loose=near.filter(it=>osmNameMatch(a,it)&&!osmContradicts(a,it));
+  return loose.length===1?loose[0]:null;
 }
 function osmFillNeeded(id, now=new Date()){
   const a=S.accounts[id], n=S.notes[id]; if(!a || !geoOf(id) || a.suppressed) return false;
