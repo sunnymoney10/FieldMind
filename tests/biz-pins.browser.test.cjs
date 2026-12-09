@@ -28,7 +28,7 @@ test('businesses already show as pins when zoomed in, and one tap adds one to th
     await page.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map'));
     // Zoomed out: no business lookup, and the empty-map card explains how to see them.
     assert.equal(bboxes.length,0);
-    await page.getByText('Zoom in to see the businesses around you').waitFor();
+    await page.getByText(/zoom in to see businesses around you/).waitFor();
     await page.evaluate(()=>_fmMap.setView([35.78,-78.64],17,{animate:false}));
     await page.waitForFunction(()=>_bizPinLayer?.getLayers().length===2);
     assert.equal(bboxes.length,1);
