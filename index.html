@@ -1384,6 +1384,29 @@ html body .search-empty p{margin:0!important}
 html body .search-empty::before,html body .sec-empty::before{content:"";width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,var(--citron) 0 7px,transparent 8px),var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
 html body .fm-card{--ink:inherit;--muted:inherit;--surface-2:inherit}
 @media (prefers-color-scheme: dark){ html body .first-run{background:radial-gradient(120% 70% at 100% 0%,rgba(220,239,85,.12),transparent 60%),var(--surface)!important} }
+/* map panels fold to their header */
+html body .fm-min{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--surface-2);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .2s ease}
+html body .app.min-finder .fm-finder .fm-min,html body .app.min-welcome .fm-card .fm-min{transform:rotate(180deg)}
+html body .fm-card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+html body .app.min-welcome .fm-card > :not(.fm-card-h){display:none!important}
+html body .app.min-welcome .fm-card .fm-card-t{margin:0!important}
+html body .app.min-finder .fm-finder > :not(.ff-h){display:none!important}
+html body .app.min-finder .fm-finder{max-height:none!important;height:auto!important}
+html body .app.min-finder .fm-finder .ff-h,html body .app.min-welcome .fm-card-h{cursor:pointer}
+html body .ff-h{display:flex;align-items:flex-start;gap:8px}html body .ff-h > div{flex:1;min-width:0}
+html body .fm-finder{bottom:calc(92px + env(safe-area-inset-bottom))!important;left:12px!important;right:12px!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift)!important;max-height:min(52%,470px)!important}
+html body .ff-h{padding:16px 14px 10px 18px!important}
+html body .ff-h b{font:600 20px/1.15 var(--display)!important;letter-spacing:-.025em}
+/* stacked ZIPs */
+html body .ff-zips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 14px 10px 18px}
+html body .ff-zip{display:inline-flex;align-items:center;border-radius:999px;background:var(--surface-2)}
+html body .ff-zip .ff-chip{margin:0!important;border:0!important;background:transparent!important}
+html body .ff-zip.on{background:var(--act)}html body .ff-zip.on .ff-chip,html body .ff-zip.on .ff-zx{color:var(--act-ink)!important}
+html body .ff-zip.on .muted{color:inherit;opacity:.7}
+html body .ff-zx{border:0;background:transparent;color:var(--muted);font:500 18px/1 var(--body);width:32px;height:36px;padding:0 10px 0 0;cursor:pointer}
+html body .ff-zipadd input{width:92px;height:38px;border-radius:999px!important;border:1px dashed var(--line-strong)!important;background:transparent!important;padding:0 14px!important;font:600 14px var(--body)!important;color:var(--ink)}
+html body .ff-save{padding:4px 14px 6px 18px;display:flex;flex-direction:column;gap:10px}
+html body .ff-name{height:48px;border-radius:16px!important;border:0!important;background:var(--surface-2)!important;padding:0 16px!important;font:600 16px var(--body)!important;color:var(--ink)}
 /* RDL-LAYER-END */
 </style>
 <body>
@@ -2304,8 +2327,8 @@ function statsAnswer(range, withGoals){
 const HOWTO=[
   {k:/\b(add|new)\b.*\b(business|stop|place)\b|\bdrop (a )?pin\b/, q:"Add a business", a:"Tap + at the top of the map, then tap the spot (or type the name and it fills in from listings). Pasting a Google Maps share link fills everything.", act:["addbiz","Add a business"]},
   {k:/\b(log|record) (a |the |my )?(visit|knock|outcome)|\bdisposition|\bhow did it go\b/, q:"Log a visit", a:"Tap the pin, then the outcome (Enrolled, DM unavailable, Follow up, Not interested). One tap, then the details it asks for. Once it's logged, the stop shows what happened instead of asking again."},
-  {k:/\benroll|sign (them )?up|opt.?in\b/, q:"Enroll a business", a:"Tap the pin → Enrolled. Pick Thermostats or BYOK only, the cycling level and the count. BYOK is already on for every unit. Add the owner's other location in the same log with “+ Another location”."},
-  {k:/\bbyok|bring your own|upgrade\b/, q:"BYOK and upgrades", a:"Thermostats: BYOK is on for all units by default; change it to Some or None. BYOK only (no Duke thermostats): pick 30→50, 30→75, 50→75, or “refused Duke's thermostat”."},
+  {k:/\benroll|sign (them )?up|opt.?in\b/, q:"Enroll a business", a:"Tap the pin → Enrolled. Pick Thermostats or BYOK only, the cycling level and the count. Winter BYOK is on by default. Add the owner's other location in the same log with “+ Another location”."},
+  {k:/\bbyok|bring your own|upgrade\b/, q:"BYOK and upgrades", a:"BYOK is the winter program: it's yes or no for the thermostats you enroll, on by default. BYOK only (no Duke thermostats): pick 30→50, 30→75, 50→75, or “refused Duke's thermostat”."},
   {k:/\b(other|second|another) location|2 for 1|two locations\b/, q:"Owner's other location", a:"While enrolling, tap “+ Another location, same owner” and type its address. It gets its own pin and counts as its own enrollment, kept off today's route."},
   {k:/\bcall(ed)? (it )?in|submit|tracker for|itron\b/, q:"Call it in and log it in your tracker", a:"After saving an enrollment: “Called it in” when Duke has it, and “In my tracker” once it's in your Itron tracker. Today keeps reminding you until both are done."},
   {k:/\b(track|log) (my )?(hours|time|miles|mileage)|workday|mileage|tracker\b/, q:"Hours and miles", a:"On Today, tap Driving, Field, Meeting or Break as your day changes. Miles count by GPS while Driving is on. Export the month as a spreadsheet from You → Hours and miles.", act:["today","Open Today"]},
@@ -3325,7 +3348,7 @@ function settingsHtml(){
     <div class="row"><button class="btn" data-act="instedit">${S.meta.installer?"Installer: "+esc(S.meta.installer.name||"Installer"):"Add your installer"}</button></div>
   </section>
   <section id="set-enroll"><h3><span class="set-ic">${fmIcon("optin",18)}</span>Enrollment</h3>
-    <label>BYOK when you enroll thermostats</label>${seg("byokDefault",S.meta.byokDefault||"all",[["all","All units"],["some","Some"],["none","None"]])}
+    <label>Winter BYOK when you enroll thermostats</label>${seg("byokDefault",byokOn()?"yes":"no",[["yes","Yes"],["no","No"]])}
     <p class="hint">Prefilled on every enrollment.</p>
     <label>Your own tracker <small class="muted">where you log an enrollment yourself</small><input id="set_tracker" type="text" autocomplete="off" placeholder="Leave blank if you don't keep one" value="${esc(trackerName())}"></label>
     <p class="hint">Blank turns the reminder off.</p>
@@ -5696,7 +5719,10 @@ const geoOf = id => { // a confirmed pin wins over a looked-up location; both mu
   return p ? [p.lat,p.lon] : null;
 };
 const visitedToday = id => { const v=lastVisit(id); return !!(v && todayStr(new Date(v.at))===todayStr()); };
-function territoryIds(t, ids=Object.keys(S.accounts)){ return ids.filter(id=>{ const ll=geoOf(id); return ll && pointInPolygon(ll, t.pts); }); }
+// A saved area is one outline, or several ZIP outlines stacked into one area (t.rings). An area kept "for N days" ends after t.until.
+function inTerritory(ll, t){ return !!ll && (t.rings?.length ? t.rings.some(r=>pointInPolygon(ll, r)) : pointInPolygon(ll, t.pts)); }
+function territoryActive(t, date=todayStr()){ return !t.until || t.until>=date; }
+function territoryIds(t, ids=Object.keys(S.accounts)){ return ids.filter(id=>inTerritory(geoOf(id), t)); }
 function territoryProgress(t, ids){
   const inside=territoryIds(t, ids), worked=inside.filter(id=>accountStatus(id).k!=="new").length;
   return {total:inside.length, worked, pct: inside.length? Math.round(100*worked/inside.length) : 0, enrolled: inside.filter(id=>accountStatus(id).k==="enrolled").length};
@@ -5862,7 +5888,7 @@ function pinVisible(id){
   if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
   if(UI.mapTerritory){
     const t=(S.meta.territories||[]).find(x=>x.id===UI.mapTerritory), ll=geoOf(id);
-    if(t && (!ll || !pointInPolygon(ll, t.pts))) return false;
+    if(t && !inTerritory(ll, t)) return false;
   }
   return true;
 }
@@ -5938,8 +5964,10 @@ function startEnrollment(n, v){
 }
 // BYOK only: no Duke thermostats. Either a cycling bump for someone already in the summer program, or a customer who won't take Duke's thermostat.
 const BYOK_UPGRADES=[["30-50","30 → 50%"],["30-75","30 → 75%"],["50-75","50 → 75%"],["new","New, refused Duke's thermostat"]];
+// BYOK is the winter program. It covers every enrolled thermostat or none (one split unit means no install on any), so it's yes or no.
+function byokOn(d){ const v=d?.byok||S.meta.byokDefault||"yes"; return !(v==="no"||v==="none"); }
 function byokLabel(e){ if(!e) return ""; if(e.upgrade) return e.upgrade==="new"?"BYOK only":`BYOK only · ${e.upgrade.replace("-"," → ")}%`;
-  return e.byok==="all"?"BYOK all units":e.byok>0?`BYOK ${e.byok} unit${e.byok==1?"":"s"}`:""; }
+  return e.byok==="all"||e.byok>0?"Winter BYOK":""; }
 // The rep's own tracker is a separate step from the program's: an install date skips "Submitted", never this.
 // Its name is part of the job profile (this rep's preset: Itron). Blank in Settings = no tracker step at all.
 function trackerName(){ const t=S.meta?.trackerName; return t===undefined||t===null ? "Itron" : String(t).trim(); }
@@ -5956,7 +5984,7 @@ function enrollEvents(v, discovery){
   const out=[];
   if(v.upgrade && v.upgrade!=="new") out.push(ev("upgrade", `Cycling ${v.upgrade.replace("-"," → ")}%, BYOK only`));
   else out.push(ev("new_enrollment", [v.devices?`${v.devices} thermostat${v.devices==1?"":"s"}`:"BYOK only", v.level?`at ${v.level}%`:""].filter(Boolean).join(" ")));
-  if(v.byok || v.upgrade) out.push(ev("byok", v.upgrade?(v.upgrade==="new"?"BYOK only, refused Duke's thermostat":"BYOK only"):v.byok==="all"?"All units":`${v.byok} unit${v.byok==1?"":"s"}`));
+  if(v.byok || v.upgrade) out.push(ev("byok", v.upgrade?(v.upgrade==="new"?"BYOK only, refused Duke's thermostat":"BYOK only"):"Winter BYOK"));
   return out;
 }
 function enrollAction(id, now=new Date()){
@@ -6516,7 +6544,7 @@ function drawRoute(){
 // A drawn area can be marked: a pocket that pays (you've enrolled there), potential, or one to come back to on a date.
 const AREA_KINDS={work:{t:"Working area",c:"#FF3D8C"},pays:{t:"Pocket that pays",c:"#9DB021"},potential:{t:"Potential",c:"#3A86FF"},back:{t:"Come back",c:"#D97706"}};
 function areaKindOf(t){ return AREA_KINDS[t?.kind]?t.kind:"work"; }
-function areaLine(t){ const k=areaKindOf(t); return AREA_KINDS[k].t+(k==="back"&&t.back?" · "+fmtDate(t.back):"")+(t.note?" · "+t.note:""); }
+function areaLine(t){ const k=areaKindOf(t); return AREA_KINDS[k].t+(t.zips?.length?" · ZIPs "+t.zips.join(", "):"")+(t.until?(territoryActive(t)?" · through ":" · ended ")+fmtDate(t.until):"")+(k==="back"&&t.back?" · "+fmtDate(t.back):"")+(t.note?" · "+t.note:""); }
 function openAreaKind(id){
   const t=(S.meta.territories||[]).find(x=>x.id===id); if(!t) return;
   openSheet(t.name, ()=>`<div class="choice-list">${Object.entries(AREA_KINDS).map(([k,v])=>`<button class="choice ${areaKindOf(t)===k?"on":""}" data-act="areakind" data-id="${esc(id)}" data-v="${k}"><b><span class="kind-dot" style="background:${v.c}"></span> ${v.t}</b><span>${{work:"Blocks you're working now",pays:"You've had success here; worth working again",potential:"Looks promising; not worked yet",back:"Return on a date"}[k]}</span></button>`).join("")}</div>
@@ -6536,9 +6564,10 @@ function areasDueBack(date=todayStr()){ return (S.meta.territories||[]).filter(t
 function drawTerritories(){
   _terrLayer.clearLayers();
   for(const t of S.meta.territories||[]){
+    if(!territoryActive(t) && UI.mapTerritory!==t.id) continue; // an area kept for a few days leaves the map when it ends
     const focus=UI.mapTerritory===t.id, pr=territoryProgress(t, _fmIds);
     const kc=AREA_KINDS[areaKindOf(t)].c, pocket=areaKindOf(t)!=="work";
-    const poly=L.polygon(t.pts,{color:kc, weight:focus?3:2, dashArray:focus||pocket?null:"4 6", fillColor:kc, fillOpacity:focus?0.1:pocket?0.08:0.03, interactive:false, pane:"fmTerr"});
+    const poly=L.polygon(t.rings?.length?t.rings:t.pts,{color:kc, weight:focus?3:2, dashArray:focus||pocket?null:"4 6", fillColor:kc, fillOpacity:focus?0.1:pocket?0.08:0.03, interactive:false, pane:"fmTerr"});
     poly.bindTooltip(`${esc(t.name)} · ${pr.worked}/${pr.total}`, {permanent:true, direction:"center", className:"fm-terr-label"});
     _terrLayer.addLayer(poly);
   }
@@ -6569,6 +6598,15 @@ async function deleteTerritory(id){
 }
 
 // ---- Overlays (legend, toolbar, bottom card, areas panel) ----
+// Map panels fold down to their header so the map shows. The state lives on the app root, so it survives re-renders.
+function minBtn(k){ const on=document.querySelector(".app")?.classList.contains("min-"+k);
+  return `<button type="button" class="fm-min" data-min="${k}" aria-expanded="${!on}" aria-label="${on?"Show":"Hide"} panel"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`; }
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-min]"), h=!b&&e.target.closest(".app.min-finder .fm-finder .ff-h, .app.min-welcome .fm-card-h");
+  if(!b&&(!h||e.target.closest("button:not([data-min])"))) return;
+  const k=b?b.dataset.min:(h.classList.contains("ff-h")?"finder":"welcome"), app=document.querySelector(".app"), on=app.classList.toggle("min-"+k);
+  document.querySelectorAll(`[data-min="${k}"]`).forEach(x=>{ x.setAttribute("aria-expanded",String(!on)); x.setAttribute("aria-label",(on?"Show":"Hide")+" panel"); });
+});
 function _overlay(html, cls){
   const el=document.createElement("div"); el.className="fm-ov "+cls; el.innerHTML=html;
   L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
@@ -6659,7 +6697,7 @@ function buildOverlays(){
   }
   // Empty map: say why, and offer the next step
   if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length && !(bizPinsOn() && _fmMap.getZoom()>=BIZ_PIN_ZOOM)){
-    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">FieldMind puts your list on the map, shows what's public about each business, and logs each door in one tap. Start with your list, or zoom in to see businesses around you.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button>${Cloud.available()&&!Cloud.on?`<button data-e="signin">Sign in</button>`:""}</div>`, "fm-card");
+    const c=_overlay(`<div class="fm-card-h"><div class="fm-card-t">No stops yet</div>${minBtn("welcome")}</div><div class="fm-card-s">FieldMind puts your list on the map, shows what's public about each business, and logs each door in one tap. Start with your list, or zoom in to see businesses around you.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button>${Cloud.available()&&!Cloud.on?`<button data-e="signin">Sign in</button>`:""}</div>`, "fm-card");
     c.querySelector('[data-e="signin"]')?.addEventListener("click",()=>openSignIn());
     c.querySelector('[data-e="import"]').addEventListener("click",()=>openImport());
     c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
@@ -6903,7 +6941,7 @@ function buildSearch(host){
       show(`<div class="h">Places</div>`+places.map((p,i)=>`<button type="button" data-place="${i}"><b>${esc(p.name||p.street||p.label.split(",")[0])}</b><span>${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</span></button>`).join(""));
     }catch(e){ show(`<div class="msg" role="status">Couldn't look that up. Check your signal and try again.</div>`); }
   };
-  const zip=async z=>{ show(`<div class="msg" role="status">Finding ZIP ${esc(z)}…</div>`); const a=await lookupZipArea(z).catch(()=>null); if(a) rememberZips([z]); if(!a){ show(`<div class="msg" role="status">Couldn't find ZIP ${esc(z)}.</div>`); return; } show(""); setMapSearch(false); showArea(a); };
+  const zip=async z=>{ show(`<div class="msg" role="status">Finding ZIP ${esc(z)}…</div>`); const a=await lookupZipArea(z).catch(()=>null); if(a) rememberZips([z]); if(!a){ show(`<div class="msg" role="status">Couldn't find ZIP ${esc(z)}.</div>`); return; } show(""); setMapSearch(false); UI.biz=null; showArea({name:a.name, zips:[{...a, zip:z}], sel:0, source:a.source}); };
   const placeChosen=p=>{ if(p.area && p.ring){ UI.biz=null; showArea({name:p.name||p.city||p.label.split(",")[0], ring:p.ring, source:"OpenStreetMap"}); } else dropSearchPin(p); };
   box.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const q=inp.value.trim(), pq=parseMapQuery(q);
     const meant=askedMeaning(q); if(meant?.length){ show(`<div class="meaning-pop">${meaningHtml(meant)}</div>`); return; }
@@ -7328,6 +7366,23 @@ function knownZips(max=10){
   return [...new Set([...(S.meta.recentZips||[]), ...Object.keys(n).sort((x,y)=>n[y]-n[x])])].slice(0,max).map(z=>({zip:z, stops:n[z]||0}));
 }
 function stopsInZip(z, ids=_fmIds){ return ids.filter(id=>{ const a=S.accounts[id]; if(!a) return false; if(String(a.zip||"").slice(0,5)===z.zip) return true; const ll=geoOf(id); return !a.zip && !!(z.ring && ll && pointInPolygon(ll, z.ring)); }); }
+const finderBox=()=>document.querySelector("#fm-map .fm-finder")||document.createElement("div");
+// Stack one more ZIP onto the ZIPs on screen: a tech may only reach certain ZIPs, so the area is the ZIPs you can get to.
+async function addZipToStack(z){
+  const A=UI.mapArea; if(!A?.zips) return showZips([z]);
+  if(A.zips.some(x=>x.zip===z)){ toast(`ZIP ${z} is already in the stack.`); return; }
+  const a=await lookupZipArea(z).catch(()=>null); if(!a){ toast(`Couldn't find ZIP ${z}.`); return; }
+  if(UI.mapArea!==A) return;
+  rememberZips([z]); A.zips.push({...a, zip:z}); A.sel=null; A.name=A.zips.map(x=>x.zip).join(" · "); showArea(A);
+}
+// Save the stack as ONE area: its ZIP outlines together, kept ongoing or for a few days.
+function saveZipStack(name){
+  const A=UI.mapArea; if(!A?.zips) return; const rings=A.zips.filter(z=>z.ring).map(z=>z.ring.map(p=>[+p[0].toFixed(5), +p[1].toFixed(5)]));
+  if(!rings.length){ toast("Couldn't outline those ZIPs. Check your signal and try again."); return; }
+  const days=+(A.saveForm?.days||0), t={id:uid(), name:String(name||"").trim().slice(0,40)||A.zips.map(z=>z.zip).join(" + "), pts:rings[0], rings, zips:A.zips.map(z=>z.zip), at:new Date().toISOString(), ...(days?{until:addDays(todayStr(),days-1)}:{})};
+  S.meta.territories=(S.meta.territories||[]).concat(t); Store.saveMeta().catch(()=>{}); clearArea(); UI.mapTerritory=t.id; mapRefresh();
+  toast(`Saved “${t.name}”${days?` through ${fmtDate(t.until)}`:""}. Tap Route to work it.`);
+}
 async function showZips(zips){
   const areas=(await Promise.all(zips.map(z=>lookupZipArea(z).catch(()=>null)))).map((a,i)=>a?{...a, zip:zips[i]}:null).filter(Boolean);
   if(!areas.length){ toast("Couldn't find those ZIPs. Check your signal and try again."); return; }
@@ -7436,6 +7491,8 @@ nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
   }).filter(Boolean);
 }
 async function runBizSearch(pq){
+  document.querySelector(".app")?.classList.remove("min-finder"); // new results open the panel
+
   if(!_finderLayers()) return;
   let bounds=null, ring=null, near=null;
   if(pq.where==="me"){ if(!_gpsLast){ _gpsFollow=true; _startGPS(); toast("Turn on location, then search again."); return; } near=_gpsLast; bounds=L.latLng(_gpsLast).toBounds(8000); }
@@ -7735,6 +7792,7 @@ function renderFinder(){
   const host=document.getElementById("fm-map"); if(!host || !_finderLayers()) return;
   let box=host.querySelector(".fm-finder");
   if(!box){ box=document.createElement("div"); box.className="fm-finder"; L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box); host.appendChild(box); box.addEventListener("click",finderClick);
+    box.addEventListener("submit",e=>{ if(!e.target.matches(".ff-zipadd")) return; e.preventDefault(); const z=String(e.target.zip.value||"").trim(); if(!/^\d{5}$/.test(z)){ toast("Type a 5-digit ZIP."); return; } addZipToStack(z); });
     box.addEventListener("change",e=>{ const k=e.target.dataset?.fs; if(!k||!UI.biz) return; const v=e.target.value; UI.biz.f[k]= k==="day" ? (v===""?null:+v) : v; if(k!=="day"&&v&&UI.biz.f.day==null) UI.biz.f.day=0; if(bizTimeFilterOn(UI.biz.f)) UI.biz.f.open=false; renderFinder(); }); }
   const A=UI.mapArea, B=UI.biz;
   host.classList.toggle("finding", !!(A||B));
@@ -7742,13 +7800,17 @@ function renderFinder(){
   if(!A && !B){ box.hidden=true; box.innerHTML=""; clearFocusPin(); return; }
   box.hidden=false;
   if(!B && A.zips){
-    box.innerHTML=`<div class="ff-h"><div><b>${A.zips.length} ZIPs</b><span>Tap one to jump there</span></div><button class="ff-x" data-fr="close" aria-label="Close">${fmIcon("close",18)}</button></div>
-      <div class="ff-chips">${A.zips.map((z,i)=>`<button class="ff-chip${A.sel===i?" on":""}" data-fr="zipjump" data-i="${i}" aria-pressed="${A.sel===i}">${i+1}. ${esc(z.zip)} <span class="muted">${stopsInZip(z).length}</span></button>`).join("")}</div>
-      <div class="ff-acts"><button class="pri" data-fr="ziproute">Route these ZIPs in order</button>${A.sel!=null?`<button data-fr="zipbiz">Businesses in ${esc(A.zips[A.sel].zip)}</button>`:""}<button data-fr="zipsave">Save as areas</button></div>`;
+    const one=A.zips.length===1, sel=A.sel!=null?A.sel:(one?0:null), F=A.saveForm;
+    const keep=[["","Ongoing"],["1","Today"],["3","3 days"],["7","1 week"],["14","2 weeks"]];
+    box.innerHTML=`<div class="ff-h"><div><b>${one?"ZIP "+esc(A.zips[0].zip):A.zips.length+" ZIPs"}</b><span>${one?"Add the other ZIPs you can reach":"Stacked in the order you'll work them"}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close">${fmIcon("close",18)}</button></div>
+      <div class="ff-chips ff-zips">${A.zips.map((z,i)=>`<span class="ff-zip${sel===i?" on":""}"><button class="ff-chip${sel===i?" on":""}" data-fr="zipjump" data-i="${i}" aria-pressed="${sel===i}">${one?"":(i+1)+". "}${esc(z.zip)} <span class="muted">${(n=>n+(n===1?" stop":" stops"))(stopsInZip(z).length)}</span></button>${one?"":`<button class="ff-zx" data-fr="zipdel" data-i="${i}" aria-label="Remove ZIP ${esc(z.zip)}">×</button>`}</span>`).join("")}<form class="ff-zipadd"><input name="zip" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{5}" placeholder="+ ZIP" aria-label="Add a ZIP"></form></div>
+      ${F?`<div class="ff-save"><input class="ff-name" data-fr-name maxlength="40" aria-label="Area name" value="${esc(F.name)}"><div class="ff-chips">${keep.map(([d,t])=>`<button class="ff-chip${String(F.days||"")===d?" on":""}" data-fr="zipkeep" data-d="${d}" aria-pressed="${String(F.days||"")===d}">${t}</button>`).join("")}</div>
+        <div class="ff-acts"><button class="pri" data-fr="zipsaveok">Save area</button><button data-fr="zipsavecancel">Cancel</button></div></div>`
+      :`<div class="ff-acts"><button class="pri" data-fr="ziproute">${ROUTE_ICON} Route ${one?"this ZIP":"these ZIPs in order"}</button>${sel!=null?`<button data-fr="zipbiz">Businesses in ${esc(A.zips[sel].zip)}</button>`:""}<button data-fr="zipsave">Save as my area</button></div>`}`;
     return;
   }
   if(!B){
-    box.innerHTML=`<div class="ff-h"><div><b>${esc(A.name)}</b><span>${esc(A.source||"OpenStreetMap")} outline</span></div><button class="ff-x" data-fr="close" aria-label="Close">${fmIcon("close",18)}</button></div>
+    box.innerHTML=`<div class="ff-h"><div><b>${esc(A.name)}</b><span>${esc(A.source||"OpenStreetMap")} outline</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close">${fmIcon("close",18)}</button></div>
       <div class="ff-acts"><button class="pri" data-fr="bizhere">Businesses here</button>${A.ring?`<button data-fr="savearea">Save as area</button>`:""}</div>`;
     return;
   }
@@ -7772,7 +7834,7 @@ function renderFinder(){
   const sel=(k,label,opts,v)=>`<label class="ff-sel${v!==""&&v!=null?" on":""}"><span>${label}</span><select data-fs="${k}" aria-label="${label}">${opts.map(([ov,ot])=>`<option value="${ov}"${String(v??"")===String(ov)?" selected":""}>${ot}</option>`).join("")}</select></label>`;
   const hrs=(from,to)=>{ const o=[]; for(let h=from;h<=to;h++) for(const m of [0,30]) o.push([pad(h)+":"+pad(m), fmtHm(pad(h)+":"+pad(m))]); return o; };
   const days=[["","Any day"],["0","Today"],["1","Tomorrow"],...[2,3,4,5,6].map(k=>[String(k), dayWord(k, addDays(todayStr(),k))])];
-  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div><button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
+  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
     <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
     ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including places with no posted hours ✕</button>`:""}
     <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${chip("newer","New this year",f.newer)}${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
@@ -7813,11 +7875,14 @@ function finderClick(e){
   const a=fr.dataset.fr, i=UI.biz?.items?.[+fr.dataset.i];
   if(a==="close"){ UI.biz=null; clearArea(); return; }
   if(a==="savearea") return saveAreaAsTerritory();
+  if(a==="zipdel"){ const A=UI.mapArea; if(!A?.zips||A.zips.length<2) return; A.zips.splice(+fr.dataset.i,1); A.sel=null; A.name=A.zips.map(z=>z.zip).join(" · "); redrawArea(); renderFinder(); return; }
+  if(a==="zipkeep"){ const F=UI.mapArea?.saveForm; if(!F) return; F.name=finderBox().querySelector("[data-fr-name]")?.value||F.name; F.days=fr.dataset.d; renderFinder(); return; }
+  if(a==="zipsavecancel"){ if(UI.mapArea) delete UI.mapArea.saveForm; renderFinder(); return; }
+  if(a==="zipsaveok") return saveZipStack(finderBox().querySelector("[data-fr-name]")?.value);
   if(a==="zipjump"){ const A=UI.mapArea, z=A?.zips?.[+fr.dataset.i]; if(!z) return; A.sel=+fr.dataset.i; redrawArea(); renderFinder(); if(z.ring) _fmMap.fitBounds(L.latLngBounds(z.ring),{paddingTopLeft:[20,70], paddingBottomRight:[20,230]}); else if(z.center) _fmMap.setView(z.center,13); return; }
   if(a==="ziproute") return routeZips();
-  if(a==="zipbiz"){ const A=UI.mapArea, z=A?.zips?.[A.sel]; if(!z) return; UI.mapArea={name:"ZIP "+z.zip, ring:z.ring, center:z.center, source:z.source}; return runBizSearch({...parseMapQuery("local businesses"), raw:"businesses", where:z.zip, _area:UI.mapArea}); }
-  if(a==="zipsave"){ const A=UI.mapArea; if(!A?.zips) return; const add=A.zips.filter(z=>z.ring).map(z=>({id:uid(), name:"ZIP "+z.zip, pts:z.ring.map(p=>[+p[0].toFixed(5), +p[1].toFixed(5)]), at:new Date().toISOString()}));
-    S.meta.territories=(S.meta.territories||[]).concat(add); Store.saveMeta().catch(()=>{}); clearArea(); mapRefresh(); toast(`Saved ${add.length} ZIP area${add.length===1?"":"s"}`); return; }
+  if(a==="zipsave"){ const A=UI.mapArea; if(!A?.zips) return; A.saveForm={name:A.zips.length===1?"ZIP "+A.zips[0].zip:A.zips[0].zip+" + "+(A.zips.length-1)+" more", days:""}; renderFinder(); setTimeout(()=>finderBox().querySelector("[data-fr-name]")?.select(),0); return; }
+  if(a==="zipbiz"){ const A=UI.mapArea, z=A?.zips?.[A.sel!=null?A.sel:(A?.zips?.length===1?0:-1)]; if(!z) return; UI.mapArea={name:"ZIP "+z.zip, ring:z.ring, center:z.center, source:z.source}; return runBizSearch({...parseMapQuery("local businesses"), raw:"businesses", where:z.zip, _area:UI.mapArea}); }
   if(a==="retry"){ const pq=UI.biz?.pq; if(pq) return runBizSearch(UI.mapArea?.ring?{...pq,_area:UI.mapArea}:pq); return; }
   if(a==="addnamed"){ const B=UI.biz, A=UI.mapArea, where=String(B?.pq?.where||"");
     const zips=(B.items||[]).map(i=>i.zip).filter(Boolean), common=zips.sort((x,y)=>zips.filter(z=>z===y).length-zips.filter(z=>z===x).length)[0]||"";
@@ -8381,13 +8446,13 @@ function kcStepHtml(id){
     const per=SUMMER_CREDIT[d.level], dv=Number(d.devices)||0, plan=d.plan||"thermo", miss=d.miss||"";
     const q=(t,k,sm="")=>`<div class="kc-q${miss===k?" kc-miss":""}">${t}${sm?` <small>${sm}</small>`:""}</div>`;
     const levels=()=>`${q("Cycling level","level")}<div class="kc-chips">${chip("level","50","50% · $100 each",d.level==="50")}${chip("level","75","75% · $150 each",d.level==="75")}</div>`;
-    const byok=d.byok||S.meta.byokDefault||"all";
+    const byok=byokOn(d)?"yes":"no";
     const others=(d.others||[]).map((o,i)=>`<div class="kc-other"><div class="kc-two"><input type="text" data-kc-o="addr" data-i="${i}" autocomplete="off" placeholder="Other location address" aria-label="Other location address" value="${esc(o.addr||"")}"><input class="kc-num" type="number" min="0" inputmode="numeric" data-kc-o="devices" data-i="${i}" aria-label="Thermostats there" placeholder="Units" value="${esc(o.devices||"")}"></div><button class="kc-x" data-kc="delother" data-v="${i}" aria-label="Remove this location">✕</button></div>`).join("");
     return `${q("Signed up for","plan")}<div class="kc-chips">${chip("plan","thermo","Thermostats",plan==="thermo")}${chip("plan","byok","BYOK only",plan==="byok")}</div>
     ${plan==="thermo"?`${levels()}
     ${q("Thermostats","devices")}<div class="kc-chips">${["1","2","3","4","5"].map(x=>chip("devices",x,x,d.devices===x)).join("")}<input class="kc-num" type="number" min="1" inputmode="numeric" data-kc-f="devices" aria-label="Thermostats" placeholder="6+" value="${["1","2","3","4","5"].includes(d.devices)?"":esc(d.devices||"")}"></div>
     <div class="kc-tip good" data-kc-credit ${per&&dv?"":"hidden"}><span>About <b>$${per*dv} a year</b> in summer bill credits for them</span></div>
-    ${q("BYOK too","byok","kept from your last enrollment")}<div class="kc-chips">${chip("byok","all","All units",byok==="all")}${chip("byok","some","Some",byok==="some")}${chip("byok","none","None",byok==="none")}${byok==="some"?`<input class="kc-num" type="number" min="1" inputmode="numeric" data-kc-f="byokUnits" aria-label="BYOK units" placeholder="How many" value="${esc(d.byokUnits||"")}">`:""}</div>`
+    ${q("Winter BYOK too","byok")}<div class="kc-chips">${chip("byok","yes","Yes",byok==="yes")}${chip("byok","no","No",byok==="no")}</div>`
     :`${q("What changed","upg","no Duke thermostats")}<div class="kc-chips">${BYOK_UPGRADES.map(([k,t])=>chip("upg",k,t,d.upg===k)).join("")}</div>${d.upg==="new"?levels():""}`}
     ${others}<button class="kc-link kc-linkbtn" data-kc="addother">+ Another location, same owner</button>
     ${(()=>{ const r=d.ready||[]; const items=[["bill","Duke bill is in this business's name"],["info","They have the bill or account info handy"],["stat","Thermostat on the wall, not locked or central"]];
@@ -8488,10 +8553,11 @@ function ordinal(n){ return n+(n%100>=11&&n%100<=13?"th":{1:"st",2:"nd",3:"rd"}[
 async function deleteStop(id){
   if(!S.accounts[id]) return false;
   delete S.accounts[id]; delete S.notes[id];
+  { const i=(_fmIds||[]).indexOf(id); if(i>=0) _fmIds.splice(i,1); } // the map list never points at a deleted stop, even while the saves below run
   for(const d of Object.keys(S.meta.planned||{})) S.meta.planned[d]=(S.meta.planned[d]||[]).filter(x=>x!==id);
   routeDrop(id);
-  try{ await Store.saveAccounts(); await Store.deleteNote(id); await Store.saveMeta(); }catch(e){}
   if(_fmMap && _pinLayers[id]){ try{ _fmMap.removeLayer(_pinLayers[id]); _clusterLayer?.removeLayer?.(_pinLayers[id]); }catch(e){} delete _pinLayers[id]; }
+  try{ await Store.saveAccounts(); await Store.deleteNote(id); await Store.saveMeta(); }catch(e){}
   return true;
 }
 function nextStopAfter(id){
@@ -8509,8 +8575,7 @@ function nextStopAfter(id){
 function optinMissing(d){
   const plan=d.plan||"thermo";
   if(plan==="byok"){ if(!d.upg) return ["upg","Pick what changed for BYOK."]; if(d.upg==="new" && !d.level) return ["level","Pick the cycling level."]; }
-  else { if(!d.level) return ["level","Pick the cycling level."]; if(!(Math.round(Number(d.devices))>0)) return ["devices","How many thermostats?"];
-    const byok=d.byok||S.meta.byokDefault||"all"; if(byok==="some" && !(Math.round(Number(d.byokUnits))>0)) return ["byok","How many units are BYOK?"]; }
+  else { if(!d.level) return ["level","Pick the cycling level."]; if(!(Math.round(Number(d.devices))>0)) return ["devices","How many thermostats?"]; }
   const bad=(d.others||[]).findIndex(o=>String(o.addr||"").trim().length<5);
   if(bad>=0 && (d.others||[]).some(o=>String(o.addr||"").trim()||String(o.devices||"").trim())) return ["plan","Add the other location's address, or remove it."];
   return null;
@@ -8526,7 +8591,7 @@ function optinFields(d){
   const plan=d.plan||"thermo", f={plan};
   if(plan==="byok"){ f.upgrade=d.upg; f.devices=""; f.level=d.upg==="new"?d.level:d.upg.split("-")[1]; f.byok="all"; return f; }
   f.level=d.level||""; f.devices=Math.max(0,Math.round(Number(d.devices)||0))||"";
-  const byok=d.byok||S.meta.byokDefault||"all"; if(byok==="all") f.byok="all"; else if(byok==="some") f.byok=Math.round(Number(d.byokUnits))||"";
+  if(byokOn(d)) f.byok="all"; // every enrolled thermostat
   return f;
 }
 // Same owner, another location: its own stop and its own enrollment, pinned where it is and kept off today's route.
@@ -8543,7 +8608,7 @@ async function enrollOtherLocations(id, v, others){
     S={...S, accounts:{...S.accounts, [b.id]:b}};
     const n=note(b.id), dv=Math.max(0,Math.round(Number(o.devices)||0))||"";
     const ov={id:uid(), at:v.at, result:"optin", sub:"", gates:[], minutes:null, notes:`Same owner as ${nice(a.name)} (${[a.addr,a.city].filter(Boolean).join(", ")})`, discovery:{kind:"independent"}, via:"other_location", linked:id,
-      plan:v.plan, level:v.level, devices:v.upgrade?"":dv, kw:"", install:"", ...(v.upgrade?{upgrade:v.upgrade, byok:"all"}:v.byok?{byok:v.byok==="all"?"all":dv||v.byok}:{})};
+      plan:v.plan, level:v.level, devices:v.upgrade?"":dv, kw:"", install:"", ...(v.upgrade?{upgrade:v.upgrade, byok:"all"}:v.byok?{byok:"all"}:{})};
     n.visits.push(ov); startEnrollment(n, ov); n.participation=enrollEvents(ov, ov.discovery);
     if(S.notes[id]?.dm) n.dm={...S.notes[id].dm};
     try{ await Store.saveAccounts(); await Store.saveNote(b.id); }catch(e){ delete S.accounts[b.id]; delete S.notes[b.id]; toast("The other location wasn't saved."); continue; }
