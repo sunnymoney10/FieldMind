@@ -32,6 +32,8 @@ It may also be a CSV of an approved list. If there are more than about 15 accoun
 
 Work through the five dimensions. Budget about 4–8 searches or page reads per account. Stop early when sources run dry, and record what you checked.
 
+**Shared buildings: look up once.** Before searching, group the accounts by street address and by shopping center or plaza. For each group, look up the building-level facts once (parcel and building size, owner and landlord or property manager, leasing listings, mechanical permits, multi-tenant layout) and reuse them in every tenant's brief, citing the same sources. Spend the per-account budget only on what differs per tenant: whether it's operating, hours, who runs it, and its own participation and energy history. Never copy one tenant's business facts to another (see the shared-premise trap below).
+
 1. **Business**: is it operating at this address now? Hours. Ownership changes, relocations, closures, expansions, new tenant (critical for MIMO). Chain, franchise, or independent?
 2. **People**: who operates it and who can authorize enrollment. Owner-operator vs. manager vs. corporate vs. landlord. When the decision-maker is likely on site. Professional roles and documented decisions only.
 3. **Infrastructure**: building size (Wake County parcel / real estate records), mechanical or HVAC permits (City of Raleigh / county permit portals), rooftop units, building automation, multi-tenant layout. Use these to estimate thermostat count.

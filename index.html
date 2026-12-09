@@ -6527,12 +6527,14 @@ async function vectorLayer(labelsOnly){
     catch(e){ _vectorBroken=true; return null; } finally{ clearTimeout(t); } }
   return L.maplibreGL({style:vectorStyle(_styleJson, labelsOnly), attribution:VECTOR_ATTR, pane:labelsOnly?"fmLabels":"tilePane", interactive:false, fadeDuration:0});
 }
+// Aerial tiles load with CORS (both servers allow it) so the offline cache stores real ~20 KB images instead of
+// opaque responses, which browsers count as megabytes each against the site's storage quota.
 function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
 function satImageryLayers(){ return [
-  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true}),
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{crossOrigin:true, attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true}),
   // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
   // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
-  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
+  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{crossOrigin:true, minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
 ]; }
 async function setBaseLayer(kind){
   if(!_fmMap) return;
@@ -8644,18 +8646,29 @@ function openHomeScreenHelp(){
 // New release on the site? Phones (Home Screen apps above all) can keep an old copy open for days.
 // When the rep comes back to FieldMind, compare this copy with the live one and move to the new one.
 const FM_SRC=(typeof document!=="undefined" && document.currentScript) ? fnv(document.currentScript.textContent) : "";
+// Cheap first: a HEAD request returns only the page's version tag (a few hundred bytes). The full page (~800 KB)
+// is fetched only when that tag changes, or when the server sends no tag, to confirm the code really changed.
+let _fmTag=null, _fmChecked=0;
+async function siteTag(){
+  try{ const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"}); return r.ok ? (r.headers.get("etag")||r.headers.get("last-modified")||"") : ""; }catch(e){ return ""; }
+}
 async function checkForUpdate(){
   if(!FM_SRC || location.protocol!=="https:" || window.claude) return;
   try{
+    const tag=await siteTag();
+    if(tag && tag===_fmTag) return;                       // same release as last time: nothing to download
     const html=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();
     const live=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(t=>t.includes("============ Boot ============"));
-    if(!live || fnv(live)===FM_SRC) return;
+    if(!live) return;
+    if(fnv(live)===FM_SRC){ _fmTag=tag||null; return; }  // tag changed but the app didn't (docs, other files)
     const busy=UI.sheet || document.querySelector(".kc, .kr, #modal:not([hidden])") || UI.drawing || UI.placingPin;
     if(!busy){ location.reload(); return; }
     toast("A new version of FieldMind is ready.",{label:"Update", fn:()=>location.reload()});
   }catch(e){ /* offline: try next time */ }
 }
-if(typeof document!=="undefined") document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkForUpdate(); });
+// Coming back to the app checks for a release, at most every 10 minutes (reps switch apps dozens of times a day).
+if(typeof document!=="undefined") document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible" || Date.now()-_fmChecked<600000) return; _fmChecked=Date.now(); checkForUpdate(); });
 startEmpty();
 Cloud.load();
 $(".app").inert=true;

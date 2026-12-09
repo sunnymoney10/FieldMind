@@ -4,8 +4,8 @@
    fonts, icons) and the public-domain USGS and NC OneMap aerial photos are kept in a separate, capped cache.
    Everything else cross-origin (geocoding, research, account sync, and tile.openstreetmap.org, whose policy
    doesn't allow offline use) passes straight through and is never stored. */
-const CACHE = "fieldmind-shell-v21";
-const MAP_CACHE = "fieldmind-map-v1";
+const CACHE = "fieldmind-shell-v22";
+const MAP_CACHE = "fieldmind-map-v2"; // v1 held opaque aerial tiles (counted as megabytes each); dropped on activate
 // Which cross-origin map requests may be kept, and how many of each (oldest go first).
 const MAP_RULES = [
   {test: u => u.host === "tiles.openfreemap.org", max: 4000},
@@ -27,7 +27,7 @@ self.addEventListener("install", e => {
 });
 
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("fieldmind-shell-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith("fieldmind-shell-") && k !== CACHE) || (k.startsWith("fieldmind-map-") && k !== MAP_CACHE)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", e => {
@@ -52,7 +52,8 @@ self.addEventListener("fetch", e => {
 async function mapTile(req, rule) {
   const cache = await caches.open(MAP_CACHE), hit = await cache.match(req);
   const fresh = fetch(req).then(async res => {
-    if (res.ok || res.type === "opaque") { try { await cache.put(req, res.clone()); trim(cache, rule); } catch (e) {} }
+    // Only readable (CORS) responses are kept: an opaque one counts as several megabytes against the storage quota.
+    if (res.ok) { try { await cache.put(req, res.clone()); trim(cache, rule); } catch (e) {} }
     return res;
   });
   if (hit) { fresh.catch(() => null); return hit; }
