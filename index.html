@@ -404,7 +404,7 @@ header.top h1{letter-spacing:-.035em}/* Three voices: the source speaks in Plex 
 .rep-note{font-family:var(--hand);font-size:var(--fs-2xl);line-height:1.15;color:var(--accent-text);font-weight:600}
 /* Type scale: 13 · 14 · 16 · 17 · 18 · 30 */
 .small,.muted.small{font-size:var(--fs-sm)}
-nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.quick-actions .btn{flex:1}.group-h button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px}@media(max-width:390px){header.top{gap:3px;padding-inline:10px}header.top .sync{font-size:var(--fs-xs)}header.top h1{font-size:var(--fs-lg)}} header.top .center button{width:44px;height:44px}header.top .center svg{width:32px;height:32px}
+nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.quick-actions .btn{flex:1}.group-h button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;min-height:44px}@media(max-width:390px){header.top{gap:3px;padding-inline:10px}header.top .sync{font-size:var(--fs-xs)}header.top h1{font-size:var(--fs-lg)}} header.top .center button{width:44px;height:44px}header.top .center svg{width:32px;height:32px}
 
 /* Map view */
 #fm-map.searching .fm-toolbar,#fm-map.searching .fm-loc,#fm-map.searching .fm-areas,#fm-map.searching .fm-card{display:none}
@@ -919,7 +919,7 @@ body:has(#fm-map.finding) .toast{bottom:auto;top:calc(env(safe-area-inset-top) +
 header.top{display:none!important}
 #view{position:relative;padding-top:calc(env(safe-area-inset-top) + 6px)}
 #view.map-active{padding-top:0!important}
-nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 nav.tabs button{gap:3px;padding:8px 4px 6px;font-size:11px;font-weight:600;letter-spacing:.01em;min-height:50px}
 nav.tabs button svg{width:25px;height:25px}
 nav.tabs .badge{left:calc(50% + 8px)}
@@ -1013,6 +1013,30 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .hs-steps li{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border-radius:14px;padding:12px}
 .hs-steps li>span{flex:none;width:28px;height:28px;border-radius:50%;background:#1C2022;color:#DCEF55;display:grid;place-items:center;font-weight:800}
 .hs-steps b{display:block}.hs-steps small{color:var(--muted);font-size:14px}
+/* Stops: stacked cards */
+.next-up{margin:4px 0 18px}.nu-k{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:700;color:var(--accent-text);margin:0 4px 8px;text-transform:uppercase;letter-spacing:.04em}
+.sg{margin:0 0 18px}.sg-h{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:6px 4px 10px;font:inherit;font-weight:700;font-size:var(--fs-lg);color:var(--ink);cursor:pointer;min-height:44px}
+.sg-n{font-weight:600;color:var(--muted);font-size:var(--fs-base)}.sg-x{margin-left:auto;font-size:var(--fs-sm);font-weight:600;color:var(--accent-text)}
+.sg-cards{position:relative}
+.sc{background:var(--surface);border-radius:16px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px -10px rgba(28,32,34,.35);margin-bottom:8px;overflow:hidden;transition:transform .25s ease,margin .25s ease,box-shadow .2s}
+.sc-h{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;background:none;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.sc-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.sc.good .sc-dot{background:#30A46C}.sc.info .sc-dot{background:var(--accent)}.sc.bad .sc-dot{background:#C2410C}.sc.warn .sc-dot{background:#D97706}
+.sc-t{flex:1;min-width:0;font-weight:650;font-size:var(--fs-md,16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-w{flex:none;max-width:42%;font-size:var(--fs-sm);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-chev{flex:none;display:flex;color:var(--muted);transition:transform .2s}.sc.open .sc-chev{transform:rotate(90deg)}
+.sc-b{padding:0 14px 14px;animation:scIn .22s ease}.sc-a{color:var(--muted);margin-bottom:6px}
+.sc-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.sc-acts .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.sc-acts .btn.on{color:var(--accent-text)}.sc-acts a.btn{text-decoration:none}
+.sg.stacked .sg-cards{cursor:pointer;padding-bottom:16px}
+.sg.stacked .sc:nth-child(2){margin-top:-50px;transform:scale(.95) translateY(10px);z-index:-1;position:relative}
+.sg.stacked .sc:nth-child(3){margin-top:-50px;transform:scale(.9) translateY(20px);z-index:-2;position:relative;opacity:.85}
+.sg.stacked .sc:nth-child(n+2) .sc-h{pointer-events:none;visibility:hidden}
+.sg.stacked .sg-cards{isolation:isolate}
+.sg.fan.just .sc{animation:scIn .25s ease both}.sg.fan.just .sc:nth-child(2){animation-delay:.03s}.sg.fan.just .sc:nth-child(3){animation-delay:.06s}
+.link-row{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:12px 4px;font:inherit;color:var(--muted);cursor:pointer;min-height:44px}
+@keyframes scIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sc,.sc-b,.sg.fan.just .sc{animation:none;transition:none}}
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -1027,6 +1051,7 @@ nav.tabs .badge{left:calc(50% + 8px)}
   <nav class="tabs" aria-label="Sections">
     <button data-tab="route" aria-current="page"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.6 9 4.2l6 2.4 5.5-2.4v13.2L15 19.8l-6-2.4-5.5 2.4z"/><circle cx="12" cy="11.6" r="2.1" fill="currentColor" stroke="none"/></svg>Map</button>
     <button data-tab="today"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v3.6M16 3v3.6M3.5 10h17"/><circle cx="15.6" cy="15.4" r="2" fill="currentColor" stroke="none"/></svg>Today<span class="badge" id="retBadge" hidden></span></button>
+    <button data-tab="stops"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M6.5 5.8h11M9 2.8h6"/></svg>Stops</button>
     <button data-tab="more"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 20.4c.9-3.7 3.6-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/></svg>You</button>
   </nav>
 </div>
@@ -2369,7 +2394,7 @@ function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false
 /* ============ Rendering ============ */
 const tabPositions={};
 function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null,prepBatch:UI.prepBatch,routeDate:UI.routeDate})); }catch(e){} }
-function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(t!==UI.tab) UI.lastTab=UI.tab; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
+function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(t!==UI.tab) UI.lastTab=UI.tab; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":(t==="search"||t==="accounts")?"stops":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 // Three tabs (Map · Today · You). Tapping the tab you're on scrolls it back to the top, as on iOS.
 document.querySelectorAll("nav.tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
   if(b.dataset.tab===UI.tab && UI.tab!=="route"){ $("#view").scrollTo?.({top:0,behavior:"smooth"}); return; }
@@ -2382,7 +2407,7 @@ function render(reuseSearch=false){
   const v = $("#view");
   const r = returnsList().filter(x=>x.overdue||x.due).length;
   const badge=$("#retBadge"); badge.hidden=!r; badge.textContent=r;
-  v.innerHTML = topBanner() + ({route:viewRoute, search:viewAccounts, saves:viewToday, more:viewInsights, today:viewToday, accounts:viewAccounts}[UI.tab]||viewRoute)();
+  v.innerHTML = topBanner() + ({route:viewRoute, search:viewStops, stops:viewStops, saves:viewToday, more:viewInsights, today:viewToday, accounts:viewStops}[UI.tab]||viewRoute)();
   try{ const hasMap=!!document.getElementById("fm-map"); v.classList.toggle("map-active", hasMap); if(!hasMap && _fmMap){ _fmMap.closePopup(); _stopGPS(); } }catch(e){} // map stays built; GPS pauses while it is off screen
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
   if(UI.tab==="today") loadEventWeather();
@@ -2607,7 +2632,7 @@ function viewToday(){
   const todayVisits=allVisits().filter(v=>todayStr(new Date(v.at))===todayStr(now));
   const customers=Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll);
   const dateLine=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
-  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div><button class="round-btn" data-tab="search" aria-label="Find a stop">${fmIcon("search",20)}</button></div>`;
+  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div><button class="round-btn" data-tab="stops" aria-label="Find a stop">${fmIcon("search",20)}</button></div>`;
   if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
   // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
   const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length;
@@ -2699,6 +2724,72 @@ function indexedFieldMatches(query){
   }
   return matches;
 }
+// Stops: every stop as a stack of cards, grouped by what's next. Tap a stack to fan it out, tap a card to open it in place.
+const STOP_GROUPS=[["due","Come back today"],["back","Come back later"],["new","To knock"],["visited","Knocked"],["enrolled","Enrolled"],["closed","Closed out"]];
+function stopGroupOf(id){
+  const st=accountStatus(id), n=S.notes[id];
+  if(st.k==="returning") return n?.ret?.date && n.ret.date<=todayStr() ? "due" : "back";
+  return STOP_GROUPS.some(g=>g[0]===st.k) ? st.k : "visited";
+}
+function stopGroups(ids){
+  const g={}; STOP_GROUPS.forEach(([k])=>g[k]=[]);
+  (ids||Object.keys(S.accounts)).forEach(id=>g[stopGroupOf(id)].push(id));
+  const byRet=(x,y)=>String(S.notes[x]?.ret?.date||"").localeCompare(String(S.notes[y]?.ret?.date||""));
+  g.due.sort(byRet); g.back.sort(byRet);
+  g.new=clusters(g.new).flatMap(c=>c.ids);
+  const last=id=>lastVisit(id)?.date||"";
+  ["visited","enrolled","closed"].forEach(k=>g[k].sort((x,y)=>last(y).localeCompare(last(x))));
+  return g;
+}
+// The one stop worth doing next: a come-back due today, then the closest stop not yet knocked.
+function nextStop(){
+  const g=stopGroups(), here=_gpsLast||null;
+  const pick=ids=>{ if(!here) return ids[0]; let best=ids[0], bd=Infinity; ids.forEach(id=>{ const ll=geoOf(id); if(!ll) return; const d=geoDist(ll,here); if(d<bd){ bd=d; best=id; } }); return best; };
+  const ok=id=>{ const r=readiness(id).k; return r!=="suppressed" && r!=="locked_out" && !loggedToday(id); };
+  const due=g.due.filter(ok); if(due.length) return {id:pick(due), why:"Come back today"};
+  const fresh=g.new.filter(ok); if(fresh.length) return {id:pick(fresh), why:here?"Closest to knock":"Next to knock"};
+  return null;
+}
+function stopCard(id, open){
+  const a=S.accounts[id], n=S.notes[id], st=accountStatus(id), rd=readiness(id);
+  const tone = rd.k==="suppressed"||rd.k==="locked_out" ? "bad" : st.k==="returning" ? "info" : st.tone||"";
+  const what = rd.k==="suppressed" ? "Don't contact" : rd.k==="locked_out" ? "Not eligible yet" : st.k==="new" ? (nice(a.city)||"Not visited") : st.t;
+  const addr=[nice(a.addr),nice(a.city)].filter(Boolean).join(", ");
+  let h=`<div class="sc ${open?"open":""} ${tone}" data-sc="${esc(id)}"><button class="sc-h" data-sct="${esc(id)}" aria-expanded="${open}"><span class="sc-dot"></span><span class="sc-t">${esc(nice(a.name)||"(no name)")}</span><span class="sc-w">${esc(what)}</span><span class="sc-chev">${fmIcon("chev",16)}</span></button>`;
+  if(open){
+    const ll=geoOf(id), dest=[a.addr,a.city,a.state,a.zip].filter(Boolean).join(", ");
+    const dir= ll ? navUrl(ll) : "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(dest);
+    h+=`<div class="sc-b">${addr?`<div class="sc-a">${esc(addr)}</div>`:""}${stopHoursLine(id)}${quickLogRow(id)}<div class="sc-acts"><button class="btn" data-open="${esc(id)}">${fmIcon("doc",18)} Open</button><a class="btn" href="${esc(dir)}" target="_blank" rel="noopener">${fmIcon("directions",18)} Go</a><button class="btn ${n?.today?"on":""}" data-star="${esc(id)}">${fmIcon("save",18)} ${n?.today?"Saved":"Save"}</button></div></div>`;
+  }
+  return h+`</div>`;
+}
+function viewStops(){
+  const qq=(UI.q||"").trim();
+  if(qq || UI.filter && UI.filter!=="all") return viewAccounts();
+  const ids=Object.keys(S.accounts).filter(id=>!UI.areaCode || areaCodeOf(id)===UI.areaCode);
+  const total=Object.keys(S.accounts).length;
+  const g=stopGroups(ids), toKnock=g.new.length+g.due.length;
+  let html=`<div class="today-h"><div><h1>Stops</h1><p>${total?`${total} stop${total===1?"":"s"} · ${toKnock} to knock`:"None yet"}</p></div><button class="round-btn" data-act="add" aria-label="Add a business">${fmIcon("add",20)}</button></div>`;
+  html+=`<div class="searchbar ios-search">${fmIcon("search",18)}<input class="search" id="q" type="search" placeholder="Search, or an area code like 252" value="" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
+  if(UI.areaCode) html+=`<div class="chips"><button class="chip" data-act="acclear" aria-pressed="true">${esc(UI.areaCode)} numbers ✕</button></div>`;
+  if(!total) return html+`<div class="search-empty"><p>Your stops land here once you add them.</p><button class="btn primary" data-act="import">Import a list</button></div>`;
+  const nx=nextStop();
+  const shownNext = nx && !UI.areaCode ? nx.id : null;
+  if(shownNext){ html+=`<div class="next-up"><div class="nu-k">${fmIcon("bolt",16)} Next · ${esc(nx.why)}</div>${stopCard(nx.id, UI.cardOpen===nx.id)}</div>`; }
+  UI.stackOpen=UI.stackOpen||{};
+  STOP_GROUPS.forEach(([k,label])=>{
+    const list=g[k].filter(id=>id!==shownNext); if(!list.length) return;
+    const fan=!!UI.stackOpen[k] || list.length<=1;
+    const shown=fan ? list.slice(0, UI.stackLimit?.[k]||60) : list.slice(0,3);
+    html+=`<section class="sg ${fan?"fan":"stacked"} ${UI.fanJust===k?"just":""}" data-sg="${k}"><button class="sg-h" data-sgt="${k}" aria-expanded="${fan}"><span>${esc(label)}</span><span class="sg-n">${list.length}</span>${list.length>1?`<span class="sg-x">${fan?"Stack":"Show all"}</span>`:""}</button><div class="sg-cards">${shown.map(id=>stopCard(id, fan && UI.cardOpen===id)).join("")}</div>`;
+    if(fan && list.length>shown.length) html+=`<button class="btn sg-more" data-sgmore="${k}">Show ${Math.min(60,list.length-shown.length)} more</button>`;
+    html+=`</section>`;
+  });
+  UI.fanJust=null;
+  const un=untouchedStops().length;
+  if(un) html+=`<button class="link-row" data-act="cleanup">${fmIcon("close",16)} Clean up ${un} you added and never knocked</button>`;
+  return html;
+}
 function viewAccounts(){
   const ids = Object.keys(S.accounts);
   const q = norm(UI.q), matches=q?indexedFieldMatches(q):null;
@@ -2715,10 +2806,11 @@ function viewAccounts(){
   const F = [["all","All"],["new","Not visited"],["returning","Returning"],["researched","Briefed"],["enrolled","Enrolled"],["closed","Closed out"]];
   if(counts.mimo && counts.mimo<ids.length) F.push(["mimo","MIMO"]);
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
-  let html = `<div class="searchbar ios-search">${fmIcon("search",18)}<input class="search" id="q" type="search" placeholder="Name, address, notes, contact" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
+  let html = `<div class="today-h"><div><h1>Stops</h1><p>${ids.length} stop${ids.length===1?"":"s"}</p></div>${UI.q||UI.filter!=="all"?`<button class="round-btn" data-act="stopsreset" aria-label="Back to all stops">${fmIcon("close",20)}</button>`:""}</div><div class="searchbar ios-search">${fmIcon("search",18)}<input class="search" id="q" type="search" placeholder="Search, or an area code like 252" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
   const qq=(UI.q||"").trim();
   const meant=qq?askedMeaning(qq):null; if(meant?.length) html += meaningHtml(meant);
   const cmd=qq&&!meant?.length?parseCommand(qq):null; if(cmd) html+=`<button class="map-search-row cmd" data-act="runcmd">${fmIcon("insight",20)}<span><b>${esc(cmd.label)}</b><small>Tap or press Search</small></span></button>`;
+  if(/^\d{3}$/.test(qq)){ const n=areaCodeStops(qq).length; if(n) html+=`<button class="map-search-row cmd" data-act="acset" data-v="${esc(qq)}">${fmIcon("call",20)}<span><b>Only ${esc(qq)} numbers</b><small>${n} stop${n===1?"":"s"}</small></span></button>`; }
   if(qq) html += `<button class="map-search-row" data-act="mapsearch">${fmIcon("map",20)}<span><b>Search the map for “${esc(qq)}”</b><small>Addresses, towns, ZIPs and businesses nearby</small></span></button>`;
   if(!ids.length) return html + (qq?"":`<div class="search-empty"><p>Nothing to search yet. Your stops, notes and contacts show up here once you add them.</p><button class="btn" data-act="import">Import a list</button></div>`);
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
@@ -4715,6 +4807,9 @@ document.addEventListener("click", async e => {
   const bt = e.target.closest("[data-btab]"); if(bt){ UI.briefTab=bt.dataset.btab; UI.sheet&&UI.sheet.refresh(); return; }
   const sf = e.target.closest("[data-srcf]"); if(sf){ UI.srcFilter=sf.dataset.srcf; UI.sheet&&UI.sheet.refresh(); return; }
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
+  const sgt = e.target.closest("[data-sgt]"); if(sgt){ const k=sgt.dataset.sgt; UI.stackOpen={...(UI.stackOpen||{}), [k]:!UI.stackOpen?.[k]}; UI.fanJust=UI.stackOpen[k]?k:null; render(); return; }
+  const sgm = e.target.closest("[data-sgmore]"); if(sgm){ const k=sgm.dataset.sgmore; UI.stackLimit={...(UI.stackLimit||{}), [k]:(UI.stackLimit?.[k]||60)+60}; render(); return; }
+  const sct = e.target.closest("[data-sct]"); if(sct){ const id=sct.dataset.sct, sec=sct.closest("[data-sg]"); if(sec && sec.classList.contains("stacked")){ UI.stackOpen={...(UI.stackOpen||{}), [sec.dataset.sg]:true}; UI.fanJust=sec.dataset.sg; } UI.cardOpen = UI.cardOpen===id ? null : id; render(); return; }
   const tabBtn = e.target.closest("#view [data-tab], #sheet [data-tab]"); if(tabBtn){ if(UI.sheet) dismissSheet?.(); setTab(tabBtn.dataset.tab); return; }
   const b = e.target.closest("[data-act]"); if(!b) return;
   const id=b.dataset.id, act=b.dataset.act;
@@ -4726,6 +4821,9 @@ document.addEventListener("click", async e => {
   else if(act==="routeclear") clearRoute();
   else if(act==="routeclear2") clearRoute2(b.dataset.v);
   else if(act==="cleanup") openCleanup();
+  else if(act==="acclear"){ UI.areaCode=null; mapRefresh(); render(); }
+  else if(act==="acset"){ UI.q=""; UI.filter="all"; setAreaCode(b.dataset.v); render(); }
+  else if(act==="stopsreset"){ UI.q=""; UI.filter="all"; render(); }
   else if(act==="fixsource") openFixSource();
   else if(act==="setsource") setSource(b.dataset.id, b.dataset.v);
   else if(act==="cleanupgo") cleanupGo();
