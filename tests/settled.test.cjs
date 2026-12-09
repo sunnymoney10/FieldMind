@@ -37,3 +37,9 @@ test('an enrolled or settled stop drops hours nags, approach lines and pitch car
   assert.match(a.run('stopHoursLine("x")'),/Not eligible|Location/);
   assert.ok(!a.run('accountBody("x")').includes('Hours and event fit'));
 });
+test('the record logs through the same one-tap outcomes as the map card, including closed and not eligible',()=>{
+  const a=app(); a.run(`startReal(); S.accounts.a={id:'a',name:'Synthetic Salon',addr:'1 Fiction Ln',city:'Raleigh',list:'approved'}; S.notes={};`);
+  const h=a.run('quickLogRow("a")');
+  for(const k of ['dm_absent','followup','not_interested','optin','location_issue','not_eligible']) assert.ok(h.includes(`data-qlog="${k}"`),k);
+  assert.ok(!/>Log visit</.test(a.run('String(openAccount)')),'no second Log visit button');
+});

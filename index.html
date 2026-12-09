@@ -783,6 +783,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .toast button{border:0;background:none;color:#FF85B6;font:600 15px var(--body);min-height:44px;min-width:60px;padding:0 12px;border-radius:10px;cursor:pointer}
 /* one-tap outcomes on the business screen */
 .quick-log{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.ql-q{margin-top:14px;font:700 12px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.ql-q+.quick-log{margin-top:6px}.ql-more .kc-m{min-height:38px;font-size:13px}
 .quick-log button{min-height:52px;border:0;border-radius:var(--r);background:var(--surface);color:var(--ink);font:600 13px/1.2 var(--body);padding:4px 6px;cursor:pointer}
 .quick-log button.pri{background:var(--tint);color:#fff}
 @media (prefers-color-scheme: dark){.quick-log button.pri{color:#000}}
@@ -3310,7 +3311,7 @@ function openAccount(id){
   const n=note(id);
   const rd=readiness(id);
   const noContact = a.suppressed || rd.k==="locked_out";
-  openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button>${loggedToday(id)&&!noContact?`<button class="btn" data-act="visit" data-id="${esc(id)}">Log another</button>`:`<button class="btn primary" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Log visit</button>`}`,
+  openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Add notes</button>`,
     {account:id, brand:true, head:`<button class="iconbtn ${n.today?"on":""}" id="sheetStar" data-star="${esc(id)}" aria-label="Save for today">${starSvg(n.today)}</button><button class="iconbtn" data-act="editacct" data-id="${esc(id)}" aria-label="Edit account">${fmIcon("more",24)}</button>`});
 }
 function accountBody(id){
@@ -3698,7 +3699,7 @@ function openVisit(id, opts={}){
     for(const k of ["kw","install","installTime","installWindow","arrive","devices","retDate","retTime","retEnd","retNote","retReason","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
     V.gates = fd.getAll("gates");
   };
-  openSheet("Log visit", body, `<button class="btn primary block" data-act="savevisit">Save visit</button>`, {back, onOpen(){
+  openSheet("Visit with notes", body, `<button class="btn primary block" data-act="savevisit">Save visit</button>`, {back, onOpen(){
     const f=$("#sheetBody");
     f.onchange = e => { const prev=V.result; read(); if(e.target.name==="result"||e.target.name==="sub"){ if(e.target.name==="result" && prev!==V.result){ V.sub=""; } if(!V.retKind && V.result==="followup") V.retKind="vague"; f.innerHTML=body(); const dn=f.querySelector("#dmName"); if(dn) _naPaint(dn); } };
     const credit = () => { const hint=f.querySelector("#devices")?.parentElement?.querySelector(".hint"); if(hint) hint.textContent=creditHint(V.level,V.devices); };
@@ -5475,7 +5476,7 @@ function quickLogRow(id){
   const lt=loggedToday(id); if(lt) return loggedTodayHtml(id, lt, false);
   const b=(act)=>{ const o=KC_OUT[act]; return `<button class="kc-o" data-qlog="${act}" data-id="${esc(id)}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,26)}<span>${o.t}</span></button>`; };
   const n=S.notes[id];
-  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent")}${b("followup")}${b("not_interested")}${b("optin")}</div>${!n?.existing&&!n?.enroll?`<button class="linkbtn ql-existing" data-act="existing" data-id="${esc(id)}">Already has Duke's thermostat?</button>`:""}`;
+  return `<div class="ql-q">How did it go?</div><div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent")}${b("followup")}${b("not_interested")}${b("optin")}</div><div class="kc-more ql-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-qlog="${k}" data-id="${esc(id)}">${kcSvg(FMI[k==="location_issue"?"closed":"not_eligible"],18)}<span>${t}</span></button>`).join("")}</div>${!n?.existing&&!n?.enroll?`<button class="linkbtn ql-existing" data-act="existing" data-id="${esc(id)}">Already has Duke's thermostat?</button>`:""}`;
 }
 // ---- Pins and clusters ----
 function makePin(id){
