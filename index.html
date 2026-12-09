@@ -5507,31 +5507,6 @@ function pinVisible(id){
 }
 
 // ---- Popup + quick disposition ----
-function pinPopupHtml(id){
-  const a=S.accounts[id], n=S.notes[id], hours=stopHours(id, todayStr(), new Date()), st=accountStatus(id), ps=pinStyle(id), v=lastVisit(id);
-  const brief=n?.brief?.story?.summary, bizType=a.bizType||"";
-  const pillFg = st.k==="enrolled" ? "#1C2022" : "#fff";
-  let lastLine="";
-  if(v){ const days=Math.round((Date.now()-new Date(v.at))/86400000); lastLine=`<div class="fp-meta">${days===0?"Today":days===1?"Yesterday":days+"d ago"} · ${esc(OUTCOMES[v.result]?.label||v.result)}</div>`; }
-  const hoursColor = hours.rank===0?"#1B6B5A":hours.rank<=1?"#5d6f80":hours.rank<=3?"#7A5410":"#9A3324";
-  const ri = (UI.mapRoute?.ids||[]).indexOf(id);
-  return `<div class="fp">
-    <div class="fp-top"><div class="fp-name">${ri>-1?`<span class="fp-num">${ri+1}</span>`:""}${esc(a.name||"(no name)")}</div><span class="fp-pill" style="background:${ps.fill};color:${pillFg}">${esc(PIN_LABEL[st.k]||st.t)}</span></div>
-    <div class="fp-meta">${esc([a.addr,a.city].filter(Boolean).join(", "))}${bizType?" · "+esc(bizType):""}</div>
-    ${lastLine}
-    <div class="fp-hours" style="color:${hoursColor}">${esc(hours.label)}</div>
-    ${st.k==="enrolled" && S.meta.installer?.ll && geoOf(id) ? `<div class="fp-meta">${geoDist(S.meta.installer.ll, geoOf(id)).toFixed(0)} mi from ${esc(S.meta.installer.name||"installer")}'s base${v?.install?` · install ${esc(fmtDate(v.install))}`:""}</div>` : ""}
-    ${brief?`<div class="fp-brief">${esc(clip(brief,120))}</div>`:""}
-    <div class="fp-grid">
-      <button class="pin-quick fq-good" data-pinid="${esc(id)}" data-pinact="optin">${kcSvg(KC_OUT.optin.i,16)} Enrolled</button>
-      <button class="pin-quick fq-plain" data-pinid="${esc(id)}" data-pinact="not_interested">${kcSvg(KC_OUT.not_interested.i,16)} Not interested</button>
-      <button class="pin-quick fq-warn" data-pinid="${esc(id)}" data-pinact="dm_absent">${kcSvg(KC_OUT.dm_absent.i,16)} DM unavailable</button>
-      <button class="pin-quick fq-accent" data-pinid="${esc(id)}" data-pinact="followup">${kcSvg(KC_OUT.followup.i,16)} Follow-up</button>
-    </div>
-    <div class="fp-row"><button class="pin-quick fq-line" data-pinid="${esc(id)}" data-pinact="open">Open full record</button><a class="fq-line" href="${esc(navUrl(geoOf(id)))}" target="_blank" rel="noopener">Directions</a></div>
-    <div class="fp-row" style="margin-top:6px"><a class="fq-line" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener">Street View</a></div>
-  </div>`;
-}
 function navUrl(ll){
   if(!ll) return "#";
   const ios = typeof navigator!=="undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent||"");
