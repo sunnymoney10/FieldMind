@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FieldMind">
@@ -1977,6 +1977,7 @@ function parseCommand(q){
     if(pc) return {label:`Log a ${money$(Number(pc[1]))} paycheck for today`, run:()=>addMoney({kind:"pay", amount:Number(pc[1])}).then(x=>{ render(); toast("Paycheck saved", {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })};
     if(sp && !/route|stop/.test(sp[2]||"")){ const note=(sp[2]||"").trim(), cat=guessMoneyCat(raw); return {label:`Log ${money$(Number(sp[1]))} spent${note?" on "+note:""} · ${MONEY_CATS[cat]}`, run:()=>addMoney({kind:"spend", amount:Number(sp[1]), note, cat}).then(x=>{ render(); toast(`Saved · ${MONEY_CATS[cat]}`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })}; }
     if(/\b(take ?home|how much (did|do) i (make|earn)|my pay|real hourly|per hour)\b/.test(t)) return {label:"Your money: paid, spent, take-home per hour", run:()=>openMoneyList()}; }
+  { const m=t.match(/^(?:stops |leads |show |find )?(?:with |that have )?(?:a )?(\d{3}) (?:number|numbers|area code|phone|phones)$/)||t.match(/^area code (\d{3})$/); if(m) return {label:`Stops with a ${m[1]} number`, run:()=>setAreaCode(m[1])}; }
   if(/\b(clear|cancel|delete) (my |the |today s )?route\b/.test(t)) return {label:"Clear today's route", run:()=>clearRoute()};
   if(/\b(clean ?up|remove|delete|clear) (my |the )?(list|stops|unknocked|test stops|pins)\b/.test(t)) return {label:"Clean up stops you added and never knocked", run:()=>openCleanup()};
   if(/\bedit (my |the )?route\b/.test(t)) return {label:"Edit today's route", run:()=>{ setTab("route"); setTimeout(openRouteEdit,300); }};
@@ -5246,8 +5247,13 @@ function knockAgeOk(id, f=UI.knockAge, now=new Date()){
   const days=(now-new Date(v.at))/864e5;
   return f==="lt30" ? days<=30 : days>=+f.slice(2);
 }
+// Area code of a stop's phone ("252"), for "I remember they had a 252 number". Separate from place search.
+function areaCodeOf(id){ const d=String(S.accounts[id]?.phone||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,""); return d.length>=10 ? d.slice(0,3) : ""; }
+function areaCodeStops(ac){ return Object.keys(S.accounts).filter(id=>areaCodeOf(id)===ac); }
+function setAreaCode(ac){ UI.areaCode=ac||null; mapRefresh(); if(ac){ const n=areaCodeStops(ac).length; toast(`${n} stop${n===1?"":"s"} with a ${ac} number`, {label:"Clear", fn:()=>setAreaCode(null)}); } }
 function pinVisible(id){
   if(!knockAgeOk(id)) return false;
+  if(UI.areaCode && areaCodeOf(id)!==UI.areaCode) return false;
   const sf=UI.mapStatusFilter;
   if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
   if(UI.mapTerritory){
@@ -5940,11 +5946,12 @@ function buildOverlays(){
   const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const qf=(attr,on,label,dot)=>`<button class="fm-chip${on?" on":""}" ${attr} aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
   const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="Search a business or address">${ic(FMI.search,18)}<span>Search a business or address</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic(FMI.add,22)}</button></div>
-    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}</div>
+    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${UI.areaCode?qf('data-acx="1"',true,UI.areaCode+" ✕"):""}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}</div>
     ${UI.knockMenu?`<div class="fm-qf fm-ka" role="group" aria-label="Last knock">${KNOCK_AGES.map(([k,t])=>qf(`data-ka="${k}"`,(UI.knockAge||"")===k,t)).join("")}</div>`:""}`, "fm-head");
   head.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
   head.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; UI.mapPanel=null; mapRefresh(); });
   head.querySelector('[data-af]').addEventListener("click",()=>{ UI.availabilityFilter=open?"all":"open"; haptic(6); render(); setTimeout(()=>drawBizPins(),0); });
+  head.querySelector("[data-acx]")?.addEventListener("click",()=>setAreaCode(null));
   head.querySelectorAll("[data-ka]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.ka; if(k==="menu"){ UI.knockMenu=!UI.knockMenu; } else { UI.knockAge=k; UI.knockMenu=false; } haptic(6); mapRefresh(); }));
   head.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; haptic(6); mapRefresh(); }));
 
@@ -6205,7 +6212,8 @@ function buildSearch(host){
     const bizRow=pq.kind==="biz"?`<button type="button" data-biz="1"><b>${esc(pq.generic||!pq.what?(pq.local?"Local businesses":"Businesses"):pq.what)} ${esc(where)}</b><span>${pq.local?"Local only · ":""}${pq.openNow?"Open now · ":""}Filter by hours, rush, type and your list</span></button>`:"";
     const zipRow=pq.kind==="zip"?`<button type="button" data-zip="1"><b>ZIP ${esc(q)}</b><span>Show the ZIP outline</span></button>`+zipChips():pq.kind==="zips"?`<button type="button" data-zips="1"><b>${pq.zips.length} ZIPs: ${esc(pq.zips.join(" → "))}</b><span>Outlines, your stops in each, route them in this order</span></button>`+zipChips():"";
     const cmd=parseCommand(q), cmdRow=cmd&&pq.kind!=="zips"&&pq.kind!=="zip"?`<button type="button" data-cmd="1" class="cmd"><b>${esc(cmd.label)}</b><span>Tap or press Search</span></button>`:"";
-    show(cmdRow+bizRow+zipRow+(m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Address, town, county or place</span></button>`);
+    const acN=/^\d{3}$/.test(q)?areaCodeStops(q).length:0, acRow=acN?`<button type="button" data-ac="${q}"><b>Stops with a ${q} number</b><span>${acN} on your list</span></button>`:"";
+    show(acRow+cmdRow+bizRow+zipRow+(m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Address, town, county or place</span></button>`);
   };
   inp.addEventListener("input",suggest); inp.addEventListener("focus",suggest);
   box.querySelector(".mic")?.addEventListener("click",()=>listen(inp, t=>{ inp.value=t; inp.dispatchEvent(new Event("input")); box.querySelector("form").requestSubmit(); }));
@@ -6266,6 +6274,7 @@ function buildSearch(host){
     else lookup(pq.kind==="biz" ? pq : null); });
   sr.addEventListener("click",e=>{
     const s=e.target.closest("[data-stop]"); if(s){ show(""); setMapSearch(false); goToStop(s.dataset.stop); return; }
+    const ac=e.target.closest("[data-ac]"); if(ac){ show(""); setMapSearch(false); setAreaCode(ac.dataset.ac); return; }
     const pl=e.target.closest("[data-place]"); if(pl){ show(""); setMapSearch(false); placeChosen(places[+pl.dataset.place]); return; }
     const c=e.target.closest("[data-cat]"); if(c){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(c.dataset.cat==="Local businesses"?"local businesses":c.dataset.cat)); return; }
     if(e.target.closest("[data-biz]")){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(inp.value)); return; }
