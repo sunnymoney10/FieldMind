@@ -1053,6 +1053,67 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .kind-dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:2px}.choice.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .kc-ready{display:flex;flex-direction:column;gap:6px}.kc-rd{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--body);text-align:left;cursor:pointer}
 .kc-rd svg{flex:none;width:22px;height:22px;padding:3px;border-radius:50%;border:1.5px solid var(--line);color:transparent}.kc-rd.on{border-color:#30A46C}.kc-rd.on svg{background:#30A46C;border-color:#30A46C;color:#fff}
+
+/* ===== Design pass: direction, earned color, gestures, wide screens ===== */
+.dir{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:999px;background:rgba(0,0,0,.10);flex:none;transition:transform .15s ease}
+.btn.cta{justify-content:space-between;gap:10px;padding-inline:18px 8px!important;border-radius:999px!important}
+.btn.cta:active .dir{transform:translateX(3px)}
+.btn.cta.quiet{background:transparent!important;color:inherit!important;border:1.5px solid currentColor!important;opacity:.85}
+.btn.cta.quiet .dir{background:transparent}
+.next-up .nu-b .btn{flex:1}
+.today-seg{overflow:visible!important;white-space:nowrap}
+.today-seg button{flex:1 1 auto!important;min-width:0;display:inline-flex!important;align-items:center;justify-content:center;gap:5px;font-size:14px!important;padding:0 4px!important}
+.tbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:rgba(127,127,127,.18);color:var(--muted);font:700 11px/1 var(--body);font-variant-numeric:tabular-nums}
+.tbadge.hot{background:var(--accent);color:#fff}
+@media (max-width:370px){.today-seg button{font-size:13px!important;gap:3px}}
+/* Workday */
+.wd-sub{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.wd-head > div{flex:1;min-width:0}.wd-dot[class*="wk-"]{background:var(--wk)}.wd-link{white-space:nowrap}.sync-card .btn,.btn.primary{white-space:nowrap}
+.wd.live .wd-sub{color:var(--ink);font-weight:600}
+.wd-btn{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px!important;font-size:13px!important}
+.wd-btn .fmi{opacity:.75}
+.wd-btn.on{background:var(--ink)!important;color:var(--bg)!important;box-shadow:0 4px 12px -4px rgba(0,0,0,.35)!important}
+.wd-btn.on .fmi{opacity:1;color:var(--citron,#DCEF55)}
+.wd-bar{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;margin:4px 0 10px;background:var(--bg)}
+.wd-bar span{min-width:4px}
+.wk-field{--wk:#FF3D8C}.wk-drive{--wk:#9DB021}.wk-meeting{--wk:#3A86FF}.wk-break{--wk:#A3A3A3}.wk-admin{--wk:#7C6F64}
+.wd-bar span,.wk-dot{background:var(--wk)}
+.wk-dot{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:5px;vertical-align:1px}
+.wd-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.wd-foot .wd-end{width:auto;margin:0;padding:0 4px}
+.wd-off{margin-left:auto;background:none;border:0;min-height:44px;padding:0 4px;color:var(--muted);font:500 14px var(--body);cursor:pointer}
+/* Stop card gestures */
+.sc{position:relative}
+.sc::before,.sc::after{position:absolute;top:0;height:56px;display:flex;align-items:center;padding:0 18px;font:700 14px var(--body);opacity:0;transition:opacity .12s}
+.sc::before{content:attr(data-swr);left:0;color:#1C2022}
+.sc::after{content:attr(data-swl);right:0;color:#fff}
+.sc.sw-r{background:linear-gradient(90deg,#DCEF55 0 50%,var(--surface) 50%)}
+.sc.sw-l{background:linear-gradient(270deg,#FF3D8C 0 50%,var(--surface) 50%)}
+.sc.sw-r::before,.sc.sw-l::after{opacity:.55}.sc.sw-go::before,.sc.sw-go::after{opacity:1}
+.sc-h{position:relative;z-index:1;background:var(--surface);touch-action:pan-y;transition:transform .2s ease}
+.sc.open .sc-h{border-radius:16px 16px 0 0}
+@media (prefers-reduced-motion:reduce){.sc-h,.dir{transition:none}}
+@media (prefers-color-scheme: dark){
+ .dir{background:rgba(255,255,255,.14)}
+ .btn.primary.cta .dir{background:rgba(0,0,0,.14)}
+ .tbadge{background:rgba(255,255,255,.14);color:#C9CDD0}
+ .wd-btn.on{background:#F1EBDF!important;color:#1C2022!important}
+ .wd-btn.on .fmi{color:#FF3D8C}
+ .wd-bar{background:#2A2F32}
+}
+/* Wide screens: the folding iPhone open, iPad, desktop. Two columns, nothing stretched. */
+@media (min-width:740px){
+ .app,.sheet{max-width:1080px}
+ #view{padding-left:28px;padding-right:28px}
+ .sg:not(.stacked) .sg-cards:has(.sc:nth-child(2)){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+ .sg.fan .sc,.sg:not(.stacked) .sc{margin-bottom:0}
+ .today-pages{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:18px;align-items:start;grid-auto-flow:row dense}
+ .today-pages > *{grid-column:1}
+ .today-pages > .today-h,.today-pages > .today-seg,.today-pages > .t3s,.today-pages > .sg,.today-pages > .sec-empty,.today-pages > .off-card,.today-pages > .btn,.today-pages > .visit-log{grid-column:1 / -1}
+ .today-pages > .wd,.today-pages > #wx{grid-column:2}
+ .today-pages > .wd{grid-row:4 / span 12}
+ .sheet .body{padding-left:28px;padding-right:28px}
+}
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -2074,9 +2135,28 @@ function isOff(date=todayStr()){ return (S.meta.offDays||[]).includes(date); }
 async function setOff(on, date=todayStr()){ const d=new Set((S.meta.offDays||[]).filter(x=>x>=todayStr())); on?d.add(date):d.delete(date); S.meta.offDays=[...d]; try{ await Store.saveMeta(); }catch(e){} render(); toast(on?"Day off. FieldMind stays quiet today.":"Back on. Have a good one."); }
 // Swipe between Today's pages. Horizontal swipes only (a vertical scroll never flips the page).
 const TODAY_PAGES=["day","back","saved","customers"];
+// Stop cards: swipe right to save for today, swipe left to log a knock, double-tap to open the record.
+// The card follows your finger and shows what will happen; let go early and nothing happens.
+function cardSwipeAct(id, dir){
+  const a=S.accounts[id]; if(!a) return;
+  if(dir>0){ const n=note(id); n.today=!n.today; haptic(10); toast(n.today?"Saved for today":"Removed from saves",{label:"Undo",fn:()=>{ n.today=!n.today; Store.saveNote(id).catch(()=>{}); render(); }}); Store.saveNote(id).catch(()=>{}); render(); return; }
+  haptic(10); if(S.notes[id]?.enroll) openAccount(id); else kcStart(id);
+}
+if(typeof document!=="undefined" && document.addEventListener){ let g=null;
+  const reset=el=>{ if(!el) return; el.style.transform=""; el.closest(".sc")?.classList.remove("sw-r","sw-l","sw-go"); };
+  document.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") return; const h=e.target.closest?.(".sc-h"); if(!h || h.closest(".sg.stacked") || UI.sheet && !h.closest(".sheet")) return; g={h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null}; },{passive:true});
+  document.addEventListener("pointermove",e=>{ if(!g) return; const dx=e.clientX-g.x, dy=e.clientY-g.y;
+    if(!g.lock){ if(Math.abs(dx)<10 && Math.abs(dy)<10) return; g.lock=Math.abs(dx)>Math.abs(dy)*1.4?"x":"y"; if(g.lock==="x") g.h.style.transition="none"; }
+    if(g.lock!=="x") return; g.dx=dx; const sc=g.h.closest(".sc"), lim=Math.max(-140,Math.min(140,dx));
+    g.h.style.transform=`translateX(${lim}px)`; sc.classList.toggle("sw-r",dx>0); sc.classList.toggle("sw-l",dx<0); sc.classList.toggle("sw-go",Math.abs(dx)>80); },{passive:true});
+  const end=()=>{ if(!g) return; const {h,id,dx,lock}=g; g=null; h.style.transition=""; reset(h);
+    if(lock==="x"){ UI.swiped=Date.now(); if(Math.abs(dx)>80) cardSwipeAct(id, dx>0?1:-1); } };
+  document.addEventListener("pointerup",end,{passive:true}); document.addEventListener("pointercancel",()=>{ if(g){ g.h.style.transition=""; reset(g.h); g=null; } },{passive:true});
+  document.addEventListener("dblclick",e=>{ const h=e.target.closest?.(".sc-h"); if(!h) return; e.preventDefault(); UI.cardOpen=null; openAccount(h.dataset.sct); });
+}
 function todaySwipe(dir){ const i=TODAY_PAGES.indexOf(UI.todayPage||"day"), j=Math.max(0,Math.min(TODAY_PAGES.length-1,i+dir)); if(j===i) return; UI.todayPage=TODAY_PAGES[j]; UI.todaySlide=dir; haptic(6); render(); window.scrollTo?.(0,0); }
 if(typeof document!=="undefined" && document.addEventListener){ let sx=0, sy=0, on=false;
-  document.addEventListener("touchstart",e=>{ on=UI.tab==="today" && !UI.sheet && !KC.mode && !e.target.closest?.("input,textarea,select,.leaflet-container,[data-noswipe]"); if(on){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; } },{passive:true});
+  document.addEventListener("touchstart",e=>{ on=UI.tab==="today" && !UI.sheet && !KC.mode && !e.target.closest?.("input,textarea,select,.leaflet-container,[data-noswipe],.sc"); if(on){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; } },{passive:true});
   document.addEventListener("touchend",e=>{ if(!on) return; on=false; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.6) todaySwipe(dx<0?1:-1); },{passive:true}); }
 // A thin bar while FieldMind is fetching (research, places, routes, sync): small, but you know it's working.
 const Busy={n:0, el:null, t:null, start(){ this.n++; clearTimeout(this.t); this.t=setTimeout(()=>{ if(this.n>0){ (this.el||=document.getElementById("busy"))?.classList.add("on"); } },250); }, stop(){ this.n=Math.max(0,this.n-1); if(!this.n){ clearTimeout(this.t); (this.el||=document.getElementById("busy"))?.classList.remove("on"); } }};
@@ -2660,9 +2740,11 @@ function viewToday(){
   if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
   // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
   const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length;
-  const seg=(k,t,n)=>`<button data-act="todaypage" data-v="${k}" aria-pressed="${pg===k}">${t}${n?` <span class="muted">${n}</span>`:""}</button>`;
+  // A badge is a count; it turns pink only when something there needs you today.
+  const custNeeds=customers.filter(id=>enrollAction(id)).length, backHot=returnsList().filter(r=>r.overdue||r.due).length;
+  const seg=(k,t,n,hot,lab)=>`<button data-act="todaypage" data-v="${k}" aria-pressed="${pg===k}" aria-label="${esc(lab||t)}">${t}${n?`<span class="tbadge${hot?" hot":""}">${n}</span>`:""}</button>`;
   h=`<div class="today-pages${UI.todaySlide?(UI.todaySlide>0?" slide-l":" slide-r"):""}">`+h; UI.todaySlide=0;
-  h+=`<div class="seg today-seg" role="tablist" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backN)}${seg("saved","Saved",saved.length)}${seg("customers","Customers",customers.length)}</div>`;
+  h+=`<div class="seg today-seg" role="tablist" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backHot||backN,backHot,`Come back: ${backN}${backHot?`, ${backHot} due today`:""}`)}${seg("saved","Saved",saved.length,false,`Saved: ${saved.length}`)}${seg("customers","Customers",custNeeds||customers.length,custNeeds,`Customers: ${customers.length}${custNeeds?`, ${custNeeds} need a step`:""}`)}</div>`;
   if(pg==="back") return h+`<div id="sec-back"></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
   if(pg==="saved"){
     if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
@@ -2677,7 +2759,6 @@ function viewToday(){
     const stage=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return (x?x.t:STAGE_LABEL[e.stage])+(e.install&&e.stage==="install_scheduled"?" · "+fmtDate(e.install):""); };
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="sg fan"><div class="sg-cards">${[...needs,...rest].map(id=>stopCard(id, UI.cardOpen===id, stage(id))).join("")}</div></div>`;
   }
-  if(!isOff()) h+=`<button class="linkbtn off-link" data-act="dayoff" data-v="1">Taking today off?</button>`;
   if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
@@ -2686,8 +2767,8 @@ function viewToday(){
   // Next up
   const nx=nextUpToday(now);
   if(nx){ const a=S.accounts[nx.id];
-    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary" data-open="${esc(nx.id)}">${nx.action==="call"?"Call details":"Text details"}</button>`:`<button class="btn primary" data-act="showonmap" data-id="${esc(nx.id)}">Go</button>`}<button class="btn" data-open="${esc(nx.id)}">Open</button></div></section>`;
-  } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary" data-act="glroute">Open the map</button></div></section>`;
+    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
+  } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
   if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
   else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
   h+=glanceCard(due, saved, now);
@@ -2776,12 +2857,14 @@ function nextStop(){
   const fresh=g.new.filter(ok); if(fresh.length) return {id:pick(fresh), why:here?"Closest to knock":"Next to knock"};
   return null;
 }
+// Buttons say where they take you: → goes deeper in FieldMind, ↗ leaves for another app (Maps, phone).
+function dirMark(k="in"){ const d=k==="out"?"M7 17 17 7M9 7h8v8":"M5 12h14M13 6l6 6-6 6"; return `<span class="dir" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`; }
 function stopCard(id, open, label, toneIn){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id), rd=readiness(id);
   const tone = toneIn ? toneIn : rd.k==="suppressed"||rd.k==="locked_out" ? "bad" : st.k==="returning" ? "info" : st.tone||"";
   const what = label ? label : rd.k==="suppressed" ? "Don't contact" : rd.k==="locked_out" ? "Not eligible yet" : st.k==="new" ? (nice(a.city)||"Not visited") : st.t;
   const addr=[nice(a.addr),nice(a.city)].filter(Boolean).join(", ");
-  let h=`<div class="sc ${open?"open":""} ${tone}" data-sc="${esc(id)}"><button class="sc-h" data-sct="${esc(id)}" aria-expanded="${open}"><span class="sc-dot"></span><span class="sc-t">${esc(nice(a.name)||"(no name)")}</span><span class="sc-w">${esc(what)}</span><span class="sc-chev">${fmIcon("chev",16)}</span></button>`;
+  let h=`<div class="sc ${open?"open":""} ${tone}" data-sc="${esc(id)}" data-swr="${n?.today?"Unsave":"Save"}" data-swl="${n?.enroll?"Open":"Log"}"><button class="sc-h" data-sct="${esc(id)}" aria-expanded="${open}"><span class="sc-dot"></span><span class="sc-t">${esc(nice(a.name)||"(no name)")}</span><span class="sc-w">${esc(what)}</span><span class="sc-chev">${fmIcon("chev",16)}</span></button>`;
   if(open){
     const ll=geoOf(id), dest=[a.addr,a.city,a.state,a.zip].filter(Boolean).join(", "), tel=String(a.myPhone||(a.publicContact!==false?a.phone:"")||"").replace(/[^+\d]/g,"");
     const dir= ll ? navUrl(ll) : "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(dest);
@@ -4729,20 +4812,24 @@ function implausibleDrive(start, end, miles){
 function workdayCard(now=new Date()){
   const date=todayStr(now), es=dayEntries(date), cur=runningEntry(date), t=dayTotals(date,now);
   if(cur?.kind==="drive" && _drive.watch===null && typeof window!=="undefined") setTimeout(()=>startDriveMiles(cur),0);
-  const btn=(k,label)=>`<button class="wd-btn${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}">${label}</button>`;
-  let h=`<section class="wd card"><div class="wd-head"><h2>Workday</h2><button class="wd-link" data-act="wd-add">Add earlier time</button></div>`;
-  if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  const WD_IC={meeting:"person",drive:"route",field:"tap",break:"clock"};
+  const btn=(k,label)=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${label}</span></button>`;
+  const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)} · ${fmtDur(t.work)} worked` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
+  let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div><button class="wd-link" data-act="wd-add">Add time</button></div>`;
+  if(es.length){ const span=es.reduce((m,e)=>m+entryMinutes(e,now),0)||1;
+    h+=`<div class="wd-bar" role="img" aria-label="Today's time by activity">${es.map(e=>`<span class="wk-${esc(e.kind)}" style="flex:${Math.max(entryMinutes(e,now),span/30,1).toFixed(1)}" title="${esc(WORK_KINDS[e.kind]?.t||e.kind)}"></span>`).join("")}</div>`; }
+  if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
   const past=openPastEntry(date);
   if(past) h+=`<div class="wd-warn"><span>${esc(WORK_KINDS[past.e.kind]?.t||past.e.kind)} from ${esc(fmtDate(past.date))} at ${esc(fmtClock(past.e.start))} was never ended.</span><button class="btn primary" data-act="wd-edit" data-date="${esc(past.date)}" data-id="${esc(past.e.id)}">Set its end time</button></div>`;
   const stuck=stillDriving(cur, now);
   if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}">Switch to Field from ${esc(fmtClock(stuck.at))}</button></div>`;
   if(cur?.kind==="drive" && driveMilesSupported() && UI.locState==="denied") h+=`<div class="wd-warn"><span>Miles need your location. Time still counts.</span><button class="btn" data-act="lochelp">Turn on location</button></div>`;
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
-  if(cur) h+=`<button class="wd-end" data-act="wd-end">End day</button>`;
+  h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}${isOff()?"":`<button class="wd-off" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
   if(es.length){
     h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
-    const part=(v,l)=>v?`<span><b>${fmtDur(v)}</b> ${l}</span>`:"";
-    h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving")}${part(t.field,"field")}${part(t.meeting,"meetings")}${part(t.break,"break")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
+    const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
+    h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving","drive")}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
   }
   return h+`</section>`;
 }
@@ -4873,7 +4960,7 @@ document.addEventListener("click", async e => {
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
   const sgt = e.target.closest("[data-sgt]"); if(sgt){ const k=sgt.dataset.sgt; UI.stackOpen={...(UI.stackOpen||{}), [k]:!UI.stackOpen?.[k]}; UI.fanJust=UI.stackOpen[k]?k:null; render(); return; }
   const sgm = e.target.closest("[data-sgmore]"); if(sgm){ const k=sgm.dataset.sgmore; UI.stackLimit={...(UI.stackLimit||{}), [k]:(UI.stackLimit?.[k]||60)+60}; render(); return; }
-  const sct = e.target.closest("[data-sct]"); if(sct){ const id=sct.dataset.sct, sec=sct.closest("[data-sg]"); if(sec && sec.classList.contains("stacked")){ UI.stackOpen={...(UI.stackOpen||{}), [sec.dataset.sg]:true}; UI.fanJust=sec.dataset.sg; } UI.cardOpen = UI.cardOpen===id ? null : id; render(); return; }
+  const sct = e.target.closest("[data-sct]"); if(sct && UI.swiped && Date.now()-UI.swiped<400){ UI.swiped=0; return; } if(sct){ const id=sct.dataset.sct, sec=sct.closest("[data-sg]"); if(sec && sec.classList.contains("stacked")){ UI.stackOpen={...(UI.stackOpen||{}), [sec.dataset.sg]:true}; UI.fanJust=sec.dataset.sg; } UI.cardOpen = UI.cardOpen===id ? null : id; render(); return; }
   const tabBtn = e.target.closest("#view [data-tab], #sheet [data-tab]"); if(tabBtn){ if(UI.sheet) dismissSheet?.(); setTab(tabBtn.dataset.tab); return; }
   const b = e.target.closest("[data-act]"); if(!b) return;
   const id=b.dataset.id, act=b.dataset.act;
