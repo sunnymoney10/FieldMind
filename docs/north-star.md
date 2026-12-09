@@ -12,8 +12,8 @@ First real day: it tracked mileage, dispositions and stats, and held the stops. 
 2. **Car.** "I'm driving." → tracker switches, miles count. *(Built, typed. To build: voice, see below.)*
 3. **Field.** "I'm in the field." *(Built, typed.)*
 4. **Door outcomes by voice.**
-   - "Nobody's here." → pin dispositioned DM unavailable, no follow-up.
-   - "No decision-maker, the manager says they're usually here at 3, no need to schedule." → DM unavailable plus a note and best time 3 PM, no commitment. *(Best time already drives install windows; reuse `parseBestTime`.)*
+   - "Nobody's here." → pin dispositioned DM unavailable, no follow-up. **(Built December 9: said into the map search's mic.)**
+   - "No decision-maker, the manager says they're usually here at 3, no need to schedule." → DM unavailable plus a note and best time 3 PM, no commitment. **(Built December 9: saves the note and best time, sets no follow-up.)**
    - Enrollment: "I need to call one in." → opens the call, and the rep says what happened. Then FieldMind sends the recap, puts it on the install calendar, and moves on. *(Built: card flow, text recap, calendar file. To build: spoken entry.)*
 5. **End of day.** It tracks the drive home, then a briefing and recap. *(Built: day recap, stats. To build: spoken recap.)*
 6. **Next morning, no app open.** A widget says "You've got 3 installs today. Add them to your route?" *(Built in app: install ask mode. To build: Home Screen widget, see limits.)*
