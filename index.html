@@ -452,6 +452,9 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 @media (prefers-color-scheme: dark){.kc-hours.good{color:#81C995}.kc-hours.bad{color:#F28B82}}
 .kc-tip{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:rgba(220,239,85,.22);font-size:15px;line-height:1.4}
 .kc-tip svg{flex-shrink:0;color:#7A8A00;margin-top:1px}.kc-tip.warn{background:rgba(217,48,37,.12)}
+.kc-tip.warn{flex-wrap:wrap;align-items:center}.kc-hint{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.today-seg{margin:0 0 14px;overflow-x:auto;white-space:nowrap}.today-seg button{flex:1 0 auto}
+.re-skip{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface-2)}.re-skip span{font-size:15px}
 @media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
 .kc-q2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 .kc-out{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -1863,6 +1866,20 @@ function openExplain(k, nums){
 // "what does unrecorded mean", "what's MIMO", "define opt-in": answered from the glossary, the screen you came from first.
 // ---- Ask FieldMind: type (or dictate) what you want, not where it is. Runs on the phone, no AI service, no cost. ----
 // Stats and goals for a day, week or month; pull a list; route ZIPs; switch the tracker; how do I…; what does … mean.
+// "today", "tomorrow", "friday", "dec 16", "12/16" → a date string, or "" when it isn't a day.
+function parseDay(q, now=new Date()){
+  const t=norm(q).replace(/^(this|next|on)\s+/,"").trim(), base=new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  if(t==="today") return todayStr(base);
+  if(t==="tomorrow"){ base.setDate(base.getDate()+1); return todayStr(base); }
+  const wd=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"].findIndex(d=>d===t || d.slice(0,3)===t);
+  if(wd>=0){ base.setDate(base.getDate()+((wd-base.getDay()+7)%7)); return todayStr(base); }
+  const mons=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  let m=t.match(/^([a-z]{3})[a-z]*\s+(\d{1,2})$/), mo=-1, day=0;
+  if(m){ mo=mons.indexOf(m[1]); day=+m[2]; } else if((m=t.match(/^(\d{1,2})\s(\d{1,2})$/))){ mo=+m[1]-1; day=+m[2]; }
+  if(mo<0 || mo>11 || day<1 || day>31) return "";
+  const d=new Date(base.getFullYear(), mo, day, 12); if(d<base) d.setFullYear(d.getFullYear()+1);
+  return todayStr(d);
+}
 function periodRange(t, now=new Date()){
   const day=d=>todayStr(d), today=day(now), dow=(now.getDay()+6)%7, monday=addDays(today,-dow);
   if(/\byesterday\b/.test(t)) return {from:addDays(today,-1), to:addDays(today,-1), label:"Yesterday"};
@@ -1923,12 +1940,14 @@ function parseCommand(q){
   if(/\b(clear|cancel|delete) (my |the |today s )?route\b/.test(t)) return {label:"Clear today's route", run:()=>clearRoute()};
   if(/\bedit (my |the )?route\b/.test(t)) return {label:"Edit today's route", run:()=>{ setTab("route"); setTimeout(openRouteEdit,300); }};
   if(/\broute\b/.test(t) && zips.length) return {label:`Route ZIP by ZIP: ${zips.join(" → ")}`, run:()=>{ mapSearchFor(zips.join(" ")); const go=(n=0)=>{ if(UI.mapArea?.zips) routeZips(); else if(n<60) setTimeout(()=>go(n+1),150); }; go(); }};
+  { const m=t.match(/\b(route|plan|map) (my |the )?installs?( (on |for )?(.+))?$/); if(m){ const d=m[5]?parseDay(m[5]):""; if(m[5] && !d) return null;
+    return {label:`Route installs ${d?"on "+fmtDate(d):"on the next install day"}, window by window`, run:()=>routeInstallDay(d)}; } }
   if(/^(plan |make |start |build )?(a |my )?route( me)?( for today)?$/.test(t)) return {label:"Plan a route to the nearest open stops", run:()=>{ setTab("route"); setTimeout(()=>{ _startGPS(); planMapRoute(); },400); }};
   if(/^(open |show )?(the )?(settings|preferences)$/.test(t)) return {label:"Open Settings", run:()=>openSettings()};
   if(/\b(set|change|edit) (my )?(goals?|targets?)\b/.test(t)) return {label:"Set your goals", run:()=>openSettings("goals")};
   if(/\b(goal|goals|target|pace|on track)\b/.test(t)){ const r=periodRange(t.includes("goal")&&!/today|month/.test(t)?"week "+t:t); return {label:`Your goals · ${r.label.toLowerCase()}`, run:()=>openAnswer(`${r.label}: goals`, statsAnswer(r,true))}; }
   if(/\b(stats|numbers|how (am|did|have) i (doing|do|did|been)|how s my|my (day|week|month)|results|production)\b/.test(t)){ const r=periodRange(t); return {label:`Your stats · ${r.label.toLowerCase()}`, run:()=>openAnswer(`${r.label}`, statsAnswer(r,false))}; }
-  if(/\b(go ?backs?|come ?backs?|follow ?ups?|callbacks?|due back)\b/.test(t)) return {label:"Your go-backs", run:()=>{ setTab("today"); setTimeout(()=>document.getElementById("sec-back")?.scrollIntoView({block:"start"}),250); }};
+  if(/\b(go ?backs?|come ?backs?|follow ?ups?|callbacks?|due back)\b/.test(t)) return {label:"Your go-backs", run:()=>{ UI.todayPage="back"; setTab("today"); }};
   const pull=/\b(pull|show|list|find|give me|see)\b/.test(t);
   const knock=t.match(/\bnot (been )?knocked (in |for )?(30|60|90|365) ?days?\b|\b(30|60|90) ?days?\b|\b(a |1 )?year\b/);
   if(pull && (knock || /\bnever knocked|not visited|new\b/.test(t))){ const n=knock?(knock[3]||knock[4]||(knock[5]!==undefined||/year/.test(knock[0])?"365":"")):""; const f=/never knocked|not visited|\bnew\b/.test(t)&&!n?"never":n?("gt"+n):"";
@@ -2457,9 +2476,27 @@ function viewToday(){
   const dateLine=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div><button class="round-btn" data-tab="search" aria-label="Find a stop">${fmIcon("search",20)}</button></div>`;
   if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
+  // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
+  const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length;
+  const seg=(k,t,n)=>`<button data-act="todaypage" data-v="${k}" aria-pressed="${pg===k}">${t}${n?` <span class="muted">${n}</span>`:""}</button>`;
+  h+=`<div class="seg today-seg" role="tablist" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backN)}${seg("saved","Saved",saved.length)}${seg("customers","Customers",customers.length)}</div>`;
+  if(pg==="back") return h+`<div id="sec-back"></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
+  if(pg==="saved"){
+    if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
+    const unb=saved.filter(id=>!S.notes[id]?.brief).length;
+    for(const c of clusters(saved)) h+=`<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span>${c.ids.length}</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`;
+    if(unb) h+=`<button class="btn ghost block" data-act="reqtoday">Copy research request for ${unb} saved stop${unb===1?"":"s"}</button>`;
+    return h;
+  }
+  if(pg==="customers"){
+    if(!customers.length) return h+`<p class="muted small sec-empty">Businesses you enroll show up here with their next step.</p>`;
+    const stagePill=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return `<span class="pill ${x?"warn":""}">${esc(x?x.t:STAGE_LABEL[e.stage])}${e.install&&e.stage==="install_scheduled"?" · "+esc(fmtDate(e.install)):""}</span>`; };
+    const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
+    return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="list">${[...needs,...rest].map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
+  }
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
-  h+=`<div class="t3s">${tile(todayVisits.length,todayVisits.length===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog)}${tile(due.length,"due back",'data-act="todayjump" data-to="sec-back"')}${tile(`${Math.round(st.kw*10)/10}<small>/${tgt}</small>`,"kW this month",'data-act="todayjump" data-to="sec-cust"')}</div>`;
+  h+=`<div class="t3s">${tile(todayVisits.length,todayVisits.length===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog)}${tile(due.length,"due back",'data-act="todaypage" data-v="back"')}${tile(`${Math.round(st.kw*10)/10}<small>/${tgt}</small>`,"kW this month",'data-act="todaypage" data-v="customers"')}</div>`;
   if(UI.todayLog) h+=visitLogHtml();
   // Next up
   const nx=nextUpToday(now);
@@ -2469,19 +2506,6 @@ function viewToday(){
   h+=glanceCard(due, saved, now);
   h+=`<div id="wx">${wxCardHtml()}</div>`;
   h+=workdayCard(now);
-  // Three sections: Come back · Saved · Customers
-  h+=`<div class="section-h" id="sec-back"><h2>Come back</h2><span class="muted">${returnsList().length}</span></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
-  h+=`<div class="section-h"><h2>Saved</h2><span class="muted">${saved.length}</span></div>`;
-  if(saved.length){ const unb=saved.filter(id=>!S.notes[id]?.brief).length;
-    for(const c of clusters(saved)) h+=`<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span>${c.ids.length}</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`;
-    if(unb) h+=`<button class="btn ghost block" data-act="reqtoday">Copy research request for ${unb} saved stop${unb===1?"":"s"}</button>`;
-  } else h+=`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
-  h+=`<div class="section-h" id="sec-cust"><h2>Customers</h2><span class="muted">${customers.length}</span></div>`;
-  if(customers.length){
-    const stagePill=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return `<span class="pill ${x?"warn":""}">${esc(x?x.t:STAGE_LABEL[e.stage])}${e.install&&e.stage==="install_scheduled"?" · "+esc(fmtDate(e.install)):""}</span>`; };
-    const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
-    h+=installsSection(0)+`<div class="list">${[...needs,...rest].map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
-  } else h+=`<p class="muted small sec-empty">Businesses you enroll show up here with their next step.</p>`;
   return h;
 }
 
@@ -2675,6 +2699,9 @@ function settingsHtml(){
     <label>Map</label>${seg("mapBase",S.meta.mapBase==="sat"?"sat":"map",[["map","Street"],["sat","Satellite"]])}
     <label class="check"><input type="checkbox" id="set_bizpins" ${bizPinsOn()?"checked":""}><span>Show businesses that aren't on your list when zoomed in</span></label>
     ${(S.meta.recentZips||[]).length?`<label>Recent ZIPs</label><p class="small">${esc(S.meta.recentZips.join(" · "))} <button class="linkbtn" data-act="setclearzips">Clear</button></p>`:""}
+    <label>Fuel <small class="muted">so routes can weigh a drive against what a stop is worth</small></label>
+    <div class="row" style="gap:10px;flex-wrap:nowrap"><label style="flex:1">MPG<input id="set_mpg" type="number" inputmode="decimal" min="5" max="80" value="${esc(S.meta.mpg||25)}"></label><label style="flex:1">Gas $/gal<input id="set_gas" type="number" inputmode="decimal" step="0.01" min="1" max="10" value="${esc(S.meta.gas||3.2)}"></label><label style="flex:1">Skip stops adding over (mi)<input id="set_detour" type="number" inputmode="decimal" min="1" max="30" value="${esc(S.meta.maxDetour||4)}"></label></div>
+    <label class="check"><input type="checkbox" id="set_rinst" ${S.meta.routeInstalls!==false?"checked":""}><span>Put today's installs on my route, in their window</span></label>
     <div class="row"><button class="btn" data-act="instedit">${S.meta.installer?"Installer: "+esc(S.meta.installer.name||"Installer"):"Add your installer"}</button></div>
   </section>
   <section id="set-enroll"><h3>Enrollment</h3>
@@ -3610,7 +3637,8 @@ function openVisit(id, opts={}){
     if(V.result==="optin") h += `<div class="field"><span class="lab">Participation level</span>${radios("level",{"50":"50%","75":"75%"},V.level)}</div>
       <div class="field"><label for="devices">Thermostats (devices)</label><input id="devices" name="devices" type="number" min="1" step="1" inputmode="numeric" value="${esc(V.devices)}"><span class="hint">${creditHint(V.level,V.devices)}</span></div>
       <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="kw">kW (if known)</label><input id="kw" name="kw" type="number" step="0.1" inputmode="decimal" value="${esc(V.kw)}"></div><div class="field" style="flex:1"><label for="install">Install date</label><input id="install" name="install" type="date" value="${esc(V.install)}"></div></div>
-      <div class="field"><label for="installTime">Install time (if set)</label><input id="installTime" name="installTime" type="time" value="${esc(V.installTime||"")}"></div>`;
+      <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="installWindow">Install window</label><select id="installWindow" name="installWindow"><option value="">Not set</option>${INSTALL_WINDOWS.map(w=>`<option value="${w.k}" ${(V.installWindow||installWindow({installTime:V.installTime})?.k)===w.k?"selected":""}>${w.t}</option>`).join("")}</select></div><div class="field" style="flex:1"><label for="arrive">Customer there from</label><input id="arrive" name="arrive" type="time" value="${esc(V.arrive||"")}"></div></div>
+      ${(c=>c.ok?"":`<p class="small" style="color:var(--warn);margin:0">${esc(c.msg)}</p>`)(windowCheck(V.installWindow, V.arrive))}`;
     if(V.result){
       const wantsReturn = RETURNABLE.has(V.result) || RETURNABLE.has(V.sub);
       const retHtml = `<div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="retDate">Come back</label><input id="retDate" name="retDate" type="date" value="${esc(V.retDate)}"></div><div class="field" style="flex:1"><label for="retTime">Time</label><input id="retTime" name="retTime" type="time" value="${esc(V.retTime)}"></div></div>`;
@@ -3643,7 +3671,7 @@ function openVisit(id, opts={}){
     const f=$("#vform"); if(!f) return;
     const fd=new FormData(f);
     for(const k of ["result","sub","level","retKind","retMethod","briefUsed","occMatch","routeSeen"]) V[k]=fd.get(k)||"";
-    for(const k of ["kw","install","installTime","devices","retDate","retTime","retEnd","retNote","retReason","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
+    for(const k of ["kw","install","installTime","installWindow","arrive","devices","retDate","retTime","retEnd","retNote","retReason","dmName","dmRole","dmBest","minutes","notes"]) if(fd.has(k)) V[k]=fd.get(k);
     V.gates = fd.getAll("gates");
   };
   openSheet("Log visit", body, `<button class="btn primary block" data-act="savevisit">Save visit</button>`, {back, onOpen(){
@@ -3664,7 +3692,7 @@ function openVisit(id, opts={}){
     if(SUBS[V.result] && !V.sub){ toast("Pick the detail behind that outcome."); return; }
     const v = {id:uid(), discovery:{...discoveryOf(_a)}, at:new Date().toISOString(), result:V.result, sub:V.sub, gates:V.gates, minutes:V.minutes!=="" && Number.isFinite(Number(V.minutes)) && Number(V.minutes)>=0 ? Number(V.minutes) : null, notes:V.notes.trim()};
     if(V.briefUsed||V.occMatch||V.routeSeen) v.fieldCheck = {briefUsed:V.briefUsed||"", occMatch:V.occMatch||"", routeSeen:V.routeSeen||"", briefRoute:n.brief?.decision?.route||"", briefOccupant:n.brief?.occupant?.name||"", briefResearchedAt:n.brief?.researchedAt||""};
-    if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; v.devices=Math.max(0,Math.round(Number(V.devices)||0))||""; if(V.installTime) v.installTime=V.installTime; }
+    if(V.result==="optin"){ v.level=V.level; v.kw=V.kw?Number(V.kw):""; v.install=V.install; v.devices=Math.max(0,Math.round(Number(V.devices)||0))||""; if(V.installTime) v.installTime=V.installTime; if(V.installWindow) v.installWindow=V.installWindow; if(isClockTime(V.arrive)) v.arrive=V.arrive; }
     if(V.retEnd && (!V.retDate || V.retKind!=="window" || !V.retTime || V.retEnd<=V.retTime)){
       toast("Choose a dated availability window with an earlier start.");return;
     }
@@ -4425,6 +4453,8 @@ document.addEventListener("click", async e => {
   else if(act==="sethow"){ const h=HOWTO[+b.dataset.i]; if(h) openSheet(h.q, ()=>`<div class="answer"><p>${esc(h.a)}</p>${h.act?`<button class="btn" data-act="howgo" data-v="${h.act[0]}">${esc(h.act[1])}</button>`:""}</div>`, "", {back:()=>openSettings("help")}); }
   else if(act==="settips"){ S.meta.nudged={}; S.meta.coachSeen=false; Store.saveMeta().catch(()=>{}); toast("Tips will show again"); }
   else if(act==="howgo"){ closeSheet(); const v=b.dataset.v; if(v==="addbiz"){ setTab("route"); setTimeout(()=>openAccountForm(null),300); } else setTab(v==="you"?"more":v); }
+  else if(act==="routeaddback") routeAddBack();
+  else if(act==="routeinstalls") routeInstallDay(b.dataset.date||"");
   else if(act==="routeunadd") routeUnadd();
   else if(act==="routeoff"){ removeFromRoute(id); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet(); }
   else if(act==="routeup"){ const ids=UI.mapRoute?.ids||[], i=ids.indexOf(id); if(i>0){ [ids[i-1],ids[i]]=[ids[i],ids[i-1]]; saveRoute(); mapRefresh(); UI.sheet?.refresh?.(); } }
@@ -4445,7 +4475,8 @@ document.addEventListener("click", async e => {
   else if(act==="homescreen") openHomeScreenHelp();
   else if(act==="homedone"){ S.meta.homeHintDone=true; Store.saveMeta().catch(()=>{}); dismissSheet(); }
   else if(act==="todaylog"){ UI.todayLog=!UI.todayLog; if(!UI.todayLog){ UI.logOut=""; UI.logSub=""; UI.logDay=""; } render(); }
-  else if(act==="todayjump") document.getElementById(b.dataset.to)?.scrollIntoView({behavior:"smooth",block:"start"});
+  else if(act==="todayjump"){ UI.todayPage={"sec-back":"back","sec-cust":"customers"}[b.dataset.to]||"day"; render(); window.scrollTo?.(0,0); }
+  else if(act==="todaypage"){ UI.todayPage=b.dataset.v; render(); window.scrollTo?.(0,0); }
   else if(act==="showonmap") showOnMap(id);
   else if(act==="existing") openExisting(id);
   else if(act==="saveexisting") saveExisting(id);
@@ -4603,6 +4634,8 @@ document.addEventListener("change", async e => {
   if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
+  if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
+  if(e.target.id==="set_rinst"){ S.meta.routeInstalls=e.target.checked; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
@@ -4774,6 +4807,21 @@ function planRoute(start, stops){
       const delta=d(i-1,k)+(tail?d(i,k+1):0)-d(i-1,i)-(tail?d(k,k+1):0);
       if(delta < -1e-9){ const seg=P.slice(i,k+1).reverse(); P.splice(i,seg.length,...seg); improved=true; }
     }
+    // Or-opt: lift a run of 1–3 stops out and drop it where it costs the fewest miles (catches the doubling-back 2-opt misses).
+    const dd=(a,b)=>D[a.k*N+b.k];
+    for(let len=1; len<=3; len++) for(let i=1; i+len<=P.length; i++){
+      const seg=P.slice(i,i+len), prev=P[i-1], next=P[i+len];
+      const gain=dd(prev,seg[0])+(next?dd(seg[len-1],next)-dd(prev,next):0);
+      const R=P.slice(0,i).concat(P.slice(i+len));
+      let best=1e-9, bq=-1, rev=false;
+      for(let q=0; q<R.length; q++){ if(q===i-1) continue;
+        const a=R[q], b=R[q+1], base=b?dd(a,b):0;
+        const fwd=dd(a,seg[0])+(b?dd(seg[len-1],b):0)-base, bwd=dd(a,seg[len-1])+(b?dd(seg[0],b):0)-base;
+        if(gain-fwd>best){ best=gain-fwd; bq=q; rev=false; }
+        if(len>1 && gain-bwd>best){ best=gain-bwd; bq=q; rev=true; }
+      }
+      if(bq>=0){ if(rev) seg.reverse(); R.splice(bq+1,0,...seg); P.splice(0,P.length,...R); improved=true; }
+    }
   }
   return (start ? P.slice(1) : P).map(s=>s.id);
 }
@@ -4883,6 +4931,56 @@ function fitDay(start, ordered, mustKeep=new Set()){
   }
   return {ids:out, minutes:Math.round(t)};
 }
+// ---- Fuel: what the route costs to drive, and which stops aren't worth the drive where they fall on it ----
+const ROAD=1.3; // roads aren't straight lines
+function fuelPerMile(){ const mpg=Number(S.meta.mpg)>0?Number(S.meta.mpg):25, gas=Number(S.meta.gas)>0?Number(S.meta.gas):3.2; return gas/mpg; }
+function routeMiles(start, ids){ return pathMiles(start, ids.map(geoOf).filter(Boolean))*ROAD; }
+function fuelText(mi){ return mi<1 ? "under a mile of driving" : `${Math.round(mi)} mi · about $${(mi*fuelPerMile()).toFixed(2)} in gas`; }
+// Drop the stop that adds the most driving, again and again, while it adds more than maxMi road miles to the route.
+// A cluster survives (its neighbors make each one cheap); a lone stop out of the way doesn't. Commitments always stay.
+function pruneDetours(start, ids, keep=new Set(), maxMi=Number(S.meta.maxDetour)>0?Number(S.meta.maxDetour):4){
+  const out=ids.slice(), skipped=[];
+  for(;;){
+    let worst=-1, wm=0;
+    out.forEach((id,i)=>{ if(keep.has(id)) return; const p=i?geoOf(out[i-1]):start, c=geoOf(id), n=i+1<out.length?geoOf(out[i+1]):null; if(!c || (!p&&!n)) return;
+      const extra=((p?geoDist(p,c):0)+(n?geoDist(c,n):0)-(p&&n?geoDist(p,n):0))*ROAD; if(extra>wm){ wm=extra; worst=i; } });
+    if(worst<0 || wm<=maxMi) break;
+    skipped.push({id:out[worst], mi:Math.round(wm*10)/10}); out.splice(worst,1);
+  }
+  return {ids:out, skipped};
+}
+// Today's commitments: go-backs due (timed ones become a window to hit) and installs you're meeting (their window).
+function routeCommitments(date=todayStr()){
+  const out=[];
+  for(const id of Object.keys(S.accounts)){
+    const ll=geoOf(id), n=S.notes[id], a=S.accounts[id]; if(!ll || !n || a.suppressed) continue;
+    const r=n.ret, e=n.enroll;
+    if(r && r.status!=="done" && r.date && r.date<=date && !visitedToday(id)){
+      const timed=r.date===date && isClockTime(r.time);
+      out.push({id, ll, kind:"goback", open:timed?clockMin(r.time)-15:null, close:timed?(isClockTime(r.endTime)?clockMin(r.endTime):clockMin(r.time)+30):null, when:timed?displayClock(r.time):(r.date<date?"overdue":"today")});
+    } else if(S.meta.routeInstalls!==false && e?.install===date && ["confirmed","install_scheduled"].includes(e.stage)){
+      const w=installWindow(e); out.push({id, ll, kind:"install", open:w?clockMin(w.start):null, close:w?clockMin(w.end):null, when:w?w.t:installWhen(e)||"install"});
+    }
+  }
+  return out;
+}
+// A day of installs: window by window (8–11, then 11–2, then 2–5), the shortest drive inside each window.
+function installDayRoute(date, from=null){
+  const ids=Object.keys(S.accounts).filter(id=>{ const e=S.notes[id]?.enroll; return e?.install===date && ["agreed","submitted","confirmed","install_scheduled"].includes(e.stage) && geoOf(id); });
+  const slot=id=>{ const w=installWindow(S.notes[id].enroll); return w?INSTALL_WINDOWS.indexOf(w):INSTALL_WINDOWS.length; };
+  let cur=from, order=[];
+  for(let k=0;k<=INSTALL_WINDOWS.length;k++){ const grp=ids.filter(id=>slot(id)===k); if(!grp.length) continue;
+    const part=planRoute(cur, grp.map(id=>({id, ll:geoOf(id)}))); order=order.concat(part); cur=geoOf(part[part.length-1]); }
+  return order;
+}
+function routeInstallDay(date){
+  if(!date){ const next=upcomingInstalls()[0]; date=next?S.notes[next].enroll.install:""; }
+  const snap=routeSnapshot(), ids=installDayRoute(date, _gpsLast||null);
+  if(!ids.length){ toast(date?`No installs with a map pin on ${fmtDate(date)}.`:"No upcoming installs."); return; }
+  UI.mapRoute={ids, installDay:date, miles:routeMiles(_gpsLast||null, ids)}; saveRoute(); if(UI.tab!=="route") setTab("route");
+  setTimeout(()=>{ try{ mapRefresh(); _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf)), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:15}); }catch(e){} }, 300);
+  toast(`Installs ${fmtDate(date)} · ${ids.length} stop${ids.length===1?"":"s"} by window · ${fuelText(UI.mapRoute.miles)}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+}
 
 const PIN_STYLES = {
   new:       { fill:"#8fa1b3", border:"#fff",    rm:1,    op:0.9 },
@@ -4985,9 +5083,9 @@ const STAGE_LABEL=Object.fromEntries(ENROLL_STAGES);
 const CREDIT_CHECK_DAYS=60; // about two billing cycles after install (field guidance, not program policy)
 function enrollNext(e){ const i=ENROLL_STAGES.findIndex(s=>s[0]===e?.stage); return i>=0 && i<ENROLL_STAGES.length-1 ? ENROLL_STAGES[i+1] : null; }
 function startEnrollment(n, v){
-  if(n.enroll) { if(v.install && !n.enroll.install){ n.enroll.install=v.install; if(v.installTime) n.enroll.installTime=v.installTime; } return; }
+  if(n.enroll) { if(v.install && !n.enroll.install){ n.enroll.install=v.install; if(v.installTime) n.enroll.installTime=v.installTime; if(v.installWindow) n.enroll.installWindow=v.installWindow; if(v.arrive) n.enroll.arrive=v.arrive; } return; }
   const at=v.at||new Date().toISOString(), stage=v.install?"install_scheduled":"agreed";
-  n.enroll={stage, install:v.install||"", installTime:v.installTime||"", devices:v.devices||"", level:v.level||"", history:[{stage:"agreed",at}].concat(stage!=="agreed"?[{stage,at}]:[])};
+  n.enroll={stage, install:v.install||"", installTime:v.installTime||"", ...(v.installWindow?{installWindow:v.installWindow}:{}), ...(v.arrive?{arrive:v.arrive}:{}), devices:v.devices||"", level:v.level||"", history:[{stage:"agreed",at}].concat(stage!=="agreed"?[{stage,at}]:[])};
   if(v.byok) n.enroll.byok=v.byok;
   if(v.upgrade) n.enroll.upgrade=v.upgrade;
 }
@@ -5066,18 +5164,44 @@ function icsFor(title, date, desc, loc, time="", endTime=""){
 function downloadIcs(name, text){
   try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/calendar"})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Calendar file ready. Open it to add the event."); }catch(e){ toast("Couldn't make the calendar file."); }
 }
+// ---- Install windows: the tech books 8–11, 11–2 or 2–5. A window only works if someone is there when it opens. ----
+const INSTALL_WINDOWS=[{k:"am",t:"8–11 AM",start:"08:00",end:"11:00"},{k:"mid",t:"11 AM–2 PM",start:"11:00",end:"14:00"},{k:"pm",t:"2–5 PM",start:"14:00",end:"17:00"}];
+const WINDOW_GRACE=30; // minutes a tech can reasonably wait at the start of a window
+const clockMin=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3,5));
+function installWindow(e){
+  if(!e) return null;
+  const w=INSTALL_WINDOWS.find(x=>x.k===e.installWindow); if(w) return w;
+  return isClockTime(e.installTime) ? INSTALL_WINDOWS.find(x=>e.installTime>=x.start && e.installTime<x.end)||null : null; // older records kept a clock time
+}
+function installWhen(e){ const w=INSTALL_WINDOWS.find(x=>x.k===e?.installWindow); return w ? w.t : isClockTime(e?.installTime) ? displayClock(e.installTime) : ""; }
+// The first window that opens when (or shortly before) the customer is actually there.
+function windowFor(arrive){ return isClockTime(arrive) ? INSTALL_WINDOWS.find(w=>clockMin(arrive)-clockMin(w.start)<=WINDOW_GRACE)||null : null; }
+function windowCheck(k, arrive){
+  const w=INSTALL_WINDOWS.find(x=>x.k===k); if(!w || !isClockTime(arrive)) return {ok:true};
+  const wait=clockMin(arrive)-clockMin(w.start); if(wait<=WINDOW_GRACE) return {ok:true};
+  const suggest=windowFor(arrive);
+  const msg=`They're not there until ${displayClock(arrive)}. In the ${w.t} window the tech waits ${fmtDur(wait)}, and the next install runs late.`;
+  return {ok:false, wait, suggest, msg: msg+(suggest?` Book ${suggest.t}.`:" No window fits: ask who can let the tech in earlier.")};
+}
+// How full each window is on a day, so a rep doesn't stack three installs into one.
+function windowLoad(date, skipId){
+  const load={}; if(!date) return load;
+  for(const id of Object.keys(S.accounts)){ if(id===skipId) continue; const e=S.notes[id]?.enroll; if(e?.install!==date || !["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)) continue; const w=installWindow(e); if(w) load[w.k]=(load[w.k]||0)+1; }
+  return load;
+}
 // ---- Installs on the phone's calendar ----
 function installEvent(id){
   const a=S.accounts[id], e=S.notes[id]?.enroll; if(!a||!e?.install) return null;
   const dm=S.notes[id]?.dm, d=Number(e.devices)||0;
   const desc=[`EnergyWise Business install${d?` · ${d} thermostat${d===1?"":"s"}`:""}${e.level?` · ${e.level}%`:""}`, dm?.name?`Contact: ${dm.name}${dm.role?" ("+dm.role+")":""}`:"", a.phone?`Phone: ${a.phone}`:"", S.meta.installer?.name?`Installer: ${S.meta.installer.name}`:""].filter(Boolean).join("\n");
-  return {title:`Install: ${a.name}`, date:e.install, time:e.installTime||"", desc, loc:[a.addr,a.city,a.zip].filter(Boolean).join(", ")};
+  const w=INSTALL_WINDOWS.find(x=>x.k===e.installWindow); // an older record's exact time stays exact
+  return {title:`Install: ${a.name}`, date:e.install, time:w?w.start:(e.installTime||""), end:w?w.end:"", desc:desc+(isClockTime(e.arrive)?`\nCustomer there from ${displayClock(e.arrive)}`:""), loc:[a.addr,a.city,a.zip].filter(Boolean).join(", ")};
 }
-function addInstallToCalendar(id){ const ev=installEvent(id); if(ev) downloadIcs(`install-${ev.date}.ics`, icsFor(ev.title, ev.date, ev.desc, ev.loc, ev.time)); }
+function addInstallToCalendar(id){ const ev=installEvent(id); if(ev) downloadIcs(`install-${ev.date}.ics`, icsFor(ev.title, ev.date, ev.desc, ev.loc, ev.time, ev.end)); }
 function upcomingInstalls(){
   const t=todayStr();
   return Object.keys(S.accounts).filter(id=>{ const e=S.notes[id]?.enroll; return e?.install && e.stage==="install_scheduled" && e.install>=t; })
-    .sort((x,y)=>(S.notes[x].enroll.install+(S.notes[x].enroll.installTime||"")).localeCompare(S.notes[y].enroll.install+(S.notes[y].enroll.installTime||"")));
+    .sort((x,y)=>{ const k=id=>{ const e=S.notes[id].enroll; return e.install+(installWindow(e)?.start||e.installTime||""); }; return k(x).localeCompare(k(y)); });
 }
 // Every upcoming install in one calendar file.
 function addAllInstallsToCalendar(){
@@ -5089,8 +5213,9 @@ function addAllInstallsToCalendar(){
 function installsSection(limitDays){
   const t=todayStr(), ids=upcomingInstalls().filter(id=>!limitDays || (new Date(S.notes[id].enroll.install+"T12:00:00")-new Date(t+"T12:00:00"))/86400000<=limitDays);
   if(!ids.length) return "";
-  const pill=id=>{ const e=S.notes[id].enroll; return `<span class="pill ${e.install===t?"warn":""}">${e.install===t?"Today":fmtDate(e.install)}${e.installTime?" "+esc(e.installTime):""}${e.devices?` · ${esc(e.devices)}×`:""}</span>`; };
-  return `<div class="section-h"><h2>Upcoming installs</h2><button class="btn ghost" data-act="allinstallics">Add all to calendar</button></div><div class="list">${ids.map(id=>accountRow(id,pill(id))).join("")}</div>`;
+  const pill=id=>{ const e=S.notes[id].enroll; return `<span class="pill ${e.install===t?"warn":""}">${e.install===t?"Today":fmtDate(e.install)}${installWhen(e)?" · "+esc(installWhen(e)):""}${e.devices?` · ${esc(e.devices)}×`:""}</span>`; };
+  const first=S.notes[ids[0]].enroll.install;
+  return `<div class="section-h"><h2>Upcoming installs</h2><button class="btn ghost" data-act="allinstallics">Add all to calendar</button></div><button class="btn block" data-act="routeinstalls" data-date="${esc(first)}">Route ${first===t?"today's":esc(fmtDate(first))} installs by window</button><div class="list">${ids.map(id=>accountRow(id,pill(id))).join("")}</div>`;
 }
 // ---- First bill credit: what the customer actually saw, dated. This is the proof the enrollment paid off. ----
 function expectedCredit(e){ const per=SUMMER_CREDIT[e?.level], d=Number(e?.devices)||0; return per&&d?per*d:null; }
@@ -5212,7 +5337,7 @@ function labelHtml(id, kind){
   let body="";
   if(kind==="install" && e?.install){
     const d=Number(e.devices)||0;
-    body=`<div class="lb-big">Thermostat install</div><div class="lb-when">${esc(new Date(e.install+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}))}${e.installTime?` · ${esc(displayClock(e.installTime))}`:""}</div>
+    body=`<div class="lb-big">Thermostat install</div><div class="lb-when">${esc(new Date(e.install+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}))}${installWhen(e)?` · ${esc(installWhen(e))}`:""}</div>
       <div class="lb-line">${d?`${d} thermostat${d===1?"":"s"}`:""}${d&&e.level?" · ":""}${e.level?`${esc(e.level)}% cycling`:""}${expectedCredit(e)?` · about $${expectedCredit(e)}/yr in bill credits`:""}</div>
       <div class="lb-line">Duke Energy EnergyWise Business · 866-821-8423</div>`;
   } else if(kind==="followup" && r?.date){
@@ -5243,7 +5368,7 @@ function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
   const i=ENROLL_STAGES.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
   const steps=ENROLL_STAGES.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
-  return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${isClockTime(e.installTime)?" at "+esc(displayClock(e.installTime)):""}`:""}</div>
+  return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${installWhen(e)?" · "+esc(installWhen(e)):""}${isClockTime(e.arrive)?" · there from "+esc(displayClock(e.arrive)):""}`:""}</div>
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     ${byokLabel(e)?`<p class="small" style="margin:4px 0 0">${esc(byokLabel(e))}</p>`:""}
     ${S.accounts[id]?.otherOf&&S.accounts[S.accounts[id].otherOf]?`<p class="small muted" style="margin:4px 0 0">Same owner as <button class="linkbtn" data-open="${esc(S.accounts[id].otherOf)}">${esc(nice(S.accounts[S.accounts[id].otherOf].name))}</button></p>`:""}
@@ -5391,12 +5516,21 @@ async function routeUnadd(){
   saveRoute(); placeAllStops(); mapRefresh(); drawBizPins(); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet();
   toast(`${ids.length} taken off your list`, {label:"Undo", fn:async()=>{ S={...S, accounts:{...S.accounts, ...accts}}; Object.assign(S.notes, notes); try{ await Store.saveAccounts(); for(const id of Object.keys(notes)) await Store.saveNote(id); }catch(e){} for(const id of ids) if(!_fmIds.includes(id)) _fmIds.push(id); restoreRoute(snap); placeAllStops(); }});
 }
+// Why a stop is pinned to the day: a go-back time or an install window.
+function routeTag(id){
+  const n=S.notes[id], r=n?.ret, e=n?.enroll, t=todayStr(), day=UI.mapRoute?.installDay||t;
+  if(e?.install===day && (UI.mapRoute?.installDay || ["confirmed","install_scheduled"].includes(e.stage))) return "Install "+(installWhen(e)||"");
+  if(r && r.status!=="done" && r.date && r.date<=t) return r.date<t?"Go-back overdue":isClockTime(r.time)?"Go-back "+displayClock(r.time):"Go-back today";
+  return "";
+}
 function openRouteEdit(){
   const body=()=>{ const ids=UI.mapRoute?.ids||[], m=routeMode();
     return `<div class="stack">
     <div class="seg route-mode" role="group" aria-label="How to work it"><button class="${m==="exact"?"on":""}" data-act="routemode" data-v="exact" aria-pressed="${m==="exact"}"><b>Route</b><span>Hit exactly these stops</span></button><button class="${m==="beacon"?"on":""}" data-act="routemode" data-v="beacon" aria-pressed="${m==="beacon"}"><b>Beacons</b><span>Work the strip around each, then the next</span></button></div>
+    ${ids.length?`<p class="small muted" style="margin:0">${UI.mapRoute?.installDay?`Installs ${esc(fmtDate(UI.mapRoute.installDay))}, window by window · `:""}${esc(fuelText(routeMiles(_gpsLast||null, ids)))}</p>`:""}
+    ${(r=>r?.skipped?.length?`<div class="re-skip"><span>Left off ${r.skipped.length} stop${r.skipped.length===1?"":"s"} not worth the drive${r.skipMi?` (+${r.skipMi} mi)`:""}</span><button class="btn" data-act="routeaddback">Add back</button></div>`:"")(UI.mapRoute)}
     ${(n=>n?`<button class="btn" data-act="routeunadd">Also take the ${n} business${n===1?"":"es"} this route added off your list</button>`:"")(routeUntouchedAdds().length)}
-    ${ids.length?`<ol class="re-list">${ids.map((id,i)=>`<li><span class="re-n">${i+1}</span><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id]?.name||""))}</b><small>${esc([S.accounts[id]?.addr,S.accounts[id]?.city].filter(Boolean).join(", "))}</small></button>${i?`<button class="re-b" data-act="routeup" data-id="${esc(id)}" aria-label="Move up">↑</button>`:"<span></span>"}<button class="re-b" data-act="routeoff" data-id="${esc(id)}" aria-label="Remove ${esc(nice(S.accounts[id]?.name||""))} from the route">✕</button></li>`).join("")}</ol>`:`<p class="muted">No stops on today's route.</p>`}
+    ${ids.length?`<ol class="re-list">${ids.map((id,i)=>`<li><span class="re-n">${i+1}</span><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id]?.name||""))}</b><small>${esc([routeTag(id),S.accounts[id]?.addr,S.accounts[id]?.city].filter(Boolean).join(" · "))}</small></button>${i?`<button class="re-b" data-act="routeup" data-id="${esc(id)}" aria-label="Move up">↑</button>`:"<span></span>"}<button class="re-b" data-act="routeoff" data-id="${esc(id)}" aria-label="Remove ${esc(nice(S.accounts[id]?.name||""))} from the route">✕</button></li>`).join("")}</ol>`:`<p class="muted">No stops on today's route.</p>`}
     </div>`; };
   openSheet(`Today's route · ${(UI.mapRoute?.ids||[]).length} stops`, body, UI.mapRoute?.ids?.length?`<button class="btn danger" data-act="routeclear">Clear route</button><button class="btn primary" data-act="closesheet">Done</button>`:"", {route:true});
 }
@@ -5411,20 +5545,32 @@ function loadRoute(){
   if(UI.mapRoute && !UI.mapRoute.ids.length) UI.mapRoute=null;
 }
 function planMapRoute(quiet){
-  const cands=_fmIds.filter(id=>pinVisible(id) && routeCandidate(id)).map(id=>({id, ll:geoOf(id)}));
-  if(!cands.length){ toast("No open, unworked stops in view. Clear a filter or pick another area."); return; }
-  // A day's route: come-backs due today plus the nearest open stops, ordered, then trimmed to a working day of time.
-  const from=_gpsLast||_center(), today=todayStr();
-  const due=c=>{ const r=S.notes[c.id]?.ret?.date; return r && r<=today ? 0 : 1; };
-  const capped=cands.map(c=>({...c, dd:geoDist(from,c.ll)})).sort((a,b)=>due(a)-due(b) || a.dd-b.dd).slice(0,ROUTE_MAX);
-  const byId=Object.fromEntries(capped.map(c=>[c.id,c])), mustKeep=new Set(capped.filter(c=>!due(c)).map(c=>c.id));
-  const day=fitDay(_gpsLast||null, planRoute(_gpsLast, capped).map(id=>byId[id]), mustKeep), ids=day.ids;
-  UI.mapRoute={ids, of:cands.length, minutes:day.minutes, grow:_geoQueue.length>0}; saveRoute();
+  const from=_gpsLast||_center(), today=todayStr(), now=new Date();
+  // Commitments first: they stay on whatever else happens. Then the nearest open stops in view.
+  const commit=routeCommitments(today), keep=new Set(commit.map(c=>c.id));
+  const cands=_fmIds.filter(id=>!keep.has(id) && pinVisible(id) && routeCandidate(id)).map(id=>({id, ll:geoOf(id)}));
+  if(!cands.length && !commit.length){ toast("No open, unworked stops in view. Clear a filter or pick another area."); return; }
+  const capped=cands.map(c=>({...c, dd:geoDist(from,c.ll)})).sort((a,b)=>a.dd-b.dd).slice(0,Math.max(0,ROUTE_MAX-commit.length));
+  const stops=[...commit, ...capped], byId=Object.fromEntries(stops.map(c=>[c.id,c]));
+  const timed=commit.some(c=>c.open!=null || c.close!=null);
+  const order=timed ? planTimedRoute(_gpsLast||null, stops.map(c=>({...c})), now.getHours()*60+now.getMinutes(), {mph:DAY.driveMph, dwell:DAY.door}) : planRoute(_gpsLast, stops.map(c=>({...c})));
+  const pruned=pruneDetours(_gpsLast||null, order, keep);
+  const day=fitDay(_gpsLast||null, pruned.ids.map(id=>byId[id]), keep), ids=day.ids;
+  UI.mapRoute={ids, of:cands.length+commit.length, minutes:day.minutes, grow:_geoQueue.length>0, miles:routeMiles(_gpsLast||null, ids),
+    skipped:pruned.skipped.map(x=>x.id), skipMi:Math.round(pruned.skipped.reduce((t,x)=>t+x.mi,0)), commits:commit.filter(c=>ids.includes(c.id)).length}; saveRoute();
   mapRefresh();
   if(quiet){ toast(`Route updated · ${ids.length} stop${ids.length===1?"":"s"}`); return; }
+  const c=UI.mapRoute.commits, extra=[c?`${c} go-back${c===1?"":"s"} or install${c===1?"":"s"} kept`:"", pruned.skipped.length?`left off ${pruned.skipped.length} not worth the drive`:""].filter(Boolean).join(" · ");
   if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
-  else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} with walking, driving and ${DAY.door} min a door`);
-  _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
+  else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
+  if(ids.length) _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
+}
+function routeAddBack(){
+  const r=UI.mapRoute; if(!r?.skipped?.length) return;
+  const snap=routeSnapshot(), back=r.skipped.filter(id=>S.accounts[id] && geoOf(id) && !r.ids.includes(id));
+  r.ids=planRoute(_gpsLast||null, [...r.ids, ...back].map(id=>({id, ll:geoOf(id)}))); r.skipped=[]; r.skipMi=0; r.miles=routeMiles(_gpsLast||null, r.ids);
+  saveRoute(); mapRefresh(); UI.sheet?.refresh?.();
+  toast(`${back.length} added back · ${fuelText(r.miles)}`, {label:"Undo", fn:()=>restoreRoute(snap)});
 }
 function _center(){ const c=_fmMap.getCenter(); return [c.lat,c.lng]; }
 function drawRoute(){
@@ -7229,7 +7375,7 @@ function kcStart(id, v){
   if(a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
   haptic();
   KC.mode="stop"; KC.id=id; KC.step=v; KC.d={};
-  if(v==="optin"){ const n=S.notes[id], last=[...(n?.visits||[])].reverse().find(x=>x.result==="optin"); KC.d={level:last?.level||"", devices:last?.devices?String(last.devices):"", dmName:n?.dm?.name||"", dmRole:n?.dm?.role||"", install:"", installTime:""}; }
+  if(v==="optin"){ const n=S.notes[id], last=[...(n?.visits||[])].reverse().find(x=>x.result==="optin"); KC.d={level:last?.level||"", devices:last?.devices?String(last.devices):"", dmName:n?.dm?.name||"", dmRole:n?.dm?.role||"", install:"", installTime:"", iwin:"", arrive:""}; }
   const when="none"; // Suggested slots are choices, not customer commitments.
   if(v==="dm_absent") KC.d={sub:"", when, ask:""};
   if(v==="followup") KC.d={sub:"",kind:"vague", when};
@@ -7299,7 +7445,12 @@ function kcStepHtml(id){
     :`${q("What changed","upg","no Duke thermostats")}<div class="kc-chips">${BYOK_UPGRADES.map(([k,t])=>chip("upg",k,t,d.upg===k)).join("")}</div>${d.upg==="new"?levels():""}`}
     ${others}<button class="kc-link kc-linkbtn" data-kc="addother">+ Another location, same owner</button>
     <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
-    <div class="kc-q">Install <small>if it's set</small></div><div class="kc-two"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"><input type="time" data-kc-f="installTime" aria-label="Install time" value="${esc(d.installTime||"")}"></div>
+    <div class="kc-q">Install <small>if it's set</small></div><div class="kc-two" style="grid-template-columns:1fr"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"></div>
+    ${d.install?(()=>{ const load=windowLoad(d.install, id), chk=windowCheck(d.iwin, d.arrive);
+      return `<div class="kc-chips" role="group" aria-label="Install window">${INSTALL_WINDOWS.map(w=>chip("iwin",w.k,w.t+(load[w.k]?` · ${load[w.k]} booked`:""),d.iwin===w.k)).join("")}</div>
+      <label class="kc-pick">Customer gets there at <input type="time" data-kc-f="arrive" value="${esc(d.arrive||"")}"></label>
+      ${d.arrive?"":`<p class="kc-hint">Add it and FieldMind picks the window that fits.</p>`}
+      ${chk.ok?"":`<div class="kc-tip warn"><span>${esc(chk.msg)}</span>${chk.suggest?`<button class="kc-c on" data-kc="iwin" data-v="${chk.suggest.k}">Switch to ${esc(chk.suggest.t)}</button>`:""}</div>`}`; })():""}
     <button class="kc-link kc-linkbtn" data-kc="fullform">Full enrollment form (kW, notes, checks)</button>
     <div class="kc-row">${back}${save("Save enrollment")}</div>`;
   }
@@ -7458,7 +7609,7 @@ async function kcSave(){
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
-  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && isClockTime(d.installTime)) v.installTime=d.installTime; startEnrollment(n,v);
+  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && d.iwin) v.installWindow=d.iwin; if(d.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v);
     before.participation=n.participation?.slice(); n.participation=[...(n.participation||[]), ...enrollEvents(v, v.discovery)];
     if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()}; }
   n.visits.push(v); n.today=false;
@@ -7526,7 +7677,7 @@ function kcClick(e){
   if(k==="equip"){ const id=KC.id; closeKnockCard(); return openEquip(id); }
   if(k==="out") return kcStart(KC.id, v);
   if(k==="logagain"){ UI.logAnother=KC.id; return kcRender(); }
-  if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
+  if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg","iwin"].includes(k)){ haptic(5); KC.d[k]= (k==="ask"&&KC.d.ask===v) || (k==="iwin"&&KC.d.iwin===v&&!KC.d.miss) ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
     if(k==="sub" && KC.step==="dm_absent" && !KC.d.askSet) KC.d.ask={owner_offsite:"owner",manager:"account holder",employee:"owner",left_info:"owner"}[v]||KC.d.ask; // who to ask for follows who you reached
     if(k==="ask") KC.d.askSet=true;
     return kcRender(); }
@@ -7563,7 +7714,9 @@ document.addEventListener?.("input",e=>{ if(e.target?.id==="f_name"){ const h=do
   if(e.target?.matches?.("[data-kc-f]")){ const f=e.target.dataset.kcF; KC.d[f]=e.target.value; if(f==="devices") kcCreditTip(); }
   if(e.target?.matches?.("[data-kc-o]")){ const o=KC.d.others?.[+e.target.dataset.i]; if(o) o[e.target.dataset.kcO]=e.target.value; }
   if(e.target?.matches?.("[data-kc-phone]")) KC.d.num=e.target.value; if(e.target?.matches?.("[data-kc-note]")) KC.d.notes=e.target.value; });
-document.addEventListener?.("change",e=>{ if(e.target?.matches?.("[data-kc-date]") && e.target.value){ KC.d.when=e.target.value+"|"; kcRender(); } else if(e.target?.matches?.("[data-kc-time]") && KC.d.when && KC.d.when!=="none"){ KC.d.when=KC.d.when.split("|")[0]+"|"+e.target.value; } });
+document.addEventListener?.("change",e=>{
+  if(e.target?.matches?.('[data-kc-f="install"],[data-kc-f="arrive"]')){ KC.d[e.target.dataset.kcF]=e.target.value; if(e.target.dataset.kcF==="arrive" && !KC.d.iwin) KC.d.iwin=windowFor(e.target.value)?.k||""; kcRender(); return; }
+  if(e.target?.matches?.("[data-kc-date]") && e.target.value){ KC.d.when=e.target.value+"|"; kcRender(); } else if(e.target?.matches?.("[data-kc-time]") && KC.d.when && KC.d.when!=="none"){ KC.d.when=KC.d.when.split("|")[0]+"|"+e.target.value; } });
 document.addEventListener?.("keydown",e=>{ if(e.key==="Escape" && KC.mode) closeKnockCard(); });
 
 function kcRenderBiz(){

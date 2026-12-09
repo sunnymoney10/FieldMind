@@ -1,70 +1,78 @@
 # Teams, regions and manager accounts: plan
 
-Status: proposal, not built. Today every sign-in sees only its own rows (`docs/accounts.md`). This plan adds managers without changing that default for reps.
+Status: proposal, not built. Today every sign-in sees only its own rows (`docs/accounts.md`). This plan adds an admin (manager) login without changing that default for reps. Building it means new database tables and row-level security in Supabase, which is a migration and a production change: it waits for the go-ahead.
 
-## Who's who
+## How the team works today (December 9)
 
-| Role | Sees | Can change |
-|---|---|---|
-| Rep | Own stops, visits, routes, enrollments. Teammates' pins and knocks when the rep turns that layer on. | Own records only. |
-| Team lead (group manager) | Everyone on their team: pins, knocks, enrollments, tracker status, workday totals. | Assign stops or a beacon list to a rep. Nothing in a rep's visit log. |
-| Regional manager | Every team in their region, one team, or one person. | Same as a team lead, across the region. Create teams and move reps between them. |
-| Project admin | Every region in a project (for example Duke EnergyWise Business, North Carolina). Can switch to another project they belong to. | Create regions and projects, invite managers, set roles. |
+- One manager. Four reps, each in a region: Raleigh (Duke Energy Progress), South Carolina (Duke Energy Carolinas), Duke Energy Indiana, and a fourth region to confirm. More reps and regions are planned.
+- The manager tracks the team in Excel sheets, alongside the Itron tracker.
+- The builder (you) needs to see everything.
+- Team leads and regional managers aren't needed yet. The schema keeps room for them, so adding them later is a setting, not a rebuild.
 
-One person can hold different roles in different projects, for example a rep in one project and a team lead in another. The app shows a project and scope picker only to people with more than one.
+## Roles
 
-## What managers see
+| Role | Who | Sees | Can change |
+|---|---|---|---|
+| Owner | The builder | Everything in every project, including settings and the audit log. | Everything an admin can, plus create projects and admins. |
+| Admin | The manager | Every rep and region in the project: pins, knocks, visits, enrollments, tracker status, workday totals. | Invite and remove reps, set a rep's region, assign stops or beacon lists, fix a mistaken entry (logged, with who and when). Their own integration keys. |
+| Rep | Field reps | Own stops, visits, routes, enrollments. Teammates' pins and knocks when the rep turns that layer on. | Own records only. |
 
-- **Map:** team pins colored by status, with a "Whose" filter (me, a person, my team, a team, the region). Knocks today show as small dots, so two reps don't knock the same strip.
-- **Board:** today, this week or this month by person. Doors, decision-maker contacts, enrollments, BYOK, units, called in, and in the tracker (Itron). The "not in tracker" count is the column a lead chases.
-- **Person view:** one rep's day as the rep sees it (visit log, route, workday tracker), read-only.
+One person can hold different roles in different projects. The app shows a project picker only to people with more than one.
+
+Regions are a label on a rep, not a wall: an admin sees all of them, and a rep sees their own work plus the team layer if they turn it on.
+
+## What the admin gets (replacing the Excel sheets)
+
+- **Board:** today, this week or this month, by rep and by region. Doors, decision-maker contacts, enrollments, BYOK, units, installs by window, called in, and in the tracker. The "not in tracker yet" count is the column a manager chases.
+- **Installs:** every scheduled install by date and window (8–11, 11–2, 2–5), so two installs don't land in one window for the same tech.
+- **Map:** everyone's pins colored by status, with a "Whose" filter (a rep, a region, everyone).
+- **Person view:** one rep's day as they see it, read-only.
+- **Export:** the board as a spreadsheet, so the Excel workflow keeps working during the switch.
+
+## Integration keys (the manager's own)
+
+- A key the manager enters (for an AI service or a spreadsheet connection) is stored server-side, encrypted, per project: a Supabase secret read only by a server function. It never sits in the browser, in synced rows, in exports or in logs.
+- The page shows only that a key is set and when, never the key.
+- **Itron and the Excel tracker: decision needed.** Itron data comes from Itron's internal systems, and the data rules keep that out of FieldMind. What can work without crossing that line:
+  - FieldMind exports what it knows (business name, address, enrollment date, units, window, "in tracker" yes or no) for the manager to paste into the tracker.
+  - A manager imports a sheet that has only business name, address and a status column. FieldMind matches on name and address and drops every other column, the same as a list import does today.
+  - A live connection into Itron is out unless Duke or Itron approves it in writing.
 
 ## What stays private
 
-- No live location. The tracker's miles and the "at the door" check (a distance, never coordinates) are what a manager sees. Live team location would be a separate opt-in, and it isn't in this plan.
-- Field notes are shared with the team by default. A rep can mark a note private (for example personal reminders).
-- The data boundary doesn't change: no account, premise or meter numbers, no usage or rates, and no list contacts, for anyone at any level (`docs/data-boundary.md`). A manager's view is built from the same rows the rep syncs.
+- No live location. Managers see the tracker's miles and the "at the door" check (a distance, never coordinates).
+- The data boundary doesn't change for anyone at any level: no account, premise or meter numbers, no usage or rates, no list contacts (`docs/data-boundary.md`).
 
 ## Rep-side filter: teammates' pins
 
-Under the map's layers there's a "Team" switch, off by default. Turned on, it shows:
-- teammates' stops (hollow pins, in the teammate's initials color);
-- teammates' knocks from the last 30 days, with the outcome and how long ago;
-- whether a teammate has it on their route today.
-
-Tapping a teammate's pin shows the outcome and when. It never opens their record to edit.
+Under the map's layers there's a "Team" switch, off by default. Turned on, it shows teammates' stops and their knocks, with the same last-knock filter reps already have (last 30 days, 30+, 60+, 90+, a year+, never). Tapping a teammate's pin shows the outcome and when. It never opens their record to edit.
 
 ## Schema sketch (Supabase)
 
 ```
 projects(id, name)
-regions(id, project_id, name)
-teams(id, region_id, name)
-memberships(user_id, project_id, role check in ('rep','team_lead','regional_manager','project_admin'),
-            region_id null, team_id null)           -- scope of the role
-workspace_items(... existing ..., project_id, team_id, private bool default false)
+regions(id, project_id, name, utility)          -- e.g. 'DEP', 'DEC', 'Duke Energy Indiana'
+memberships(user_id, project_id, role check in ('owner','admin','rep'), region_id null)
+workspace_items(... existing ..., project_id, private bool default false)
+assignments(id, project_id, to_user, item_key, by_user, at)
+project_secrets -- server-only, never selectable by clients
+audit_log(id, project_id, actor, action, item_key, at)
 ```
 
-Row-level security, using a `security definer` function `can_see(owner uuid, project uuid, team uuid)`:
-- the owner always;
-- a team lead whose membership has the same `team_id`;
-- a regional manager whose region contains that team;
-- a project admin of that project.
-
-Writes stay owner-only, except assignments: a new `assignments(id, project_id, to_user, item_key, by_user, at)` table that leads write and reps read. The identifier guard (`no_utility_identifiers`) covers the new tables too. Manager dashboards read a view that aggregates visits per person and day, so the board doesn't pull every row.
+Row-level security through a `security definer` function `can_see(owner, project)`: the owner of the row; an admin or owner of that project. Writes stay owner-only, except assignments (admins write, reps read) and admin corrections, which go through a server function that writes `audit_log`. The identifier guard (`no_utility_identifiers`) covers the new tables. `team_lead` and `regional_manager` can be added to the role check later without moving data.
 
 ## Build order
 
-1. Memberships and invites. A project admin invites by email with a role and scope.
-2. RLS with `can_see`, plus tests in the existing fake-Supabase harness (a lead sees the team and not another team; a rep sees only themself, plus team pins when shared).
-3. Rep "Team" layer on the map (read-only).
-4. Manager board and person view.
-5. Assignments (lead → rep beacon lists).
+1. Memberships, invites and the owner/admin/rep check (owner invites the admin; the admin invites reps).
+2. RLS with `can_see`, with tests in the fake-Supabase harness: an admin sees every rep, a rep sees only themself, plus team pins when shared.
+3. Admin board, installs by window, and the board export.
+4. Rep "Team" layer on the map.
+5. Assignments, then server-held integration keys.
 
-## Questions for you
+## Still to answer
 
-1. Under a regional manager, is a "group" the same as a team (one lead, several reps), or is there another level between them?
-2. Should reps see teammates' knocks by default, or only when they turn the layer on?
-3. Should managers see field notes, or only outcomes and counts?
-4. Who invites reps: you as project admin, or each team lead?
-5. Does a manager ever log visits themself (ride-alongs)? If so, they're also a rep in that project.
+1. Where is the fourth rep?
+2. Should a rep see teammates' knocks by default, or only when they turn the layer on?
+3. Should the admin see field notes, or only outcomes and counts?
+4. Does the manager ever log visits on a ride-along? If so, they also get a rep role.
+5. What are the column headings in the manager's sheets? Only the headings, not the rows, so the export can match them.
