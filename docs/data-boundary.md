@@ -35,6 +35,7 @@ FieldMind holds what a rep can say out loud in a parking lot: who the business i
 | Research files | `validateResearch` passes everything through `redactInbound` first. Research matches by its `ref` code or by name + address, never by account number. |
 | WiseGuy session (`fieldmind.wiseguy.v1`, docs/wiseguy-session.md) | Out: schema, scope and two opaque references only (no name, address or number). In: a strict allowlist of five recap fields (authority, authorityBasis, thermostats, equipmentBasis, nextStep); any other field rejects the whole response. Stored only after the rep reviews it. Any future field must stay inside this boundary: names, addresses, follow-ups and public contacts only. |
 | Exports | The visit CSV has no account column. Install runs share name, address, kW and level only. |
+| Your lists (CSV, Excel, PDF) | Only lists you built from public business searches and stops you added yourself. Imported approved and MIMO stops never export, no column says whether a business is on one, and every cell is checked: long digit runs outside the phone column and cells naming a utility identifier are blanked. |
 | Python pilot | Reads the list on the rep's computer; groups rows in memory and writes only ref, name and address. `ref_of` is built from name + address exactly as the app builds it. |
 
 Tests: `tests/data-boundary.test.cjs`, plus the import, re-import and reload tests in `tests/baseline.test.cjs` and `tests/import-history.browser.test.cjs`, and `worker/tests/test_pilot.py`.
