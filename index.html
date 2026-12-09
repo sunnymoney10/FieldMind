@@ -456,6 +456,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .today-seg{margin:0 0 14px;overflow-x:auto;white-space:nowrap}.today-seg button{flex:1 0 auto}
 .re-skip{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface-2)}.re-skip span{font-size:15px}
 @media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
+.fn{display:flex;align-items:flex-start;justify-content:space-between;gap:2px;padding:14px 10px}.fn i{font-style:normal;color:var(--muted);padding-top:6px}.fn-s{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}.fn-s b{font-size:24px;line-height:1.1}.fn-s span{font-size:12px;color:var(--muted)}.fn-s small{font-size:11px;font-weight:700;color:var(--accent);margin-top:2px}
 .choice-list{display:flex;flex-direction:column;gap:10px}.choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface,#fff);color:var(--ink);font:inherit;cursor:pointer}.choice b{font-size:17px}.choice span{font-size:14px;color:var(--muted)}.choice:active{transform:scale(.98)}
 .kc-mic{float:right;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-transform:none;letter-spacing:0;margin-top:-6px}
 .kc-q2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
@@ -2121,6 +2122,27 @@ function participationCSV(){
   }
   return lines.join("\n");
 }
+// What the month really looked like: doors → decision-makers reached → yes → enrollments (extra locations count).
+// A rate over all doors hides that one decision-maker can be two enrollments.
+function funnel(month){
+  let doors=0, dm=0, yes=0, enrolled=0;
+  for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]){
+    if(monthKey(todayStr(new Date(v.at)))!==month) continue;
+    const extra=!!S.accounts[id]?.otherOf;
+    if(v.result==="optin") enrolled++;
+    if(extra) continue;
+    doors++;
+    if(["optin","not_interested","followup"].includes(v.result)) dm++;
+    if(v.result==="optin") yes++;
+  }
+  const pct=(a,b)=>b?Math.round(a/b*100):null;
+  return {doors, dm, yes, enrolled, reach:pct(dm,doors), close:pct(yes,dm), perYes:yes?enrolled/yes:null};
+}
+function funnelHtml(month){
+  const f=funnel(month); if(!f.doors) return "";
+  const step=(n,l,sub)=>`<div class="fn-s"><b>${n}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
+  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"decision-makers",f.reach!=null?f.reach+"% reached":"")}<i>›</i>${step(f.yes,"said yes",f.close!=null?f.close+"% of talks":"")}<i>›</i>${step(f.enrolled,"enrolled",f.perYes&&f.perYes>1?f.perYes.toFixed(1)+" per yes":"")}</div>`;
+}
 function stats(month){
   const vs = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
@@ -2721,6 +2743,7 @@ function viewInsightsBase(quality=""){
   { const mt=monthTotals(UI.month);
     if(mt.days) html += `<div class="section-h"><h2>Hours and miles</h2><span class="muted">${mt.days} day${mt.days===1?"":"s"}</span></div><div class="card wd-month">${mt.days?`<div class="wd-tot"><span><b>${fmtDur(mt.work)}</b> worked</span><span><b>${fmtDur(mt.drive)}</b> driving</span><span><b>${fmtDur(mt.field)}</b> field</span><span><b>${fmtDur(mt.meeting)}</b> meetings</span><span><b>${mt.allMiles}</b> mi${mt.between?` <span class="muted">(incl. ${Math.round(mt.between*10)/10} est.)</span>`:""}</span></div>`:`<p class="muted small" style="margin:0">Time your day from the Workday card on Today.</p>`}</div>`; }
   html += `<div class="glist"><button class="grow" data-act="moneyopen"><span><b>Personal</b><small>Pay, take-home and job costs · amounts stay hidden until you tap</small></span><i>›</i></button></div>`;
+  html += funnelHtml(UI.month);
   html += `<div class="section-h"><h2>${explainBtn("Outcomes","outcomes")}</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
