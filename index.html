@@ -1981,16 +1981,36 @@ function howTo(q){ const t=norm(q); if(!/\bhow\b|\bwhere\b|\bcan i\b|\bhelp\b|\b
 // Recognize a command. Returns {label, run} without doing anything, so Search can preview it.
 // The stop you're at: the open card, else the stop within about 200 ft of you.
 function hereStop(){ if(KC.mode==="stop" && KC.id && S.accounts[KC.id]) return KC.id; return _gpsLast ? nearestStop(_gpsLast) : null; }
-// Spoken at the door: "nobody's here", "no decision maker, the manager says they're usually here at 3", "not interested".
+// Spoken at the door: "nobody's here", "no decision maker, the manager says they're usually here at 3", "manager's usually here at 3",
+// "owner's out till Monday", "they're closed, opens at 11", "not interested". Anything FieldMind filled in on its own (an AM/PM it
+// assumed, an outcome read from only a return time) is listed in guess, so the rep sees it before it's saved.
+const DOOR_WHO="(dm|decision ?maker|owner|manager|boss|gm|general manager)";
+const DOOR_TIME="(\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)?|noon)";
 function doorPhrase(raw, t){
-  const absent=/\b(nobody|no one|noone)( s| is)? (here|there|around|in)\b|\bno (dm|decision ?maker|owner)\b|\b(dm|decision ?maker|owner)( is| s)? (not|isn t|isnt) (here|in|there)\b|\bdm unavailable\b/.test(t);
+  if(/^(pull|show|list|find|route|plan|map|how|what|where|who|when|set|open|clear|edit)\b/.test(t)) return null; // an Ask command, not the door
+  if(/\b(permanently closed|closed down|out of business|shut down|vacant)\b/.test(t)) return null; // a site issue: tap it, don't guess
+  const ownerOut=new RegExp(`\\b${DOOR_WHO}( s| is)? (out|away|off|gone|at lunch|on lunch|on vacation|off site|offsite|not around|out of town)\\b`).test(t);
+  const closed=/^(they re |they are |theyre |it s |its |we re )?closed\b|\bnot open( yet)?\b|\b(door s|door is|it s|its) locked\b|\bclosed (today|right now|now|for lunch|at this hour)\b/.test(t);
+  const absent=closed || ownerOut || /\b(nobody|no one|noone)( s| is)? (here|there|around|in|home)\b|\bnobody home\b|\bno answer\b|\bno (dm|decision ?maker|owner)\b|\b(dm|decision ?maker|owner)( is| s)? (not|isn t|isnt) (here|in|there)\b|\bdm unavailable\b/.test(t);
   const notInt=/^(they re |they are |theyre |he s |she s )?not interested\b/.test(t);
-  if(!absent && !notInt) return null;
-  const m=raw.match(/(?:usually|normally|typically|always)?\s*(?:here|in|there|back|comes? in|gets? in)\s+(?:at|around|by|after)\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?|noon)/i) || raw.match(/(?:try|come back|stop back)\s+(?:at|around|after)\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?)/i);
-  const best=m?parseBestTime(m[1]):"";
-  const sub=notInt?"no_reason":/manager/.test(t)?"manager":/employee|staff|cashier|clerk/.test(t)?"employee":/closed/.test(t)?"closed_hours":/nobody|no one|noone/.test(t)?"nobody":"unknown";
-  return {result:notInt?"not_interested":"dm_absent", sub, best, note:best||/manager|employee|staff|said|says/.test(t)?raw.trim():""};
+  const m=raw.match(new RegExp(`(?:usually|normally|typically|always)?\\s*(?:here|in|there|back|comes? in|gets? in|opens?)\\s+(?:at|around|by|after)\\s+${DOOR_TIME}`,"i")) || raw.match(new RegExp(`(?:try|come back|stop back)\\s+(?:at|around|after)\\s+${DOOR_TIME}`,"i"));
+  const dm=t.match(/\b(?:back|till|until|til|try|come back|stop back|here|in|on|after)\s+(?:on\s+|in the\s+|the\s+)?(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mornings?|afternoons?|evenings?)\b/);
+  const cue=/\b(come back|stop back|try (back|again|after|at)|usually|normally|typically|comes? in|gets? in|opens?)\b/.test(t) || new RegExp(`\\b${DOOR_WHO}\\b`).test(t);
+  const inferred=!absent && !notInt && !!(m||dm) && cue; // only a return time was said: read it as DM unavailable, marked a guess
+  if(!absent && !notInt && !inferred) return null;
+  const best=m?parseBestTime(m[1]):"", guess=[];
+  if(inferred) guess.push("DM unavailable");
+  const hr=m?+(m[1].match(/\d+/)||[0])[0]:0;
+  if(best && hr>=1 && hr<=12 && !/[ap]\.?m/i.test(m[1])) guess.push(+best.slice(0,2)<12?"AM":"PM"); // "at 3" read as 3 PM
+  let day="", part="";
+  if(dm){ const w=dm[1]; if(/^(mornings?|afternoons?|evenings?)$/.test(w)) part=w.replace(/s?$/,"s");
+    else { const i=w==="tomorrow"?(new Date().getDay()+1)%7:["sunday","monday","tuesday","wednesday","thursday","friday","saturday"].indexOf(w); day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][i]; } }
+  const sub=notInt?"no_reason":closed?"closed_hours":/\bmanager (said|says|told)\b/.test(t)||/manager/.test(t)&&!inferred&&!/^manager( s| is)? (out|away|off|gone)/.test(t)?"manager":/employee|staff|cashier|clerk/.test(t)?"employee":ownerOut?"owner_offsite":/nobody|no one|noone|no answer/.test(t)?"nobody":"unknown";
+  const habit=/\b(usually|normally|typically|always|comes? in|gets? in|opens?)\b/.test(t);
+  return {result:notInt?"not_interested":"dm_absent", sub, best, day, part, habit, guess, note:best||day||part||inferred||/manager|employee|staff|said|says/.test(t)?raw.trim():""};
 }
+// "usually here Mon 3:00 PM" / "back Monday" / "" from what was said.
+function doorWhen(dp){ const w=[dp.day, dp.best?displayClock(dp.best):"", !dp.best&&dp.part||""].filter(Boolean).join(" "); return w?(dp.habit?"usually here ":"back ")+w:""; }
 // Said on the card: a door phrase logs it; "call one in" or "they enrolled" opens the enrollment step; anything else is shown back.
 function cardHeard(said){
   const c=parseCommand(said);
@@ -2003,13 +2023,14 @@ async function logDoorPhrase(id, dp){
   const before=(S.notes[id]?.visits||[]).length;
   await kcSave();
   if((S.notes[id]?.visits||[]).length===before) return; // not saved: keep nothing from it
-  if(dp.best){ const n=note(id); n.dm={...(n.dm||{}), best:"Usually here "+displayClock(dp.best)}; try{ await Store.saveNote(id); }catch(e){} if(KC.id===id) kcRender(); }
+  const w=doorWhen(dp), g=(dp.guess||[]).filter(x=>x==="AM"||x==="PM");
+  if(w){ const n=note(id); n.dm={...(n.dm||{}), best:w[0].toUpperCase()+w.slice(1)+(g.length?` (${g.join(", ")} guessed)`:"")}; try{ await Store.saveNote(id); }catch(e){} if(KC.id===id) kcRender(); }
 }
 function parseCommand(q){
   const raw=String(q||"").trim(), t=norm(raw).replace(/^(hey|ok|okay|please|fieldmind|can you|could you|i want to|i wanna|i need to|let me)\s+/g,"").trim(); if(!t) return null;
   const zips=raw.match(/\b\d{5}\b/g)||[];
   { const dp=doorPhrase(raw, t); if(dp){ const id=hereStop();
-      if(id) return {label:`${nice(S.accounts[id].name)}: ${dp.result==="not_interested"?"Not interested":"DM unavailable"}${dp.best?` · usually here ${displayClock(dp.best)}, no follow-up`:""}`, run:()=>logDoorPhrase(id, dp)};
+      if(id){ const w=doorWhen(dp); return {label:`${nice(S.accounts[id].name)}: ${dp.result==="not_interested"?"Not interested":"DM unavailable"}${w?` · ${w}, no follow-up`:""}${dp.guess?.length?` · guessed: ${dp.guess.join(", ")}`:""}`, run:()=>logDoorPhrase(id, dp)}; }
       return {label:"Open the stop first, or get within 200 ft, then say it again", run:()=>toast("Tap the stop's pin, then say it again.")}; } }
   if(enrollPhrase(t)){ const id=hereStop(); if(id) return {label:`Enroll ${nice(S.accounts[id].name)}`, run:()=>kcStart(id,"optin")}; }
   if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the road)$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
