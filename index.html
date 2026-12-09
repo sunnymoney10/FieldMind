@@ -1338,6 +1338,7 @@ html body .fn-s b{font:600 40px/1 var(--dot)!important;letter-spacing:0}
 html body .fn-s span{font:600 13px var(--body);color:var(--muted);margin-top:6px}
 html body .fn-s small{margin-top:6px;font:700 11px var(--body);background:var(--citron);color:#121416;padding:2px 8px;border-radius:999px}
 html body .fn i{color:var(--line-strong);padding-top:12px}
+html body .fn-s em{margin-top:4px;font:600 11px var(--body);font-style:normal;color:var(--muted)}
 html body .igroup{border-radius:var(--r-lg)!important;box-shadow:var(--lift)!important;background:var(--surface)!important}
 html body .irow{min-height:60px!important;font:600 16px var(--body)}
 html body .irow .ii{width:auto!important;height:auto!important;background:none!important;border-radius:50%!important}
@@ -2421,6 +2422,9 @@ function returnsList(){
   for(const [id,n] of Object.entries(S.notes)){ if(n.ret && n.ret.date && S.accounts[id]) list.push({id, ...n.ret, overdue:n.ret.date<t, due:n.ret.date===t}); }
   return list.sort((a,b)=> a.date.localeCompare(b.date) || (a.time||"").localeCompare(b.time||""));
 }
+// One conversation can enroll the owner's other locations too. Those extra enrollments are logged on their own stops
+// (via "other_location"): they count as enrollments, never as another door, visit or decision-maker talk.
+const isDoor=v=>v?.via!=="other_location";
 function allVisits(){
   const out=[]; for(const [id,n] of Object.entries(S.notes)) for(const v of (n.visits||[])) if(S.accounts[id]) out.push({...v, accountId:id});
   return out.sort((a,b)=>a.at.localeCompare(b.at));
@@ -2444,7 +2448,7 @@ const GLOSSARY=[
   {k:"outcome.other", term:"Other (legacy)", where:"Outcomes", say:"An older catch-all outcome. New visits use one of the specific outcomes."},
   {k:"participation", term:"Participation outcomes", where:"Results", say:"Program results this month that aren't just a visit: new enrollments, existing participants you confirmed, upgrades, installs done."},
   {k:"participation.unrecorded", term:"Unrecorded", where:"Participation outcomes", say:"No kW number was entered for these enrollments, so FieldMind won't guess one. Add kW on the full enrollment form when you have it."},
-  {k:"visits.optins", term:"visits · opt-ins", where:"Results", say:"Visits is how many times you logged a knock at businesses in that group this month (each visit counts, so two trips to one business is two). Opt-ins is how many of those visits ended with an enrollment."},
+  {k:"visits.optins", term:"visits · opt-ins", where:"Results", say:"Visits is how many times you logged a knock at businesses in that group this month (each visit counts, so two trips to one business is two). Opt-ins is how many enrollments came from them. An owner who also enrolls another location is one visit and two opt-ins."},
   {k:"mimo", term:"MIMO", where:"Lists", say:"Your move-in/move-out list: businesses that changed hands or opened recently, given to you by the program. FieldMind keeps only their names and addresses."},
   {k:"returning", term:"Returning", where:"Stops", say:"You've visited and there's a reason to go back: a follow-up is set or the decision-maker wasn't there."},
   {k:"briefed", term:"Briefed", where:"Stops", say:"Public research is saved for this business: what's findable about who runs it and how it operates."},
@@ -2455,7 +2459,7 @@ const GLOSSARY=[
 ];
 function glossaryEntry(k){ return GLOSSARY.find(g=>g.k===k); }
 function explainNumbers(n){ if(!n) return ""; const [v,o]=String(n).split("|").map(Number); if(!Number.isFinite(v)) return "";
-  return `Here: ${v} visit${v===1?"":"s"} · ${o||0} opt-in${o===1?"":"s"} means you logged ${v===1?"one visit":v+" visits"} at businesses in this group this month, and ${!o?"none of them":o===v?"all of them":o+" of them"} ended in an enrollment.`; }
+  return `Here: ${v} visit${v===1?"":"s"} · ${o||0} opt-in${o===1?"":"s"} means you logged ${v===1?"one visit":v+" visits"} at businesses in this group this month, and ${o>v?`they brought in ${o} enrollments (an owner enrolled another location too)`:(!o?"none of them":o===v?"all of them":o+" of them")+" ended in an enrollment"}.`; }
 function explainBtn(label, k, nums){ return `<button type="button" class="explain" data-act="explain" data-k="${esc(k)}"${nums?` data-n="${esc(nums)}"`:""}>${label}<span class="explain-q" aria-hidden="true">?</span></button>`; }
 function openExplain(k, nums){
   const g=glossaryEntry(k); if(!g) return;
@@ -2491,7 +2495,7 @@ function periodRange(t, now=new Date()){
 const DM_TALKED=new Set(["optin","not_interested","followup"]); // a conversation with someone who could decide
 function periodStats(from, to){
   const vs=allVisits().filter(v=>{ const d=todayStr(new Date(v.at)); return d>=from && d<=to; });
-  const en=vs.filter(v=>v.result==="optin"), out={visits:vs.length, stops:new Set(vs.map(v=>v.accountId)).size, talked:vs.filter(v=>DM_TALKED.has(v.result)).length,
+  const doors=vs.filter(isDoor), en=vs.filter(v=>v.result==="optin"), out={visits:doors.length, stops:new Set(doors.map(v=>v.accountId)).size, talked:doors.filter(v=>DM_TALKED.has(v.result)).length,
     enrolled:en.length, units:en.reduce((n,v)=>n+(Number(v.devices)||0),0), byok:en.filter(v=>v.byok||v.upgrade).length, field:0, drive:0, miles:0, days:0};
   for(const [date] of Object.entries(S.meta.workdays||{})) if(date>=from && date<=to && dayEntries(date).length){ const t=dayTotals(date); out.field+=t.field; out.drive+=t.drive; out.miles+=t.allMiles; out.days++; }
   out.miles=Math.round(out.miles*10)/10; return out;
@@ -2500,7 +2504,7 @@ function goalsFor(range){ const g=S.meta.goals||{}, wk=/week/i.test(range.label)
   return [["Enrollments", wk?g.weekEnroll:range.label==="Today"?g.dayEnroll:g.monthEnroll, "enrolled"], ["Visits", wk?g.weekVisits:range.label==="Today"?g.dayVisits:g.monthVisits, "visits"]].filter(x=>Number(x[1])>0); }
 function statsAnswer(range, withGoals){
   const st=periodStats(range.from, range.to), row=(k,v)=>`<div class="ans-r"><span>${k}</span><b>${v}</b></div>`;
-  let h=`<div class="ans-grid">${row("Visits",st.visits+(st.stops!==st.visits?` <small>${st.stops} stops</small>`:""))}${row("Talked to a decision-maker",st.talked)}${row("Enrolled",st.enrolled)}${row("Thermostats",st.units)}${row("With BYOK",st.byok)}${row("Field time",fmtDur(st.field))}${row("Driving",fmtDur(st.drive)+(st.miles?` · ${st.miles} mi`:""))}</div>`;
+  let h=`<div class="ans-grid">${row("Visits",st.visits+(st.stops!==st.visits?` <small>${st.stops} stops</small>`:""))}${row("Talked to a decision-maker",st.talked)}${row("Enrolled",st.enrolled+(st.talked&&st.enrolled?` <small>${Math.round(st.enrolled/st.talked*100)}% of talks</small>`:""))}${row("Thermostats",st.units)}${row("With BYOK",st.byok)}${row("Field time",fmtDur(st.field))}${row("Driving",fmtDur(st.drive)+(st.miles?` · ${st.miles} mi`:""))}</div>`;
   const goals=goalsFor(range);
   if(withGoals || goals.length){
     if(!goals.length) h+=`<p class="small muted">No ${esc(range.label.toLowerCase().replace("this ",""))} goals set yet.</p><button class="btn" data-act="settings" data-sec="goals">Set goals</button>`;
@@ -2794,22 +2798,22 @@ function funnel(month){
   let doors=0, dm=0, yes=0, enrolled=0;
   for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]){
     if(monthKey(todayStr(new Date(v.at)))!==month) continue;
-    const extra=!!S.accounts[id]?.otherOf;
     if(v.result==="optin") enrolled++;
-    if(extra) continue;
+    if(!isDoor(v)) continue;
     doors++;
     if(["optin","not_interested","followup"].includes(v.result)) dm++;
     if(v.result==="optin") yes++;
   }
   const pct=(a,b)=>b?Math.round(a/b*100):null;
-  return {doors, dm, yes, enrolled, reach:pct(dm,doors), close:pct(yes,dm), perYes:yes?enrolled/yes:null};
+  // Enrollments per decision-maker talk: one talk that enrolls two locations is 200%.
+  return {doors, dm, yes, enrolled, reach:pct(dm,doors), close:pct(enrolled,dm), perYes:yes?enrolled/yes:null};
 }
 function funnelHtml(month){
   const f=funnel(month); if(!f.doors) return "";
-  const step=(n,l,sub)=>`<div class="fn-s"><b>${n}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
+  const step=(n,l,sub,note)=>`<div class="fn-s"><b>${n}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}${note?`<em>${note}</em>`:""}</div>`;
   // "Said yes" and "enrolled" are the same number unless a yes also enrolled the owner's other locations: show it once.
-  const extra=f.enrolled-f.yes, sub=[f.close!=null?f.close+"% of talks":"", extra>0?`+${extra} other location${extra===1?"":"s"}`:""].filter(Boolean).join(" · ");
-  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.enrolled,"enrolled",sub)}</div>`;
+  const extra=f.enrolled-f.yes;
+  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.enrolled,"enrolled",f.close!=null?f.close+"% of talks":"",extra>0?`+${extra} other location${extra===1?"":"s"}`:"")}</div>`;
 }
 // Stops whose visits have no source: one tap each says where it came from.
 // Only a source you set (or a stop you added yourself) fills in an old visit; a list stop's old visits aren't relabeled by guess.
@@ -2826,24 +2830,24 @@ async function setSource(id, kind){
   if(unsourcedStops().length) openFixSource(); else { closeSheet(); toast("All set. Every visit has a source."); } render();
 }
 function stats(month){
-  const vs = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
+  const all = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month), vs = all.filter(isDoor);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
   const visitDates=[...new Set(vs.map(v=>todayStr(new Date(v.at))))];
   const acquisitionMinutes=date=>dayEntries(date).filter(e=>e.kind==="field"||e.kind==="drive").reduce((sum,e)=>sum+entryMinutes(e),0);
   const trackedDays=visitDates.filter(date=>acquisitionMinutes(date)>0);
   const fieldMinutes=Object.keys(S.meta.workdays||{}).filter(date=>date.startsWith(month)).reduce((sum,date)=>sum+acquisitionMinutes(date),0);
-  const opt = vs.filter(v=>v.result==="optin");
+  const opt = all.filter(v=>v.result==="optin");
   const kw = opt.reduce((s,v)=>s+(Number(v.kw)||0),0);
   const by = {}; for(const v of vs){ const b = by[v.result] || (by[v.result]={n:0,subs:{}}); b.n++; if(v.sub) b.subs[v.sub]=(b.subs[v.sub]||0)+1; }
   const gateCounts = Object.fromEntries(GATES.map(g=>[g.k, vs.filter(v=>(v.gates||[]).includes(g.k)).length]));
   const access = vs.filter(v=>ACCESS_TIMING.has(v.result)).length;
   const discoveryCounts = {};
-  for(const visit of vs){
+  for(const visit of all){
     let kind = visit.discovery?.kind;
     if(!Object.hasOwn(DISCOVERY_LABELS,kind) || kind==="unknown") kind=sourceFix(S.accounts[visit.accountId])||"unknown";
     const key = Object.hasOwn(DISCOVERY_LABELS,kind) ? kind : "unknown";
     const row = discoveryCounts[key] ||= {visits:0, optins:0};
-    row.visits++;
+    if(isDoor(visit)) row.visits++;
     if(visit.result==="optin") row.optins++;
   }
   return {discoveryCounts, visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour: fieldMinutes>0 && trackedDays.length===visitDates.length ? opt.length/(fieldMinutes/60) : null, fieldMinutes, trackedDays:trackedDays.length, days:new Set(vs.map(v=>todayStr(new Date(v.at)))).size};
@@ -3289,7 +3293,7 @@ function viewToday(){
   if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
-  h+=`<div class="t3s">${tile(todayVisits.length,todayVisits.length===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog)}${tile(due.length,"due back",'data-act="todaypage" data-v="back"')}${(n=>tile(n,"enrolled today",'data-act="todaypage" data-v="customers"'))(todayVisits.filter(v=>v.result==="optin").length)}</div>`;
+  h+=`<div class="t3s">${(n=>tile(n,n===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog))(todayVisits.filter(isDoor).length)}${tile(due.length,"due back",'data-act="todaypage" data-v="back"')}${(n=>tile(n,"enrolled today",'data-act="todaypage" data-v="customers"'))(todayVisits.filter(v=>v.result==="optin").length)}</div>`;
   if(UI.todayLog) h+=visitLogHtml();
   // Next up
   const nx=nextUpToday(now);
@@ -3496,13 +3500,13 @@ function benchmarkHtml(){
 function weekTrend(weeks=8, now=new Date()){
   const day=(now.getDay()+6)%7, monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-day), start=new Date(monday.getTime()-(weeks-1)*7*864e5);
   const doors=Array(weeks).fill(0), enrolled=Array(weeks).fill(0);
-  for(const v of allVisits()){ const t=new Date(v.at); if(!(t>=start)) continue; const i=Math.floor((new Date(t.getFullYear(),t.getMonth(),t.getDate())-start)/(7*864e5)); if(i<0||i>=weeks) continue; doors[i]++; if(v.result==="optin") enrolled[i]++; }
+  for(const v of allVisits()){ const t=new Date(v.at); if(!(t>=start)) continue; const i=Math.floor((new Date(t.getFullYear(),t.getMonth(),t.getDate())-start)/(7*864e5)); if(i<0||i>=weeks) continue; if(isDoor(v)) doors[i]++; if(v.result==="optin") enrolled[i]++; }
   return {doors, enrolled, start:todayStr(start)};
 }
 // Months: the last six calendar months, this one included.
 function monthTrend(months=6, now=new Date()){
   const doors=Array(months).fill(0), enrolled=Array(months).fill(0), y0=now.getFullYear(), m0=now.getMonth();
-  for(const v of allVisits()){ const t=new Date(v.at); const i=months-1-((y0-t.getFullYear())*12+(m0-t.getMonth())); if(!(i>=0&&i<months)) continue; doors[i]++; if(v.result==="optin") enrolled[i]++; }
+  for(const v of allVisits()){ const t=new Date(v.at); const i=months-1-((y0-t.getFullYear())*12+(m0-t.getMonth())); if(!(i>=0&&i<months)) continue; if(isDoor(v)) doors[i]++; if(v.result==="optin") enrolled[i]++; }
   return {doors, enrolled};
 }
 function weekTrendHtml(){
@@ -5872,6 +5876,8 @@ document.addEventListener("click", async e => {
   else if(act==="importreset"){ const I=UI.sheet?.importState; if(I){ I.rows=null; I.fileName=""; UI.sheet.refresh(); UI.sheet.onOpen?.(); } }
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
+  else if(act==="otherloc") openOtherLocation(id);
+  else if(act==="otherlocsave") saveOtherLocation(id);
   else if(act==="routemode"){ setRouteMode(b.dataset.v).then(()=>{ UI.sheet?.refresh?.(); mapRefresh(); toast(b.dataset.v==="beacon"?"Beacons: work the strip around each stop":"Route: hit exactly these stops"); }); }
   else if(act==="routeclear") clearRoute();
   else if(act==="routeclear2") clearRoute2(b.dataset.v);
@@ -6874,6 +6880,7 @@ function enrollCard(id){
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     ${byokLabel(e)?`<p class="small" style="margin:4px 0 0">${esc(byokLabel(e))}</p>`:""}
     ${S.accounts[id]?.otherOf&&S.accounts[S.accounts[id].otherOf]?`<p class="small muted" style="margin:4px 0 0">Same owner as <button class="linkbtn" data-open="${esc(S.accounts[id].otherOf)}">${esc(nice(S.accounts[S.accounts[id].otherOf].name))}</button></p>`:""}
+    ${S.accounts[id]?.otherOf?"":otherLocationsLine(id)}
     ${trackerName()||e.tracked?`<div class="tracker-row ${e.tracked?"done":"attn"}">${e.tracked?`In ${esc(trackerName()||"my tracker")} · ${esc(fmtDate(e.tracked))}`:`<span>Not in ${esc(trackerName())} yet</span><button class="btn primary" data-act="enrolltracked" data-id="${esc(id)}">In my tracker</button>`}</div>`:""}
     <ol class="steps">${steps}</ol>
     ${nx?`<button class="btn primary" data-act="enrollnext" data-id="${esc(id)}">${nx[0]==="credit_verified"?"Check the bill credit":`Mark ${esc(nx[1].toLowerCase())}`}</button>`:""}
@@ -6882,6 +6889,25 @@ function enrollCard(id){
     ${(e.creditChecks||[]).filter(c=>!c.found).length&&!e.credit?`<p class="small muted" style="margin:8px 0 0">Not on the ${esc((e.creditChecks||[]).filter(c=>!c.found).map(c=>fmtDate(c.billDate)).join(", "))} bill${(e.creditChecks||[]).filter(c=>!c.found).length>1?"s":""} yet.</p>`:""}
     ${["installed","credit_verified"].includes(e.stage)?equipHtml(id):""}
     ${e.stage==="installed"?`<p class="small muted" style="margin:8px 0 0">First credit: one to two bills after install, under Products and Services.</p>`:""}</div>`;
+}
+// The owner's other locations enrolled in the same talk, and a way to add one you forgot to log at the door.
+function otherLocationsLine(id){
+  const kids=Object.keys(S.accounts).filter(k=>S.accounts[k].otherOf===id);
+  return `<p class="small muted other-locs">${kids.length?`Same owner, also enrolled: ${kids.map(k=>`<button class="linkbtn" data-open="${esc(k)}">${esc([S.accounts[k].addr,S.accounts[k].city].filter(Boolean).join(", ")||nice(S.accounts[k].name))}</button>`).join(", ")}<br>`:""}<button class="linkbtn" data-act="otherloc" data-id="${esc(id)}">+ Another location, same owner</button></p>`;
+}
+function openOtherLocation(id){
+  const a=S.accounts[id]; if(!a || !S.notes[id]?.enroll) return;
+  openSheet("Another location, same owner", ()=>`<div class="stack"><p class="small muted" style="margin:0">Same talk, one more enrollment. It gets its own pin and counts as an enrollment, not another visit.</p>
+    <label>Address<input id="olAddr" type="text" autocomplete="off" placeholder="Street, city"></label>
+    <label>Thermostats there <small class="muted">optional</small><input id="olUnits" type="number" min="0" inputmode="numeric"></label></div>`,
+    `<button class="btn primary" data-act="otherlocsave" data-id="${esc(id)}">Add enrollment</button>`, {back:()=>openAccount(id)});
+}
+async function saveOtherLocation(id){
+  const addr=String($("#olAddr")?.value||"").trim(), devices=$("#olUnits")?.value||"";
+  if(addr.length<5){ toast("Add the other location's address."); return; }
+  const v=(S.notes[id]?.visits||[]).filter(x=>x.result==="optin" && isDoor(x)).pop(); if(!v){ toast("Log the enrollment here first."); return; }
+  const made=await enrollOtherLocations(id, v, [{addr, devices}]);
+  if(made.length){ toast("Other location pinned and counted. Log it in your tracker too."); openAccount(id); }
 }
 // EnergyWise Business summer credit per device per year (Duke FAQ, checked Dec 2026).
 const SUMMER_CREDIT={"50":100,"75":150};
@@ -7373,7 +7399,7 @@ function buildOverlays(){
     c.querySelector('[data-r="skip"]').addEventListener("click",()=>{ r.ids.push(r.ids.shift()); saveRoute(); mapRefresh(); });
   } else {
     let rem=0, vt=0, en=0;
-    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled" && !S.accounts[id]?.otherOf) en++; const v=lastVisit(id); if(v && todayStr(new Date(v.at))===today) vt++; });
+    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; const v=lastVisit(id); if(v && isDoor(v) && todayStr(new Date(v.at))===today) vt++; });
     // One line, three numbers. Tap it for the list.
     if(!ids.length){ const st=_overlay(`<button data-e="import"><span><b>Import your list</b></span><span>or tap + to add a business</span></button>`, "fm-stats"); st.querySelector("button").addEventListener("click",()=>openImport()); return; }
     const pill=_overlay(`<button data-tab="stops" aria-label="${rem} to knock, ${vt} visited today, ${en} enrolled. Show as a list."><span><b>${rem}</b> to knock</span><span><b>${vt}</b> today</span><span><b>${en}</b> enrolled</span>${fmIcon("record",16)}</button>`, "fm-stats");
