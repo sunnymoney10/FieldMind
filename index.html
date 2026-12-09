@@ -26,6 +26,7 @@
 /* Layout: one phone-width column, bottom tab bar, accounts open as full-screen sheets. */
 /* Daylight-first (paper tone), dark at night. Signal Pink = brand + primary action. Citron = found/ready. */
 :root{
+  --oc-dm:#8A5300; --oc-fu:#1557B0; --oc-ni:#B3261E; --oc-op:#0D652D; /* outcome text, 4.5:1 on its tint */
   /* Typography tokens */
   --display:"Inter Display", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -119,7 +120,7 @@ nav.tabs .badge{position:absolute;top:4px;background:var(--accent);color:var(--a
 .act-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px;margin-top:12px}
 .act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 2px;border-radius:12px;border:0;background:var(--surface);color:var(--ink);font:600 12px var(--body);text-decoration:none;cursor:pointer;box-shadow:0 0 0 1px var(--line) inset}
 .act:active{transform:scale(.96)}.act svg{color:var(--accent,#FF3D8C)}
-.linkbtn{all:unset;cursor:pointer;color:var(--accent,#FF3D8C);font-weight:600;font-size:var(--fs-sm);padding:6px 0;display:inline-block}
+.linkbtn{all:unset;cursor:pointer;color:var(--accent-text,#B3195C);font-weight:600;font-size:var(--fs-sm);padding:6px 0;display:inline-block}
 .card>.row2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.card>.row2:first-child{border-top:0;padding-top:2px}.card>.row2:last-child{padding-bottom:2px}.card>.row2>div:last-child{text-align:right;color:var(--muted)}
 .explain{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;-webkit-tap-highlight-color:transparent}
 .explain-q{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--surface-2,rgba(0,0,0,.06));color:var(--muted);font:700 11px var(--body)}
@@ -328,6 +329,7 @@ details.sources>summary::after{color:var(--muted)}.fof .k,.dims .dk{font-family:
 }
 @media (prefers-color-scheme: dark){
   :root, .paper{
+    --oc-dm:#F6B444; --oc-fu:#8AB4F8; --oc-ni:#F28B82; --oc-op:#81C995;
     --bg:#1C2022; --surface:#262B2E; --surface-2:#14171A; --ink:#F1EBDF; --muted:#BAC3C5; --line:#3A4045; --line-strong:#8A9396;
     --accent-text:#FF85B6; --accent-soft:#14171A; --signal:#DCEF55;
     --good:#F1EBDF; --bad:#F29482; --info:#F1EBDF; --warn:#AEB6B9;
@@ -423,6 +425,10 @@ button:active,.btn:active,.kc-o:active,.t3:active{transform:scale(.97)}button,.b
 .kc-out{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .kc-o{min-height:82px;border:0;border-radius:18px;background:var(--ob);color:var(--oc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font:700 14px/1.15 var(--body);cursor:pointer;padding:8px 4px;text-align:center;transition:transform .12s ease}
 @media (prefers-color-scheme: dark){.kc-o{filter:brightness(1.5) saturate(1.1)}}
+.ai-consent{border:0;border-radius:18px;padding:20px;max-width:min(360px,calc(100vw - 32px));background:var(--surface);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.ai-consent::backdrop{background:rgba(10,12,14,.5)}.ai-consent h2{font-size:20px;margin:0 0 10px}.ai-consent p{margin:0 0 10px;line-height:1.4}
+.ai-consent .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.ai-consent .btn{min-height:44px}
+.leaflet-container a.kc-a{color:var(--ink)} /* Leaflet's link blue fails contrast in dark */
 .kc-o:active,.kc-c:active,.kc-a:active,.kc-save:active,.kc-li:active{transform:scale(.95)}
 .kc-more{display:flex;gap:8px;margin-top:8px}.kc-m{flex:1;min-height:44px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--muted);font:600 14px var(--body);cursor:pointer}
 .kc-acts{display:flex;gap:8px;margin-top:12px}
@@ -1618,6 +1624,28 @@ function applyResearch(v, accounts, notes){
   }
   return res;
 }
+// Research requests go to Claude (Anthropic), a third-party AI. Ask first, say exactly what is sent, remember the answer
+// (App Store Review Guideline 5.1.2(i)). Withdraw any time in Settings → Research with Claude.
+const AI_ACTS=new Set(["queuenext","queuesaved","reqhours","reqnext","reqtoday","reqfilter"]);
+const AI_CONSENT_V=1;
+function aiOk(){ return S.meta?.aiConsent?.v===AI_CONSENT_V; }
+function askAiConsent(btn){
+  document.getElementById("aiConsent")?.remove();
+  const d=document.createElement("dialog"); d.id="aiConsent"; d.className="ai-consent"; d.setAttribute("aria-labelledby","aiConsentT");
+  d.innerHTML=`<h2 id="aiConsentT">Research runs in Claude</h2>
+    <p>To research businesses, FieldMind hands a request to <b>Claude, an AI assistant made by Anthropic</b>.</p>
+    <p>The request holds <b>only business names and addresses</b>. Never your notes, visit log, contacts or location.</p>
+    <p>Claude searches public sources and can be wrong. Every finding comes back with its source, so check it before you rely on it.</p>
+    <p class="small"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · You can turn this off in Settings.</p>
+    <div class="row"><button class="btn" value="no" data-ai="no">Not now</button><button class="btn primary" value="yes" data-ai="yes">Allow</button></div>`;
+  document.body.appendChild(d);
+  d.addEventListener("click",ev=>{ const x=ev.target.closest("[data-ai]"); if(!x) return; ev.stopPropagation();
+    if(x.dataset.ai==="yes"){ S.meta.aiConsent={v:AI_CONSENT_V, at:new Date().toISOString()}; try{ Store.saveMeta(); }catch(e){} }
+    d.close(); d.remove(); if(x.dataset.ai==="yes" && btn?.isConnected) btn.click(); });
+  d.addEventListener("cancel",()=>setTimeout(()=>d.remove(),0));
+  if(typeof d.showModal==="function") d.showModal(); else d.setAttribute("open","");
+  d.querySelector('[data-ai="yes"]').focus();
+}
 function researchRequest(ids, hoursOnly = false){
   ids = ids.filter(id=>S.accounts[id] && !S.accounts[id].suppressed);
   const lines = ids.map(id=>{ const a=S.accounts[id]; return "- "+[a.name, [a.addr,a.city,a.zip].filter(Boolean).join(", "), "ref "+refOf(id), a.bizType||""].filter(Boolean).join(" | "); });
@@ -2576,7 +2604,7 @@ function viewToday(){
   const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length;
   const seg=(k,t,n)=>`<button data-act="todaypage" data-v="${k}" aria-pressed="${pg===k}">${t}${n?` <span class="muted">${n}</span>`:""}</button>`;
   h=`<div class="today-pages${UI.todaySlide?(UI.todaySlide>0?" slide-l":" slide-r"):""}">`+h; UI.todaySlide=0;
-  h+=`<div class="seg today-seg" role="tablist" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backN)}${seg("saved","Saved",saved.length)}${seg("customers","Customers",customers.length)}</div>`;
+  h+=`<div class="seg today-seg" role="group" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backN)}${seg("saved","Saved",saved.length)}${seg("customers","Customers",customers.length)}</div>`;
   if(pg==="back") return h+`<div id="sec-back"></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
   if(pg==="saved"){
     if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
@@ -2902,6 +2930,10 @@ function settingsHtml(){
     <div class="row"><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button></div>
     ${Cloud.on?`<div class="row"><button class="btn" data-act="signout">Sign out</button><button class="btn danger" data-act="deleteacct">Delete account</button></div>`:""}
     <button class="btn danger" data-act="wipe">Delete all data</button>
+  </section>
+  <section id="set-ai"><h3><span class="set-ic">${fmIcon("insight",18)}</span>Research with Claude</h3>
+    <p class="small muted">${aiOk()?`Allowed ${esc(fmtDate(S.meta.aiConsent.at.slice(0,10)))}. Research requests send business names and addresses to Claude, an AI assistant by Anthropic. Nothing else.`:"Off. FieldMind asks before any research request goes to Claude."}</p>
+    ${aiOk()?`<button class="btn" data-act="aioff">Stop sending research to Claude</button>`:""}
   </section>
   <section><h3>About</h3><p class="legal-links small muted"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a></p>
     <details class="fold"><summary>Data sources and credits</summary><div class="inner stack small">${DATA_CREDITS.map(([n,u,w])=>`<p style="margin:0"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> · ${esc(w)}</p>`).join("")}<p class="muted" style="margin:0">Map data © OpenStreetMap contributors, available under the Open Database License. Nothing on your list is sent to these sources except a business's name and address when you ask for a lookup.</p></div></details></section>
@@ -3546,7 +3578,7 @@ function accountBody(id){
   if(appr && !done && !(n.dm?.name && !n.enroll)) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst && !done) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   const tabs=[["overview","Overview"],["business","Business"],["energy","Energy"],["notes","Notes"]];
-  h += `<div class="seg" role="tablist" style="margin:0;background:var(--surface-2)">${tabs.map(([k,t])=>`<button role="tab" data-btab="${k}" aria-pressed="${UI.briefTab===k}" aria-selected="${UI.briefTab===k}">${t}</button>`).join("")}</div>`;
+  h += `<div class="seg" role="group" aria-label="Record sections" style="margin:0;background:var(--surface-2)">${tabs.map(([k,t])=>`<button data-btab="${k}" aria-pressed="${UI.briefTab===k}">${t}</button>`).join("")}</div>`;
   h += ({overview:tabOverview, business:tabBusiness, energy:tabEnergy, notes:tabNotes}[UI.briefTab]||tabOverview)(id);
   return h + `</div>`;
 }
@@ -4791,7 +4823,9 @@ document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("#view [data-tab], #sheet [data-tab]"); if(tabBtn){ if(UI.sheet) dismissSheet?.(); setTab(tabBtn.dataset.tab); return; }
   const b = e.target.closest("[data-act]"); if(!b) return;
   const id=b.dataset.id, act=b.dataset.act;
+  if(AI_ACTS.has(act) && !aiOk()){ askAiConsent(b); return; }
   if(act==="findstop") setTab("search");
+  else if(act==="aioff"){ delete S.meta.aiConsent; try{ Store.saveMeta(); }catch(e){} toast("Research requests to Claude are off."); UI.sheet&&UI.sheet.refresh(); }
   else if(act==="import") openImport();
   else if(act==="importreset"){ const I=UI.sheet?.importState; if(I){ I.rows=null; I.fileName=""; UI.sheet.refresh(); UI.sheet.onOpen?.(); } }
   else if(act==="mapsearch") mapSearchFor(UI.q);
@@ -5276,14 +5310,16 @@ function loadLeaflet(cb){
   _leafletCallbacks.push(cb);
   if(_leafletLoading) return;
   _leafletLoading = true;
-  const sources = [["vendor/leaflet/leaflet.css","vendor/leaflet/leaflet.js"],["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"]];
+  // The CDN copy is pinned with Subresource Integrity: the browser refuses it if it isn't byte-for-byte the leaflet@1.9.4 npm release.
+  const sources = [["vendor/leaflet/leaflet.css","vendor/leaflet/leaflet.js"],["https://unpkg.com/leaflet@1.9.4/dist/leaflet.css","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+    "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H","sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"]];
   const tryAt = i => {
     if(i>=sources.length){ _leafletLoading=false; _leafletCallbacks=[];
       document.querySelectorAll("#fm-map").forEach(el=>{ if(!el.querySelector(".fm-fallback")) el.innerHTML=`<div class="fm-fallback"><b>The map couldn't load</b><span>Check your signal. Your stops are all in the list.</span><button class="btn primary" data-tab="stops">Show the list</button></div>`; });
       return; }
-    const [cssHref, jsSrc] = sources[i];
-    const css=document.createElement("link"); css.rel="stylesheet"; css.href=cssHref; document.head.appendChild(css);
-    const js=document.createElement("script"); js.src=jsSrc;
+    const [cssHref, jsSrc, cssSri, jsSri] = sources[i];
+    const css=document.createElement("link"); css.rel="stylesheet"; if(cssSri){ css.integrity=cssSri; css.crossOrigin="anonymous"; } css.href=cssHref; document.head.appendChild(css);
+    const js=document.createElement("script"); if(jsSri){ js.integrity=jsSri; js.crossOrigin="anonymous"; } js.src=jsSrc;
     js.onload=()=>{ _leafletLoaded=true; _leafletLoading=false; const cbs=_leafletCallbacks; _leafletCallbacks=[]; cbs.forEach(f=>f()); };
     js.onerror=()=>{ css.remove(); js.remove(); tryAt(i+1); };
     document.head.appendChild(js);
@@ -6908,7 +6944,7 @@ async function saveAreaAsTerritory(){
   const pr=territoryProgress(t,_fmIds); toast(`Saved ${t.name} · ${pr.total} stop${pr.total===1?"":"s"} inside`);
 }
 // The main Overpass server is often overloaded; public mirrors answer the same query.
-const OVERPASS_HOSTS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+const OVERPASS_HOSTS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
 // One answer per area per session: the free Overpass servers are often busy, so don't ask twice.
 const _bizCache=new Map();
 const BIZ_KEEP="fieldmind-biz-v1";
@@ -7759,11 +7795,15 @@ function initMap(ids){
    Press and hold the map → dropped pin with its address, nearby businesses and owner.
    Double tap → zoom (the map's own). Big targets, words with every icon, one question at a time. */
 const KC={el:null, mode:null, id:null, biz:null, ll:null, step:"main", d:{}};
+// Text color for a solid fill: dark ink or white, whichever reads at 4.5:1 or better.
+function inkOn(hex){ const m=/^#?([0-9a-f]{6})$/i.exec(String(hex||"")); if(!m) return "#1C2022";
+  const L=[0,2,4].map(i=>{ const v=parseInt(m[1].slice(i,i+2),16)/255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); });
+  const lum=.2126*L[0]+.7152*L[1]+.0722*L[2]; return (1.05/(lum+.05))>=4.5 ? "#fff" : "#1C2022"; }
 const KC_OUT={
-  dm_absent:{t:"DM unavailable", c:"#B86E00", bg:"rgba(242,153,0,.16)", i:FMI.dm_absent},
-  followup:{t:"Follow-up", c:"#1A73E8", bg:"rgba(26,115,232,.14)", i:FMI.followup},
-  not_interested:{t:"Not interested", c:"#C5221F", bg:"rgba(217,48,37,.13)", i:FMI.not_interested},
-  optin:{t:"Enrolled", c:"#137333", bg:"rgba(30,142,62,.16)", i:FMI.optin}
+  dm_absent:{t:"DM unavailable", c:"var(--oc-dm)", bg:"rgba(242,153,0,.16)", i:FMI.dm_absent},
+  followup:{t:"Follow-up", c:"var(--oc-fu)", bg:"rgba(26,115,232,.14)", i:FMI.followup},
+  not_interested:{t:"Not interested", c:"var(--oc-ni)", bg:"rgba(217,48,37,.13)", i:FMI.not_interested},
+  optin:{t:"Enrolled", c:"var(--oc-op)", bg:"rgba(30,142,62,.16)", i:FMI.optin}
 };
 const KC_MORE={location_issue:"Closed or vacant", not_eligible:"Not eligible"};
 const kcSvg=(p,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -7874,7 +7914,7 @@ function kcRenderStop(){
   const locked=a.suppressed || readiness(id).k==="locked_out";
   const dist=_gpsLast&&ll?geoDist(_gpsLast,ll):null;
   const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"")+(ownershipOf(a)?` · ${esc(ownershipOf(a).t)}`:"");
-  const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"&&!inst?"#1C2022":"#fff"}">${esc(inst?"Installed":PIN_LABEL[st.k]||st.t)}</span>`;
+  const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${inkOn(ps.fill)}">${esc(inst?"Installed":PIN_LABEL[st.k]||st.t)}</span>`;
   let body="";
   if(KC.step==="main"){
     const tip=stopInsight(id);
@@ -7885,7 +7925,7 @@ function kcRenderStop(){
       ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(tip)}</span></div>`:""}
       ${isInstalled(id)?equipHtml(id,true):""}
       ${locked?`<div class="kc-tip warn"><span>Not eligible for contact. Check the record before knocking.</span></div>`:`
-      ${loggedToday(id)?loggedTodayHtml(id, loggedToday(id), true):`<div class="kc-q2">How did it go?${speechOK()?`<button class="kc-mic" data-kc="mic" aria-label="Say what happened">${kcSvg(FMI.mic,18)}<span>Say it</span></button>`:""}</div>
+      ${loggedToday(id)?loggedTodayHtml(id, loggedToday(id), true):`<div class="kc-q2">How did it go?${speechOK()?`<button class="kc-mic" data-kc="mic" aria-label="Say it: tell FieldMind what happened">${kcSvg(FMI.mic,18)}<span>Say it</span></button>`:""}</div>
       <div class="kc-out">${Object.entries(KC_OUT).map(([k,o])=>`<button class="kc-o" data-kc="out" data-v="${k}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,28)}<span>${o.t}</span></button>`).join("")}</div>
       <div class="kc-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-kc="out" data-v="${k}">${kcSvg(FMI[k==="location_issue"?"closed":"not_eligible"],18)}<span>${t}</span></button>`).join("")}</div>`}`}
       ${locked?"":planned&&!pos?`<div class="kc-onroute">${ROUTE_ICON}On ${esc(dayWord(Math.round((new Date(planned[0]+"T12:00:00")-new Date(todayStr()+"T12:00:00"))/864e5),planned[0]))}'s route</div>`:kcDayButtons(hs?.next||null, "stopday", pos)}
@@ -8343,7 +8383,7 @@ function captchaToken(siteKey=CLOUD.captcha){
     box.dataset.wid=wid;
   }));
 }
-const LEGAL = {terms:"2026-12-05", privacy:"2026-12-05"};
+const LEGAL = {terms:"2026-12-09", privacy:"2026-12-09"};
 const SYNC_ARRAYS = ["visits","evidence","commitmentHistory","participation","centerHistory","prepDecisions"];
 function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); } return (h>>>0).toString(36)+":"+str.length; }
 function syncMeta(meta){ const out={}; for(const [k,v] of Object.entries(meta||{})) if(!k.startsWith("_") && k!=="chunks") out[k]=v; return out; }
