@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FieldMind">
@@ -456,6 +456,18 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .today-seg{margin:0 0 14px;overflow-x:auto;white-space:nowrap}.today-seg button{flex:1 0 auto}
 .re-skip{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface-2)}.re-skip span{font-size:15px}
 @media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
+.fn{display:flex;align-items:flex-start;justify-content:space-between;gap:2px;padding:14px 10px}.fn i{font-style:normal;color:var(--muted);padding-top:6px}.fn-s{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}.fn-s b{font-size:24px;line-height:1.1}.fn-s span{font-size:12px;color:var(--muted)}.fn-s small{font-size:11px;font-weight:700;color:var(--accent);margin-top:2px}
+.drow-fix{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.drow-fix b{color:var(--accent)}.fix-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.fix-row .seg{display:flex;gap:6px}.fix-row .seg button{border:1.5px solid var(--line);background:none;border-radius:999px;padding:8px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer}
+.off-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:22px;border-radius:20px;background:var(--surface,#fff);margin-top:12px}.off-card b{font-size:24px}.off-card span{color:var(--muted)}.off-card .btn{margin-top:8px}
+.igroup{background:var(--surface,#fff);border-radius:16px;margin:12px 0;overflow:hidden}.irow{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left}.irow:last-child{border-bottom:0}.irow:active{background:rgba(0,0,0,.05)}.irow .ii{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--bg);flex:none}.irow b{flex:1;font-weight:600;font-size:16px}.irow em{font-style:normal;color:var(--muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}.irow i{font-style:normal;color:var(--muted);font-size:20px}
+.goal-bar{display:flex;align-items:center;gap:12px;padding:4px 4px 0}.goal-bar span{white-space:nowrap;font-size:15px}.goal-bar .meter{flex:1}
+.you-more{margin-top:8px}
+#busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;pointer-events:none;opacity:0;transition:opacity .2s}#busy.on{opacity:1}#busy::before{content:"";position:absolute;top:0;left:-40%;width:40%;height:100%;background:var(--accent);border-radius:3px;animation:busy 1.1s ease-in-out infinite}@keyframes busy{to{left:100%}}
+.today-pages.slide-l{animation:slideL .22s ease-out}.today-pages.slide-r{animation:slideR .22s ease-out}@keyframes slideL{from{transform:translateX(28px);opacity:.4}}@keyframes slideR{from{transform:translateX(-28px);opacity:.4}}
+.off-link{display:block;margin:14px auto 0;color:var(--muted)}
+button:active,.btn:active,.kc-o:active,.t3:active{transform:scale(.97)}button,.btn{transition:transform .08s ease}
+@media (prefers-reduced-motion:reduce){.today-pages.slide-l,.today-pages.slide-r,#busy::before{animation:none}}
+.choice-list{display:flex;flex-direction:column;gap:10px}.choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface,#fff);color:var(--ink);font:inherit;cursor:pointer}.choice b{font-size:17px}.choice span{font-size:14px;color:var(--muted)}.choice:active{transform:scale(.98)}
 .kc-mic{float:right;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-transform:none;letter-spacing:0;margin-top:-6px}
 .kc-q2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 .kc-out{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -1027,7 +1039,7 @@ nav.tabs .badge{left:calc(50% + 8px)}
 
 <div id="printArea" aria-hidden="true"></div>
 <div class="modal" id="modal" hidden><div class="box" role="alertdialog" aria-modal="true"><h3 id="modalTitle"></h3><div id="modalText" class="small muted"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="modalNo">Cancel</button><button class="btn primary" id="modalYes">OK</button></div></div></div>
-<div class="toast" id="toast" hidden role="status"></div>
+<div id="busy" aria-hidden="true"></div><div class="toast" id="toast" hidden role="status"></div>
 
 <script>
 "use strict";
@@ -1976,7 +1988,11 @@ function parseCommand(q){
     if(pc) return {label:`Log a ${money$(Number(pc[1]))} paycheck for today`, run:()=>addMoney({kind:"pay", amount:Number(pc[1])}).then(x=>{ render(); toast("Paycheck saved", {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })};
     if(sp && !/route|stop/.test(sp[2]||"")){ const note=(sp[2]||"").trim(), cat=guessMoneyCat(raw); return {label:`Log ${money$(Number(sp[1]))} spent${note?" on "+note:""} · ${MONEY_CATS[cat]}`, run:()=>addMoney({kind:"spend", amount:Number(sp[1]), note, cat}).then(x=>{ render(); toast(`Saved · ${MONEY_CATS[cat]}`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })}; }
     if(/\b(take ?home|how much (did|do) i (make|earn)|my pay|real hourly|per hour)\b/.test(t)) return {label:"Your money: paid, spent, take-home per hour", run:()=>openMoneyList()}; }
+  { const m=t.match(/^(?:stops |leads |show |find )?(?:with |that have )?(?:a )?(\d{3}) (?:number|numbers|area code|phone|phones)$/)||t.match(/^area code (\d{3})$/); if(m) return {label:`Stops with a ${m[1]} number`, run:()=>setAreaCode(m[1])}; }
+  if(/^(i m |im |i am |taking |take )?(off|the day off|a day off|day off)( today)?$|^(not working|no work) today$/.test(t)) return {label:"Take today off: no nudges or work prompts", run:()=>setOff(true)};
+  if(/^(i m |im |i am )?(working|back on|back at work)( today| after all)?$/.test(t)) return {label:"Back on today", run:()=>setOff(false)};
   if(/\b(clear|cancel|delete) (my |the |today s )?route\b/.test(t)) return {label:"Clear today's route", run:()=>clearRoute()};
+  if(/\b(clean ?up|remove|delete|clear) (my |the )?(list|stops|unknocked|test stops|pins)\b/.test(t)) return {label:"Clean up stops you added and never knocked", run:()=>openCleanup()};
   if(/\bedit (my |the )?route\b/.test(t)) return {label:"Edit today's route", run:()=>{ setTab("route"); setTimeout(openRouteEdit,300); }};
   if(/\broute\b/.test(t) && zips.length) return {label:`Route ZIP by ZIP: ${zips.join(" → ")}`, run:()=>{ mapSearchFor(zips.join(" ")); const go=(n=0)=>{ if(UI.mapArea?.zips) routeZips(); else if(n<60) setTimeout(()=>go(n+1),150); }; go(); }};
   { const m=t.match(/\b(route|plan|map) (my |the )?installs?( (on |for )?(.+))?$/); if(m){ const d=m[5]?parseDay(m[5]):""; if(m[5] && !d) return null;
@@ -2012,7 +2028,21 @@ function listen(inp, done){
 function runCommand(q){ const c=parseCommand(q); if(!c) return false; c.run(); return true; }
 function openAnswer(title, html){ openSheet(title, ()=>`<div class="answer">${html}</div>`, `<button class="btn primary" data-act="closesheet">Done</button>`); }
 // Ambient help: when you hit the same wall twice, say what usually works. Each tip once.
-function nudge(key, msg, action){ const seen=S.meta.nudged||{}; if(seen[key]) return; S.meta.nudged={...seen, [key]:new Date().toISOString()}; Store.saveMeta().catch(()=>{}); setTimeout(()=>toast(msg, action),600); }
+// A day off: no nudges, no install asks, no work prompts. Ends on its own tomorrow.
+function isOff(date=todayStr()){ return (S.meta.offDays||[]).includes(date); }
+async function setOff(on, date=todayStr()){ const d=new Set((S.meta.offDays||[]).filter(x=>x>=todayStr())); on?d.add(date):d.delete(date); S.meta.offDays=[...d]; try{ await Store.saveMeta(); }catch(e){} render(); toast(on?"Day off. FieldMind stays quiet today.":"Back on. Have a good one."); }
+// Swipe between Today's pages. Horizontal swipes only (a vertical scroll never flips the page).
+const TODAY_PAGES=["day","back","saved","customers"];
+function todaySwipe(dir){ const i=TODAY_PAGES.indexOf(UI.todayPage||"day"), j=Math.max(0,Math.min(TODAY_PAGES.length-1,i+dir)); if(j===i) return; UI.todayPage=TODAY_PAGES[j]; UI.todaySlide=dir; haptic(6); render(); window.scrollTo?.(0,0); }
+if(typeof document!=="undefined" && document.addEventListener){ let sx=0, sy=0, on=false;
+  document.addEventListener("touchstart",e=>{ on=UI.tab==="today" && !UI.sheet && !KC.mode && !e.target.closest?.("input,textarea,select,.leaflet-container,[data-noswipe]"); if(on){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; } },{passive:true});
+  document.addEventListener("touchend",e=>{ if(!on) return; on=false; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.6) todaySwipe(dx<0?1:-1); },{passive:true}); }
+// A thin bar while FieldMind is fetching (research, places, routes, sync): small, but you know it's working.
+const Busy={n:0, el:null, t:null, start(){ this.n++; clearTimeout(this.t); this.t=setTimeout(()=>{ if(this.n>0){ (this.el||=document.getElementById("busy"))?.classList.add("on"); } },250); }, stop(){ this.n=Math.max(0,this.n-1); if(!this.n){ clearTimeout(this.t); (this.el||=document.getElementById("busy"))?.classList.remove("on"); } }};
+if(typeof window!=="undefined" && typeof window.fetch==="function" && !window.fetch._fm){ const f0=window.fetch.bind(window);
+  const quiet=u=>/tile|openfreemap|basemap|nconemap|\/rest\/v1\/devices/.test(String(u));
+  window.fetch=Object.assign((u,o)=>{ if(quiet(u?.url||u)) return f0(u,o); Busy.start(); return f0(u,o).finally(()=>Busy.stop()); },{_fm:true}); }
+function nudge(key, msg, action){ if(isOff()) return; const seen=S.meta.nudged||{}; if(seen[key]) return; S.meta.nudged={...seen, [key]:new Date().toISOString()}; Store.saveMeta().catch(()=>{}); setTimeout(()=>toast(msg, action),600); }
 const _misses={search:0};
 function askedMeaning(q){
   const t=norm(q); if(!/^(what|whats|what s|define|meaning|explain|what is|what does)\b|\bmean(s|ing)?\b/.test(t) && !/\?\s*$/.test(q)) return null;
@@ -2038,6 +2068,7 @@ const DISCOVERY_LABELS = {assigned:"Assigned list", assisted:"MIMO-assisted", in
 function discoveryOf(a){
   if(a?.discovery && Object.hasOwn(DISCOVERY_LABELS,a.discovery.kind)) return a.discovery;
   if(!a?.manual && (a?.list==="approved" || a?.list==="mimo")) return {kind:"assigned"};
+  if(a?.origin==="rep" || a?.list==="rep") return {kind:"independent"}; // you added it: you found it
   return {kind:"unknown"};
 }
 const PARTICIPATION_TYPES = {
@@ -2118,6 +2149,41 @@ function participationCSV(){
   }
   return lines.join("\n");
 }
+// What the month really looked like: doors → decision-makers reached → yes → enrollments (extra locations count).
+// A rate over all doors hides that one decision-maker can be two enrollments.
+function funnel(month){
+  let doors=0, dm=0, yes=0, enrolled=0;
+  for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]){
+    if(monthKey(todayStr(new Date(v.at)))!==month) continue;
+    const extra=!!S.accounts[id]?.otherOf;
+    if(v.result==="optin") enrolled++;
+    if(extra) continue;
+    doors++;
+    if(["optin","not_interested","followup"].includes(v.result)) dm++;
+    if(v.result==="optin") yes++;
+  }
+  const pct=(a,b)=>b?Math.round(a/b*100):null;
+  return {doors, dm, yes, enrolled, reach:pct(dm,doors), close:pct(yes,dm), perYes:yes?enrolled/yes:null};
+}
+function funnelHtml(month){
+  const f=funnel(month); if(!f.doors) return "";
+  const step=(n,l,sub)=>`<div class="fn-s"><b>${n}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
+  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.yes,"said yes",f.close!=null?f.close+"% of talks":"")}<i>›</i>${step(f.enrolled,"enrolled",f.perYes&&f.perYes>1?f.perYes.toFixed(1)+" per yes":"")}</div>`;
+}
+// Stops whose visits have no source: one tap each says where it came from.
+// Only a source you set (or a stop you added yourself) fills in an old visit; a list stop's old visits aren't relabeled by guess.
+function sourceFix(a){ return a?.discovery?.fixed ? a.discovery.kind : (a?.origin==="rep"||a?.list==="rep") ? "independent" : null; }
+function unsourcedStops(){ return [...new Set(allVisits().filter(v=>{ const k=v.discovery?.kind; return (!k||k==="unknown") && !sourceFix(S.accounts[v.accountId]); }).map(v=>v.accountId))]; }
+function openFixSource(){
+  const ids=unsourcedStops(); if(!ids.length){ toast("Every visit has a source."); return closeSheet?.(); }
+  openSheet("Where did these come from?", ()=>`<div class="stack">${unsourcedStops().map(id=>`<div class="fix-row"><b>${esc(nice(S.accounts[id].name))}</b><div class="seg">${[["assigned","My list"],["independent","On my own"]].map(([k,t])=>`<button data-act="setsource" data-id="${esc(id)}" data-v="${k}">${t}</button>`).join("")}</div></div>`).join("")}</div>`);
+}
+async function setSource(id, kind){
+  const a=S.accounts[id]; if(!a) return; a.discovery={kind, fixed:true};
+  for(const v of S.notes[id]?.visits||[]) if(!v.discovery?.kind || v.discovery.kind==="unknown") v.discovery={kind};
+  try{ await Store.saveAccounts(); await Store.saveNote(id); }catch(e){}
+  if(unsourcedStops().length) openFixSource(); else { closeSheet(); toast("All set. Every visit has a source."); } render();
+}
 function stats(month){
   const vs = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
@@ -2132,7 +2198,8 @@ function stats(month){
   const access = vs.filter(v=>ACCESS_TIMING.has(v.result)).length;
   const discoveryCounts = {};
   for(const visit of vs){
-    const kind = visit.discovery?.kind;
+    let kind = visit.discovery?.kind;
+    if(!Object.hasOwn(DISCOVERY_LABELS,kind) || kind==="unknown") kind=sourceFix(S.accounts[visit.accountId])||"unknown";
     const key = Object.hasOwn(DISCOVERY_LABELS,kind) ? kind : "unknown";
     const row = discoveryCounts[key] ||= {visits:0, optins:0};
     row.visits++;
@@ -2264,6 +2331,7 @@ function applyLoaded(loaded,cleaned=false){
       if(saved.openId && S.accounts[saved.openId]) openAccount(saved.openId);
     }
   }catch(e){}
+  Cloud.fromLink?.().catch?.(()=>{});
   saidOnOpen();
 }
 // "Hey Siri, FieldMind" → "nobody's here": a Shortcut opens FieldMind with ?say=… and the phrase runs once.
@@ -2544,6 +2612,7 @@ function viewToday(){
   // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
   const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length;
   const seg=(k,t,n)=>`<button data-act="todaypage" data-v="${k}" aria-pressed="${pg===k}">${t}${n?` <span class="muted">${n}</span>`:""}</button>`;
+  h=`<div class="today-pages${UI.todaySlide?(UI.todaySlide>0?" slide-l":" slide-r"):""}">`+h; UI.todaySlide=0;
   h+=`<div class="seg today-seg" role="tablist" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backN)}${seg("saved","Saved",saved.length)}${seg("customers","Customers",customers.length)}</div>`;
   if(pg==="back") return h+`<div id="sec-back"></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
   if(pg==="saved"){
@@ -2559,6 +2628,8 @@ function viewToday(){
     const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="list">${[...needs,...rest].map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
   }
+  if(!isOff()) h+=`<button class="linkbtn off-link" data-act="dayoff" data-v="1">Taking today off?</button>`;
+  if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
   h+=`<div class="t3s">${tile(todayVisits.length,todayVisits.length===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog)}${tile(due.length,"due back",'data-act="todaypage" data-v="back"')}${(n=>tile(n,"enrolled today",'data-act="todaypage" data-v="customers"'))(todayVisits.filter(v=>v.result==="optin").length)}</div>`;
@@ -2691,32 +2762,32 @@ function viewInsightsBase(quality=""){
   const mLabel = m => { const [y,mm]=m.split("-").map(Number); return new Date(y,mm-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"}); };
   const cloud=Store.mode==="cloud", sync=Cloud.on?`<button class="you-sync ok" data-act="syncnow" data-cloud-status>${esc(Cloud.status())}</button>`:cloud?`<span class="you-sync ok">● Synced across your devices</span>`:Store.mode==="local"?`<button class="you-sync warn" data-act="backup">● On this phone · Back up</button>`:`<span class="you-sync">Loading…</span>`;
   let html = `<div class="today-h"><div><h1>${esc(S.meta.repName?S.meta.repName.split(" ")[0]:"You")}</h1><p>${sync}</p></div><select id="monthSel" aria-label="Month" class="you-month">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
-  <div class="t3s">
-    <div class="t3"><b>${st.optins}</b><span>enrolled${st.perHour!=null?` · ${st.perHour.toFixed(2)}/field h`:""}</span></div>
-    <div class="t3"><b>${Math.round(st.kw*10)/10}<small>/${tgt}</small></b><span>kW recorded</span><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
-    <div class="t3"><b>${st.visits}</b><span>visit${st.visits===1?"":"s"}${st.fieldMinutes>=6?` · ${(st.fieldMinutes/60).toFixed(1)} tracked field h`:""}</span></div>
+  `;
+  // The month at a glance: the funnel, and the goal as one bar.
+  html += funnelHtml(UI.month) || `<div class="card fn"><div class="fn-s"><b>${st.visits}</b><span>doors</span></div><div class="fn-s"><b>${st.optins}</b><span>enrolled</span></div></div>`;
+  html += `<div class="goal-bar"><span><b>${Math.round(st.kw*10)/10}</b> of ${tgt} kW</span><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>`;
+  // Grouped rows, one word each, like Settings on the phone. Details live one tap in.
+  const irow=(act,icon,label,value="",extra="")=>`<button class="irow" data-act="${act}"${extra}><span class="ii">${fmIcon(icon,19)}</span><b>${label}</b>${value?`<em>${value}</em>`:""}<i>›</i></button>`;
+  const mt=monthTotals(UI.month), researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length, nStops=Object.keys(S.accounts).length, unk=untouchedStops().length, inst=S.meta.installer;
+  const installed=typeof window!=="undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone);
+  html += `<div class="igroup">
+    ${irow("wd-csv","clock","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
+    ${irow("moneyopen","person","Personal","Hidden")}
+    ${irow("briefme","insight","Research",`${researched}/${nStops}`)}
+  </div>
+  <div class="igroup">
+    ${irow("import","doc","Import a list",nStops?`${nStops} stop${nStops===1?"":"s"}`:"")}
+    ${irow("dirpaste","copy","Paste a directory")}
+    ${unk?irow("cleanup","close","Clean up",`${unk} unknocked`):""}
+    ${(n=>n?irow("fixsource","info","Missing source",`${n} stop${n===1?"":"s"}`):"")(unsourcedStops().length)}
+  </div>
+  <div class="igroup">
+    ${Cloud.on?irow("devices","device",esc(Cloud.email())):(Cloud.available()?irow("signin","device","Sync your devices","Off"):"")}
+    ${irow("instedit","base","Installer",inst?esc(inst.name||inst.place):"")}
+    ${!installed&&!S.meta.homeHintDone?irow("homescreen","add","Add to Home Screen"):""}
+    ${irow("settings","more","Settings")}
   </div>`;
-  html += `<div class="glist"><button class="grow" data-act="settings"><span><b>Settings</b><small>Goals, workday, map and routes, enrollment, help, backup</small></span><i>›</i></button></div>`;
-  // Account: sign in once, then the same stops on every device
-  if(Cloud.available() || Cloud.on){
-    html += Cloud.on
-      ? `<div class="glist"><button class="grow" data-act="devices"><span><b>${esc(Cloud.email())}</b><small>Devices and sign-in</small></span><i>›</i></button></div>`
-      : `<div class="glist"><button class="grow grow-cta" data-act="signin"><span><b>Sign in to sync</b><small>Same stops on your phone, tablet and computer</small></span><i>›</i></button></div>`;
-  }
-  if(!(typeof window!=="undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone)) && !S.meta.homeHintDone)
-    html += `<div class="glist"><button class="grow" data-act="homescreen"><span><b>Add FieldMind to your Home Screen</b><small>Opens full screen, like an app</small></span><i>›</i></button></div>`;
-  // Your list: the three ways stops arrive
-  html += `<div class="section-h"><h2>Your list</h2><span class="muted">${Object.keys(S.accounts).length} stop${Object.keys(S.accounts).length===1?"":"s"}</span></div><div class="trio duo"><button data-act="import"><b>Import</b><span>A list file</span></button><button data-act="dirpaste"><b>Paste</b><span>A directory</span></button></div><p class="small muted" style="margin:0 0 8px">One business at a time: the + on the map.</p>`;
-  const inst=S.meta.installer, researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length;
-  const row=(act,t,sub,extra="")=>`<button class="grow" data-act="${act}"${extra}><span><b>${t}</b><small>${sub}</small></span><i>›</i></button>`;
-  html += `<div class="section-h"><h2>Tools</h2></div><div class="glist">
-    ${row("briefme","Research",`${researched} of ${Object.keys(S.accounts).length} stops researched`)}
-    ${row("instedit","Installer",inst?esc((inst.name||"Installer")+" · "+inst.place)+(inst.ll?"":" · not found on the map yet"):"Add who installs and where they start")}
-    ${row("wd-csv","Hours and miles","Export for mileage and timesheets")}
-  </div>`;
-  { const mt=monthTotals(UI.month);
-    if(mt.days) html += `<div class="section-h"><h2>Hours and miles</h2><span class="muted">${mt.days} day${mt.days===1?"":"s"}</span></div><div class="card wd-month">${mt.days?`<div class="wd-tot"><span><b>${fmtDur(mt.work)}</b> worked</span><span><b>${fmtDur(mt.drive)}</b> driving</span><span><b>${fmtDur(mt.field)}</b> field</span><span><b>${fmtDur(mt.meeting)}</b> meetings</span><span><b>${mt.allMiles}</b> mi${mt.between?` <span class="muted">(incl. ${Math.round(mt.between*10)/10} est.)</span>`:""}</span></div>`:`<p class="muted small" style="margin:0">Time your day from the Workday card on Today.</p>`}</div>`; }
-  html += `<div class="glist"><button class="grow" data-act="moneyopen"><span><b>Personal</b><small>Pay, take-home and job costs · amounts stay hidden until you tap</small></span><i>›</i></button></div>`;
+  html += `<details class="fold you-more"><summary>Breakdown</summary><div class="inner">`;
   html += `<div class="section-h"><h2>${explainBtn("Outcomes","outcomes")}</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
@@ -2732,10 +2803,10 @@ function viewInsightsBase(quality=""){
     html+=`<div class="section-h"><h2>${explainBtn("Participation outcomes","participation")}</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
       ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>drow(label+" kW",Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):explainBtn("Unrecorded","participation.unrecorded"))).join("")}</div>`;
   }
-  if(st.visits) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
+  if(st.visits) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>kind==="unknown"?`<button class="drow-fix" data-act="fixsource"><span>${row.visits} visit${row.visits===1?"":"s"} without a source</span><b>Fix ›</b></button>`:drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" enrolled")).join("")}</div>`;
 
 
-  html += quality;
+  html += quality+`</div></details>`;
   return html;
 }
 
@@ -4066,7 +4137,7 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
       <label>Latitude<input name="pinLat" inputmode="decimal" value="${esc(a.pin?.lat??"")}"></label>
       <label>Longitude<input name="pinLon" inputmode="decimal" value="${esc(a.pin?.lon??"")}"></label>
       <span class="hint">Use coordinates you confirmed for this business.</span></div></details>
-    ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="unknown">Unrecorded</option><option value="independent">Independent prospecting</option>${anchors.map(key=>`<option value="anchor:${esc(key)}">MIMO-assisted · ${esc(S.accounts[key].name)} · ${esc(S.accounts[key].addr)}</option>`).join("")}</select>${anchors.length?"":'<span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span>'}</div>`):""}
+    ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="independent">I found it</option><option value="unknown">Not sure</option>${anchors.map(key=>`<option value="anchor:${esc(key)}">MIMO-assisted · ${esc(S.accounts[key].name)} · ${esc(S.accounts[key].addr)}</option>`).join("")}</select>${anchors.length?"":'<span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span>'}</div>`):""}
     <p class="small muted" style="margin:0">${id&&a.origin!=="rep"?"From your approved list. Its list status can't be changed here.":"Not on your approved list. Check eligibility before enrolling."}</p>
   </form>`;
   openSheet(id?"Edit business":"Add business", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null, onOpen(){
@@ -4653,6 +4724,11 @@ document.addEventListener("click", async e => {
   else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="routemode"){ setRouteMode(b.dataset.v).then(()=>{ UI.sheet?.refresh?.(); mapRefresh(); toast(b.dataset.v==="beacon"?"Beacons: work the strip around each stop":"Route: hit exactly these stops"); }); }
   else if(act==="routeclear") clearRoute();
+  else if(act==="routeclear2") clearRoute2(b.dataset.v);
+  else if(act==="cleanup") openCleanup();
+  else if(act==="fixsource") openFixSource();
+  else if(act==="setsource") setSource(b.dataset.id, b.dataset.v);
+  else if(act==="cleanupgo") cleanupGo();
   else if(act==="runcmd") runCommand(UI.q);
   else if(act==="settings") openSettings(b.dataset.sec);
   else if(act==="setpick"){ const k=b.dataset.k, v=b.dataset.v; if(k==="routeMode") setRouteMode(v); else { S.meta[k]=v; Store.saveMeta().catch(()=>{}); if(k==="mapBase") setBaseLayer(v); } UI.sheet?.refresh?.(); }
@@ -4685,6 +4761,7 @@ document.addEventListener("click", async e => {
   else if(act==="homedone"){ S.meta.homeHintDone=true; Store.saveMeta().catch(()=>{}); dismissSheet(); }
   else if(act==="todaylog"){ UI.todayLog=!UI.todayLog; if(!UI.todayLog){ UI.logOut=""; UI.logSub=""; UI.logDay=""; } render(); }
   else if(act==="todayjump"){ UI.todayPage={"sec-back":"back","sec-cust":"customers"}[b.dataset.to]||"day"; render(); window.scrollTo?.(0,0); }
+  else if(act==="dayoff") setOff(b.dataset.v!=="0");
   else if(act==="todaypage"){ UI.todayPage=b.dataset.v; render(); window.scrollTo?.(0,0); }
   else if(act==="showonmap") showOnMap(id);
   else if(act==="existing") openExisting(id);
@@ -5240,8 +5317,13 @@ function knockAgeOk(id, f=UI.knockAge, now=new Date()){
   const days=(now-new Date(v.at))/864e5;
   return f==="lt30" ? days<=30 : days>=+f.slice(2);
 }
+// Area code of a stop's phone ("252"), for "I remember they had a 252 number". Separate from place search.
+function areaCodeOf(id){ const d=String(S.accounts[id]?.phone||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,""); return d.length>=10 ? d.slice(0,3) : ""; }
+function areaCodeStops(ac){ return Object.keys(S.accounts).filter(id=>areaCodeOf(id)===ac); }
+function setAreaCode(ac){ UI.areaCode=ac||null; mapRefresh(); if(ac){ const n=areaCodeStops(ac).length; toast(`${n} stop${n===1?"":"s"} with a ${ac} number`, {label:"Clear", fn:()=>setAreaCode(null)}); } }
 function pinVisible(id){
   if(!knockAgeOk(id)) return false;
+  if(UI.areaCode && areaCodeOf(id)!==UI.areaCode) return false;
   const sf=UI.mapStatusFilter;
   if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
   if(UI.mapTerritory){
@@ -5745,11 +5827,46 @@ async function setRouteMode(m){ S.meta.routeMode=m==="beacon"?"beacon":"exact"; 
 // Take stops off, clear it all, or undo: a route made by accident is one tap from gone.
 function routeSnapshot(){ return UI.mapRoute ? {...UI.mapRoute, ids:UI.mapRoute.ids.slice()} : null; }
 function restoreRoute(snap){ UI.mapRoute=snap?{...snap, ids:snap.ids.filter(id=>S.accounts[id])}:null; if(UI.mapRoute && !UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); mapRefresh(); }
+// A stop you added (from the map, a ZIP or a route) and never did anything with: no visit, enrollment, go-back, contact or note.
+function untouched(id){
+  const a=S.accounts[id], n=S.notes[id]; if(!a || a.origin!=="rep" && a.list!=="rep") return false;
+  if(!n) return true;
+  return !(n.visits||[]).length && !n.enroll && !n.ret && !n.dm && !n.today && !n.existing && !(n.evidence||[]).some(e=>e.basis==="observed") && !String(n.text||n.notes||n.note||"").trim();
+}
+function untouchedStops(ids){ return (ids||Object.keys(S.accounts)).filter(untouched); }
+// Remove stops, with a snapshot so Undo puts every one back exactly.
+async function removeStops(ids){
+  const snap={accounts:Object.fromEntries(ids.map(id=>[id,S.accounts[id]])), notes:Object.fromEntries(ids.filter(id=>S.notes[id]).map(id=>[id,S.notes[id]]))};
+  await removeAdded(ids);
+  if(UI.mapRoute){ UI.mapRoute.ids=UI.mapRoute.ids.filter(id=>S.accounts[id]); if(!UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); }
+  for(const d of Object.keys(S.meta.planned||{})) S.meta.planned[d]=S.meta.planned[d].filter(id=>S.accounts[id]);
+  try{ await Store.saveMeta(); }catch(e){}
+  return async()=>{ S={...S, accounts:{...S.accounts, ...snap.accounts}}; for(const [id,n] of Object.entries(snap.notes)){ S.notes[id]=n; try{ await Store.saveNote(id); }catch(e){} } try{ await Store.saveAccounts(); }catch(e){} render(); mapRefresh(); };
+}
+// Clear route asks what you mean: just the route, or also the stops it brought in that you never knocked.
 function clearRoute(){
   const snap=routeSnapshot(); if(!snap) return;
-  UI.mapRoute=null; saveRoute(); mapRefresh(); if(UI.sheet?.route) closeSheet();
-  toast(`Route cleared · ${snap.ids.length} stop${snap.ids.length===1?"":"s"}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+  const extra=untouchedStops([...new Set([...snap.ids, ...(snap.added||[])])]);
+  if(!extra.length){ UI.mapRoute=null; saveRoute(); mapRefresh(); if(UI.sheet) closeSheet(); toast(`Route cleared`, {label:"Undo", fn:()=>restoreRoute(snap)}); return; }
+  openSheet("Clear route", ()=>`<div class="choice-list">
+    <button class="choice" data-act="routeclear2" data-v="all"><b>Clear route and remove ${extra.length} unknocked</b><span>Stops you added that have no visit or notes. Everything you knocked stays.</span></button>
+    <button class="choice" data-act="routeclear2" data-v="route"><b>Just clear the route</b><span>All ${snap.ids.length} stops stay on your list.</span></button></div>`);
 }
+async function clearRoute2(v){
+  const snap=routeSnapshot(); if(!snap) return closeSheet();
+  const extra=v==="all"?untouchedStops([...new Set([...snap.ids, ...(snap.added||[])])]):[];
+  UI.mapRoute=null; saveRoute(); dismissSheet();
+  const undoStops=extra.length?await removeStops(extra):null;
+  mapRefresh(); render();
+  toast(extra.length?`Route cleared · ${extra.length} removed`:"Route cleared", {label:"Undo", fn:async()=>{ if(undoStops) await undoStops(); restoreRoute(snap); }});
+}
+// Clean up the whole list: every stop you added and never knocked.
+function openCleanup(){
+  const ids=untouchedStops();
+  if(!ids.length){ toast("Nothing to clean up. Every stop you added has a visit or a note."); return; }
+  openSheet("Clean up", ()=>`<div class="choice-list"><button class="choice" data-act="cleanupgo"><b>Remove ${ids.length} unknocked stop${ids.length===1?"":"s"}</b><span>Ones you added from the map, a ZIP or a route, with no visit or notes. Your imported list and everything you knocked stay.</span></button></div>`);
+}
+async function cleanupGo(){ const ids=untouchedStops(); dismissSheet(); const undo=await removeStops(ids); render(); mapRefresh(); toast(`${ids.length} removed`, {label:"Undo", fn:undo}); }
 function removeFromRoute(id, quiet){
   const snap=routeSnapshot(); if(!snap || !snap.ids.includes(id)) return;
   UI.mapRoute.ids=UI.mapRoute.ids.filter(x=>x!==id); if(!UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); mapRefresh();
@@ -5811,7 +5928,7 @@ function planMapRoute(quiet){
   const c=UI.mapRoute.commits, extra=[c?`${c} go-back${c===1?"":"s"} or install${c===1?"":"s"} kept`:"", pruned.skipped.length?`left off ${pruned.skipped.length} not worth the drive`:""].filter(Boolean).join(" · ");
   const inst=installRouteMode()==="ask" && UI.addInstalls!==today ? installsOn(today).filter(id=>!ids.includes(id)) : [];
   if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
-  else if(inst.length) toast(`Route of ${ids.length} · ${fuelText(UI.mapRoute.miles)}. You have ${inst.length} install${inst.length===1?"":"s"} today.`, {label:"Add to route", fn:()=>{ UI.addInstalls=today; planMapRoute(); }});
+  else if(inst.length && !isOff()) toast(`Route of ${ids.length} · ${fuelText(UI.mapRoute.miles)}. You have ${inst.length} install${inst.length===1?"":"s"} today.`, {label:"Add to route", fn:()=>{ UI.addInstalls=today; planMapRoute(); }});
   else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
   if(ids.length) _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
@@ -5899,11 +6016,12 @@ function buildOverlays(){
   const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const qf=(attr,on,label,dot)=>`<button class="fm-chip${on?" on":""}" ${attr} aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
   const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="Search a business or address">${ic(FMI.search,18)}<span>Search a business or address</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic(FMI.add,22)}</button></div>
-    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}</div>
+    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${UI.areaCode?qf('data-acx="1"',true,UI.areaCode+" ✕"):""}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}</div>
     ${UI.knockMenu?`<div class="fm-qf fm-ka" role="group" aria-label="Last knock">${KNOCK_AGES.map(([k,t])=>qf(`data-ka="${k}"`,(UI.knockAge||"")===k,t)).join("")}</div>`:""}`, "fm-head");
   head.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
   head.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; UI.mapPanel=null; mapRefresh(); });
   head.querySelector('[data-af]').addEventListener("click",()=>{ UI.availabilityFilter=open?"all":"open"; haptic(6); render(); setTimeout(()=>drawBizPins(),0); });
+  head.querySelector("[data-acx]")?.addEventListener("click",()=>setAreaCode(null));
   head.querySelectorAll("[data-ka]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.ka; if(k==="menu"){ UI.knockMenu=!UI.knockMenu; } else { UI.knockAge=k; UI.knockMenu=false; } haptic(6); mapRefresh(); }));
   head.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; haptic(6); mapRefresh(); }));
 
@@ -6164,7 +6282,8 @@ function buildSearch(host){
     const bizRow=pq.kind==="biz"?`<button type="button" data-biz="1"><b>${esc(pq.generic||!pq.what?(pq.local?"Local businesses":"Businesses"):pq.what)} ${esc(where)}</b><span>${pq.local?"Local only · ":""}${pq.openNow?"Open now · ":""}Filter by hours, rush, type and your list</span></button>`:"";
     const zipRow=pq.kind==="zip"?`<button type="button" data-zip="1"><b>ZIP ${esc(q)}</b><span>Show the ZIP outline</span></button>`+zipChips():pq.kind==="zips"?`<button type="button" data-zips="1"><b>${pq.zips.length} ZIPs: ${esc(pq.zips.join(" → "))}</b><span>Outlines, your stops in each, route them in this order</span></button>`+zipChips():"";
     const cmd=parseCommand(q), cmdRow=cmd&&pq.kind!=="zips"&&pq.kind!=="zip"?`<button type="button" data-cmd="1" class="cmd"><b>${esc(cmd.label)}</b><span>Tap or press Search</span></button>`:"";
-    show(cmdRow+bizRow+zipRow+(m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Address, town, county or place</span></button>`);
+    const acN=/^\d{3}$/.test(q)?areaCodeStops(q).length:0, acRow=acN?`<button type="button" data-ac="${q}"><b>Stops with a ${q} number</b><span>${acN} on your list</span></button>`:"";
+    show(acRow+cmdRow+bizRow+zipRow+(m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Address, town, county or place</span></button>`);
   };
   inp.addEventListener("input",suggest); inp.addEventListener("focus",suggest);
   box.querySelector(".mic")?.addEventListener("click",()=>listen(inp, t=>{ inp.value=t; inp.dispatchEvent(new Event("input")); box.querySelector("form").requestSubmit(); }));
@@ -6225,6 +6344,7 @@ function buildSearch(host){
     else lookup(pq.kind==="biz" ? pq : null); });
   sr.addEventListener("click",e=>{
     const s=e.target.closest("[data-stop]"); if(s){ show(""); setMapSearch(false); goToStop(s.dataset.stop); return; }
+    const ac=e.target.closest("[data-ac]"); if(ac){ show(""); setMapSearch(false); setAreaCode(ac.dataset.ac); return; }
     const pl=e.target.closest("[data-place]"); if(pl){ show(""); setMapSearch(false); placeChosen(places[+pl.dataset.place]); return; }
     const c=e.target.closest("[data-cat]"); if(c){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(c.dataset.cat==="Local businesses"?"local businesses":c.dataset.cat)); return; }
     if(e.target.closest("[data-biz]")){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(inp.value)); return; }
@@ -7902,6 +8022,7 @@ async function kcSave(){
   else if(s==="dm_absent"){ const t=dmTries(id); if(t>=2) extra=`${ordinal(t)} try without the decision-maker`; }
   KC.d={logged:v, before, plan:plan?(plan.time?fmtDate(plan.date)+" "+displayClock(plan.time):fmtDate(plan.date)):"", extra};
   KC.step="done"; kcRender();
+  if(!String(a.addr||"").trim()) setTimeout(()=>toast(`${nice(a.name)} has no address yet. Add it so this visit counts on your route and reports.`, {label:"Add address", fn:()=>{ closeKnockCard(); openAccountForm(id); }}), 900);
   if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 async function kcUndo(){
@@ -8183,9 +8304,26 @@ const Cloud = {
     try{ this.take(await this.req("/auth/v1/token?grant_type=refresh_token",{method:"POST",auth:false,body:{refresh_token:s.refresh_token}})); }
     catch(e){ if(e.status>=400 && e.status<500){ this.end("Your sign-in ended on this device. Sign in again to keep syncing."); } throw e; }
   },
-  async sendCode(email, captcha=""){ await this.req("/auth/v1/otp",{method:"POST",auth:false,body:{email, create_user:true, ...(captcha?{gotrue_meta_security:{captcha_token:captcha}}:{})}}); },
+  async sendCode(email, captcha=""){ await this.req("/auth/v1/otp?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",auth:false,body:{email, create_user:true, ...(captcha?{gotrue_meta_security:{captcha_token:captcha}}:{})}}); },
+  // The email's link lands back here with the session in the address (#access_token=…) or a token_hash to verify.
+  async fromLink(){
+    if(typeof location==="undefined") return false;
+    const h=new URLSearchParams(location.hash.slice(1)), q=new URLSearchParams(location.search);
+    const clear=()=>history.replaceState(history.state,"",location.pathname);
+    if(h.get("error_description")||q.get("error_description")){ clear(); toast("That sign-in link expired. Send a new one from You."); return false; }
+    try{
+      if(h.get("access_token")){ clear(); this.take({access_token:h.get("access_token"), refresh_token:h.get("refresh_token"), expires_in:Number(h.get("expires_in"))||3600});
+        const u=await this.req("/auth/v1/user",{}); this.take({access_token:this.session.access_token, refresh_token:this.session.refresh_token, expires_at:this.session.expires_at, user:u}); }
+      else if(q.get("token_hash")){ const th=q.get("token_hash"), type=q.get("type")||"email"; clear(); this.take(await this.req("/auth/v1/verify",{method:"POST",auth:false,body:{type, token_hash:th}})); }
+      else return false;
+      await this.after(); toast("Signed in. Your stops sync across your devices."); return true;
+    }catch(e){ toast("That sign-in link didn't work. Send a new code from You."); return false; }
+  },
   async verify(email, token){
     this.take(await this.req("/auth/v1/verify",{method:"POST",auth:false,body:{type:"email", email, token}}));
+    await this.after();
+  },
+  async after(){
     let st={}; try{ st=JSON.parse(localStorage.getItem("fieldmind.sync")||"{}"); }catch(e){}
     if(st.user && st.user!==this.session.user.id && Object.keys(S.accounts).length && !(await ask("Keep the stops on this phone?","They were synced with a different account. Keep them and add them to this account, or remove them from this phone first."))){
       S={accounts:{}, notes:{}, meta:{target:200}, demo:false}; Store.saveLocal();

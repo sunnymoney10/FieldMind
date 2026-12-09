@@ -16,7 +16,7 @@ test('list updates survive reload and a failed local save can be retried',async(
     await page.waitForFunction(()=>Store.mode==='local');
     async function choose(rows,name){
       await page.locator('[data-tab="more"]').click();
-      await page.getByRole('button',{name:'Import A list file',exact:true}).click();
+      await page.getByRole('button',{name:/^Import a list/}).click();
       await page.locator('#file').setInputFiles({
         name,mimeType:'text/csv',buffer:Buffer.from(rows.map(r=>r.join(',')).join('\n'))
       });
