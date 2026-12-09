@@ -783,6 +783,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .toast button{border:0;background:none;color:#FF85B6;font:600 15px var(--body);min-height:44px;min-width:60px;padding:0 12px;border-radius:10px;cursor:pointer}
 /* one-tap outcomes on the business screen */
 .quick-log{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.mn-l{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-l.est span{color:var(--muted)}.mn-l.tot{border-bottom:0}.mn-l.tot b{font-size:18px}.mn-acts{margin-top:10px;gap:8px}.mn-acts .btn{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}.mn-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.mn-row>span{flex:1;display:flex;flex-direction:column}.mn-row small{color:var(--muted)}.mn-row .good{color:var(--good,#137333)}.mn-chk{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-chk span{font-size:14px;color:var(--muted)}
 .ql-q{margin-top:14px;font:700 12px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.ql-q+.quick-log{margin-top:6px}.ql-more .kc-m{min-height:38px;font-size:13px}
 .quick-log button{min-height:52px;border:0;border-radius:var(--r);background:var(--surface);color:var(--ink);font:600 13px/1.2 var(--body);padding:4px 6px;cursor:pointer}
 .quick-log button.pri{background:var(--tint);color:#fff}
@@ -1938,6 +1939,11 @@ function parseCommand(q){
   if(/^(i m |im |i am |start |switch to )?(here|in the field|field|knocking|at the door)$/.test(t)) return {label:"Switch the tracker to Field", run:()=>switchActivity("field").then(()=>toast("In the field"))};
   if(/^(i m |im |i am |start |taking |on )?(a )?(break|lunch)$/.test(t)) return {label:"Start a Break", run:()=>switchActivity("break").then(()=>toast("On break"))};
   if(/^(end|stop|finish) (my |the )?(day|work ?day|tracking)$/.test(t)) return {label:"End your workday", run:()=>switchActivity(null).then(()=>toast("Day ended"))};
+  { const sp=raw.match(/^(?:i\s+)?(?:spent|paid|bought|bought\s+.+?\s+for)\s+\$?(\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)?\s*(?:on|for|at)?\s*(.*)$/i) || raw.match(/^\$?(\d+(?:\.\d{1,2})?)\s+(?:on|for)\s+(.+)$/i);
+    const pc=raw.match(/^(?:got\s+paid|paycheck|pay\s*check|payday)\s*(?:of|was|is)?\s*\$?(\d+(?:\.\d{1,2})?)/i);
+    if(pc) return {label:`Log a ${money$(Number(pc[1]))} paycheck for today`, run:()=>addMoney({kind:"pay", amount:Number(pc[1])}).then(x=>{ render(); toast(`Paycheck ${money$(x.amount)} saved`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })};
+    if(sp && !/route|stop/.test(sp[2]||"")){ const note=(sp[2]||"").trim(), cat=guessMoneyCat(raw); return {label:`Log ${money$(Number(sp[1]))} spent${note?" on "+note:""} · ${MONEY_CATS[cat]}`, run:()=>addMoney({kind:"spend", amount:Number(sp[1]), note, cat}).then(x=>{ render(); toast(`${money$(x.amount)} · ${MONEY_CATS[cat]}`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })}; }
+    if(/\b(take ?home|how much (did|do) i (make|earn)|my pay|real hourly|per hour)\b/.test(t)) return {label:"Your money: paid, spent, take-home per hour", run:()=>openMoneyList()}; }
   if(/\b(clear|cancel|delete) (my |the |today s )?route\b/.test(t)) return {label:"Clear today's route", run:()=>clearRoute()};
   if(/\bedit (my |the )?route\b/.test(t)) return {label:"Edit today's route", run:()=>{ setTab("route"); setTimeout(openRouteEdit,300); }};
   if(/\broute\b/.test(t) && zips.length) return {label:`Route ZIP by ZIP: ${zips.join(" → ")}`, run:()=>{ mapSearchFor(zips.join(" ")); const go=(n=0)=>{ if(UI.mapArea?.zips) routeZips(); else if(n<60) setTimeout(()=>go(n+1),150); }; go(); }};
@@ -2652,6 +2658,7 @@ function viewInsightsBase(quality=""){
   </div>`;
   { const mt=monthTotals(UI.month);
     if(mt.days) html += `<div class="section-h"><h2>Hours and miles</h2><span class="muted">${mt.days} day${mt.days===1?"":"s"}</span></div><div class="card wd-month">${mt.days?`<div class="wd-tot"><span><b>${fmtDur(mt.work)}</b> worked</span><span><b>${fmtDur(mt.drive)}</b> driving</span><span><b>${fmtDur(mt.field)}</b> field</span><span><b>${fmtDur(mt.meeting)}</b> meetings</span><span><b>${mt.allMiles}</b> mi${mt.between?` <span class="muted">(incl. ${Math.round(mt.between*10)/10} est.)</span>`:""}</span></div>`:`<p class="muted small" style="margin:0">Time your day from the Workday card on Today.</p>`}</div>`; }
+  html += moneyCardHtml(UI.month);
   html += `<div class="section-h"><h2>${explainBtn("Outcomes","outcomes")}</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
@@ -4274,8 +4281,102 @@ function mergeWorkdays(a, b){
   }
   return out;
 }
-// Settings from two devices: this device's fields, except the workday log, which is combined.
-function mergeMeta(local, remote){ const out={...remote, ...local}; if(local?.workdays || remote?.workdays) out.workdays=mergeWorkdays(local?.workdays, remote?.workdays); return out; }
+// Settings from two devices: this device's fields, except the workday and money logs, which are combined.
+function mergeMeta(local, remote){ const out={...remote, ...local}; if(local?.workdays || remote?.workdays) out.workdays=mergeWorkdays(local?.workdays, remote?.workdays); if(local?.money || remote?.money) out.money=mergeMoney(local?.money, remote?.money); return out; }
+// ---- Money: what the job costs you, what it paid, and what that comes to per hour worked ----
+// Personal only: amounts, a category and a note. Kept in your settings; synced item by item.
+const MONEY_CATS={food:"Food & drinks", fuel:"Gas for the car", gear:"Clothes & gear", phone:"Phone", prospect:"Bought at a stop", other:"Other"};
+function moneyItems(){ const m=S.meta.money; return Array.isArray(m?.items) ? m.items : []; }
+function guessMoneyCat(text){
+  const t=String(text||"").toLowerCase();
+  if(/phone|case|charger|screen protector|data plan/.test(t)) return "phone";
+  if(/pants|shirt|jacket|shoes|boots|hat|socks|polo|clothes|gear|backpack|bag|umbrella|sunscreen/.test(t)) return "gear";
+  if(/\b(gas|fuel|fill ?up|diesel)\b/.test(t) && !/gas station|from the gas|at the gas/.test(t)) return "fuel";
+  if(/cologne|perfume|at (a |the )?(stop|prospect|customer|shop|salon|store)|from (a |the )?(stop|prospect|customer)/.test(t)) return "prospect";
+  if(/gatorade|water|snack|drink|coffee|lunch|dinner|breakfast|food|soda|energy|chips|candy|meal|sandwich|tea|gas station/.test(t)) return "food";
+  return "other";
+}
+// Two devices' money logs, combined item by item; a deleted item stays deleted.
+function mergeMoney(a, b){
+  if(!a && !b) return undefined;
+  const gone=new Set([...(a?.deleted||[]), ...(b?.deleted||[])]), byId=new Map();
+  for(const it of [...(b?.items||[]), ...(a?.items||[])]) if(it?.id && !gone.has(it.id)) byId.set(it.id, it);
+  const out={items:[...byId.values()].sort((x,y)=>String(x.date).localeCompare(String(y.date)))}; if(gone.size) out.deleted=[...gone]; return out;
+}
+async function addMoney(it){
+  const item={id:uid(), date:todayStr(), ...it, amount:Math.round(Number(it.amount)*100)/100};
+  if(!(item.amount>0)) return null;
+  S.meta.money={...(S.meta.money||{}), items:[...moneyItems(), item]};
+  await Store.saveMeta(); return item;
+}
+async function dropMoney(id){
+  const m=S.meta.money||{}; S.meta.money={...m, items:moneyItems().filter(x=>x.id!==id), deleted:[...new Set([...(m.deleted||[]), id])]};
+  await Store.saveMeta();
+}
+// A paycheck covers the days since the last one (or the two weeks before it), unless the rep set the dates.
+function payPeriod(p){
+  if(p.from && p.to) return {from:p.from, to:p.to};
+  const prev=moneyItems().filter(x=>x.kind==="pay" && x.id!==p.id && x.date<p.date).sort((a,b)=>a.date<b.date?1:-1)[0];
+  return {from: prev ? addDays(prev.date,1) : addDays(p.date,-13), to:p.date};
+}
+// Hours worked, miles, what you spent and what you were paid between two dates, and the take-home per hour.
+function moneySummary(from, to){
+  let work=0, miles=0;
+  for(const date of Object.keys(S.meta.workdays||{})) if(date>=from && date<=to && dayEntries(date).length){ const t=dayTotals(date); work+=t.work; miles+=t.allMiles; }
+  const items=moneyItems().filter(x=>x.date>=from && x.date<=to);
+  const pay=items.filter(x=>x.kind==="pay").reduce((s,x)=>s+x.amount,0);
+  const spentItems=items.filter(x=>x.kind!=="pay" && !x.reimb), byCat={};
+  for(const x of spentItems) byCat[x.cat||"other"]=(byCat[x.cat||"other"]||0)+x.amount;
+  const spent=spentItems.reduce((s,x)=>s+x.amount,0);
+  // gas you logged replaces the estimate, so it's never counted twice
+  const gasEst=byCat.fuel ? 0 : (S.meta.ownGas===false ? 0 : Math.round(miles*fuelPerMile()*100)/100);
+  const take=pay-spent-gasEst, hours=work/60;
+  return {from, to, work, hours, miles:Math.round(miles*10)/10, pay, spent, byCat, gasEst, take, perHour: hours>=0.5&&pay>0 ? take/hours : null, items};
+}
+const money$=n=>(n<0?"−$":"$")+Math.abs(n).toFixed(2);
+function monthRange(month){ const [y,m]=month.split("-").map(Number); return {from:month+"-01", to:todayStr(new Date(y,m,0,12))}; }
+function moneyCardHtml(month){
+  const r=monthRange(month), sm=moneySummary(r.from, r.to), any=sm.items.length;
+  const line=(l,v,cls="")=>`<div class="mn-l ${cls}"><span>${l}</span><b>${v}</b></div>`;
+  return `<div class="section-h"><h2>Money</h2></div><div class="card mn">
+    ${any||sm.gasEst?`${line("Paid",money$(sm.pay))}${line("Spent on the job",money$(-sm.spent))}${sm.gasEst?line(`Gas, est. ${Math.round(sm.miles)} mi`,money$(-sm.gasEst),"est"):""}${line("Take-home",money$(sm.take),"tot")}${sm.perHour!=null?line("Per hour worked",money$(sm.perHour),"tot"):""}`
+      :`<p class="small muted" style="margin:0">Log what the job costs you (lunch, water, work pants, a phone case) and your paychecks. FieldMind sets them against your tracked hours and miles to show what you really take home per hour.</p>`}
+    <div class="row mn-acts"><button class="btn" data-act="moneyadd" data-kind="spend">+ Spent</button><button class="btn" data-act="moneyadd" data-kind="pay">+ Paycheck</button>${any?`<button class="btn" data-act="moneyopen">See all</button>`:""}</div></div>`;
+}
+function openMoneyForm(kind="spend", draft={}){
+  const pay=kind==="pay", d={date:todayStr(), cat:"", ...draft};
+  openSheet(pay?"Paycheck":"Spent on the job", ()=>`<form id="mform" class="stack" onsubmit="return false">
+    <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="m_amt">${pay?"Take-home amount":"Amount"}</label><input id="m_amt" name="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${esc(d.amount||"")}"></div>
+    <div class="field" style="flex:1"><label for="m_date">${pay?"Paid on":"Date"}</label><input id="m_date" name="date" type="date" value="${esc(d.date)}"></div></div>
+    ${pay?`<p class="small muted" style="margin:0">Use the amount that hit your account. It's set against the hours you tracked since your last paycheck.</p>
+      <details class="fold"><summary>Different pay period</summary><div class="inner row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="m_from">From</label><input id="m_from" name="from" type="date"></div><div class="field" style="flex:1"><label for="m_to">To</label><input id="m_to" name="to" type="date"></div></div></details>`
+    :`<div class="field"><span class="lab">What for</span><div class="opts" role="radiogroup">${Object.entries(MONEY_CATS).map(([k,t])=>`<label class="opt"><input type="radio" name="cat" value="${k}" ${d.cat===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div></div>
+    <div class="field"><label for="m_note">Note</label><input id="m_note" name="note" type="text" placeholder="Gatorade, work pants" value="${esc(d.note||"")}"></div>
+    <label class="check"><input type="checkbox" name="reimb" ${d.reimb?"checked":""}><span>The company pays me back for this</span></label>`}
+  </form>`, `<button class="btn primary block" data-act="moneysave" data-kind="${pay?"pay":"spend"}">Save</button>`, {onOpen(){ setTimeout(()=>$("#m_amt")?.focus(),60);
+    const note=$("#m_note"); if(note) note.oninput=()=>{ const f=$("#mform"); if(!f.querySelector('[name="cat"]:checked')){ const g=guessMoneyCat(note.value); if(g!=="other") f.querySelector(`[name="cat"][value="${g}"]`).checked=true; } }; }});
+}
+async function saveMoneyForm(kind){
+  const f=$("#mform"); if(!f) return; const fd=new FormData(f), amount=Number(fd.get("amount"));
+  if(!(amount>0)){ toast("Add the amount."); return; }
+  const it={kind:kind==="pay"?"pay":"spend", amount, date:String(fd.get("date")||todayStr())};
+  if(it.kind==="pay"){ const from=fd.get("from"), to=fd.get("to"); if(from && to && from<=to){ it.from=from; it.to=to; } }
+  else { it.note=String(fd.get("note")||"").trim(); it.cat=String(fd.get("cat")||"") || guessMoneyCat(it.note); if(fd.get("reimb")) it.reimb=true; }
+  let saved; try{ saved=await addMoney(it); }catch(e){ toast("Not saved. Try again."); return; }
+  closeSheet(); render();
+  toast(it.kind==="pay"?`Paycheck ${money$(amount)} saved`:`${money$(amount)} · ${MONEY_CATS[it.cat]}`, {label:"Undo", fn:()=>dropMoney(saved.id).then(render)});
+}
+function openMoneyList(){
+  openSheet("Money", ()=>{
+    const items=[...moneyItems()].sort((a,b)=>a.date<b.date?1:-1).slice(0,120);
+    const checks=items.filter(x=>x.kind==="pay").slice(0,6).map(p=>{ const pp=payPeriod(p), sm=moneySummary(pp.from, pp.to);
+      return `<div class="mn-chk"><b>${money$(p.amount)} paid ${esc(fmtDate(p.date))}</b><span>${esc(fmtDate(pp.from))}–${esc(fmtDate(pp.to))} · ${sm.hours>=0.1?fmtDur(sm.work)+" worked":"no hours tracked"} · ${money$(sm.spent+sm.gasEst)} costs${sm.perHour!=null?` · <b>${money$(sm.perHour)}/h take-home</b>`:""}</span></div>`; }).join("");
+    return `<div class="stack">${checks?`<div class="card stack"><h3>Per paycheck</h3>${checks}</div>`:""}
+      <div class="card"><h3>Everything</h3>${items.map(x=>`<div class="mn-row"><span><b>${x.kind==="pay"?"Paycheck":esc(MONEY_CATS[x.cat]||"Other")}</b><small>${esc(fmtDate(x.date))}${x.note?" · "+esc(x.note):""}${x.reimb?" · paid back":""}</small></span><b class="${x.kind==="pay"?"good":""}">${x.kind==="pay"?"+":"−"}$${x.amount.toFixed(2)}</b><button class="linkbtn" data-act="moneydel" data-id="${esc(x.id)}" aria-label="Delete">Delete</button></div>`).join("")||`<p class="muted small">Nothing logged yet.</p>`}</div>
+      <p class="small muted">Gas is estimated from your tracked miles at ${S.meta.mpg||25} mpg and $${Number(S.meta.gas||3.2).toFixed(2)}/gal unless you log gas yourself. Change it in Settings, Map and routes.</p></div>`;
+  }, `<button class="btn" data-act="moneyadd" data-kind="spend">+ Spent</button><button class="btn" data-act="moneyadd" data-kind="pay">+ Paycheck</button>`);
+}
+
 // An activity left running on an earlier day (a Break from last Thursday) is never ended by today's taps. Find it so the rep can close it.
 function openPastEntry(today=todayStr()){ for(const date of Object.keys(S.meta.workdays||{}).sort().reverse()) if(date<today){ const e=dayEntries(date).find(x=>!x.end); if(e) return {date, e}; } return null; }
 async function saveWork(){ try{ await Store.saveMeta(); }catch(e){} }
@@ -4553,6 +4654,10 @@ document.addEventListener("click", async e => {
   else if(act==="wd-csv") downloadText(`fieldmind-hours-miles-${UI.month||todayStr().slice(0,7)}.csv`, workdaysCSV(UI.month||todayStr().slice(0,7)), "Hours and miles copied as CSV. Paste into a spreadsheet.");
   else if(act==="instedit") openInstallerForm();
   else if(act==="instsave") UI.saveInstaller?.();
+  else if(act==="moneyadd") openMoneyForm(b.dataset.kind);
+  else if(act==="moneysave") saveMoneyForm(b.dataset.kind);
+  else if(act==="moneyopen") openMoneyList();
+  else if(act==="moneydel"){ const id=b.dataset.id; dropMoney(id).then(()=>{ openMoneyList(); render(); }); }
   else if(act==="instdel") UI.delInstaller?.();
   else if(act==="closesheet") closeSheet();
   else if(act==="locsteps") openLocationHelp();
