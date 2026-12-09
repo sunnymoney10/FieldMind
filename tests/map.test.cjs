@@ -254,7 +254,7 @@ test('workday: one tap per change of activity, totals exclude breaks, miles add 
   assert.equal(t.between,0.9, 'between-stop estimate uses visits in order x 1.25: '+t.between);
   assert.equal(a.run('fmtDur(444)'),'7h 24m'); assert.equal(a.run('fmtDur(45)'),'45m'); assert.equal(a.run('fmtDur(120)'),'2h');
   const csv=a.run(`workdaysCSV('2030-01')`);
-  assert.equal(csv.split('\n')[0],'date,activity,start,end,minutes,miles,note');
+  assert.equal(csv.split('\n')[0],'date,activity,start,end,minutes,miles,note,edited');
   assert.match(csv,/2030-01-07,Driving,.*,72,68,Drive to territory/);
   assert.match(csv,/Driving between stops \(estimate\)/);
   const m=JSON.parse(a.run(`JSON.stringify(monthTotals('2030-01'))`)); assert.equal(m.days,1); assert.equal(m.work,444);
