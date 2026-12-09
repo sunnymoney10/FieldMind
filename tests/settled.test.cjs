@@ -50,3 +50,10 @@ test('job profile: the tracker is named in Settings, and blank means no tracker 
   a.run('S.meta.trackerName="Salesforce"'); assert.equal(a.run('trackerName()'),'Salesforce');
   a.run('S.meta.trackerName=""'); assert.equal(a.run('needsTracker("a")'),false,'no tracker, no nag');
 });
+test('Who did you reach shows four: the common ones for a new rep, then the ones this rep actually uses',()=>{
+  const a=app(); a.run(`startReal(); S.notes={};`);
+  assert.deepEqual(JSON.parse(JSON.stringify(a.run('topSubs("dm_absent")'))),["nobody","employee","manager","owner_offsite"]);
+  a.run(`S.accounts.x={id:'x',name:'X',addr:'1 A St'}; S.notes.x={visits:[1,2,3].map(i=>({id:'v'+i,at:new Date().toISOString(),result:'dm_absent',sub:'closed_hours'}))};`);
+  assert.equal(a.run('topSubs("dm_absent")[0]'),'closed_hours');
+  assert.ok(!a.run('topSubs("dm_absent")').includes('unknown'));
+});
