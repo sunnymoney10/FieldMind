@@ -127,6 +127,10 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .search{width:100%;padding:11px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-pill);padding:6px 12px;font-size:var(--fs-sm);white-space:nowrap;cursor:pointer}
+.name-assist{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:var(--fs-sm)}.name-assist:empty{display:none}
+.na-lab{color:var(--muted)}.na-hit{color:var(--good,#137333);font-weight:600}
+.na-chip{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:var(--r-pill);padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;min-height:36px}.na-chip i{font-style:normal;font-weight:500;color:var(--muted)}
+.place-fill{display:flex;flex-direction:column;gap:6px}.place-fill .na-chip{text-align:left;white-space:normal;border-radius:12px}.place-fill .na-chip span{display:block;font-weight:500;color:var(--muted)}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .empty{text-align:center;padding:28px 16px;color:var(--muted)}
 
@@ -3173,6 +3177,102 @@ function visitCard(id,v){
   return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.devices?` · ${esc(v.devices)} thermostat${v.devices==1?"":"s"}`:""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${v.minutes==null?"Time not recorded":esc(v.minutes)+" min on site"} · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
 }
 
+/* ---- Names FieldMind already has for a stop: start typing one and it fills in, with the role ----
+   Sources are only what's already on the phone: your notes, the research brief, the public contact
+   from their card or listing, and the county property record (public, looked up by the stop's map spot). */
+const _parcelSeen=new Map(); // property records looked up this session, by map spot; never saved
+const llKey=ll=>ll?(+ll[0]).toFixed(4)+","+(+ll[1]).toFixed(4):"";
+const COMPANY_WORDS=/\b(llc|l l c|inc|incorporated|corp|corporation|company|ltd|lp|llp|pllc|trust|trustees?|properties|property|realty|holdings|investments?|group|enterprises?|partners|partnership|church|ministries|city of|county of|town of|state of|bank|association|assn|dept|department)\b/i;
+function personName(raw){
+  let t=String(raw||"").replace(/\([^)]*\)/g," ").replace(/^\s*(owner|manager|gm|general manager|operator|contact|ask for)\s*[:\-–—]\s*/i,"").split(/\s[-–—]\s|[;|]|\s\/\s/)[0].replace(/\s+/g," ").trim();
+  t=t.replace(/[.,]+$/,"");
+  if(!/[a-z]/i.test(t) || t.length<2 || t.length>60 || /\d/.test(t) || COMPANY_WORDS.test(t)) return "";
+  return t.split(" ").length>5 ? "" : t;
+}
+// County records are often LAST FIRST M ("LOPEZ MARIA A"); show them the way people say them.
+function parcelPeople(p){
+  return [p?.ownname,p?.ownname2].filter(Boolean).flatMap(s=>String(s).split(/\s*&\s*/)).map(s=>{
+    s=s.trim(); if(!s || COMPANY_WORDS.test(s) || /\d/.test(s)) return "";
+    let parts;
+    if(s.includes(",")){ const [last,first]=s.split(",").map(x=>x.trim()); parts=[...first.split(/\s+/),last]; }
+    else { parts=s.split(/\s+/); if(parts.length>=2 && parts.length<=4 && s===s.toUpperCase()) parts=[...parts.slice(1),parts[0]]; }
+    return parts.filter(Boolean).map(w=>w.length<=1||w!==w.toUpperCase()?w:w[0]+w.slice(1).toLowerCase()).join(" ");
+  }).filter(Boolean);
+}
+function knownPeople(id){
+  const a=S.accounts[id]||{}, n=S.notes[id]||{}, out=[], seen=new Map();
+  const add=(raw,role,from)=>{ const name=personName(raw); if(!name) return; const k=norm(name);
+    if(seen.has(k)){ const p=seen.get(k); if(!p.role && role) p.role=role; return; }
+    const p={name, role:role||"", from}; seen.set(k,p); out.push(p); };
+  if(n.dm?.name) add(n.dm.name, n.dm.role, "your notes");
+  const b=n.brief, own=b?.profile?.owner;
+  if(own && ["found","verified"].includes(own.status)) add(own.value, "Owner", "research");
+  const d=b?.decision; if(d?.who) add(d.who, {owner_operator:"Owner",manager_needs_approval:"Manager",landlord:"Landlord"}[d.route]||"", "research");
+  if(a.publicContact && a.contact) add(a.contact, "", "their card or listing");
+  const p=_parcelSeen.get(llKey(geoOf(id)));
+  if(p){ const rel=ownerRelation(a.name||"", p).k; for(const nm of parcelPeople(p)) add(nm, rel==="owner"?"Owner":"Building owner", "county property record"); }
+  return out;
+}
+// Look up the property record once, quietly, so its owner can be offered too. Sends only the map spot.
+async function primeParcelOwner(id){
+  const ll=geoOf(id), k=llKey(ll); if(!ll || _parcelSeen.has(k) || (typeof navigator!=="undefined" && navigator.onLine===false)) return false;
+  _parcelSeen.set(k,null);
+  try{ const p=await parcelAt(ll); _parcelSeen.set(k,p||null); return !!p; }catch(e){ _parcelSeen.delete(k); return false; }
+}
+function peopleMatching(q, people){
+  const t=norm(q); if(t.replace(/[^a-z]/g,"").length<3) return [];
+  const qt=t.split(" ");
+  return people.filter(p=>{ const pt=norm(p.name).split(" ");
+    return qt.every(w=>pt.some(x=>x.startsWith(w))); });
+}
+const FROM_LABEL={"research":"from the research brief","your notes":"from your notes","their card or listing":"from their card or listing","county property record":"on the county property record"};
+// One assist per open sheet. cfg: {name: selector, role: selector or null, people: () => [...]}
+function nameAssist(cfg){ UI.nameAssist={...cfg, sheet:UI.sheet, roleAuto:false, roleWas:null}; }
+function _naCfg(){ const c=UI.nameAssist; return c && c.sheet===UI.sheet && UI.sheet ? c : null; }
+function _naBox(input){ return input.closest(".field")?.querySelector(".name-assist"); }
+function _naPaint(input){
+  const c=_naCfg(), box=_naBox(input); if(!c || !box) return;
+  const people=c.people(), v=input.value.trim(), exact=people.find(p=>norm(p.name)===norm(v));
+  const role=c.role?document.querySelector(c.role):null;
+  if(exact){ box.innerHTML=`<span class="na-hit">${esc(exact.role?exact.role+" · ":"")}${esc(FROM_LABEL[exact.from]||exact.from)}${role&&exact.role&&c.roleAuto?". Role filled in":""}</span>`; return; }
+  const list=v ? peopleMatching(v, people) : people;
+  box.innerHTML=list.length ? `<span class="na-lab">${v?"Matches":"Known here"}</span>`+list.slice(0,3).map(p=>`<button type="button" class="na-chip" data-person="${people.indexOf(p)}">${esc(p.name)}${p.role?` <i>${esc(p.role)}</i>`:""}</button>`).join("") : "";
+}
+function _naRole(c, person){
+  const r=c.role?document.querySelector(c.role):null; if(!r) return;
+  if(person?.role){ if(c.roleAuto || !r.value.trim()){ if(!c.roleAuto) c.roleWas=r.value; r.value=person.role; c.roleAuto=true; } }
+  else if(c.roleAuto){ r.value=c.roleWas||""; c.roleAuto=false; c.roleWas=null; }
+}
+function _naSync(el){ el.form?.dispatchEvent(new Event("input",{bubbles:true})); } // let the form read the new values
+function _naFill(input, person){
+  const c=_naCfg(); if(!c) return;
+  input.value=person.name; _naRole(c, person); _naPaint(input); _naSync(input);
+}
+let _naDeleting=false;
+document.addEventListener("beforeinput", e=>{ const c=_naCfg(); if(c && e.target.matches?.(c.name)) _naDeleting=/^delete/.test(e.inputType||""); }, true);
+document.addEventListener("input", e=>{
+  const c=_naCfg(); if(!c || !e.isTrusted) return;
+  const t=e.target;
+  if(c.role && t.matches?.(c.role)){ c.roleAuto=false; c.roleWas=null; const i=document.querySelector(c.name); if(i) _naPaint(i); return; }
+  if(!t.matches?.(c.name)) return;
+  const del=_naDeleting || /^delete/.test(e.inputType||""); _naDeleting=false;
+  const people=c.people(), typed=t.value;
+  // 3+ letters in and only one name fits: finish it, selected, so the next letter you type replaces it.
+  if(!del && t.selectionEnd===typed.length){
+    const m=peopleMatching(typed, people);
+    if(m.length===1 && m[0].name.toLowerCase().startsWith(typed.toLowerCase()) && m[0].name.length>typed.length){
+      t.value=m[0].name; try{ t.setSelectionRange(typed.length, m[0].name.length); }catch(_){}
+    }
+  }
+  const exact=people.find(p=>norm(p.name)===norm(t.value));
+  _naRole(c, exact||null); _naPaint(t); _naSync(t);
+});
+document.addEventListener("focusin", e=>{ const c=_naCfg(); if(c && e.target.matches?.(c.name)) _naPaint(e.target); });
+document.addEventListener("click", e=>{
+  const b=e.target.closest?.("[data-person]"), c=_naCfg(); if(!b || !c) return;
+  const p=c.people()[+b.dataset.person], i=document.querySelector(c.name); if(p && i){ e.preventDefault(); _naFill(i,p); }
+});
+
 /* ---- Visit form ---- */
 function openVisit(id, opts={}){
   const _a=S.accounts[id]; if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Cannot log a visit — account is not eligible for contact."); return; }
@@ -3193,7 +3293,7 @@ function openVisit(id, opts={}){
       const retHtml = `<div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="retDate">Come back</label><input id="retDate" name="retDate" type="date" value="${esc(V.retDate)}"></div><div class="field" style="flex:1"><label for="retTime">Time</label><input id="retTime" name="retTime" type="time" value="${esc(V.retTime)}"></div></div>`;
       if(wantsReturn) h += retHtml;
       const dmCard = `<div class="card stack"><h3>${V.result==="optin"?"Who enrolled":"Decision-maker"}</h3>
-        <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="dmName">Name</label><input id="dmName" name="dmName" type="text" autocomplete="off" value="${esc(V.dmName)}"></div>
+        <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="dmName">Name</label><input id="dmName" name="dmName" type="text" autocomplete="off" autocapitalize="words" value="${esc(V.dmName)}"><div class="name-assist" aria-live="polite"></div></div>
         <div class="field" style="flex:1"><label for="dmRole">Role</label><input id="dmRole" name="dmRole" type="text" value="${esc(V.dmRole)}" placeholder="Owner, manager"></div></div>
         <div class="field"><label for="dmBest">Best time to reach</label><input id="dmBest" name="dmBest" type="text" value="${esc(V.dmBest)}"></div></div>`;
       if(V.result==="optin" || V.result==="dm_absent" || V.result==="followup") h += dmCard;
@@ -3225,10 +3325,13 @@ function openVisit(id, opts={}){
   };
   openSheet("Log visit", body, `<button class="btn primary block" data-act="savevisit">Save visit</button>`, {back, onOpen(){
     const f=$("#sheetBody");
-    f.onchange = e => { const prev=V.result; read(); if(e.target.name==="result"||e.target.name==="sub"){ if(e.target.name==="result" && prev!==V.result){ V.sub=""; } if(!V.retKind && V.result==="followup") V.retKind="vague"; f.innerHTML=body(); } };
+    f.onchange = e => { const prev=V.result; read(); if(e.target.name==="result"||e.target.name==="sub"){ if(e.target.name==="result" && prev!==V.result){ V.sub=""; } if(!V.retKind && V.result==="followup") V.retKind="vague"; f.innerHTML=body(); const dn=f.querySelector("#dmName"); if(dn) _naPaint(dn); } };
     const credit = () => { const hint=f.querySelector("#devices")?.parentElement?.querySelector(".hint"); if(hint) hint.textContent=creditHint(V.level,V.devices); };
     f.oninput = () => { read(); credit(); };
     f.addEventListener("change", credit);
+    nameAssist({name:"#dmName", role:"#dmRole", people:()=>knownPeople(id)});
+    const dn=f.querySelector("#dmName"); if(dn) _naPaint(dn);
+    primeParcelOwner(id).then(got=>{ const i=document.querySelector("#dmName"); if(got && i && _naCfg()) _naPaint(i); });
   }});
   let savingVisit=false;
   UI.saveVisit = async () => {
@@ -3345,6 +3448,154 @@ function openSiteHours(id){
   };
 }
 
+/* ---- Add business that fills itself in ----
+   1. Paste what Google Maps or Apple Maps shares (Share → Copy): name, address, phone, website and the map
+      spot are read from the text and link right here, on the phone. Nothing is sent anywhere to do it.
+   2. Or start typing the name: it's matched against the public business listings (OpenStreetMap) around you,
+      fetched once for the area and kept on the phone, so each letter costs nothing.
+   Google's own listing data needs Google's paid Places service, so FieldMind reads only what you paste. */
+const US_ADDR=/(\d{1,6}[A-Za-z]?(?:-\d+)?\s+[^,\n]{2,60}?),\s*(?:(?:suite|ste|unit|#)\s*[\w-]+,\s*)?([A-Za-z][A-Za-z .'-]{1,40}),\s*([A-Z]{2})\.?\s*(\d{5})?(?:-\d{4})?/;
+function parseSharedPlace(text){
+  const out={}, raw=String(text||"").slice(0,4000);
+  const addrFrom=s=>{ const m=String(s).match(US_ADDR); if(!m) return false; out.addr=m[1].trim(); out.city=m[2].trim(); out.zip=m[4]||""; return m[0]; };
+  for(const u0 of raw.match(/https?:\/\/[^\s<>"]+/g)||[]){
+    let u; try{ u=new URL(u0); }catch(e){ continue; }
+    const h=u.hostname.replace(/^www\./,"");
+    if(/(^|\.)google\.[a-z.]+$/.test(h) && /^\/maps/.test(u.pathname)){
+      const pl=u.pathname.match(/\/maps\/place\/([^/]+)/);
+      if(pl){ let nm=""; try{ nm=decodeURIComponent(pl[1].replace(/\+/g," ")); }catch(e){}
+        const ad=addrFrom(nm); if(ad){ const rest=nm.replace(ad,"").replace(/^[\s,]+|[\s,]+$/g,""); if(rest) out.name=rest; } else if(nm && !/^-?\d+\.\d+,/.test(nm)) out.name=nm; }
+      const d=u0.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if(d) out.pin={lat:+(+d[1]).toFixed(6), lon:+(+d[2]).toFixed(6)};
+      const q=u.searchParams.get("q")||u.searchParams.get("query");
+      if(q && !out.name){ const ad=addrFrom(q); const rest=ad?q.replace(ad,"").replace(/^[\s,]+|[\s,]+$/g,""):q; if(rest && !/^-?\d+\.\d+,/.test(rest)) out.name=rest; }
+    } else if(h==="maps.apple.com"){
+      const q=u.searchParams.get("q"), ad=u.searchParams.get("address"), ll=u.searchParams.get("ll")||u.searchParams.get("sll")||u.searchParams.get("coordinate");
+      if(q && !out.name) out.name=q;
+      if(ad) addrFrom(ad.replace(/\n/g,", "));
+      const m=String(ll||"").match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)/); if(m) out.pin={lat:+(+m[1]).toFixed(6), lon:+(+m[2]).toFixed(6)};
+    } else if(!/goo\.gl$|google\.|apple\.com$/.test(h) && !out.website) out.website=safeHttpUrl(u0)||"";
+  }
+  let rest=raw.replace(/https?:\/\/[^\s<>"]+/g,"\n");
+  const em=rest.match(/[^\s@<>"(),;:]+@[^\s@<>"(),;:]+\.[a-z]{2,}/i); if(em){ out.email=em[0]; rest=rest.replace(em[0],"\n"); }
+  const ph=rest.match(/(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/); if(ph){ out.phone=fmtPhone(ph[0]); rest=rest.replace(ph[0],"\n"); }
+  if(!out.addr){ const ad=addrFrom(rest); if(ad) rest=rest.replace(ad,"\n"); } else { const m=rest.match(US_ADDR); if(m) rest=rest.replace(m[0],"\n"); }
+  if(!out.website){ const w=rest.match(/\b(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|biz|us|co|info|shop|store|salon|restaurant)\b(?:\/[^\s]*)?/i); if(w){ out.website=safeHttpUrl("https://"+w[0].replace(/^https?:\/\//,""))||""; rest=rest.replace(w[0],"\n"); } }
+  if(!out.name){
+    const lines=rest.split(/\n|·|•|\|/).map(l=>l.replace(/^[\s,]+|[\s,]+$/g,"")).filter(l=>l && l.length<=80 && /[a-z]/i.test(l)
+      && !/^[\d.,\s★☆()+]+$/.test(l) && !/^(open|closed|opens|closes|temporarily|permanently)\b/i.test(l) && !/\breviews?\)?$/i.test(l)
+      && !/^(check out|see|shared|directions|google maps|apple maps)\b/i.test(l));
+    if(lines[0]) out.name=lines[0].replace(/^["“]|["”]$/g,"");
+  }
+  if(out.name) out.name=out.name.slice(0,120);
+  return out;
+}
+// Where to look names up: the spot you tapped, the map, or where you are.
+function placeCenter(pin){
+  if(validPin(pin)) return [pin.lat,pin.lon];
+  if(_fmMap){ try{ const c=_fmMap.getCenter(); return [c.lat,c.lng]; }catch(e){} }
+  return _gpsLast||null;
+}
+// About a 3-mile square on a fixed grid, so the same area is asked for once and reused from the phone.
+function placeArea(ll){
+  const la=Math.round(ll[0]/0.02)*0.02, lo=Math.round(ll[1]/0.02)*0.02;
+  return {getSouth:()=>la-0.025, getNorth:()=>la+0.025, getWest:()=>lo-0.03, getEast:()=>lo+0.03};
+}
+const placeKey=ll=>Math.round(ll[0]/0.02)+":"+Math.round(ll[1]/0.02);
+function placesNamed(q, items, ll){
+  const qt=norm(q).split(" ").filter(Boolean); if(norm(q).replace(/[^a-z0-9]/g,"").length<3) return [];
+  return items.filter(it=>{ const t=norm(it.name).split(" "); return qt.every(w=>t.some(x=>x.startsWith(w))); })
+    .map(it=>({it, d:ll?geoDist(ll,it.ll):0})).sort((a,b)=>a.d-b.d).slice(0,4).map(x=>({...x.it, mi:x.d}));
+}
+function placeChip(it,i){
+  return `<button type="button" class="na-chip" data-pick="${i}">${esc(it.name)}<span>${esc([it.addr,it.city].filter(Boolean).join(", ")||it.type||"")}${it.phone?" · "+esc(fmtPhone(it.phone)):""}${Number.isFinite(it.mi)&&it.mi>0?" · "+(it.mi<0.1?"here":it.mi.toFixed(1)+" mi"):""}</span></button>`;
+}
+function placeFill(cfg){ UI.placeFill={...cfg, sheet:UI.sheet, items:null, area:"", picks:[], picked:null, t:0}; }
+function _pfCfg(){ const c=UI.placeFill; return c && c.sheet===UI.sheet && UI.sheet && document.getElementById("aform") ? c : null; }
+function _pfBox(html){ const b=document.getElementById("placeFill"); if(b) b.innerHTML=html; }
+function _pfSet(name, v){ const el=document.querySelector(`#aform [name="${name}"]`); if(el && v!=null && v!==""){ el.value=String(v); return true; } return false; }
+function _pfApply(p, how){
+  const c=_pfCfg(); if(!c) return;
+  let got=[];
+  if(_pfSet("name",p.name)) got.push("name");
+  if(p.addr){ _pfSet("addr",p.addr); _pfSet("city",p.city); _pfSet("zip",p.zip); got.push("address"); }
+  const more=[_pfSet("phone",p.phone&&fmtPhone(p.phone))&&"phone", _pfSet("email",p.email)&&"email"].filter(Boolean);
+  if(more.length){ got=got.concat(more); const d=document.querySelector("#aform details.fold"); if(d) d.open=true; }
+  const op=personName(p.operator||""); if(op && _pfSet("contact",op)) got.push("contact");
+  if(p.pin || p.ll){ const pin=p.pin||{lat:+(+p.ll[0]).toFixed(6), lon:+(+p.ll[1]).toFixed(6)}; _pfSet("pinLat",pin.lat); _pfSet("pinLon",pin.lon); got.push("map spot"); }
+  if(p.website) got.push("website");
+  c.picked={website:p.website||"", bizType:p.type||"", hoursText:p.hoursText||"", hours:p.hours||null, osm:p.osm||"", name:p.name||""};
+  c.picks=[];
+  _pfBox(got.length?`<span class="na-hit">Filled in ${esc(got.join(", "))}${how?" "+esc(how):""}. Check it, then save.</span>`:`<span class="na-lab">Couldn't read a place from that. Copy it from Google Maps with Share → Copy, or type the name.</span>`);
+  return got;
+}
+async function _pfLookup(q, quiet){
+  const c=_pfCfg(); if(!c) return;
+  const ll=placeCenter(c.pin);
+  if(!ll){ if(!quiet) _pfBox(`<span class="na-lab">Open the map or turn on location to look the name up nearby.</span>`); return; }
+  const key=placeKey(ll);
+  if(c.area!==key){
+    if(typeof navigator!=="undefined" && navigator.onLine===false && !c.items){ return; }
+    _pfBox(`<span class="na-lab" role="status">Looking up businesses around here…</span>`);
+    try{ c.items=await fetchBusinesses(placeArea(ll)); c.area=key; }catch(e){ if(_pfCfg()===c) _pfBox(`<span class="na-lab">Business listings are busy. Type the details, or try again in a minute.</span>`); return; }
+    if(_pfCfg()!==c) return;
+  }
+  const cur=document.querySelector('#aform [name="name"]')?.value||q;
+  const hits=placesNamed(cur, c.items||[], ll); c.picks=hits;
+  if(hits.length) _pfBox(`<span class="na-lab">Found nearby · tap to fill in</span>`+hits.map(placeChip).join(""));
+  else if(norm(cur).length>=3) _pfBox(`<span class="na-lab">Not in the public listings nearby.</span><button type="button" class="na-chip" data-pf="osm">Search OpenStreetMap for “${esc(clip(cur,28))}”</button><button type="button" class="na-chip" data-pf="paste">Paste from Google Maps</button>`);
+  else _pfBox("");
+}
+async function _pfPaste(){
+  let t="";
+  try{ t=await navigator.clipboard.readText(); }catch(e){}
+  if(t && t.trim()) return _pfFromText(t);
+  _pfBox(`<label class="na-lab" for="pfText">Paste what Google Maps shared (Share → Copy)</label><textarea id="pfText" rows="3" style="width:100%"></textarea><button type="button" class="na-chip" data-pf="read">Fill in</button>`);
+  document.getElementById("pfText")?.focus();
+}
+async function _pfFromText(t){
+  const c=_pfCfg(); if(!c) return;
+  const p=parseSharedPlace(t);
+  if(!p.name && !p.addr && !p.pin){ _pfApply({}, ""); return; }
+  if(p.pin) c.pin=p.pin;
+  // A short share link carries only the name: find the rest in the listings around the spot or the map.
+  if(!p.addr && p.name){
+    _pfApply(p, "from the shared place");
+    const ll=placeCenter(c.pin);
+    if(ll){ try{ c.items=await fetchBusinesses(placeArea(ll)); c.area=placeKey(ll); }catch(e){}
+      const hit=placesNamed(p.name, c.items||[], ll)[0];
+      if(hit && (!p.pin || hit.mi<0.25)){ _pfApply({...hit, phone:p.phone||hit.phone, website:p.website||hit.website}, "from the shared place and its public listing"); return; } }
+    if(p.pin){ try{ const r=await reverseAddress([p.pin.lat,p.pin.lon]); if(r?.street && _pfCfg()===c){ _pfApply({...p, addr:r.street, city:r.city, zip:r.zip}, "from the shared place"); return; } }catch(e){} }
+    return;
+  }
+  _pfApply(p, "from the shared place");
+}
+document.addEventListener("input", e=>{
+  const c=_pfCfg(); if(!c || !e.isTrusted || e.target.name!=="name" || !e.target.closest("#aform")) return;
+  clearTimeout(c.t); const q=e.target.value;
+  if(norm(q).replace(/[^a-z0-9]/g,"").length<3){ c.picks=[]; _pfBox(""); return; }
+  c.t=setTimeout(()=>_pfLookup(q, true), c.items?150:600);
+});
+document.addEventListener("paste", e=>{
+  const c=_pfCfg(); if(!c || e.target.name!=="name" || !e.target.closest("#aform")) return;
+  const t=e.clipboardData?.getData("text")||"";
+  if(/\n|https?:\/\//.test(t.trim())){ e.preventDefault(); _pfFromText(t); }
+});
+document.addEventListener("click", async e=>{
+  const c=_pfCfg(); if(!c) return;
+  const pk=e.target.closest?.("[data-pick]"); if(pk){ const it=c.picks[+pk.dataset.pick]; if(it) _pfApply(it, "from its public listing"); return; }
+  const b=e.target.closest?.("[data-pf]"); if(!b) return;
+  const k=b.dataset.pf;
+  if(k==="paste") return _pfPaste();
+  if(k==="read") return _pfFromText(document.getElementById("pfText")?.value||"");
+  if(k==="osm"){ const q=document.querySelector('#aform [name="name"]')?.value.trim(); if(!q) return;
+    _pfBox(`<span class="na-lab" role="status">Searching OpenStreetMap…</span>`);
+    let r=[]; try{ r=(await geocodeQuery(q,4)).filter(p=>p.street); }catch(e){}
+    if(_pfCfg()!==c) return;
+    c.picks=r.map(p=>({name:p.name||q, addr:p.street, city:p.city, zip:p.zip, ll:p.ll}));
+    _pfBox(c.picks.length?`<span class="na-lab">Tap to fill in</span>`+c.picks.map(placeChip).join(""):`<span class="na-lab">No match. Type the address, or paste it from Google Maps.</span><button type="button" class="na-chip" data-pf="paste">Paste from Google Maps</button>`); }
+});
+
 /* ---- Account add/edit ---- */
 function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
   const anchor = anchorId && S.accounts[anchorId];
@@ -3354,8 +3605,9 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
   if(!id && validPin(droppedPin)) a.pin=droppedPin;
   const anchors=droppedPin?activeRouteIds(routeDay()).filter(key=>S.accounts[key].list==="mimo"):[];
   const body = () => `<form id="aform" class="stack" onsubmit="return false">
-    ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}
-    <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" value="${esc(a[f.k]||"")}"></div>`).join("")}</div></details>
+    ${!id?`<div class="row" style="align-items:center;gap:8px"><button type="button" class="btn" data-pf="paste">Paste from Google Maps</button><span class="hint" style="flex:1;min-width:150px">In Google Maps tap Share, then Copy. Or just start typing the name.</span></div>`:""}
+    ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" ${f.k==="name"?'autocomplete="off" ':""}value="${esc(a[f.k]||"")}">${f.k==="name"&&!id?`<div class="place-fill" id="placeFill" aria-live="polite"></div>`:""}</div>`).join("")}
+    <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" ${f.k==="contact"?'autocomplete="off" autocapitalize="words" ':""}value="${esc(a[f.k]||"")}">${f.k==="contact"?`<div class="name-assist" aria-live="polite"></div>`:""}</div>`).join("")}</div></details>
     <details class="fold"><summary>Map location${a.pin?` · <span class="muted">${droppedPin&&!id?"where you tapped":"set"}</span>`:""}</summary><div class="inner stack">
       <span class="hint">When a street address is filled in, the pin goes to that address. A spot you tapped is kept only if it's within ${PIN_MATCH_FT} ft of the address.</span>
       <label>Latitude<input name="pinLat" inputmode="decimal" value="${esc(a.pin?.lat??"")}"></label>
@@ -3364,8 +3616,12 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
     ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="unknown">Unrecorded</option><option value="independent">Independent prospecting</option>${anchors.map(key=>`<option value="anchor:${esc(key)}">MIMO-assisted · ${esc(S.accounts[key].name)} · ${esc(S.accounts[key].addr)}</option>`).join("")}</select>${anchors.length?"":'<span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span>'}</div>`):""}
     <p class="small muted" style="margin:0">${id&&a.origin!=="rep"?"From your approved list. Its list status can't be changed here.":"Not on your approved list. Check eligibility before enrolling."}</p>
   </form>`;
-  openSheet(id?"Edit business":"Add business", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null});
+  openSheet(id?"Edit business":"Add business", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null, onOpen(){
+    nameAssist({name:"#f_contact", role:null, people:()=>id?knownPeople(id):[]});
+    if(!id) placeFill({pin:a.pin||null});
+  }});
   UI.saveAcct = async () => {
+    const picked=!id && _pfCfg()?.picked || null;
     const fd=new FormData($("#aform")); const b={}; FIELDS.forEach(f=>b[f.k]=(fd.get(f.k)||"").toString().trim());
     if(saving) return;
     if(b.phone||b.contact||b.email||b.myPhone) b.publicContact=true; // the rep typed it from Google or their card
@@ -3384,6 +3640,11 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
       b.discovery=selectedAnchor?{kind:"assisted",anchorId:selectedAnchor}:{kind:choice==="independent"?"independent":"unknown"};
     }
     if(!b.name){ toast("Add a business name."); return; }
+    if(picked && norm(picked.name)===norm(b.name)){ // what its public listing says, beyond the fields on the form
+      if(picked.website && !b.website) b.website=safeHttpUrl(picked.website)||undefined;
+      if(picked.bizType && !b.bizType) b.bizType=picked.bizType;
+      if(!b.website) delete b.website;
+    }
     // The typed address wins over a tapped spot or map center that's far from it.
     const was=id?S.accounts[id]:null, addrChanged=!id || ["addr","city","zip"].some(k=>String(was[k]||"")!==String(b[k]||""));
     if(b.addr && addrChanged && (b.city||b.zip)){
@@ -3413,6 +3674,9 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
     catch(e){ S=before; toast("Business could not be saved. Retry when ready."); return; }
     finally{ saving=false; }
     if(!id) clearSearchPin();
+    if(picked?.hoursText && picked.hours && norm(picked.name)===norm(b.name)){ // posted hours from the same listing
+      const n=note(key); if(!publishedHours(n)){ n.postedHours=bizHoursNote({hoursText:picked.hoursText, hours:picked.hours, osm:picked.osm}); n.osmMatch={name:String(picked.name).slice(0,120), link:picked.osm, at:new Date().toISOString()}; n.osmAt=n.osmMatch.at; Store.saveNote(key).catch(()=>{}); }
+    }
     placeAllStops();
     UI.sheet=null; openAccount(key);
   };
@@ -5025,7 +5289,7 @@ function buildSearch(host){
           else if(zipW) pq={...pq, what:core.join(" ").toLowerCase(), whatRaw:core.join(" "), where:zipW, raw:q};
         }
         show(""); setMapSearch(false); runBizSearch(pq); return; }
-      if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div><button type="button" data-geoogle="1"><b>Search Google Maps for “${esc(q)}”</b><span>Opens Google Maps</span></button>`); return; }
+      if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div><button type="button" data-geoadd="1"><b>Add “${esc(clip(q,30))}” here</b><span>Fills in from nearby listings, or paste it from Google Maps</span></button><button type="button" data-geoogle="1"><b>Search Google Maps for “${esc(q)}”</b><span>Opens Google Maps. Share → Copy there, then Paste in Add business</span></button>`); return; }
       if(places.length===1 || (places[0].area && places[0].ring)){ show(""); setMapSearch(false); placeChosen(places[0]); return; }
       show(`<div class="h">Places</div>`+places.map((p,i)=>`<button type="button" data-place="${i}"><b>${esc(p.name||p.street||p.label.split(",")[0])}</b><span>${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</span></button>`).join(""));
     }catch(e){ show(`<div class="msg" role="status">Couldn't look that up. Check your signal and try again.</div>`); }
@@ -5042,6 +5306,7 @@ function buildSearch(host){
     const c=e.target.closest("[data-cat]"); if(c){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(c.dataset.cat==="Local businesses"?"local businesses":c.dataset.cat)); return; }
     if(e.target.closest("[data-biz]")){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(inp.value)); return; }
     if(e.target.closest("[data-zip]")){ zip(inp.value.trim()); return; }
+    if(e.target.closest("[data-geoadd]")){ const q=inp.value.trim(); show(""); setMapSearch(false); openAccountForm(null,null,null,{fields:{name:q}}); setTimeout(()=>{ if(_pfCfg()) _pfLookup(q,false); },0); return; }
     if(e.target.closest("[data-geoogle]")){ window.open(googleSearchUrl(inp.value.trim()),"_blank","noopener"); return; }
     if(e.target.closest("[data-geo]")) lookup();
   });
