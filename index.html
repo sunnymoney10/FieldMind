@@ -2406,7 +2406,7 @@ function glanceCard(due, planned, now=new Date()){
   const needs=Object.keys(S.accounts).filter(id=>{ const a=enrollAction(id, now); return a && a.k!=="submit"; });
   const submit=Object.keys(S.accounts).filter(id=>enrollAction(id, now)?.k==="submit");
   const rows=[];
-  if(instToday.length) rows.push({t:`${instToday.length} install${instToday.length===1?"":"s"} today`, s:instToday.map(id=>nice(S.accounts[id].name)).slice(0,2).join(", "), open:instToday[0], tone:"warn"});
+  if(instToday.length) rows.push({t:`${instToday.length} install${instToday.length===1?"":"s"} today`, s:instToday.map(id=>{ const w=installWhen(S.notes[id].enroll); return nice(S.accounts[id].name)+(w?" "+w:""); }).slice(0,2).join(", ")+" · route them?", act:"installday", date:t, tone:"warn"});
   if(instTomorrow.length) rows.push({t:`${instTomorrow.length} install${instTomorrow.length===1?"":"s"} tomorrow`, s:"Confirm the time with the customer", open:instTomorrow[0]});
   const track=Object.keys(S.accounts).filter(needsTracker);
   if(track.length) rows.push({t:`${track.length} enrollment${track.length===1?"":"s"} to log in your tracker`, s:track.map(id=>nice(S.accounts[id].name)).slice(0,2).join(", ")+" · Itron", open:track[0], tone:"warn"});
@@ -2414,7 +2414,7 @@ function glanceCard(due, planned, now=new Date()){
   if(needs.length) rows.push({t:`${needs.length} customer${needs.length===1?"":"s"} need a next step`, s:"Install confirmation or bill credit", jump:"sec-cust"});
   for(const [d,ids] of Object.entries(S.meta.planned||{}).filter(([d,ids])=>d>t && ids.length).sort()) rows.push({t:`${d===tomorrow?"Tomorrow's":new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"})+"'s"} route · ${ids.length} stop${ids.length===1?"":"s"}`, s:ids.map(id=>nice(S.accounts[id]?.name||"")).filter(Boolean).slice(0,3).join(", ")+" · on your map that morning", quiet:true});
   if(!rows.length) return "";
-  return `<div class="glance">${rows.map(r=>`<button class="gl-row ${r.tone||""}" ${r.open?`data-open="${esc(r.open)}"`:r.jump?`data-act="todayjump" data-to="${r.jump}"`:"disabled"}><span><b>${esc(r.t)}</b><small>${esc(r.s)}</small></span>${r.quiet?"":"<i>›</i>"}</button>`).join("")}</div>`;
+  return `<div class="glance">${rows.map(r=>`<button class="gl-row ${r.tone||""}" ${r.open?`data-open="${esc(r.open)}"`:r.act?`data-act="${r.act}" data-date="${esc(r.date||"")}"`:r.jump?`data-act="todayjump" data-to="${r.jump}"`:"disabled"}><span><b>${esc(r.t)}</b><small>${esc(r.s)}</small></span>${r.quiet?"":"<i>›</i>"}</button>`).join("")}</div>`;
 }
 // The one stop to do next, and why. Timed comebacks first, then anything due, then saved stops.
 function nextUpToday(now=new Date()){
@@ -2701,7 +2701,7 @@ function settingsHtml(){
     ${(S.meta.recentZips||[]).length?`<label>Recent ZIPs</label><p class="small">${esc(S.meta.recentZips.join(" · "))} <button class="linkbtn" data-act="setclearzips">Clear</button></p>`:""}
     <label>Fuel <small class="muted">so routes can weigh a drive against what a stop is worth</small></label>
     <div class="row" style="gap:10px;flex-wrap:nowrap"><label style="flex:1">MPG<input id="set_mpg" type="number" inputmode="decimal" min="5" max="80" value="${esc(S.meta.mpg||25)}"></label><label style="flex:1">Gas $/gal<input id="set_gas" type="number" inputmode="decimal" step="0.01" min="1" max="10" value="${esc(S.meta.gas||3.2)}"></label><label style="flex:1">Skip stops adding over (mi)<input id="set_detour" type="number" inputmode="decimal" min="1" max="30" value="${esc(S.meta.maxDetour||4)}"></label></div>
-    <label class="check"><input type="checkbox" id="set_rinst" ${S.meta.routeInstalls!==false?"checked":""}><span>Put today's installs on my route, in their window</span></label>
+    <label>Today's installs on a route</label>${seg("routeInstalls",installRouteMode(),[["ask","Ask me"],["always","Always add"],["never","Never"]])}
     <div class="row"><button class="btn" data-act="instedit">${S.meta.installer?"Installer: "+esc(S.meta.installer.name||"Installer"):"Add your installer"}</button></div>
   </section>
   <section id="set-enroll"><h3>Enrollment</h3>
@@ -3497,7 +3497,30 @@ function sourcesBody(id){
 }
 
 /* ============ Sheets ============ */
+// Back always works. While a sheet or card is open the app holds one history entry, so the phone's back
+// gesture (or the browser's back button) closes the top layer instead of leaving FieldMind.
+const Back={armed:false, skip:false,
+  open(){ return !!UI.sheet || !!KC.mode; },
+  sync(){
+    if(typeof history==="undefined" || typeof history.pushState!=="function") return;
+    if(this.open() && !this.armed){ try{ history.pushState({fmLayer:1},""); this.armed=true; }catch(e){} }
+    else if(!this.open() && this.armed){ this.armed=false; this.skip=true; try{ history.back(); }catch(e){ this.skip=false; } }
+  }};
+(typeof window!=="undefined"?window:null)?.addEventListener?.("popstate",()=>{
+  if(Back.skip){ Back.skip=false; return; }
+  Back.armed=false;
+  if(!$("#modal").hidden) $("#modalNo").click();
+  else if(KC.mode) closeKnockCard();
+  else if(UI.sheet) closeSheet();
+  Back.sync();
+});
 function openSheet(title, bodyFn, footHtml, opts={}){
+  // Opened from another sheet: back returns there, not all the way out. A record (account) is a root.
+  const prev=UI.sheet;
+  if(prev && !opts.account && !("back" in opts)){
+    if(prev.title===title && prev.bodyFn===bodyFn) opts={...opts, back:prev.back};
+    else { const {title:t, bodyFn:bf, footHtml:fh, refresh, ...po}=prev; opts={...opts, back:()=>openSheet(t, bf, fh, po)}; }
+  }
   UI.sheet = {title, bodyFn, footHtml, refresh(){ $("#sheetBody").innerHTML = bodyFn(); }, ...opts};
   if(opts.account) saveUiState();
   $("#sheetTitle").innerHTML = esc(title || (opts.account ? nice(S.accounts[opts.account]?.name||"") : ""));
@@ -3506,9 +3529,10 @@ function openSheet(title, bodyFn, footHtml, opts={}){
   const f=$("#sheetFoot"); f.hidden=!footHtml; f.innerHTML=footHtml||"";
   $("#sheet").hidden=false; $("#sheetBody").scrollTop=0;
   opts.onOpen && opts.onOpen();
+  Back.sync();
 }
-function dismissSheet(){ UI.sheet=null; $("#sheet").hidden=true; $("#sheetBody").innerHTML=""; $("#sheetFoot").innerHTML=""; saveUiState(); render(); }
-function closeSheet(){ const back = UI.sheet && UI.sheet.back; UI.sheet=null; $("#sheet").hidden=true; saveUiState(); if(back) back(); else render(); }
+function dismissSheet(){ UI.sheet=null; $("#sheet").hidden=true; $("#sheetBody").innerHTML=""; $("#sheetFoot").innerHTML=""; saveUiState(); render(); Back.sync(); }
+function closeSheet(){ const back = UI.sheet && UI.sheet.back; UI.sheet=null; $("#sheet").hidden=true; saveUiState(); if(back) back(); else render(); Back.sync(); }
 $("#sheetBack").addEventListener("click", closeSheet);
 
 const ST_LABEL={found:"Found",not_found:"Not found",not_checked:"Not checked",conflict:"Conflicting"};
@@ -3627,7 +3651,7 @@ document.addEventListener("click", e=>{
 function openVisit(id, opts={}){
   const _a=S.accounts[id]; if(_a && (_a.suppressed || readiness(id).k==="locked_out")){ toast("Cannot log a visit — account is not eligible for contact."); return; }
   const n=note(id), back=()=>openAccount(id);
-  const V = {result:"", sub:"", gates:[], minutes:"", notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:"", devices:""};
+  const V = {result:"", sub:"", gates:[], minutes:"", notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:"", devices:""}; V.arrive=parseBestTime(V.dmBest); V.installWindow=windowFor(V.arrive)?.k||"";
   if(opts.result && OUTCOMES[opts.result]) V.result=opts.result;
   const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).filter(([k])=>!(name==="sub"&&V.result==="not_interested"&&k==="landlord")).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
@@ -3646,7 +3670,7 @@ function openVisit(id, opts={}){
       const dmCard = `<div class="card stack"><h3>${V.result==="optin"?"Who enrolled":"Decision-maker"}</h3>
         <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="dmName">Name</label><input id="dmName" name="dmName" type="text" autocomplete="off" autocapitalize="words" value="${esc(V.dmName)}"><div class="name-assist" aria-live="polite"></div></div>
         <div class="field" style="flex:1"><label for="dmRole">Role</label><input id="dmRole" name="dmRole" type="text" value="${esc(V.dmRole)}" placeholder="Owner, manager"></div></div>
-        <div class="field"><label for="dmBest">Best time to reach</label><input id="dmBest" name="dmBest" type="text" value="${esc(V.dmBest)}"></div></div>`;
+        <div class="field"><label for="dmBest">Best time to reach</label><input id="dmBest" name="dmBest" type="text" placeholder="After 10, mornings" value="${esc(V.dmBest)}"></div></div>`;
       if(V.result==="optin" || V.result==="dm_absent" || V.result==="followup") h += dmCard;
       h += `<div class="field"><label for="vnotes">Notes</label><textarea id="vnotes" name="notes" placeholder="Who you spoke with, what to check next time">${esc(V.notes)}</textarea></div>`;
       h += `<details class="fold"><summary>More details</summary><div class="inner stack">`;
@@ -3701,6 +3725,7 @@ function openVisit(id, opts={}){
     n.visits.push(v);
     if(V.retDate){ const r={date:V.retDate, time:V.retTime, kind:V.retKind||"vague", note:V.retNote.trim(), status:"pending", attempts:0}; if(V.retEnd) r.endTime=V.retEnd; if(V.retMethod) r.method=V.retMethod; if(V.retReason.trim()) r.reason=V.retReason.trim(); changeCommitment(n,"planned",r,v.id); }
     else if(V.result==="optin" || V.result==="unqualified" || V.result==="not_eligible" || V.result==="not_interested" || (V.result==="location_issue" && ["perm_closed","vacant"].includes(V.sub))) changeCommitment(n,"closed",null,v.id);
+    if(V.result==="optin" && isClockTime(V.arrive) && parseBestTime(V.dmBest)!==V.arrive) V.dmBest=bestTimeText(V.arrive);
     if(V.dmName||V.dmRole||V.dmBest) n.dm = {name:V.dmName.trim(), role:V.dmRole.trim(), best:V.dmBest.trim()};
     n.today = false;
     savingVisit=true; commitmentWrites.add(id);
@@ -4454,6 +4479,8 @@ document.addEventListener("click", async e => {
   else if(act==="settips"){ S.meta.nudged={}; S.meta.coachSeen=false; Store.saveMeta().catch(()=>{}); toast("Tips will show again"); }
   else if(act==="howgo"){ closeSheet(); const v=b.dataset.v; if(v==="addbiz"){ setTab("route"); setTimeout(()=>openAccountForm(null),300); } else setTab(v==="you"?"more":v); }
   else if(act==="routeaddback") routeAddBack();
+  else if(act==="installday") openInstallDay(b.dataset.date||todayStr());
+  else if(act==="installsadd"){ UI.addInstalls=todayStr(); closeSheet(); setTab("route"); setTimeout(()=>{ try{ planMapRoute(); }catch(e){} },400); }
   else if(act==="routeinstalls") routeInstallDay(b.dataset.date||"");
   else if(act==="routeunadd") routeUnadd();
   else if(act==="routeoff"){ removeFromRoute(id); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet(); }
@@ -4635,7 +4662,6 @@ document.addEventListener("change", async e => {
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
-  if(e.target.id==="set_rinst"){ S.meta.routeInstalls=e.target.checked; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
@@ -4949,8 +4975,11 @@ function pruneDetours(start, ids, keep=new Set(), maxMi=Number(S.meta.maxDetour)
   }
   return {ids:out, skipped};
 }
-// Today's commitments: go-backs due (timed ones become a window to hit) and installs you're meeting (their window).
-function routeCommitments(date=todayStr()){
+// Installs on a prospecting route: ask (default), always, or never. Older saves kept true/false.
+function installRouteMode(){ const m=S.meta.routeInstalls; return m===false||m==="never" ? "never" : m===true||m==="always" ? "always" : "ask"; }
+function installsOn(date=todayStr()){ return Object.keys(S.accounts).filter(id=>{ const e=S.notes[id]?.enroll; return e?.install===date && ["confirmed","install_scheduled"].includes(e.stage) && geoOf(id) && !S.accounts[id].suppressed; }); }
+// Today's commitments: go-backs due (timed ones become a window to hit) and, when asked for, installs (their window).
+function routeCommitments(date=todayStr(), withInstalls=installRouteMode()==="always" || UI.addInstalls===date){
   const out=[];
   for(const id of Object.keys(S.accounts)){
     const ll=geoOf(id), n=S.notes[id], a=S.accounts[id]; if(!ll || !n || a.suppressed) continue;
@@ -4958,7 +4987,7 @@ function routeCommitments(date=todayStr()){
     if(r && r.status!=="done" && r.date && r.date<=date && !visitedToday(id)){
       const timed=r.date===date && isClockTime(r.time);
       out.push({id, ll, kind:"goback", open:timed?clockMin(r.time)-15:null, close:timed?(isClockTime(r.endTime)?clockMin(r.endTime):clockMin(r.time)+30):null, when:timed?displayClock(r.time):(r.date<date?"overdue":"today")});
-    } else if(S.meta.routeInstalls!==false && e?.install===date && ["confirmed","install_scheduled"].includes(e.stage)){
+    } else if(withInstalls && e?.install===date && ["confirmed","install_scheduled"].includes(e.stage)){
       const w=installWindow(e); out.push({id, ll, kind:"install", open:w?clockMin(w.start):null, close:w?clockMin(w.end):null, when:w?w.t:installWhen(e)||"install"});
     }
   }
@@ -4972,6 +5001,17 @@ function installDayRoute(date, from=null){
   for(let k=0;k<=INSTALL_WINDOWS.length;k++){ const grp=ids.filter(id=>slot(id)===k); if(!grp.length) continue;
     const part=planRoute(cur, grp.map(id=>({id, ll:geoOf(id)}))); order=order.concat(part); cur=geoOf(part[part.length-1]); }
   return order;
+}
+// A day's installs: add them to the prospecting route, route only them, or just see the list.
+function openInstallDay(date=todayStr()){
+  const ids=Object.keys(S.accounts).filter(id=>{ const e=S.notes[id]?.enroll; return e?.install===date && ["agreed","submitted","confirmed","install_scheduled"].includes(e.stage); })
+    .sort((x,y)=>(installWindow(S.notes[x].enroll)?.start||"99").localeCompare(installWindow(S.notes[y].enroll)?.start||"99"));
+  const today=date===todayStr();
+  openSheet(`Installs ${today?"today":fmtDate(date)} · ${ids.length}`, ()=>`<div class="stack">
+    <div class="list">${ids.map(id=>accountRow(id, `<span class="pill">${esc(installWhen(S.notes[id].enroll)||"No window")}</span>`)).join("")}</div>
+    ${today?`<button class="btn primary block" data-act="installsadd">Add them to today's route</button>`:""}
+    <button class="btn block" data-act="routeinstalls" data-date="${esc(date)}">Route only the installs, window by window</button>
+    <p class="small muted" style="margin:0">Or just keep this list: each one opens its record.</p></div>`, "");
 }
 function routeInstallDay(date){
   if(!date){ const next=upcomingInstalls()[0]; date=next?S.notes[next].enroll.install:""; }
@@ -5175,6 +5215,21 @@ function installWindow(e){
 }
 function installWhen(e){ const w=INSTALL_WINDOWS.find(x=>x.k===e?.installWindow); return w ? w.t : isClockTime(e?.installTime) ? displayClock(e.installTime) : ""; }
 // The first window that opens when (or shortly before) the customer is actually there.
+// "after 10", "10am", "9:30", "mornings", "around 2" -> the earliest time they're there, as HH:MM. Bare 1-6 reads as afternoon.
+function parseBestTime(text){
+  const t=String(text||"").toLowerCase().trim(); if(!t) return "";
+  if(/^\d{2}:\d{2}$/.test(t)) return t;
+  if(/\bnoon\b/.test(t) && !/\d/.test(t)) return "12:00";
+  const m=t.match(/(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?/);
+  if(m){ let h=+m[1]; const mm=m[2]?+m[2]:0, ap=m[3]?m[3][0]:""; if(h>23||mm>59) return "";
+    if(ap==="p" && h<12) h+=12; else if(ap==="a" && h===12) h=0; else if(!ap && h>=1 && h<=6) h+=12;
+    return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0"); }
+  if(/morning|\bam\b/.test(t)) return "08:00";
+  if(/lunch|midday/.test(t)) return "11:00";
+  if(/afternoon|\bpm\b/.test(t)) return "13:00";
+  return "";
+}
+function bestTimeText(arrive){ return isClockTime(arrive) ? "From "+displayClock(arrive) : ""; }
 function windowFor(arrive){ return isClockTime(arrive) ? INSTALL_WINDOWS.find(w=>clockMin(arrive)-clockMin(w.start)<=WINDOW_GRACE)||null : null; }
 function windowCheck(k, arrive){
   const w=INSTALL_WINDOWS.find(x=>x.k===k); if(!w || !isClockTime(arrive)) return {ok:true};
@@ -5561,7 +5616,9 @@ function planMapRoute(quiet){
   mapRefresh();
   if(quiet){ toast(`Route updated · ${ids.length} stop${ids.length===1?"":"s"}`); return; }
   const c=UI.mapRoute.commits, extra=[c?`${c} go-back${c===1?"":"s"} or install${c===1?"":"s"} kept`:"", pruned.skipped.length?`left off ${pruned.skipped.length} not worth the drive`:""].filter(Boolean).join(" · ");
+  const inst=installRouteMode()==="ask" && UI.addInstalls!==today ? installsOn(today).filter(id=>!ids.includes(id)) : [];
   if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
+  else if(inst.length) toast(`Route of ${ids.length} · ${fuelText(UI.mapRoute.miles)}. You have ${inst.length} install${inst.length===1?"":"s"} today.`, {label:"Add to route", fn:()=>{ UI.addInstalls=today; planMapRoute(); }});
   else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
   if(ids.length) _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
@@ -7357,7 +7414,7 @@ function kcShow(html){
   el.querySelector(".kc-focus")?.focus?.({preventScroll:true});
 }
 function closeKnockCard(){
-  const el=KC.el; KC.mode=null; KC.id=null; KC.biz=null; KC.step="main"; KC.d={};
+  const el=KC.el; KC.mode=null; KC.id=null; KC.biz=null; KC.step="main"; KC.d={}; Back.sync();
   clearSpotPin();
   document.getElementById("fm-map")?.classList.remove("kc-open");
   if(!el) return; el.classList.remove("in"); setTimeout(()=>{ if(!KC.mode){ el.hidden=true; el.innerHTML=""; } },320);
@@ -7375,7 +7432,7 @@ function kcStart(id, v){
   if(a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
   haptic();
   KC.mode="stop"; KC.id=id; KC.step=v; KC.d={};
-  if(v==="optin"){ const n=S.notes[id], last=[...(n?.visits||[])].reverse().find(x=>x.result==="optin"); KC.d={level:last?.level||"", devices:last?.devices?String(last.devices):"", dmName:n?.dm?.name||"", dmRole:n?.dm?.role||"", install:"", installTime:"", iwin:"", arrive:""}; }
+  if(v==="optin"){ const n=S.notes[id], last=[...(n?.visits||[])].reverse().find(x=>x.result==="optin"); KC.d={level:last?.level||"", devices:last?.devices?String(last.devices):"", dmName:n?.dm?.name||"", dmRole:n?.dm?.role||"", install:"", installTime:"", arrive:parseBestTime(n?.dm?.best), iwin:""}; KC.d.iwin=windowFor(KC.d.arrive)?.k||""; }
   const when="none"; // Suggested slots are choices, not customer commitments.
   if(v==="dm_absent") KC.d={sub:"", when, ask:""};
   if(v==="followup") KC.d={sub:"",kind:"vague", when};
@@ -7390,6 +7447,7 @@ function kcActs(ll, phone, extra=""){
   return `<div class="kc-acts">${extra}<a class="kc-a" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">${kcSvg(KC_ICON.dir,20)}<span>Directions</span></a>${phone?`<a class="kc-a" href="tel:${esc(String(phone).replace(/[^\d+]/g,""))}">${kcSvg(KC_ICON.call,20)}<span>Call</span></a>`:""}<a class="kc-a" href="${esc(streetViewUrl(ll))}" target="_blank" rel="noopener">${kcSvg(KC_ICON.street,20)}<span>Street View</span></a></div>`;
 }
 function kcRender(){
+  setTimeout(()=>Back.sync(),0);
   if(KC.mode==="stop") return kcRenderStop();
   if(KC.mode==="biz") return kcRenderBiz();
   if(KC.mode==="spot") return kcRenderSpot();
@@ -7447,9 +7505,10 @@ function kcStepHtml(id){
     <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
     <div class="kc-q">Install <small>if it's set</small></div><div class="kc-two" style="grid-template-columns:1fr"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"></div>
     ${d.install?(()=>{ const load=windowLoad(d.install, id), chk=windowCheck(d.iwin, d.arrive);
-      return `<div class="kc-chips" role="group" aria-label="Install window">${INSTALL_WINDOWS.map(w=>chip("iwin",w.k,w.t+(load[w.k]?` · ${load[w.k]} booked`:""),d.iwin===w.k)).join("")}</div>
-      <label class="kc-pick">Customer gets there at <input type="time" data-kc-f="arrive" value="${esc(d.arrive||"")}"></label>
-      ${d.arrive?"":`<p class="kc-hint">Add it and FieldMind picks the window that fits.</p>`}
+      const fits=INSTALL_WINDOWS.filter(w=>d.allwin||!isClockTime(d.arrive)||windowCheck(w.k,d.arrive).ok||d.iwin===w.k);
+      return `<label class="kc-pick">Customer there from <input type="time" data-kc-f="arrive" value="${esc(d.arrive||"")}"></label>
+      ${d.arrive?"":`<p class="kc-hint">Their best time picks the window. Skip it to choose any.</p>`}
+      <div class="kc-chips" role="group" aria-label="Install window">${fits.map(w=>chip("iwin",w.k,w.t+(load[w.k]?` · ${load[w.k]} booked`:""),d.iwin===w.k)).join("")}${fits.length<INSTALL_WINDOWS.length?`<button class="kc-link kc-linkbtn" data-kc="allwin">Other windows</button>`:""}</div>
       ${chk.ok?"":`<div class="kc-tip warn"><span>${esc(chk.msg)}</span>${chk.suggest?`<button class="kc-c on" data-kc="iwin" data-v="${chk.suggest.k}">Switch to ${esc(chk.suggest.t)}</button>`:""}</div>`}`; })():""}
     <button class="kc-link kc-linkbtn" data-kc="fullform">Full enrollment form (kW, notes, checks)</button>
     <div class="kc-row">${back}${save("Save enrollment")}</div>`;
@@ -7611,7 +7670,8 @@ async function kcSave(){
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
   if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && d.iwin) v.installWindow=d.iwin; if(d.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v);
     before.participation=n.participation?.slice(); n.participation=[...(n.participation||[]), ...enrollEvents(v, v.discovery)];
-    if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()}; }
+    if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()};
+    if(isClockTime(d.arrive) && parseBestTime(n.dm?.best)!==d.arrive) n.dm={...(n.dm||{}), best:bestTimeText(d.arrive)}; }
   n.visits.push(v); n.today=false;
   let plan=null;
   if((s==="dm_absent"||s==="followup") && d.when && d.when!=="none"){
@@ -7677,6 +7737,7 @@ function kcClick(e){
   if(k==="equip"){ const id=KC.id; closeKnockCard(); return openEquip(id); }
   if(k==="out") return kcStart(KC.id, v);
   if(k==="logagain"){ UI.logAnother=KC.id; return kcRender(); }
+  if(k==="allwin"){ KC.d.allwin=true; return kcRender(); }
   if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg","iwin"].includes(k)){ haptic(5); KC.d[k]= (k==="ask"&&KC.d.ask===v) || (k==="iwin"&&KC.d.iwin===v&&!KC.d.miss) ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
     if(k==="sub" && KC.step==="dm_absent" && !KC.d.askSet) KC.d.ask={owner_offsite:"owner",manager:"account holder",employee:"owner",left_info:"owner"}[v]||KC.d.ask; // who to ask for follows who you reached
     if(k==="ask") KC.d.askSet=true;

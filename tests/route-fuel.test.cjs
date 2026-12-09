@@ -34,13 +34,18 @@ test('go-backs and installs today become commitments with their windows',()=>{
     S.notes.o={ret:{date:addDays(todayStr(),-2),status:"pending"}};
     S.notes.i={enroll:{stage:"install_scheduled",install:todayStr(),installWindow:"mid",history:[]}};
     S.notes.later={ret:{date:addDays(todayStr(),3),status:"pending"}};`);
+  assert.ok(!JSON.parse(a.run('JSON.stringify(routeCommitments().map(x=>x.id))')).includes('i'),'installs are asked about first, not added on their own');
+  assert.equal(a.run('installsOn().join()'),'i');
+  a.run('UI.addInstalls=todayStr()');
   const c=JSON.parse(a.run('JSON.stringify(routeCommitments())'));
   const by=Object.fromEntries(c.map(x=>[x.id,x]));
   assert.deepEqual(Object.keys(by).sort(),['g','i','o']);
   assert.equal(by.g.open,14*60+45); assert.equal(by.g.close,15*60+30);
   assert.equal(by.o.open,null); assert.equal(by.o.when,'overdue');
   assert.equal(by.i.open,11*60); assert.equal(by.i.close,14*60);
-  a.run('S.meta.routeInstalls=false');
+  a.run('UI.addInstalls=null; S.meta.routeInstalls="always"');
+  assert.ok(JSON.parse(a.run('JSON.stringify(routeCommitments().map(x=>x.id))')).includes('i'),'Always add puts them on');
+  a.run('S.meta.routeInstalls="never"');
   assert.ok(!JSON.parse(a.run('JSON.stringify(routeCommitments().map(x=>x.id))')).includes('i'),'installs can be left off in Settings');
 });
 test('a day of installs routes window by window',()=>{

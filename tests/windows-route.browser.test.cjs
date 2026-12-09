@@ -29,6 +29,8 @@ test('customer there at 10: the card books 11–2, and warns if you pick 8–11'
     await p.locator('.kc-c[data-kc="iwin"]',{hasText:'8–11 AM · 1 booked'}).waitFor();
     await p.fill('[data-kc-f="arrive"]','10:00'); await p.dispatchEvent('[data-kc-f="arrive"]','change');
     assert.match(await p.locator('.kc-c.on[data-kc="iwin"]').textContent(),/11 AM–2 PM/,'arrival picks the window');
+    assert.equal(await p.locator('.kc-c[data-kc="iwin"]',{hasText:'8–11 AM'}).count(),0,'a window that does not fit is tucked away');
+    await p.getByRole('button',{name:'Other windows'}).click();
     await p.locator('.kc-c[data-kc="iwin"]',{hasText:'8–11 AM'}).click();
     assert.match(await p.locator('.kc-tip.warn').textContent(),/waits 2h.*next install runs late/);
     if(SHOTS) await p.screenshot({path:SHOTS+'/install-window.png'});
@@ -37,6 +39,7 @@ test('customer there at 10: the card books 11–2, and warns if you pick 8–11'
     await p.getByRole('button',{name:'Save enrollment'}).click(); await p.locator('.kc-done').waitFor();
     const e=await p.evaluate(()=>S.notes.a.enroll);
     assert.equal(e.installWindow,'mid'); assert.equal(e.arrive,'10:00'); assert.equal(e.install,'2099-06-01');
+    assert.match(await p.evaluate(()=>S.notes.a.dm?.best||''),/10:00/,'the arrival time is their best time too');
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 });
@@ -69,6 +72,20 @@ test('Today is pages: Day, Come back, Saved, Customers',async()=>{
     await p.locator('.today-seg button',{hasText:'Saved'}).click();
     assert.match(await p.locator('.list').first().textContent(),/Synthetic Salon/);
     if(SHOTS) await p.screenshot({path:SHOTS+'/today-pages.png'});
+    assert.deepEqual(errors,[]);
+  } finally { await b.close(); }
+});
+test('best time already known: the card fills the arrival and offers only the window that fits',async()=>{
+  const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const {p,errors}=await setup(b);
+    await p.evaluate(()=>{ S.notes.a={dm:{name:'Pat Example',role:'Owner',best:'after 2'}}; openKnockCard('a'); });
+    await p.getByRole('button',{name:'Enrolled'}).click();
+    await p.fill('[data-kc-f="install"]','2099-06-01'); await p.dispatchEvent('[data-kc-f="install"]','change');
+    assert.equal(await p.inputValue('[data-kc-f="arrive"]'),'14:00');
+    const chips=await p.locator('.kc-c[data-kc="iwin"]').allTextContents();
+    assert.deepEqual(chips.map(t=>t.trim()),['2–5 PM']);
+    assert.match(await p.locator('.kc-c.on[data-kc="iwin"]').textContent(),/2–5 PM/);
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 });

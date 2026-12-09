@@ -26,3 +26,7 @@ test('windows are saved, shown, counted per day and go on the calendar as the wi
   assert.equal(ev.time,'11:00'); assert.equal(ev.end,'14:00'); assert.match(ev.desc,/Customer there from 10:30 AM/);
   assert.match(a.run('enrollCard("x")'),/install .*11 AM–2 PM · there from 10:30 AM/);
 });
+test('parseBestTime reads how reps write a best time',()=>{
+  const r=app().run(`[parseBestTime("after 10"),parseBestTime("10am"),parseBestTime("around 2"),parseBestTime("9:30"),parseBestTime("mornings"),parseBestTime("afternoons"),parseBestTime("2pm"),parseBestTime("noon"),parseBestTime(""),parseBestTime("call first"),windowFor(parseBestTime("after 10"))?.k]`);
+  assert.deepEqual(JSON.parse(JSON.stringify(r)),["10:00","10:00","14:00","09:30","08:00","13:00","14:00","12:00","","","mid"]);
+});
