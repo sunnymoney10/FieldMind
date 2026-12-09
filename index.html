@@ -456,6 +456,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .today-seg{margin:0 0 14px;overflow-x:auto;white-space:nowrap}.today-seg button{flex:1 0 auto}
 .re-skip{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface-2)}.re-skip span{font-size:15px}
 @media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
+.choice-list{display:flex;flex-direction:column;gap:10px}.choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface,#fff);color:var(--ink);font:inherit;cursor:pointer}.choice b{font-size:17px}.choice span{font-size:14px;color:var(--muted)}.choice:active{transform:scale(.98)}
 .kc-mic{float:right;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-transform:none;letter-spacing:0;margin-top:-6px}
 .kc-q2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 .kc-out{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -1977,6 +1978,7 @@ function parseCommand(q){
     if(sp && !/route|stop/.test(sp[2]||"")){ const note=(sp[2]||"").trim(), cat=guessMoneyCat(raw); return {label:`Log ${money$(Number(sp[1]))} spent${note?" on "+note:""} · ${MONEY_CATS[cat]}`, run:()=>addMoney({kind:"spend", amount:Number(sp[1]), note, cat}).then(x=>{ render(); toast(`Saved · ${MONEY_CATS[cat]}`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })}; }
     if(/\b(take ?home|how much (did|do) i (make|earn)|my pay|real hourly|per hour)\b/.test(t)) return {label:"Your money: paid, spent, take-home per hour", run:()=>openMoneyList()}; }
   if(/\b(clear|cancel|delete) (my |the |today s )?route\b/.test(t)) return {label:"Clear today's route", run:()=>clearRoute()};
+  if(/\b(clean ?up|remove|delete|clear) (my |the )?(list|stops|unknocked|test stops|pins)\b/.test(t)) return {label:"Clean up stops you added and never knocked", run:()=>openCleanup()};
   if(/\bedit (my |the )?route\b/.test(t)) return {label:"Edit today's route", run:()=>{ setTab("route"); setTimeout(openRouteEdit,300); }};
   if(/\broute\b/.test(t) && zips.length) return {label:`Route ZIP by ZIP: ${zips.join(" → ")}`, run:()=>{ mapSearchFor(zips.join(" ")); const go=(n=0)=>{ if(UI.mapArea?.zips) routeZips(); else if(n<60) setTimeout(()=>go(n+1),150); }; go(); }};
   { const m=t.match(/\b(route|plan|map) (my |the )?installs?( (on |for )?(.+))?$/); if(m){ const d=m[5]?parseDay(m[5]):""; if(m[5] && !d) return null;
@@ -2264,6 +2266,7 @@ function applyLoaded(loaded,cleaned=false){
       if(saved.openId && S.accounts[saved.openId]) openAccount(saved.openId);
     }
   }catch(e){}
+  Cloud.fromLink?.().catch?.(()=>{});
   saidOnOpen();
 }
 // "Hey Siri, FieldMind" → "nobody's here": a Shortcut opens FieldMind with ?say=… and the phrase runs once.
@@ -2706,7 +2709,7 @@ function viewInsightsBase(quality=""){
   if(!(typeof window!=="undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone)) && !S.meta.homeHintDone)
     html += `<div class="glist"><button class="grow" data-act="homescreen"><span><b>Add FieldMind to your Home Screen</b><small>Opens full screen, like an app</small></span><i>›</i></button></div>`;
   // Your list: the three ways stops arrive
-  html += `<div class="section-h"><h2>Your list</h2><span class="muted">${Object.keys(S.accounts).length} stop${Object.keys(S.accounts).length===1?"":"s"}</span></div><div class="trio duo"><button data-act="import"><b>Import</b><span>A list file</span></button><button data-act="dirpaste"><b>Paste</b><span>A directory</span></button></div><p class="small muted" style="margin:0 0 8px">One business at a time: the + on the map.</p>`;
+  html += `<div class="section-h"><h2>Your list</h2><span class="muted">${Object.keys(S.accounts).length} stop${Object.keys(S.accounts).length===1?"":"s"}</span></div><div class="trio duo"><button data-act="import"><b>Import</b><span>A list file</span></button><button data-act="dirpaste"><b>Paste</b><span>A directory</span></button></div>${(n=>n?`<button class="btn block" data-act="cleanup" style="margin-bottom:8px">Clean up ${n} unknocked stop${n===1?"":"s"} you added</button>`:"")(untouchedStops().length)}`;
   const inst=S.meta.installer, researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length;
   const row=(act,t,sub,extra="")=>`<button class="grow" data-act="${act}"${extra}><span><b>${t}</b><small>${sub}</small></span><i>›</i></button>`;
   html += `<div class="section-h"><h2>Tools</h2></div><div class="glist">
@@ -4653,6 +4656,9 @@ document.addEventListener("click", async e => {
   else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="routemode"){ setRouteMode(b.dataset.v).then(()=>{ UI.sheet?.refresh?.(); mapRefresh(); toast(b.dataset.v==="beacon"?"Beacons: work the strip around each stop":"Route: hit exactly these stops"); }); }
   else if(act==="routeclear") clearRoute();
+  else if(act==="routeclear2") clearRoute2(b.dataset.v);
+  else if(act==="cleanup") openCleanup();
+  else if(act==="cleanupgo") cleanupGo();
   else if(act==="runcmd") runCommand(UI.q);
   else if(act==="settings") openSettings(b.dataset.sec);
   else if(act==="setpick"){ const k=b.dataset.k, v=b.dataset.v; if(k==="routeMode") setRouteMode(v); else { S.meta[k]=v; Store.saveMeta().catch(()=>{}); if(k==="mapBase") setBaseLayer(v); } UI.sheet?.refresh?.(); }
@@ -5745,11 +5751,46 @@ async function setRouteMode(m){ S.meta.routeMode=m==="beacon"?"beacon":"exact"; 
 // Take stops off, clear it all, or undo: a route made by accident is one tap from gone.
 function routeSnapshot(){ return UI.mapRoute ? {...UI.mapRoute, ids:UI.mapRoute.ids.slice()} : null; }
 function restoreRoute(snap){ UI.mapRoute=snap?{...snap, ids:snap.ids.filter(id=>S.accounts[id])}:null; if(UI.mapRoute && !UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); mapRefresh(); }
+// A stop you added (from the map, a ZIP or a route) and never did anything with: no visit, enrollment, go-back, contact or note.
+function untouched(id){
+  const a=S.accounts[id], n=S.notes[id]; if(!a || a.origin!=="rep" && a.list!=="rep") return false;
+  if(!n) return true;
+  return !(n.visits||[]).length && !n.enroll && !n.ret && !n.dm && !n.today && !n.existing && !(n.evidence||[]).some(e=>e.basis==="observed") && !String(n.text||n.notes||n.note||"").trim();
+}
+function untouchedStops(ids){ return (ids||Object.keys(S.accounts)).filter(untouched); }
+// Remove stops, with a snapshot so Undo puts every one back exactly.
+async function removeStops(ids){
+  const snap={accounts:Object.fromEntries(ids.map(id=>[id,S.accounts[id]])), notes:Object.fromEntries(ids.filter(id=>S.notes[id]).map(id=>[id,S.notes[id]]))};
+  await removeAdded(ids);
+  if(UI.mapRoute){ UI.mapRoute.ids=UI.mapRoute.ids.filter(id=>S.accounts[id]); if(!UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); }
+  for(const d of Object.keys(S.meta.planned||{})) S.meta.planned[d]=S.meta.planned[d].filter(id=>S.accounts[id]);
+  try{ await Store.saveMeta(); }catch(e){}
+  return async()=>{ S={...S, accounts:{...S.accounts, ...snap.accounts}}; for(const [id,n] of Object.entries(snap.notes)){ S.notes[id]=n; try{ await Store.saveNote(id); }catch(e){} } try{ await Store.saveAccounts(); }catch(e){} render(); mapRefresh(); };
+}
+// Clear route asks what you mean: just the route, or also the stops it brought in that you never knocked.
 function clearRoute(){
   const snap=routeSnapshot(); if(!snap) return;
-  UI.mapRoute=null; saveRoute(); mapRefresh(); if(UI.sheet?.route) closeSheet();
-  toast(`Route cleared · ${snap.ids.length} stop${snap.ids.length===1?"":"s"}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+  const extra=untouchedStops([...new Set([...snap.ids, ...(snap.added||[])])]);
+  if(!extra.length){ UI.mapRoute=null; saveRoute(); mapRefresh(); if(UI.sheet) closeSheet(); toast(`Route cleared`, {label:"Undo", fn:()=>restoreRoute(snap)}); return; }
+  openSheet("Clear route", ()=>`<div class="choice-list">
+    <button class="choice" data-act="routeclear2" data-v="all"><b>Clear route and remove ${extra.length} unknocked</b><span>Stops you added that have no visit or notes. Everything you knocked stays.</span></button>
+    <button class="choice" data-act="routeclear2" data-v="route"><b>Just clear the route</b><span>All ${snap.ids.length} stops stay on your list.</span></button></div>`);
 }
+async function clearRoute2(v){
+  const snap=routeSnapshot(); if(!snap) return closeSheet();
+  const extra=v==="all"?untouchedStops([...new Set([...snap.ids, ...(snap.added||[])])]):[];
+  UI.mapRoute=null; saveRoute(); dismissSheet();
+  const undoStops=extra.length?await removeStops(extra):null;
+  mapRefresh(); render();
+  toast(extra.length?`Route cleared · ${extra.length} removed`:"Route cleared", {label:"Undo", fn:async()=>{ if(undoStops) await undoStops(); restoreRoute(snap); }});
+}
+// Clean up the whole list: every stop you added and never knocked.
+function openCleanup(){
+  const ids=untouchedStops();
+  if(!ids.length){ toast("Nothing to clean up. Every stop you added has a visit or a note."); return; }
+  openSheet("Clean up", ()=>`<div class="choice-list"><button class="choice" data-act="cleanupgo"><b>Remove ${ids.length} unknocked stop${ids.length===1?"":"s"}</b><span>Ones you added from the map, a ZIP or a route, with no visit or notes. Your imported list and everything you knocked stay.</span></button></div>`);
+}
+async function cleanupGo(){ const ids=untouchedStops(); dismissSheet(); const undo=await removeStops(ids); render(); mapRefresh(); toast(`${ids.length} removed`, {label:"Undo", fn:undo}); }
 function removeFromRoute(id, quiet){
   const snap=routeSnapshot(); if(!snap || !snap.ids.includes(id)) return;
   UI.mapRoute.ids=UI.mapRoute.ids.filter(x=>x!==id); if(!UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); mapRefresh();
@@ -8183,9 +8224,26 @@ const Cloud = {
     try{ this.take(await this.req("/auth/v1/token?grant_type=refresh_token",{method:"POST",auth:false,body:{refresh_token:s.refresh_token}})); }
     catch(e){ if(e.status>=400 && e.status<500){ this.end("Your sign-in ended on this device. Sign in again to keep syncing."); } throw e; }
   },
-  async sendCode(email, captcha=""){ await this.req("/auth/v1/otp",{method:"POST",auth:false,body:{email, create_user:true, ...(captcha?{gotrue_meta_security:{captcha_token:captcha}}:{})}}); },
+  async sendCode(email, captcha=""){ await this.req("/auth/v1/otp?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",auth:false,body:{email, create_user:true, ...(captcha?{gotrue_meta_security:{captcha_token:captcha}}:{})}}); },
+  // The email's link lands back here with the session in the address (#access_token=…) or a token_hash to verify.
+  async fromLink(){
+    if(typeof location==="undefined") return false;
+    const h=new URLSearchParams(location.hash.slice(1)), q=new URLSearchParams(location.search);
+    const clear=()=>history.replaceState(history.state,"",location.pathname);
+    if(h.get("error_description")||q.get("error_description")){ clear(); toast("That sign-in link expired. Send a new one from You."); return false; }
+    try{
+      if(h.get("access_token")){ clear(); this.take({access_token:h.get("access_token"), refresh_token:h.get("refresh_token"), expires_in:Number(h.get("expires_in"))||3600});
+        const u=await this.req("/auth/v1/user",{}); this.take({access_token:this.session.access_token, refresh_token:this.session.refresh_token, expires_at:this.session.expires_at, user:u}); }
+      else if(q.get("token_hash")){ const th=q.get("token_hash"), type=q.get("type")||"email"; clear(); this.take(await this.req("/auth/v1/verify",{method:"POST",auth:false,body:{type, token_hash:th}})); }
+      else return false;
+      await this.after(); toast("Signed in. Your stops sync across your devices."); return true;
+    }catch(e){ toast("That sign-in link didn't work. Send a new code from You."); return false; }
+  },
   async verify(email, token){
     this.take(await this.req("/auth/v1/verify",{method:"POST",auth:false,body:{type:"email", email, token}}));
+    await this.after();
+  },
+  async after(){
     let st={}; try{ st=JSON.parse(localStorage.getItem("fieldmind.sync")||"{}"); }catch(e){}
     if(st.user && st.user!==this.session.user.id && Object.keys(S.accounts).length && !(await ask("Keep the stops on this phone?","They were synced with a different account. Keep them and add them to this account, or remove them from this phone first."))){
       S={accounts:{}, notes:{}, meta:{target:200}, demo:false}; Store.saveLocal();

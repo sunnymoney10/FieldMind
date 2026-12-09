@@ -22,6 +22,7 @@ function fakeServer(){
     if(u.pathname==='/auth/v1/logout') return json(204);
     if(!/^Bearer at-/.test(auth)) return json(401,{message:'JWT required'});
     if(!db.users.has('u1')) return json(401,{message:'User not found'});
+    if(u.pathname==='/auth/v1/user') return json(200,{id:'u1', email:'rep@example.test'});
     if(u.pathname==='/rest/v1/profiles'){ db.profiles.set('u1',body); return json(201); }
     if(u.pathname==='/rest/v1/devices'){
       if(method==='POST'){ const prev=db.devices.get(body.id)||{}; const row={...prev,...body, last_seen_at:stamp()}; if(!('removed_at' in row)) row.removed_at=null; db.devices.set(body.id,row); return json(201,[{removed_at:row.removed_at}]); }
@@ -154,10 +155,29 @@ test('sign-in sends a bot-check token when a Turnstile key is set, and nothing e
     const tok=await page.evaluate(()=>captchaToken('0xSYNTHETIC'));
     assert.equal(tok,'tok-0xSYNTHETIC');
     await page.evaluate(t=>Cloud.sendCode('rep@example.test', t), tok);
-    const sent=server.db.log.filter(l=>l.path==='/auth/v1/otp').map(l=>l.body);
+    const sent=server.db.log.filter(l=>l.path.startsWith('/auth/v1/otp')).map(l=>l.body);
     assert.deepEqual(sent[0],{email:'rep@example.test', create_user:true});
     assert.deepEqual(sent[1].gotrue_meta_security,{captcha_token:'tok-0xSYNTHETIC'});
     assert.equal(await page.evaluate(()=>document.getElementById('fm-captcha')),null); // the widget is gone after use
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});
+test('the sign-in email asks Supabase to send its link back to FieldMind',()=>{
+  const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+  assert.match(src,/\/auth\/v1\/otp\?redirect_to=/); assert.match(src,/async fromLink\(\)/);
+});
+test('tapping the email link signs in on the phone it opens on',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const server=fakeServer(), ctx=await browser.newContext({viewport:{width:390,height:844}}), page=await ctx.newPage(), errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*',r=>{ const url=r.request().url();
+      if(url.split('#')[0]==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')});
+      if(url.startsWith(BASE)) return server.handle(r); return r.abort(); });
+    await page.goto('https://fieldmind.test/#access_token=at-0&refresh_token=rt-1&expires_in=3600&type=magiclink');
+    await page.waitForFunction(()=>Cloud.on, null, {timeout:15000});
+    assert.equal(await page.evaluate(()=>Cloud.email()),'rep@example.test');
+    assert.ok(!page.url().includes('access_token'),'the token is cleared from the address');
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 });
