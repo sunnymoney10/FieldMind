@@ -150,7 +150,7 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .sheet .body{flex:1;overflow-y:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
 .sheet .foot .btn.danger{flex:0 0 auto;margin-right:auto;padding-left:4px;padding-right:18px;background:transparent;box-shadow:none} /* Delete sits apart from Save */
 .sheet .foot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);display:flex;gap:8px}
-.sheet .foot .btn{flex:1}
+.sheet .foot .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding-inline:8px;min-width:0}.sheet .foot .btn .fmi{flex:none}
 .sheet .foot[hidden]{display:none!important}
 
 .field{display:flex;flex-direction:column;gap:5px}
@@ -503,7 +503,7 @@ button:active,.btn:active,.kc-o:active,.t3:active{transform:scale(.97)}button,.b
 .ans-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ans-r{background:var(--surface-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.ans-r span{font-size:13px;color:var(--muted)}.ans-r b{font-size:22px}.ans-r small{font-size:13px;font-weight:500;color:var(--muted)}
 .ans-goals{display:flex;flex-direction:column;gap:10px;margin-top:12px}.ans-goal span{display:block;font-size:13px;color:var(--muted)}.answer hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .cmd b{color:var(--accent)}
-.set section{border-top:1px solid var(--line);padding-top:12px}.set section:first-child{border-top:0;padding-top:0}.set h3{margin:0 0 8px;font-size:17px}.set label{font-weight:600}
+.set section{border-top:1px solid var(--line);padding-top:12px}.set section:first-child{border-top:0;padding-top:0}.set h3{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:10px}.set-ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:var(--ink);color:#DCEF55}.set label{font-weight:600}
 .set-goals{width:100%;border-collapse:collapse}.set-goals th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:4px}.set-goals td{padding:4px}.set-num{width:100%;min-height:44px;padding:0 10px;border-radius:10px;background:var(--surface-2)!important;font:500 16px var(--body)}
 .set .row .field input{width:100%}
 .kind-own{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -584,7 +584,7 @@ button:active,.btn:active,.kc-o:active,.t3:active{transform:scale(.97)}button,.b
 .fp-brief{font-size:var(--fs-sm);color:#454D5C;line-height:1.4;border-left:2px solid #DCEF55;padding-left:8px;margin-bottom:10px}
 .fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
 .fp-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.pin-quick,.fq-line{min-height:44px;border:0;border-radius:var(--r-sm);font:600 var(--fs-sm)/1.1 var(--body);cursor:pointer;padding:6px 4px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.pin-quick,.fq-line{min-height:44px;border:0;border-radius:var(--r-sm);font:600 var(--fs-sm)/1.1 var(--body);cursor:pointer;padding:6px 4px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:5px}
 .fq-good{background:#1B6B5A;color:#fff}.fq-plain{background:#ECE8DF;color:#1C2022}.fq-warn{background:#F7E9CF;color:#6A4A0E}.fq-accent{background:#FBE3EE;color:#B3195C}
 .fq-line{background:#fff!important;border:1px solid #D6D1C6!important;color:#1C2022!important}
 .pin-quick:active,.fq-line:active{transform:scale(.97)}
@@ -730,7 +730,7 @@ header.top .sync .dot{width:9px;height:9px}
 .first-run h2{margin:0 0 6px;font-size:var(--fs-xl)}.first-run p{margin:0 0 16px;color:var(--muted);line-height:1.45}
 .first-run-b{display:flex;flex-direction:column;gap:8px}.first-run-b .btn{width:100%}
 .hero-more{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.hero-more .btn{min-height:44px;font-size:var(--fs-sm);padding:0 12px;border-radius:var(--r-pill);background:none}
+.hero-more .btn{min-height:44px;font-size:var(--fs-sm);padding:0 12px;border-radius:var(--r-pill);background:none;display:inline-flex;align-items:center;gap:6px}
 button.chip{min-height:44px}
 /* tab bar */
 nav.tabs button{font-size:var(--fs-xs)!important;font-weight:500;gap:3px;padding-top:6px}
@@ -2788,7 +2788,7 @@ function viewStops(){
   if(total){
     const cnt=k=>k==="all"?base.length:availabilityIds(base,k,now).length;
     const hc=Object.entries(AVAILABILITY_FILTERS).filter(([k])=>k==="all"||k==="open"||f===k||cnt(k)).map(([k,t])=>`<button class="chip${k==="open"?" chip-open":""}" data-af="${k}" aria-pressed="${f===k}">${k==="open"?'<span class="dot-open" aria-hidden="true"></span>':""}${k==="all"?"All":esc(t)} <span class="muted">${cnt(k)}</span></button>`).join("");
-    html+=`<div class="chips" role="group" aria-label="Filter">${UI.areaCode?`<button class="chip" data-act="acclear" aria-pressed="true">${esc(UI.areaCode)} numbers ✕</button>`:""}${hc}</div>`;
+    html+=`<div class="chips" role="group" aria-label="Filter">${UI.areaCode?`<button class="chip" data-act="acclear" aria-pressed="true">${esc(UI.areaCode)} numbers ${fmIcon("close",14)}</button>`:""}${hc}</div>`;
   }
   if(!total) return html+`<div class="search-empty"><p>Your stops land here once you add them.</p><button class="btn primary" data-act="import">Import a list</button></div>`;
   const t=f!=="all" ? null : nextUpToday(), nx=f!=="all" ? null : t ? {id:t.id, why:t.why} : nextStop();
@@ -2927,23 +2927,23 @@ function settingsHtml(){
   const g=S.meta.goals||{}, tgt=Number(S.meta.target)||200, num=(id,v,ph)=>`<input id="${id}" class="set-num" type="number" inputmode="numeric" min="0" placeholder="${ph||"—"}" value="${esc(v??"")}">`;
   const seg=(name,cur,opts)=>`<div class="seg" role="group">${opts.map(([k,t])=>`<button data-act="setpick" data-k="${name}" data-v="${k}" aria-pressed="${cur===k}">${t}</button>`).join("")}</div>`;
   return `<div class="stack set">
-  <section id="set-you"><h3>You</h3>
+  <section id="set-you"><h3><span class="set-ic">${fmIcon("person",18)}</span>You</h3>
     <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="repName">Your name</label><input id="repName" type="text" autocomplete="name" value="${esc(S.meta.repName||"")}"></div><div class="field" style="flex:1"><label for="repPhone">Your phone</label><input id="repPhone" type="tel" autocomplete="tel" value="${esc(S.meta.repPhone||"")}"></div></div>
     <p class="hint">Used on labels and the recap you text a customer.</p>
-    ${Cloud.on?`<div class="row"><button class="btn" data-act="devices">${esc(Cloud.email())} · devices</button></div>`:Cloud.available()?`<div class="row"><button class="btn primary" data-act="signin">Sign in to sync your devices</button></div>`:""}
+    ${Cloud.on?`<div class="row"><button class="btn" data-act="devices">${esc(Cloud.email())} · devices</button></div>`:Cloud.available()?`<div class="row"><button class="btn primary" data-act="signin">Sync your devices</button></div>`:""}
   </section>
-  <section id="set-goals"><h3>Goals</h3>
+  <section id="set-goals"><h3><span class="set-ic">${fmIcon("bolt",18)}</span>Goals</h3>
     <table class="set-goals"><thead><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>
       <tr><th>Enrollments</th><td>${num("g_dayEnroll",g.dayEnroll)}</td><td>${num("g_weekEnroll",g.weekEnroll)}</td><td>${num("g_monthEnroll",g.monthEnroll)}</td></tr>
       <tr><th>Visits</th><td>${num("g_dayVisits",g.dayVisits)}</td><td>${num("g_weekVisits",g.weekVisits)}</td><td>${num("g_monthVisits",g.monthVisits)}</td></tr></tbody></table>
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
     <p class="hint">Ask “my goals” anytime.</p>
   </section>
-  <section id="set-work"><h3>Workday tracker</h3>
-    <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles with GPS while “Driving” is on. Only the total is kept, never where you went. Keep FieldMind open; phones stop sharing location when the screen locks.</span></label>
+  <section id="set-work"><h3><span class="set-ic">${fmIcon("clock",18)}</span>Workday tracker</h3>
+    <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles by GPS while Driving. Only the total is kept. Keep FieldMind open.</span></label>
     <div class="row"><button class="btn" data-act="wd-csv">Export this month's hours and miles</button></div>
   </section>
-  <section id="set-map"><h3>Map and routes</h3>
+  <section id="set-map"><h3><span class="set-ic">${fmIcon("map",18)}</span>Map and routes</h3>
     <label>How you work a day</label>${seg("routeMode",routeMode(),[["beacon","Beacons · work each strip"],["exact","Route · exactly these"]])}
     <label>Map</label>${seg("mapBase",S.meta.mapBase==="sat"?"sat":"map",[["map","Street"],["sat","Satellite"]])}
     <label class="check"><input type="checkbox" id="set_bizpins" ${bizPinsOn()?"checked":""}><span>Show businesses that aren't on your list when zoomed in</span></label>
@@ -2953,24 +2953,24 @@ function settingsHtml(){
     <label>Today's installs on a route</label>${seg("routeInstalls",installRouteMode(),[["ask","Ask me"],["always","Always add"],["never","Never"]])}
     <div class="row"><button class="btn" data-act="instedit">${S.meta.installer?"Installer: "+esc(S.meta.installer.name||"Installer"):"Add your installer"}</button></div>
   </section>
-  <section id="set-enroll"><h3>Enrollment</h3>
+  <section id="set-enroll"><h3><span class="set-ic">${fmIcon("optin",18)}</span>Enrollment</h3>
     <label>BYOK when you enroll thermostats</label>${seg("byokDefault",S.meta.byokDefault||"all",[["all","All units"],["some","Some"],["none","None"]])}
     <p class="hint">Prefilled on every enrollment.</p>
     <label>Your own tracker <small class="muted">where you log an enrollment yourself</small><input id="set_tracker" type="text" autocomplete="off" placeholder="Leave blank if you don't keep one" value="${esc(trackerName())}"></label>
     <p class="hint">Blank turns the reminder off.</p>
   </section>
-  <section id="set-siri"><h3>Hey Siri</h3>
+  <section id="set-siri"><h3><span class="set-ic">${fmIcon("mic",18)}</span>Hey Siri</h3>
     <p class="small">“Hey Siri, FieldMind” → “nobody's here”. Set up once in Shortcuts:</p>
     <ol class="small" style="margin:0 0 6px 18px;padding:0"><li>Shortcuts → + → name it <b>FieldMind</b>.</li><li>Add <b>Dictate Text</b>.</li><li>Add <b>URL Encode</b>.</li><li>Add <b>Open URLs</b>: the link below + <b>URL Encoded Text</b>.</li></ol>
     <div class="row"><input readonly value="${esc(siriLink())}" aria-label="Link for the Shortcut" style="flex:1" onclick="this.select()"><button class="btn" data-act="copysiri">Copy</button></div>
     <p class="hint">${siriFit()}</p>
   </section>
-  <section id="set-help"><h3>Help and training</h3>
+  <section id="set-help"><h3><span class="set-ic">${fmIcon("info",18)}</span>Help and training</h3>
     <p class="small">Type or say it in search: “my stats today”, “I'm driving”, “not knocked in 90 days”.</p>
     <div class="glist">${HOWTO.map((h,i)=>`<button class="grow" data-act="sethow" data-i="${i}"><span><b>${esc(h.q)}</b></span><i>›</i></button>`).join("")}</div>
     <div class="row"><button class="btn" data-act="settips">Show tips again</button></div>
   </section>
-  <section id="set-data"><h3>Backup and data</h3>
+  <section id="set-data"><h3><span class="set-ic">${fmIcon("save",18)}</span>Backup and data</h3>
     <div class="row"><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button></div>
     ${Cloud.on?`<div class="row"><button class="btn" data-act="signout">Sign out</button><button class="btn danger" data-act="deleteacct">Delete account</button></div>`:""}
     <button class="btn danger" data-act="wipe">Delete all data</button>
@@ -3566,7 +3566,7 @@ function openAccount(id){
   const n=note(id);
   const rd=readiness(id);
   const noContact = a.suppressed || rd.k==="locked_out";
-  openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Add notes</button>`,
+  openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>${fmIcon("insight",18)} Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">${fmIcon("doc",18)} Sources</button><button class="btn" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>${fmIcon("record",18)} Add notes</button>`,
     {account:id, brand:true, head:`<button class="iconbtn ${n.today?"on":""}" id="sheetStar" data-star="${esc(id)}" aria-label="Save for today">${starSvg(n.today)}</button><button class="iconbtn" data-act="editacct" data-id="${esc(id)}" aria-label="Edit account">${fmIcon("more",24)}</button>`});
 }
 function accountBody(id){
@@ -3589,7 +3589,7 @@ function accountBody(id){
   // Secondary actions in one compact row
   const center=currentCenter(id), discovery=discoveryOf(a);
   const done=settledOf(id);
-  h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`:""}${center||!done?`<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"In a shopping center?"}</button>`:""}</div>`;
+  h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">${fmIcon("pin",16)} Find on map</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">${fmIcon("add",16)} Add nearby business</button>`:""}${center||!done?`<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${fmIcon("building",16)} ${center?"Shopping center · "+esc(center.name):"In a shopping center?"}</button>`:""}</div>`;
   h+=retSummary(id); // the next commitment first: it's the next thing to do here
   if(discovery.kind==="assisted") h+=`<p class="small muted" style="margin:6px 0 0">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
   h+=wiseSummary(id);
@@ -3602,7 +3602,7 @@ function accountBody(id){
   const deact=deactivationInfo(id);
   if(deact && !deact.eligible){
     const eligWhen = deact.eligibleAfter ? "Eligible again: <b>"+esc(fmtEligMonth(deact.eligibleAfter))+"</b>." : "Eligibility date unknown.";
-    h += `<div class="fof attn"><div class="k">⚠ Not yet eligible</div><div class="q">Account was deactivated (<b>${esc(deact.status)}</b>). ${eligWhen} Confirm with the call center before stopping — don't waste the drive.</div></div>`;
+    h += `<div class="fof attn"><div class="k">${fmIcon("not_eligible",16)} Not yet eligible</div><div class="q">Account was deactivated (<b>${esc(deact.status)}</b>). ${eligWhen} Confirm with the call center before stopping — don't waste the drive.</div></div>`;
   } else if(deact && deact.eligible){
     h += `<div class="fof ok"><div class="k">Previously deactivated — now eligible</div><div class="q">Account was deactivated but the 12-month window has passed. Confirm current eligibility with the call center before enrolling.</div></div>`;
   }
@@ -5470,10 +5470,10 @@ function pinPopupHtml(id){
     ${st.k==="enrolled" && S.meta.installer?.ll && geoOf(id) ? `<div class="fp-meta">${geoDist(S.meta.installer.ll, geoOf(id)).toFixed(0)} mi from ${esc(S.meta.installer.name||"installer")}'s base${v?.install?` · install ${esc(fmtDate(v.install))}`:""}</div>` : ""}
     ${brief?`<div class="fp-brief">${esc(clip(brief,120))}</div>`:""}
     <div class="fp-grid">
-      <button class="pin-quick fq-good" data-pinid="${esc(id)}" data-pinact="optin">✓ Enrolled</button>
-      <button class="pin-quick fq-plain" data-pinid="${esc(id)}" data-pinact="not_interested">✕ Not interested</button>
-      <button class="pin-quick fq-warn" data-pinid="${esc(id)}" data-pinact="dm_absent">↩ DM unavailable</button>
-      <button class="pin-quick fq-accent" data-pinid="${esc(id)}" data-pinact="followup">↗ Follow-up</button>
+      <button class="pin-quick fq-good" data-pinid="${esc(id)}" data-pinact="optin">${kcSvg(KC_OUT.optin.i,16)} Enrolled</button>
+      <button class="pin-quick fq-plain" data-pinid="${esc(id)}" data-pinact="not_interested">${kcSvg(KC_OUT.not_interested.i,16)} Not interested</button>
+      <button class="pin-quick fq-warn" data-pinid="${esc(id)}" data-pinact="dm_absent">${kcSvg(KC_OUT.dm_absent.i,16)} DM unavailable</button>
+      <button class="pin-quick fq-accent" data-pinid="${esc(id)}" data-pinact="followup">${kcSvg(KC_OUT.followup.i,16)} Follow-up</button>
     </div>
     <div class="fp-row"><button class="pin-quick fq-line" data-pinid="${esc(id)}" data-pinact="open">Open full record</button><a class="fq-line" href="${esc(navUrl(geoOf(id)))}" target="_blank" rel="noopener">Directions</a></div>
     <div class="fp-row" style="margin-top:6px"><a class="fq-line" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener">Street View</a></div>
@@ -7289,13 +7289,13 @@ function renderFinder(){
   if(!A && !B){ box.hidden=true; box.innerHTML=""; clearFocusPin(); return; }
   box.hidden=false;
   if(!B && A.zips){
-    box.innerHTML=`<div class="ff-h"><div><b>${A.zips.length} ZIPs</b><span>Tap one to jump there</span></div><button class="ff-x" data-fr="close" aria-label="Close">✕</button></div>
+    box.innerHTML=`<div class="ff-h"><div><b>${A.zips.length} ZIPs</b><span>Tap one to jump there</span></div><button class="ff-x" data-fr="close" aria-label="Close">${fmIcon("close",18)}</button></div>
       <div class="ff-chips">${A.zips.map((z,i)=>`<button class="ff-chip${A.sel===i?" on":""}" data-fr="zipjump" data-i="${i}" aria-pressed="${A.sel===i}">${i+1}. ${esc(z.zip)} <span class="muted">${stopsInZip(z).length}</span></button>`).join("")}</div>
       <div class="ff-acts"><button class="pri" data-fr="ziproute">Route these ZIPs in order</button>${A.sel!=null?`<button data-fr="zipbiz">Businesses in ${esc(A.zips[A.sel].zip)}</button>`:""}<button data-fr="zipsave">Save as areas</button></div>`;
     return;
   }
   if(!B){
-    box.innerHTML=`<div class="ff-h"><div><b>${esc(A.name)}</b><span>${esc(A.source||"OpenStreetMap")} outline</span></div><button class="ff-x" data-fr="close" aria-label="Close">✕</button></div>
+    box.innerHTML=`<div class="ff-h"><div><b>${esc(A.name)}</b><span>${esc(A.source||"OpenStreetMap")} outline</span></div><button class="ff-x" data-fr="close" aria-label="Close">${fmIcon("close",18)}</button></div>
       <div class="ff-acts"><button class="pri" data-fr="bizhere">Businesses here</button>${A.ring?`<button data-fr="savearea">Save as area</button>`:""}</div>`;
     return;
   }

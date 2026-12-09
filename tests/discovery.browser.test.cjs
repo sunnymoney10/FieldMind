@@ -102,11 +102,11 @@ test('offline Explore avoids address disclosure and looks up only the confirmed 
       UI.routeMode='list'; render();
     });
     await page.locator('#view [data-open="s"]').click();
-    await page.getByText('Look up map coordinates',{exact:true}).click();
+    await page.getByRole('button',{name:'Find on map'}).click();
     await page.locator('#modalNo').click();
     assert.deepEqual(searches,[]);
     assert.deepEqual(maps,[]);
-    await page.getByText('Look up map coordinates',{exact:true}).click();
+    await page.getByRole('button',{name:'Find on map'}).click();
     await page.locator('#modalYes').click();
     await page.waitForFunction(()=>S.notes.s?.geo?.source==='Nominatim');
     assert.deepEqual(searches,['12 Example Way, Exampleville, 00000']);
