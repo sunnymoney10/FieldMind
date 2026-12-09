@@ -42,3 +42,7 @@ test('numerical style: digits in a value get the dot-matrix face, words do not',
   assert.equal(a.run(`numify("Hidden")`),'Hidden');
   assert.equal(a.run(`numify('<b class="x2">3h 20m</b>')`),'<b class="x2"><span class="num">3</span>h <span class="num">20</span>m</b>','tags are left alone');
 });
+test('a visit result the app no longer knows reads as Other instead of breaking every screen',()=>{
+  const a=app(); a.run(`startReal(); S.accounts.q={id:'q',name:'Synthetic Q',addr:'1 Fiction Ln'}; S.notes.q={visits:[{id:'vq',at:new Date().toISOString(),result:'callback'}]};`);
+  assert.equal(a.run(`accountStatus('q').k`),'visited'); assert.match(a.run(`accountStatus('q').t`),/Other/);
+});

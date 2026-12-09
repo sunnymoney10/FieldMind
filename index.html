@@ -1467,6 +1467,15 @@ html body .trend-beacon{position:absolute;inset:-1px;border-radius:50%;border:2p
 
 @media (prefers-reduced-motion:no-preference){ html body .trend-beacon{animation:fm-beacon 2.4s cubic-bezier(.2,.6,.3,1) infinite} html body .trend-beacon.b2{animation-delay:1.2s} }
 @media (prefers-reduced-motion:reduce){ html body .trend-beacon{opacity:.6;transform:scale(1.8)} html body .trend-beacon.b2{display:none} }
+
+/* ---- Dark audit (Dec 2026): theme-aware chips, route edit as a layered card ---- */
+html body .chip.dim{background:var(--surface-2)!important;color:var(--ink)!important}
+html body .re-list{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--lift-sm);padding:2px 12px 2px 8px;margin:10px 0}
+html body .re-list li{grid-template-columns:30px 1fr 40px 40px!important;padding:10px 0!important}
+html body .re-list li:last-child{border-bottom:0!important}
+html body .re-n{font:900 18px/1 var(--dot)!important;color:var(--ink)!important;opacity:.55}
+html body .re-list li:first-child .re-n{opacity:1}
+html body .re-b{width:36px;border-radius:50%!important}
 /* RDL-LAYER-END */
 </style>
 <body>
@@ -2138,8 +2147,9 @@ function accountStatus(id){
   if(!v) return {k:"new", t:"Not visited", tone:""};
   if(v.result==="optin") return {k:"enrolled", t:"Enrolled", tone:"good"};
   if(n && n.ret && n.ret.date) return {k:"returning", t:"Return "+fmtDate(n.ret.date), tone:"info"};
-  if(v.result==="unqualified" || v.result==="not_interested" || v.result==="not_eligible" || (v.result==="location_issue" && ["perm_closed","vacant"].includes(v.sub))) return {k:"closed", t:OUTCOMES[v.result].label, tone:"bad"};
-  return {k:"visited", t:OUTCOMES[v.result].label, tone:OUTCOMES[v.result].tone};
+  const o=OUTCOMES[v.result]||OUTCOMES.other; // a result from an older backup never breaks the screen
+  if(v.result==="unqualified" || v.result==="not_interested" || v.result==="not_eligible" || (v.result==="location_issue" && ["perm_closed","vacant"].includes(v.sub))) return {k:"closed", t:o.label, tone:"bad"};
+  return {k:"visited", t:o.label, tone:o.tone};
 }
 const clip=(t,n)=>{ t=String(t||""); if(t.length<=n) return t; const c=t.slice(0,n); return c.slice(0,c.lastIndexOf(" ")>60?c.lastIndexOf(" "):n).replace(/[,;:.]$/,"")+"…"; };
 function parseAddr(addr){
