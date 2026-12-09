@@ -7826,7 +7826,7 @@ function initMap(ids){
     _fmIds=ids.slice();
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
     if(!_fmView){ try{ const v=JSON.parse(sessionStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
-    _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
+    _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true, doubleClickZoom:false}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     // Credits: one small line in the corner ("ⓘ © OpenStreetMap"); tap it for every source.
     _fmMap.attributionControl.setPrefix(false);
     { const ac=_fmMap.attributionControl.getContainer(); ac.title="Map credits: tap to show every source";
@@ -7850,7 +7850,6 @@ function initMap(ids){
     if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
-    _fmMap.on("contextmenu", e=>{ if(UI.drawing||UI.placingPin) return; e.originalEvent?.preventDefault?.(); openSpotCard([e.latlng.lat,e.latlng.lng]); });
     knockMapGestures();
     _fmMap.on("click", e=>{ if(UI.placingPin){ const w=_fmMap.wrapLatLng(e.latlng), pin={lat:w.lat, lon:w.lng}; UI.placingPin=false; mapRefresh(); if(validPin(pin)) openAccountForm(null,null,pin); return; } if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
     _fmMap.on("popupclose", ()=>mapEl.classList.remove("popup-open"));
@@ -8432,10 +8431,59 @@ async function quickRingLog(id,k){
   await kcSave();
 }
 
+// Leaflet's native dblclick is not reliable in every touch browser. Handle both
+// the map click pair and dblclick, but allow only one zoom per gesture.
+function wireMapZoomGestures(map, {isEditing, onSingle, onZoom, onSpot, now=Date.now}){
+  const pairMs=350, radius=25, dedupMs=450;
+  let tap=null, lastZoom=null, hold=null;
+  const point=e=>e.containerPoint;
+  const near=(a,b)=>a && b && Math.hypot(a.x-b.x,a.y-b.y)<=radius;
+  const fresh=(record,p,t,ms)=>record && t-record.t>=0 && t-record.t<=ms && near(record.p,p);
+  function zoom(e,t){
+    const p=point(e);
+    if(!p) return;
+    tap=null; lastZoom={p,t};
+    const z=Math.min(map.getMaxZoom(),map.getZoom()+1);
+    if(z>map.getZoom()){ onZoom(); map.setZoomAround(p,z,{animate:false}); }
+  }
+  map.on("click", e=>{
+    if(isEditing()){ tap=null; return; }
+    const p=point(e), t=now();
+    // Some mobile browsers synthesize a click after a long press.
+    if(fresh(hold,p,t,dedupMs)){ tap=null; return; }
+    if(fresh(tap,p,t,pairMs)){ zoom(e,t); return; }
+    tap=p?{p,t}:null;
+    onSingle();
+  });
+  map.on("dblclick",e=>{
+    if(isEditing()) return;
+    const p=point(e), t=now();
+    if(fresh(hold,p,t,dedupMs) || fresh(lastZoom,p,t,dedupMs)) return;
+    zoom(e,t);
+  });
+  map.on("contextmenu",e=>{
+    if(isEditing()) return;
+    e.originalEvent?.preventDefault?.();
+    if(!e.latlng) return;
+    tap=null; hold={p:point(e),t:now()};
+    const ll=map.wrapLatLng(e.latlng);
+    const z=Math.min(map.getMaxZoom(),Math.max(map.getZoom(),17));
+    onZoom();
+    map.setView(ll,z,{animate:false});
+    onSpot([ll.lat,ll.lng]);
+  });
+  map.on("dragstart",()=>{ tap=null; });
+}
+
 // ---- Wire the gestures into the map (called once per map) ----
 function knockMapGestures(){
   if(!_fmMap || _fmMap._kcWired) return; _fmMap._kcWired=true;
-  _fmMap.on("click", ()=>{ if(KC.mode && !UI.drawing && !UI.placingPin) closeKnockCard(); });
+  wireMapZoomGestures(_fmMap,{
+    isEditing:()=>!!(UI.drawing||UI.placingPin),
+    onSingle:()=>{ if(KC.mode) closeKnockCard(); },
+    onZoom:()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } },
+    onSpot:openSpotCard
+  });
   _fmMap.on("movestart", closeQuickRing);
 }
 
