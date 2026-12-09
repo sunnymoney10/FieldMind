@@ -151,6 +151,7 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .sheet .foot .btn.danger{flex:0 0 auto;margin-right:auto;padding-left:4px;padding-right:18px;background:transparent;box-shadow:none} /* Delete sits apart from Save */
 .sheet .foot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);display:flex;gap:8px}
 .sheet .foot .btn{flex:1}
+.sheet .foot[hidden]{display:none!important}
 
 .field{display:flex;flex-direction:column;gap:5px}
 .field > label,.field > .lab{font-size:var(--fs-sm);font-weight:600}
@@ -1042,6 +1043,7 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .sy-t{display:flex;gap:10px;align-items:flex-start}.sy-t span{display:flex;flex-direction:column;gap:2px}.sy-t b{font-size:var(--fs-lg)}.sy-t small{color:var(--muted);font-size:var(--fs-sm)}
 .sy-b{display:flex;gap:8px}.sy-b .btn{flex:1;min-height:46px}.sync-card input[type=email],.sync-card .si-code{min-height:48px;font-size:18px}
 .sync-card .si-code{letter-spacing:.3em;text-align:center}
+.imp-rows summary{display:flex;flex-direction:column;gap:3px;list-style:none;cursor:pointer}.imp-rows summary::-webkit-details-marker{display:none}.imp-rows{width:100%}.imp-rows .inner{width:100%;margin-top:10px}.choice .fmi{color:var(--accent-text);margin-bottom:4px}
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -4367,10 +4369,12 @@ function openDirectoryPaste(){
 function openImport(){
   const I = {rows:null, map:{}, list:"approved", fileName:""};
   const body = () => {
-    let h = `<div class="stack"><p style="margin:0">Choose your list's CSV file. Re-importing an updated list keeps your notes.</p>
-      <label class="btn primary block filebtn">Choose file<input id="file" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" aria-label="Choose file"></label>
-      <button class="btn block" data-act="dirpaste">Paste a business directory (chamber, town, downtown)</button>
-      <details class="fold"><summary>Paste rows instead</summary><div class="inner stack"><textarea id="paste" aria-label="Rows, header included" placeholder="Business Name,Service Address,City,Zip,Account Number">${""}</textarea><button class="btn" data-act="parsepaste">Read rows</button></div></details>`;
+    // Three ways in, one tap each. The Import button shows only once there's something to import.
+    setTimeout(()=>{ const f=$("#sheetFoot"); if(f && UI.sheet?.bodyFn===body) f.hidden=!I.rows; },0);
+    let h = `<div class="stack">`+(I.rows?`<button class="linkbtn" data-act="importreset">Choose a different file</button>`:`<div class="choice-list">
+      <label class="choice filebtn">${fmIcon("doc",22)}<b>A CSV file</b><span>Re-importing an updated list keeps your notes.</span><input id="file" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" aria-label="Choose file"></label>
+      <button class="choice" data-act="dirpaste">${fmIcon("copy",22)}<b>Paste a directory</b><span>Chamber, town or downtown listings</span></button>
+      <details class="choice imp-rows"><summary>${fmIcon("record",22)}<b>Paste rows</b><span>Spreadsheet rows, header first</span></summary><div class="inner stack"><textarea id="paste" aria-label="Rows, header included" placeholder="Business Name,Service Address,City,Zip"></textarea><button class="btn primary" data-act="parsepaste">Read rows</button></div></details></div>`);
     if(I.rows){
       const headers=I.rows[0];
       h += `<div class="card stack"><h3>${esc(I.fileName||"Pasted rows")} · ${I.rows.length-1} rows</h3>
@@ -4380,7 +4384,7 @@ function openImport(){
     }
     return h+`</div>`;
   };
-  openSheet("Import a list", body, `<button class="btn primary block" data-act="doimport" ${""}>Import</button>`, {onOpen(){ bind(); }});
+  openSheet("Import a list", body, `<button class="btn primary block" data-act="doimport" ${""}>Import</button>`, {onOpen(){ bind(); }, importState:I});
   function bind(){
     const fi=$("#file"); if(fi) fi.onchange = async () => { const f=fi.files[0]; if(!f) return; const text=await f.text(); load(text, f.name); };
     document.querySelectorAll("[data-map]").forEach(s=>s.onchange=()=>{ I.map[s.dataset.map]=Number(s.value); });
@@ -4820,6 +4824,7 @@ document.addEventListener("click", async e => {
   const id=b.dataset.id, act=b.dataset.act;
   if(act==="findstop") setTab("search");
   else if(act==="import") openImport();
+  else if(act==="importreset"){ const I=UI.sheet?.importState; if(I){ I.rows=null; I.fileName=""; UI.sheet.refresh(); UI.sheet.onOpen?.(); } }
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="routemode"){ setRouteMode(b.dataset.v).then(()=>{ UI.sheet?.refresh?.(); mapRefresh(); toast(b.dataset.v==="beacon"?"Beacons: work the strip around each stop":"Route: hit exactly these stops"); }); }
