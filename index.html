@@ -1476,6 +1476,13 @@ html body .re-list li:last-child{border-bottom:0!important}
 html body .re-n{font:900 18px/1 var(--dot)!important;color:var(--ink)!important;opacity:.55}
 html body .re-list li:first-child .re-n{opacity:1}
 html body .re-b{width:36px;border-radius:50%!important}
+
+/* ---- Visit sheet: each outcome carries its icon, the chosen one lights up (ceiling, Dec 2026) ---- */
+html body .opt-i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;margin-right:12px;color:var(--oc);background:color-mix(in srgb,var(--oc) 14%,transparent)}
+html body .opt-t{flex:1;font-style:normal}
+html body .opt input:checked + span .opt-i{background:var(--oc);color:#fff}
+html body .opt input:checked + span{background:var(--surface-2)!important}
+@media (prefers-color-scheme: dark){ html body .opt-i{color:color-mix(in srgb,var(--oc) 55%,#fff);background:color-mix(in srgb,var(--oc) 26%,transparent)} html body .opt input:checked + span .opt-i{background:var(--oc);color:#fff} }
 /* RDL-LAYER-END */
 </style>
 <body>
@@ -4420,7 +4427,7 @@ function openVisit(id, opts={}){
   const n=note(id), back=()=>openAccount(id);
   const V = {result:"", sub:"", gates:[], minutes:"", notes:"", retDate:"", retTime:"", retEnd:"", retKind:"", retNote:"", retMethod:"", retReason:"", dmName:n.dm?.name||"", dmRole:n.dm?.role||"", dmBest:n.dm?.best||"", level:"", kw:"", install:"", devices:""}; V.arrive=parseBestTime(V.dmBest); V.installWindow=windowFor(V.arrive)?.k||"";
   if(opts.result && OUTCOMES[opts.result]) V.result=opts.result;
-  const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).filter(([k])=>!(name==="sub"&&V.result==="not_interested"&&k==="landlord")).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`;
+  const radios = (name, obj, val) => `<div class="opts" role="radiogroup">${Object.entries(obj).filter(([k])=>!(name==="sub"&&V.result==="not_interested"&&k==="landlord")).map(([k,t])=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${val===k?"checked":""}><span>${name==="result"?`<i class="opt-i" style="--oc:${KC_OUT[k]?.c||"#5F6368"}">${fmIcon(k==="location_issue"?"closed":k,18)}</i><em class="opt-t">${esc(t)}</em>`:esc(t)}</span></label>`).join("")}</div>`;
   const body = () => {
     let h = `<form id="vform" class="stack" onsubmit="return false">
       <div class="field"><span class="lab">What happened?</span>${radios("result", Object.fromEntries(Object.entries(OUTCOMES).filter(([k])=>!["unqualified","other"].includes(k)).map(([k,o])=>[k,o.label])), V.result)}</div>`;
