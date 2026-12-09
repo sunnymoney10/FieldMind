@@ -475,6 +475,16 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .kc-enr{display:flex;flex-direction:column;gap:8px;margin-top:6px}.kc-enr .kc-ds{text-align:center}
 .kc-row3{display:flex;gap:8px}.kc-row3 .kc-a{flex:1}
 .kc-del{color:var(--bad,#B3261E)}
+.kind-own{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kc-miss{color:var(--danger,#C62828)!important}
+.kc-other{display:flex;gap:8px;align-items:center;margin-top:8px}.kc-other .kc-two{flex:1}
+.kc-x{border:0;background:var(--surface-2);border-radius:10px;width:36px;height:36px;font-size:15px;color:inherit}
+.tracker-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--surface-2);font-size:14px}
+.tracker-row.attn{background:#FFF1C2}.tracker-row.done{color:var(--muted)}
+.lt{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.lt-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--oc);background:var(--surface)}
+.lt-t{display:flex;flex-direction:column;min-width:0}.lt-t b{font-size:16px}.lt-t span{font-size:14px;color:var(--muted)}
+.lt-acts{display:flex;justify-content:flex-end}
 .kc-m{display:inline-flex;align-items:center;justify-content:center;gap:7px}.kc-m svg{flex:none;opacity:.8}
 .kc .kc-two input,.kc .kc-num,.kc .kc-pick input{background:var(--surface-2)!important;border-radius:12px!important}.kc .kc-num{border-radius:22px!important;width:64px!important;flex:none;padding:0 8px}
 .kc-c.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
@@ -668,6 +678,14 @@ header.top .sync .dot{width:9px;height:9px}
 .wd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .wd-btn{min-height:52px;padding:4px 2px;font-size:14px!important;line-height:1.15!important;border-radius:var(--r);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 var(--fs-md) var(--body);cursor:pointer}
 .wd-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vlog{margin:2px 0 14px}.vlog-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.vlog-h select{width:auto!important;min-height:40px;font-weight:600}
+.vlog .chips{margin-bottom:8px}.vlog .chips.sub .chip{font-size:13px}
+.vlog-list{background:var(--surface);border-radius:14px;overflow:hidden}
+.vl-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}.vl-row:first-child{border-top:0}
+.vl-i{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2)}
+.vl-m{flex:1;min-width:0;display:flex;flex-direction:column}.vl-m b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vl-m span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vl-t{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wd-warn{display:flex;flex-direction:column;gap:8px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--warn-bg,rgba(242,153,0,.14));font-size:var(--fs-sm)}
 .wd-end{width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:var(--bad);font:600 var(--fs-md) var(--body);cursor:pointer}
 .wd-list{margin-top:12px;border-top:.5px solid var(--line)}
 .wd-row{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:.5px solid var(--line);background:none;text-align:left;font:var(--fs-sm)/1.3 var(--body);color:var(--ink);cursor:pointer}
@@ -1218,7 +1236,7 @@ function mergeImport(existing, incoming){
    and contact details the rep confirms are public (as on the business's Google listing or card).
    FieldMind never keeps: account, premise, meter or device numbers, usage, rates, bill amounts, or contact details
    that came from a utility list or another system. Everything entering FieldMind passes through here. */
-const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","email","website","myPhone","myPhoneFrom","publicContact","batches","discovery","pin"]);
+const ACCOUNT_KEYS = new Set(["id","name","altNames","addr","city","state","zip","bizType","list","origin","manual","importedAt","ord","suppressed","holdFrom","listStatus","sourceRows","phone","contact","email","website","myPhone","myPhoneFrom","publicContact","batches","discovery","pin","own","otherOf","source"]);
 const IDENT_KEY_RE = /acct|^account$|account[_\s-]*(no|num|number|id|ref|#)|utility[_\s-]*account|premise[_\s-]*(id|no|num|number|#)|meter|device[_\s-]*(id|no|num|number|serial)|serial|esiid|service[_\s-]*(id|point)|customer[_\s-]*(no|num|number|id|#)|usage|kwh|consumption|rate[_\s-]*(code|class|schedule)|tariff|bill|balance|ssn|tax[_\s-]*id|\bein\b/i;
 // One list row becomes: business name, status and date (for holds), and which import it came from. Nothing else.
 function redactRow(row, batch){
@@ -2258,6 +2276,8 @@ function glanceCard(due, planned, now=new Date()){
   const rows=[];
   if(instToday.length) rows.push({t:`${instToday.length} install${instToday.length===1?"":"s"} today`, s:instToday.map(id=>nice(S.accounts[id].name)).slice(0,2).join(", "), open:instToday[0], tone:"warn"});
   if(instTomorrow.length) rows.push({t:`${instTomorrow.length} install${instTomorrow.length===1?"":"s"} tomorrow`, s:"Confirm the time with the customer", open:instTomorrow[0]});
+  const track=Object.keys(S.accounts).filter(needsTracker);
+  if(track.length) rows.push({t:`${track.length} enrollment${track.length===1?"":"s"} to log in your tracker`, s:track.map(id=>nice(S.accounts[id].name)).slice(0,2).join(", ")+" · Itron", open:track[0], tone:"warn"});
   if(submit.length) rows.push({t:`${submit.length} enrollment${submit.length===1?"":"s"} to submit`, s:"Agreed but not yet submitted to Duke", jump:"sec-cust", tone:"warn"});
   if(needs.length) rows.push({t:`${needs.length} customer${needs.length===1?"":"s"} need a next step`, s:"Install confirmation or bill credit", jump:"sec-cust"});
   for(const [d,ids] of Object.entries(S.meta.planned||{}).filter(([d,ids])=>d>t && ids.length).sort()) rows.push({t:`${d===tomorrow?"Tomorrow's":new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"})+"'s"} route · ${ids.length} stop${ids.length===1?"":"s"}`, s:ids.map(id=>nice(S.accounts[id]?.name||"")).filter(Boolean).slice(0,3).join(", ")+" · on your map that morning", quiet:true});
@@ -2295,6 +2315,26 @@ function showOnMap(id){
   let tries=0; const go=()=>{ if(_fmMap && document.getElementById("fm-map")===_fmMap.getContainer()) goToStop(id); else if(++tries<40) setTimeout(go,100); };
   setTimeout(go,50);
 }
+// Your dispositions, by day, filtered by outcome and reason: "show me today's DM unavailables".
+const OUT_ORDER=["optin","followup","dm_absent","not_interested","location_issue","not_eligible","unqualified","other"];
+function visitLogHtml(){
+  const day=UI.logDay||todayStr(), all=allVisits().filter(v=>todayStr(new Date(v.at))===day).reverse();
+  const counts={}; for(const v of all) counts[v.result]=(counts[v.result]||0)+1;
+  const out=UI.logOut&&counts[UI.logOut]?UI.logOut:"", subs={};
+  if(out) for(const v of all) if(v.result===out && v.sub) subs[v.sub]=(subs[v.sub]||0)+1;
+  const sub=out&&UI.logSub&&subs[UI.logSub]?UI.logSub:"";
+  const list=all.filter(v=>(!out||v.result===out)&&(!sub||v.sub===sub));
+  const days=[0,1,2,3,4,5,6].map(k=>addDays(todayStr(),-k));
+  const label=d=>d===todayStr()?"Today":d===addDays(todayStr(),-1)?"Yesterday":new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+  const name=k=>KC_OUT[k]?.t||KC_MORE[k]||OUTCOMES[k]?.label||k;
+  let h=`<section class="vlog"><div class="vlog-h"><select data-vlog="day" aria-label="Day">${days.map(d=>`<option value="${d}" ${d===day?"selected":""}>${esc(label(d))}</option>`).join("")}<option value="pick">Pick a date…</option></select><span class="muted">${all.length} visit${all.length===1?"":"s"}</span></div>`;
+  if(all.length) h+=`<div class="chips" role="group" aria-label="Outcome">${`<button class="chip" data-vlog="out" data-v="" aria-pressed="${!out}">All <span class="muted">${all.length}</span></button>`}${OUT_ORDER.filter(k=>counts[k]).map(k=>`<button class="chip" data-vlog="out" data-v="${k}" aria-pressed="${out===k}">${esc(name(k))} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
+  if(out && Object.keys(subs).length>1) h+=`<div class="chips sub" role="group" aria-label="Reason">${Object.entries(subs).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button class="chip" data-vlog="sub" data-v="${esc(k)}" aria-pressed="${sub===k}">${esc(SUBS[out]?.opts[k]||k)} <span class="muted">${n}</span></button>`).join("")}</div>`;
+  h+= list.length ? `<div class="vlog-list">${list.map(v=>{ const a=S.accounts[v.accountId], c=KC_OUT[v.result]?.c||"var(--muted)";
+      return `<button class="vl-row" data-open="${esc(v.accountId)}"><span class="vl-i" style="color:${c}">${kcSvg(KC_OUT[v.result]?.i||(v.result==="location_issue"?FMI.closed:v.result==="not_eligible"?FMI.not_eligible:FMI.check),18)}</span><span class="vl-m"><b>${esc(nice(a?.name||"(removed)"))}</b><span>${esc([name(v.result), SUBS[v.result]?.opts[v.sub]||"", v.notes?clip(v.notes,40):""].filter(Boolean).join(" · "))}</span></span><span class="vl-t">${esc(new Date(v.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}))}</span></button>`; }).join("")}</div>`
+    : `<p class="muted small" style="margin:6px 2px">${all.length?"None match.":day===todayStr()?"Visits you log today show up here.":"No visits that day."}</p>`;
+  return h+`</section>`;
+}
 function viewToday(){
   const now=new Date(), month=todayStr(now).slice(0,7), st=stats(month), tgt=Number(S.meta.target)||200;
   const due=returnsList().filter(r=>r.overdue||r.due), dueIds=new Set(returnsList().map(r=>r.id));
@@ -2303,11 +2343,11 @@ function viewToday(){
   const customers=Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll);
   const dateLine=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div><button class="round-btn" data-tab="search" aria-label="Find a stop">${fmIcon("search",20)}</button></div>`;
-  if(!Object.keys(S.accounts).length) return h+firstRun();
+  if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
   h+=`<div class="t3s">${tile(todayVisits.length,todayVisits.length===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog)}${tile(due.length,"due back",'data-act="todayjump" data-to="sec-back"')}${tile(`${Math.round(st.kw*10)/10}<small>/${tgt}</small>`,"kW this month",'data-act="todayjump" data-to="sec-cust"')}</div>`;
-  if(UI.todayLog) h+= todayVisits.length ? `<div class="list">${todayVisits.slice().reverse().map(v=>accountRow(v.accountId)).join("")}</div>` : `<p class="muted small" style="margin:4px 2px 12px">Visits you log today show up here.</p>`;
+  if(UI.todayLog) h+=visitLogHtml();
   // Next up
   const nx=nextUpToday(now);
   if(nx){ const a=S.accounts[nx.id];
@@ -3087,11 +3127,11 @@ async function startWise(id,key){
   finally{wiseBusy.delete(id);if(UI.sheet===sheet) sheet?.refresh();}
 }
 function openAccount(id){
-  const a=S.accounts[id]; if(!a) return;
+  const a=S.accounts[id]; if(!a) return; fillMissingAddress(id);
   const n=note(id);
   const rd=readiness(id);
   const noContact = a.suppressed || rd.k==="locked_out";
-  openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button><button class="btn primary" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Log visit</button>`,
+  openSheet("", ()=>accountBody(id), `<button class="btn" data-act="liveresearch" data-id="${esc(id)}" ${noContact?"disabled":""}>Research</button><button class="btn" data-act="sources" data-id="${esc(id)}">Sources</button>${loggedToday(id)&&!noContact?`<button class="btn" data-act="visit" data-id="${esc(id)}">Log another</button>`:`<button class="btn primary" data-act="visit" data-id="${esc(id)}" ${noContact?"disabled title=\"Not eligible — cannot log a visit\"":""}>Log visit</button>`}`,
     {account:id, brand:true, head:`<button class="iconbtn ${n.today?"on":""}" id="sheetStar" data-star="${esc(id)}" aria-label="Save for today">${starSvg(n.today)}</button><button class="iconbtn" data-act="editacct" data-id="${esc(id)}" aria-label="Edit account">${fmIcon("more",24)}</button>`});
 }
 function accountBody(id){
@@ -3737,7 +3777,8 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
   const body = () => `<form id="aform" class="stack" onsubmit="return false">
     ${!id?`<div class="row" style="align-items:center;gap:8px"><button type="button" class="btn" data-pf="paste">Paste from Google Maps</button><span class="hint" style="flex:1;min-width:150px">In Google Maps tap Share, then Copy. Or just start typing the name.</span></div>`:""}
     ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" ${f.k==="name"?'autocomplete="off" ':""}value="${esc(a[f.k]||"")}">${f.k==="name"&&!id?`<div class="place-fill" id="placeFill" aria-live="polite"></div>`:""}</div>`).join("")}
-    <details class="fold" ${FIELDS.slice(4).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" ${f.k==="contact"?'autocomplete="off" autocapitalize="words" ':""}value="${esc(a[f.k]||"")}">${f.k==="contact"?`<div class="name-assist" aria-live="polite"></div>`:""}</div>`).join("")}</div></details>
+    ${kindOwnFields(a)}
+    <details class="fold" ${FIELDS.slice(5).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(5).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" ${f.k==="contact"?'autocomplete="off" autocapitalize="words" ':""}value="${esc(a[f.k]||"")}">${f.k==="contact"?`<div class="name-assist" aria-live="polite"></div>`:""}</div>`).join("")}</div></details>
     <details class="fold"><summary>Map location${a.pin?` · <span class="muted">${droppedPin&&!id?"where you tapped":"set"}</span>`:""}</summary><div class="inner stack">
       <span class="hint">When a street address is filled in, the pin goes to that address. A spot you tapped is kept only if it's within ${PIN_MATCH_FT} ft of the address.</span>
       <label>Latitude<input name="pinLat" inputmode="decimal" value="${esc(a.pin?.lat??"")}"></label>
@@ -3753,6 +3794,7 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
   UI.saveAcct = async () => {
     const picked=!id && _pfCfg()?.picked || null;
     const fd=new FormData($("#aform")); const b={}; FIELDS.forEach(f=>b[f.k]=(fd.get(f.k)||"").toString().trim());
+    const own=String(fd.get("own")||""); b.own=Object.hasOwn(OWNERSHIP,own)&&own!=="chain"&&own!=="mixed"?own:"";
     if(saving) return;
     if(b.phone||b.contact||b.email||b.myPhone) b.publicContact=true; // the rep typed it from Google or their card
     if(b.myPhone) b.myPhoneFrom=(id&&S.accounts[id]?.myPhoneFrom)||"card";
@@ -4022,7 +4064,7 @@ function startDriveMiles(entry){
       if(_drive.last){ const d=geoDist(_drive.last.pt,pt), hrs=(t-_drive.last.t)/3600000;
         if(d<0.01) return;                      // standing still or GPS jitter
         if(hrs>0 && d/hrs>100){ _drive.last={pt,t}; return; } // a jump, not driving
-        e.gpsMiles=Math.round((e.gpsMiles+d)*100)/100; const el=document.getElementById("wd-gps"); if(el) el.textContent=`${e.gpsMiles.toFixed(1)} mi by GPS`;
+        e.gpsMiles=Math.round((e.gpsMiles+d)*100)/100; if(d/Math.max(hrs,1e-6)>5) e.lastMove=new Date(t).toISOString(); const el=document.getElementById("wd-gps"); if(el) el.textContent=`${e.gpsMiles.toFixed(1)} mi by GPS`;
         if(Date.now()-_drive.saveT>30000){ _drive.saveT=Date.now(); saveWork(); } }
       _drive.last={pt,t};
     }, err=>{ if(err?.code===1) stopDriveMiles(); /* a lost signal or timeout just waits for the next fix */ }, {enableHighAccuracy:true, maximumAge:5000, timeout:30000}); }catch(err){ _drive.watch=null; }
@@ -4036,6 +4078,14 @@ async function switchActivity(kind, at=new Date()){
   render();
   if(cur && cur.kind==="drive" && w.entries.includes(cur)) openEntryForm(date, cur.id, {milesFirst:true});
 }
+// "Switch to Field from 10:12": the drive ends when the car stopped, Field starts then.
+async function fixStuckDrive(atIso){
+  const date=todayStr(), w=workdayFor(date), cur=w.entries.find(e=>!e.end); if(!cur || cur.kind!=="drive") return;
+  cur.end=atIso; stopDriveMiles();
+  w.entries.push({id:uid(), kind:"field", start:atIso, end:null, miles:null, note:""});
+  w.entries.sort((a,b)=>a.start<b.start?-1:1);
+  await saveWork(); render(); toast(`Field since ${fmtClock(atIso)}`);
+}
 function recentDrives(){
   const seen=new Map();
   for(const date of Object.keys(S.meta.workdays||{}).sort().reverse()) for(const e of dayEntries(date)) if(e.kind==="drive" && e.miles){
@@ -4044,12 +4094,30 @@ function recentDrives(){
   }
   return [...seen.values()];
 }
+// Catch the easy mistakes: "Driving" left on after you parked. Judged from GPS movement while it runs,
+// and from the miles when a drive is saved. Always a question, never a silent change.
+function stillDriving(cur, now=new Date()){
+  if(!cur || cur.kind!=="drive" || typeof cur.gpsMiles!=="number") return null;
+  const mins=entryMinutes(cur,now), since=cur.lastMove||null;
+  if(since && (now-new Date(since))/60000>=20 && mins>=25) return {at:since, msg:`Driving is still on, but the car hasn't moved since ${fmtClock(since)}. Forgot to switch?`};
+  if(!since && mins>=30 && cur.gpsMiles<0.3 && _drive.watch!==null) return {at:new Date(new Date(cur.start).getTime()+5*60000).toISOString(), msg:`Driving for ${fmtDur(mins)} with almost no miles. Forgot to switch?`};
+  return null;
+}
+function implausibleDrive(start, end, miles){
+  const mins=(new Date(end)-new Date(start))/60000; if(!(mins>=40) || miles==null || !isFinite(miles)) return null;
+  const mph=miles/(mins/60); if(mph>=8) return null;
+  const estMin=Math.max(10, Math.round(miles/28*60+5)); // about 28 mph average, plus parking
+  return {mins, mph, arrive:new Date(new Date(start).getTime()+estMin*60000).toISOString()};
+}
 function workdayCard(now=new Date()){
   const date=todayStr(now), es=dayEntries(date), cur=runningEntry(date), t=dayTotals(date,now);
   if(cur?.kind==="drive" && _drive.watch===null && typeof window!=="undefined") setTimeout(()=>startDriveMiles(cur),0);
   const btn=(k,label)=>`<button class="wd-btn${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}">${label}</button>`;
   let h=`<section class="wd card"><div class="wd-head"><h2>Workday</h2><button class="wd-link" data-act="wd-add">Add earlier time</button></div>`;
   if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  const stuck=stillDriving(cur, now);
+  if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}">Switch to Field from ${esc(fmtClock(stuck.at))}</button></div>`;
+  if(cur?.kind==="drive" && driveMilesSupported() && UI.locState==="denied") h+=`<div class="wd-warn"><span>Miles need your location. Time still counts.</span><button class="btn" data-act="lochelp">Turn on location</button></div>`;
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   if(cur) h+=`<button class="wd-end" data-act="wd-end">End day</button>`;
   if(es.length){
@@ -4085,6 +4153,12 @@ function openEntryForm(date, entryId, opts={}){
     const milesRaw=String(fd.get("miles")||"").trim(), miles = milesRaw==="" ? null : Math.max(0, Number(milesRaw));
     if(milesRaw!=="" && !isFinite(miles)){ toast("Miles must be a number."); return; }
     const rec={kind, start, end: end ?? (e?e.end:null), miles, note:String(fd.get("note")||"").trim().slice(0,120)};
+    const odd=kind==="drive" && rec.end ? implausibleDrive(start, rec.end, miles) : null;
+    if(odd && await ask("Forgot to switch to Field?", `That's ${fmtDur(odd.mins)} of driving for ${miles} mi, about ${Math.round(odd.mph)} mph. Tap OK to count driving until about ${fmtClock(odd.arrive)} and the rest as Field. You can change it after.`)){
+      const realEnd=rec.end; rec.end=odd.arrive;
+      const next=w.entries.find(x=>x!==e && x.start===realEnd && x.kind==="field");
+      if(next) next.start=odd.arrive; else w.entries.push({id:uid(), kind:"field", start:odd.arrive, end:realEnd, miles:null, note:"Split from a long drive"});
+    }
     if(e) Object.assign(e, rec); else w.entries.push({id:uid(), ...rec});
     w.entries.sort((a,b)=>a.start<b.start?-1:1);
     await saveWork(); closeSheet();
@@ -4142,6 +4216,7 @@ let toastT; function toast(m, action){
 document.addEventListener("click", async e => {
   const star = e.target.closest("[data-star]");
   if(star){ e.stopPropagation(); const id=star.dataset.star, n=note(id); n.today=!n.today; star.classList.toggle("on", n.today); star.innerHTML=starSvg(n.today); toast(n.today?"Saved for today":"Removed from saves"); Store.saveNote(id).catch(()=>{}); if(!UI.sheet) render(); return; }
+  const vl = e.target.closest("button[data-vlog]"); if(vl){ const k=vl.dataset.vlog; if(k==="out"){ UI.logOut=UI.logOut===vl.dataset.v?"":vl.dataset.v; UI.logSub=""; } if(k==="sub") UI.logSub=UI.logSub===vl.dataset.v?"":vl.dataset.v; render(); return; }
   const open = e.target.closest("[data-open]"); if(open){ UI.quick=null; UI.briefTab=["Visit","Visit outcome","Contact","Follow-up","Follow-up history","Participation"].includes(open.dataset.match)?"notes":"overview"; openAccount(open.dataset.open); return; }
   const quick=e.target.closest("[data-quick]");
   if(quick){
@@ -4165,6 +4240,7 @@ document.addEventListener("click", async e => {
   else if(act==="import") openImport();
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
+  else if(act==="enrolltracked") markTracked(id).then(()=>{ if(UI.sheet) openAccount(id); else render(); });
   else if(act==="savecredit") saveCreditCheck(id);
   else if(act==="equip") openEquip(id);
   else if(act==="saveequip") saveEquip(id);
@@ -4180,7 +4256,7 @@ document.addEventListener("click", async e => {
   else if(act==="syncnow"){ Cloud.sync(); }
   else if(act==="homescreen") openHomeScreenHelp();
   else if(act==="homedone"){ S.meta.homeHintDone=true; Store.saveMeta().catch(()=>{}); dismissSheet(); }
-  else if(act==="todaylog"){ UI.todayLog=!UI.todayLog; render(); }
+  else if(act==="todaylog"){ UI.todayLog=!UI.todayLog; if(!UI.todayLog){ UI.logOut=""; UI.logSub=""; UI.logDay=""; } render(); }
   else if(act==="todayjump") document.getElementById(b.dataset.to)?.scrollIntoView({behavior:"smooth",block:"start"});
   else if(act==="showonmap") showOnMap(id);
   else if(act==="existing") openExisting(id);
@@ -4219,7 +4295,9 @@ document.addEventListener("click", async e => {
   else if(act==="reqnext"){ const ids=clusters(Object.keys(S.accounts)).flatMap(c=>c.ids).filter(i=>!S.notes[i]?.brief && !S.accounts[i].suppressed).slice(0,15); copyText(researchRequest(ids), `Copied ${ids.length} businesses. Paste to Claude.`); }
   else if(act==="add") openAccountForm(null);
   else if(act==="routeall"){ UI.routeShowAll=true; render(); }
-  else if(act==="wd-start") switchActivity(b.dataset.kind);
+  else if(act==="wd-start"){ switchActivity(b.dataset.kind); if(b.dataset.kind==="drive" && driveMilesSupported() && UI.locState!=="granted") toast("Turn on location to count miles. Time still counts.", {label:"Turn on", fn:()=>{ if(UI.locState==="denied") openLocationHelp(); else _startGPS(); }}); }
+  else if(act==="wd-fixdrive"){ await fixStuckDrive(b.dataset.at); }
+  else if(act==="lochelp"){ openLocationHelp(); }
   else if(act==="wd-end") switchActivity(null);
   else if(act==="wd-add") openEntryForm(todayStr(), null);
   else if(act==="wd-edit") openEntryForm(todayStr(), b.dataset.id);
@@ -4235,6 +4313,7 @@ document.addEventListener("click", async e => {
   else if(act==="reviewcenter") openCenterReview(id);
   else if(act==="savecenter") await UI.saveCenter();
   else if(act==="showcenter") UI.showCenter(b.dataset.center);
+  else if(act==="logagain"){ UI.logAnother=id; UI.sheet?.refresh?.(); }
   else if(act==="explain"){ openExplain(b.dataset.k, b.dataset.n||""); }
   else if(act==="centerowner"){ const g=UI.centerGeos||[]; if(g.length){ const c=[g.reduce((s,x)=>s+x[0],0)/g.length, g.reduce((s,x)=>s+x[1],0)/g.length]; openParcelAt(c); } }
   else if(act==="centerfind"){ const g=UI.centerGeos||[]; if(!g.length) return; dismissSheet(); UI.routeMode="map"; setTab("route");
@@ -4328,6 +4407,7 @@ document.addEventListener("input", e => {
   if(e.target.id==="q"){ UI.q=e.target.value; UI.searchLimit=40; const pos=e.target.selectionStart; render(true); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }
 });
 document.addEventListener("change", async e => {
+  if(e.target.matches?.('select[data-vlog="day"]')){ if(e.target.value==="pick"){ const i=document.createElement("input"); i.type="date"; i.max=todayStr(); i.style.position="fixed"; i.style.opacity="0"; document.body.appendChild(i); i.addEventListener("change",()=>{ if(i.value){ UI.logDay=i.value; UI.logOut=""; UI.logSub=""; } i.remove(); render(); }); i.addEventListener("blur",()=>setTimeout(()=>i.remove(),500)); try{ i.showPicker?.(); }catch(_){ i.focus(); } return; } UI.logDay=e.target.value; UI.logOut=""; UI.logSub=""; render(); return; }
   if(e.target.matches?.("[data-dirpick]")){ UI.dirPick?.(+e.target.dataset.dirpick, e.target.checked); return; }
   if(e.target.id==="monthSel"){ UI.month=e.target.value; render(); }
   if(e.target.id==="availabilityFilter"){UI.availabilityFilter=e.target.value;render();}
@@ -4708,6 +4788,29 @@ function startEnrollment(n, v){
   if(n.enroll) { if(v.install && !n.enroll.install){ n.enroll.install=v.install; if(v.installTime) n.enroll.installTime=v.installTime; } return; }
   const at=v.at||new Date().toISOString(), stage=v.install?"install_scheduled":"agreed";
   n.enroll={stage, install:v.install||"", installTime:v.installTime||"", devices:v.devices||"", level:v.level||"", history:[{stage:"agreed",at}].concat(stage!=="agreed"?[{stage,at}]:[])};
+  if(v.byok) n.enroll.byok=v.byok;
+  if(v.upgrade) n.enroll.upgrade=v.upgrade;
+}
+// BYOK only: no Duke thermostats. Either a cycling bump for someone already in the summer program, or a customer who won't take Duke's thermostat.
+const BYOK_UPGRADES=[["30-50","30 → 50%"],["30-75","30 → 75%"],["50-75","50 → 75%"],["new","New, refused Duke's thermostat"]];
+function byokLabel(e){ if(!e) return ""; if(e.upgrade) return e.upgrade==="new"?"BYOK only":`BYOK only · ${e.upgrade.replace("-"," → ")}%`;
+  return e.byok==="all"?"BYOK all units":e.byok>0?`BYOK ${e.byok} unit${e.byok==1?"":"s"}`:""; }
+// The rep's own tracker (Itron) is a separate step from Duke's: an install date skips "Submitted", never this.
+function needsTracker(id){ const e=S.notes[id]?.enroll; return !!e && !e.tracked; }
+async function markTracked(id){
+  const n=note(id), e=n.enroll; if(!e || e.tracked) return;
+  e.tracked=new Date().toISOString();
+  try{ if(await Store.saveNote(id)===false) throw Error(); }catch(err){ delete e.tracked; toast("Not saved. Try again."); return; }
+  haptic(12); toast("In your tracker", {label:"Undo", fn:async()=>{ delete e.tracked; try{ await Store.saveNote(id); }catch(x){} if(KC.id===id) kcRender(); else if(UI.sheet) openAccount(id); else render(); }});
+}
+// What the card recorded, as dated participation events (one enrollment, plus BYOK or an upgrade when there is one).
+function enrollEvents(v, discovery){
+  const at=v.at, date=todayStr(new Date(at)), ev=(kind,detail)=>({id:uid(), kind, date, detail, capacity:{}, sources:{}, discovery:{...discovery}, visitId:v.id, recordedAt:at});
+  const out=[];
+  if(v.upgrade && v.upgrade!=="new") out.push(ev("upgrade", `Cycling ${v.upgrade.replace("-"," → ")}%, BYOK only`));
+  else out.push(ev("new_enrollment", [v.devices?`${v.devices} thermostat${v.devices==1?"":"s"}`:"BYOK only", v.level?`at ${v.level}%`:""].filter(Boolean).join(" ")));
+  if(v.byok || v.upgrade) out.push(ev("byok", v.upgrade?(v.upgrade==="new"?"BYOK only, refused Duke's thermostat":"BYOK only"):v.byok==="all"?"All units":`${v.byok} unit${v.byok==1?"":"s"}`));
+  return out;
 }
 function enrollAction(id, now=new Date()){
   const e=S.notes[id]?.enroll; if(!e) return null;
@@ -4942,6 +5045,9 @@ function enrollCard(id){
   const steps=ENROLL_STAGES.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
   return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${e.installTime?" "+esc(e.installTime):""}`:""}</div>
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
+    ${byokLabel(e)?`<p class="small" style="margin:4px 0 0">${esc(byokLabel(e))}</p>`:""}
+    ${S.accounts[id]?.otherOf&&S.accounts[S.accounts[id].otherOf]?`<p class="small muted" style="margin:4px 0 0">Same owner as <button class="linkbtn" data-open="${esc(S.accounts[id].otherOf)}">${esc(nice(S.accounts[S.accounts[id].otherOf].name))}</button></p>`:""}
+    <div class="tracker-row ${e.tracked?"done":"attn"}">${e.tracked?`In my tracker (Itron) · ${esc(fmtDate(e.tracked))}`:`<span>Not in my tracker (Itron) yet</span><button class="btn primary" data-act="enrolltracked" data-id="${esc(id)}">In my tracker</button>`}</div>
     <ol class="steps">${steps}</ol>
     ${nx?`<button class="btn primary" data-act="enrollnext" data-id="${esc(id)}">${nx[0]==="credit_verified"?"Check the bill credit":`Mark ${esc(nx[1].toLowerCase())}`}</button>`:""}
     <div class="row enroll-share">${S.accounts[id]?.phone?`<a class="btn" href="sms:${esc(S.accounts[id].phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">Text recap</a>`:""}<a class="btn" href="mailto:${esc(S.accounts[id]?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">Email recap</a>${e.install&&["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)?`<button class="btn" data-act="installics" data-id="${esc(id)}">Add install to calendar</button><button class="btn" data-act="printlabel" data-kind="install" data-id="${esc(id)}">Print label</button>`:""}</div>
@@ -4957,8 +5063,23 @@ function creditHint(level,devices){
   if(!per) return "Every comfort AC unit gets one. Pick a level to see the summer credit.";
   return d>0 ? `About $${(per*d).toLocaleString()} a year in summer credits ($${per} × ${d}).` : `$${per} per thermostat per year at ${level}%.`;
 }
+// Already logged today and nothing is due back today: show what was logged, not another prompt to log.
+// A go-back pin (a return due today) still asks, because that's a new visit.
+function loggedToday(id){
+  const n=S.notes[id], v=lastVisit(id), today=todayStr(); if(!v || todayStr(new Date(v.at))!==today) return null;
+  const r=n?.ret; if(r && r.status!=="done" && r.date && r.date<=today && new Date(v.at) < new Date(r.date+"T"+(isClockTime(r.time)?r.time:"00:00"))) return null;
+  if(UI.logAnother===id) return null;
+  return v;
+}
+function loggedTodayHtml(id, v, card){
+  const o=KC_OUT[v.result], label=o?.t||OUTCOMES[v.result]?.label||"Logged", sub=SUBS[v.result]?.opts[v.sub]||"", r=S.notes[id]?.ret;
+  const back=r && r.status!=="done" && r.date>todayStr() ? `Back ${fmtDate(r.date)}${isClockTime(r.time)?" "+displayClock(r.time):""}` : "";
+  return `<div class="lt" style="--oc:${o?.c||"var(--ink)"}"><div class="lt-i">${kcSvg(o?.i||FMI.check,22)}</div><div class="lt-t"><b>Logged today · ${esc(label)}</b><span>${esc([new Date(v.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}), sub, back].filter(Boolean).join(" · "))}</span></div></div>
+    <div class="lt-acts">${card?`<button class="kc-link kc-linkbtn" data-kc="logagain">Log another visit</button>`:`<button class="linkbtn" data-act="logagain" data-id="${esc(id)}">Log another visit</button>`}</div>`;
+}
 function quickLogRow(id){
   const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
+  const lt=loggedToday(id); if(lt) return loggedTodayHtml(id, lt, false);
   const b=(act)=>{ const o=KC_OUT[act]; return `<button class="kc-o" data-qlog="${act}" data-id="${esc(id)}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,26)}<span>${o.t}</span></button>`; };
   const n=S.notes[id];
   return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent")}${b("followup")}${b("not_interested")}${b("optin")}</div>${!n?.existing&&!n?.enroll?`<button class="linkbtn ql-existing" data-act="existing" data-id="${esc(id)}">Already has Duke's thermostat?</button>`:""}`;
@@ -5258,7 +5379,7 @@ function buildOverlays(){
     c.querySelector('[data-r="skip"]').addEventListener("click",()=>{ r.ids.push(r.ids.shift()); saveRoute(); mapRefresh(); });
   } else {
     let rem=0, vt=0, en=0;
-    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; const v=lastVisit(id); if(v && todayStr(new Date(v.at))===today) vt++; });
+    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled" && !S.accounts[id]?.otherOf) en++; const v=lastVisit(id); if(v && todayStr(new Date(v.at))===today) vt++; });
     // One line, three numbers. Tap it for the list.
     const pill=_overlay(`<button data-mode="list" aria-label="${rem} to knock, ${vt} visited today, ${en} enrolled. Show as a list."><span><b>${rem}</b> to knock</span><span><b>${vt}</b> today</span><span><b>${en}</b> enrolled</span>${fmIcon("record",16)}</button>`, "fm-stats");
     pill.querySelector("button").addEventListener("click",()=>{ UI.routeMode="list"; render(); });
@@ -5569,6 +5690,48 @@ function dropSearchPin(p){
 // "27601" -> ZIP outline (U.S. Census). "Wake County", "Cary NC" -> place outline (OpenStreetMap).
 // "small business", "restaurants in Raleigh", "local shops open now" -> businesses from OpenStreetMap,
 // filterable by local-only, open now, likely rush, type, and not on your list. All free, no keys.
+// ---- Who owns the store: brand name -> how its stores are usually run. General knowledge, not a record; the rep's answer wins. ----
+// owner: locally owned franchise, licensee or co-op member (ask for the owner). corp: company-run (energy decisions usually at headquarters).
+// mixed: some of each (ask who owns this one).
+const BRAND_OWNERSHIP=[
+  ["owner",/\bpiggly wiggly\b|\biga\b|\bsave[- ]?a[- ]?lot\b|\bgrocery outlet\b|\bred & white\b|\bfood world\b/],
+  ["owner",/\bace hardware\b|\btrue value\b|\bdo it best\b|\bhardware hank\b|\bbenjamin moore\b|\bhealth mart\b|\bgood neighbor pharmacy\b|\bleader pharmacy\b/],
+  ["owner",/\bchick-?fil-?a\b|\bmcdonald'?s\b|\bhuddle house\b|\bdairy queen\b|\bdomino'?s\b|\bpizza hut\b|\blittle caesars\b|\bdunkin\b|\bburger king\b|\bwendy'?s\b|\bkfc\b|\bjersey mike'?s\b|\bfirehouse subs\b|\bmarco'?s pizza\b|\bpopeyes\b|\barby'?s\b/],
+  ["owner",/\bgreat clips\b|\bsport clips\b|\bsupercuts\b|\bjackson hewitt\b|\bliberty tax\b|\bstate farm\b|\ballstate\b|\bfarm bureau\b|\bnationwide insurance\b|\bthe ups store\b|\bplanet fitness\b|\banytime fitness\b|\bsnap fitness\b|\bservpro\b|\bmeineke\b|\bboost mobile\b|\bcricket wireless\b|\bmetro by t-?mobile\b/],
+  ["owner",/\bexxon\b|\bcitgo\b|\bsunoco\b|\bvalero\b|\bphillips 66\b|\bsinclair\b|\bchevron\b|\btexaco\b/],
+  // Short, common words count only when they're the whole name ("Shell", "Target #1234"), never "Shell Ridge Church".
+  ["owner",/^ (shell|mobil|bp|marathon|gulf|sonic|subway|midas)( (gas|station|food mart|drive-in|express|#?\d+))* $/],
+  ["corp",/^ (target|roses|cato|regions)( (store|bank|fashions|#?\d+))* $/],
+  ["corp",/\bcook[- ]?out\b/],
+  ["mixed",/\bnapa\b|\bcarquest\b|\bhardee'?s\b|\bbojangles\b|\bgolden corral\b|\bpapa john'?s\b|\btaco bell\b|\bzaxby'?s\b|\bh ?& ?r block\b|\bcircle k\b|\b7-?eleven\b|\baaron'?s\b|\bverizon\b|\bt-?mobile\b|\bat ?& ?t\b|\bwaffle house\b|\bedward jones\b|\bbiscuitville\b/],
+  ["corp",/\brent-?a-?center\b|\bdollar general\b|\bfamily dollar\b|\bdollar tree\b|\bwal-?mart\b|\blowe'?s home\b|\blowe'?s\b(?! foods)|\bhome depot\b|\bfood lion\b|\bharris teeter\b|\blowes foods\b|\bingles\b|\bpublix\b|\baldi\b|\blidl\b|\bkroger\b|\bbi-?lo\b|\bwalgreens\b|\bcvs\b|\brite aid\b/],
+  ["corp",/\bautozone\b|\badvance auto\b|\bo'?reilly\b|\btractor supply\b|\bbig lots\b|\bbelk\b|\bhibbett\b|\bollie'?s\b|\bharbor freight\b|\bsherwin[- ]williams\b|\bmattress firm\b|\bsheetz\b|\bwawa\b|\bquiktrip\b|\bspeedway\b|\bstarbucks\b|\bchipotle\b|\bcracker barrel\b|\bfedex office\b|\bciti trends\b|\bshoe show\b|\bbath ?& ?body works\b|\bgamestop\b|\bulta\b|\bpetsmart\b|\bpetco\b/],
+  ["corp",/\bwells fargo\b|\bbank of america\b|\btruist\b|\bpnc\b|\bfirst citizens\b|\bsouthern bank\b|\bfidelity bank\b|\bunited community bank\b|\bstate employees'? credit union\b/],
+];
+const OWNERSHIP={
+  local:{t:"Local", note:"Independent business. The owner is usually close by."},
+  owner:{t:"Owner-operated", note:"Brand stores are usually owned by a local franchisee or member. Ask for the owner."},
+  mixed:{t:"Chain, ask who owns it", note:"Some stores are company-run and some are locally owned. Ask who owns this one."},
+  corp:{t:"Corporate", note:"Company-run store. Energy decisions are usually made at headquarters, not in the store."},
+  chain:{t:"Chain", note:"Part of a chain. Ask whether it's locally owned."},
+};
+const OWN_CHOICES=[["","Not sure"],["local","Local, independent"],["owner","Franchise, owner-operated"],["corp","Corporate"]];
+function isLocallyRun(i){ const k=ownershipOf({...i, listing:true}).k; return k==="local"||k==="owner"; }
+// Two plain questions instead of one vague "Business type": what kind of place, and who owns it.
+function kindOwnFields(a){
+  const cur=a.bizType||"", list=BIZ_TYPE_CHOICES.includes(cur)||!cur?BIZ_TYPE_CHOICES:[cur,...BIZ_TYPE_CHOICES];
+  return `<div class="kind-own"><div class="field"><label for="f_bizType">Kind of business</label><select id="f_bizType" name="bizType"><option value="">Choose</option>${list.map(t=>`<option ${t===cur?"selected":""}>${esc(t)}</option>`).join("")}</select></div>
+    <div class="field"><label for="f_own">Who owns it</label><select id="f_own" name="own">${OWN_CHOICES.map(([k,t])=>`<option value="${k}" ${(a.own||"")===k?"selected":""}>${t}</option>`).join("")}</select></div></div>
+    <p class="hint" id="ownHint" style="margin:-4px 0 0">${esc(ownHint(a.name))}</p>`;
+}
+function ownHint(name){ const k=brandOwnership(name); return k&&k!=="chain"?`${k==="owner"?"These stores are usually owner-operated.":k==="corp"?"These stores are usually corporate-run.":"Some of these stores are locally owned. Ask."}`:""; }
+function brandOwnership(name){ const n=" "+String(name||"").toLowerCase().replace(/[’`]/g,"'")+" "; for(const [k,re] of BRAND_OWNERSHIP) if(re.test(n)) return k; return ""; }
+// The rep's answer first, then the brand table, then the map's own chain flag.
+function ownershipOf(x){
+  const k=(x?.own && OWNERSHIP[x.own] ? x.own : "") || brandOwnership(x?.name) || (x?.chain ? "chain" : x?.listing ? "local" : "");
+  return k ? {k, ...OWNERSHIP[k], fromRep:!!x?.own} : null;
+}
+const BIZ_TYPE_CHOICES=["Restaurant","Grocery","Convenience store or gas","Retail store","Office","Auto","Salon or barber","Medical or dental","Gym","Church","Hotel","Childcare","Warehouse or manufacturing","Farm","Other"];
 const BIZ_CATS = [
   {k:"food", label:"Restaurants", words:/restaurant|food|eat|diner|grill|cafe|coffee|bakery|pizza|bbq|barbecue|bar\b|pub/, tags:{amenity:/^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court)$/, shop:/^(bakery|coffee|deli|confectionery)$/}},
   {k:"retail", label:"Retail", words:/shop|store|retail|boutique|market|grocery|hardware|thrift|furniture|clothing|smoke|vape|tobacco|cbd|liquor|convenience/, tags:{shop:/./}},
@@ -5912,7 +6075,7 @@ function bizFiltered(){
   const B=UI.biz; if(!B?.items) return [];
   const now=new Date(), f=B.f;
   const timed=bizTimeFilterOn(f);
-  let list=B.items.filter(i=>(!f.local||!i.chain) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
+  let list=B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
   const from=_gpsLast||B.from;
   list.forEach(i=>i.mi=from?geoDist(from,i.ll):0);
   return f.sort==="az" ? list.sort((a,b)=>a.name.localeCompare(b.name)) : list.sort((a,b)=>a.mi-b.mi);
@@ -5928,7 +6091,7 @@ function bizNewish(t, e, now=new Date()){
 function bizTimeFilterOn(f){ return f.day!=null || !!f.at || !!f.closeBy; }
 // How many more would show if places with no posted hours were included.
 function bizUnknownCount(){ const B=UI.biz, f=B?.f; if(!B?.items || !bizTimeFilterOn(f) || f.unknown) return 0;
-  const now=new Date(); return B.items.filter(i=>(!f.local||!i.chain) && (!f.cat||i.cat?.k===f.cat) && (!f.sub||f.sub.test(i.tags,i.name)) && hoursFit(i.hours,f,now)==="unknown").length; }
+  const now=new Date(); return B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.cat||i.cat?.k===f.cat) && (!f.sub||f.sub.test(i.tags,i.name)) && hoursFit(i.hours,f,now)==="unknown").length; }
 function bizWhenLabel(f){
   const d=f.day==null?"":f.day===0?"today":dayWord(f.day, addDays(todayStr(), f.day));
   return [f.at?"open at "+fmtHm(f.at):"", f.closeBy?"close by "+fmtHm(f.closeBy):"", d].filter(Boolean).join(" · ") || (f.open?"open now":"");
@@ -5981,7 +6144,7 @@ function drawBizPins(){
   const openOnly=UI.availabilityFilter==="open", now=new Date();
   const list=_bizPinItems.filter(i=>view.contains(i.ll) && !(i.onList=nearestNamed(i))) // your own stop's pin is already there
     .map(i=>{ i._st=openOnly?hoursStatusAt(i.hours,now):""; return i; }).filter(i=>i._st!=="closed") // Open now: closed ones go, unknown hours stay faded
-    .sort((a,b)=>(a.chain-b.chain)||(a.name.length-b.name.length));
+    .sort((a,b)=>(isLocallyRun(b)-isLocallyRun(a))||(a.name.length-b.name.length));
   for(const i of list){
     const [color,glyph]=bizIconOf(i), faded=openOnly && i._st==="unknown"; let m;
     if(icons){
@@ -6059,9 +6222,25 @@ async function fillStopsFromOsm(){
   return filled;
 }
 function bizHoursNote(item){ return {status:"found", value:item.hoursText, link:item.osm, researchedAt:new Date().toISOString().slice(0,10), ...item.hours}; }
+// The street address at a pin, for stops added from the map without one. Sends only the coordinates.
+async function addressFromPin(ll){
+  if(!ll || (typeof navigator!=="undefined" && navigator.onLine===false)) return null;
+  try{ const r=await Promise.race([reverseAddress(ll), new Promise(res=>setTimeout(()=>res(null),5000))]); return r?.street?r:null; }catch(e){ return null; }
+}
+const _addrTried=new Set();
+async function fillMissingAddress(id){
+  const a=S.accounts[id], ll=geoOf(id); if(!a || a.addr || !ll || _addrTried.has(id)) return false;
+  _addrTried.add(id);
+  const r=await addressFromPin(ll); if(!r || !S.accounts[id] || S.accounts[id].addr) return false;
+  S.accounts[id]={...S.accounts[id], addr:r.street, city:S.accounts[id].city||r.city, zip:S.accounts[id].zip||r.zip}; // key stays the same: stops keep their id
+  try{ await Store.saveAccounts(); }catch(e){ return false; }
+  if(KC.id===id) kcRender(); if(UI.sheet?.account===id) UI.sheet.refresh?.();
+  return true;
+}
 async function addBizToList(item){
   if(item.onList){ goToStop(item.onList); return; }
   const b=bizAccount(item);
+  if(!b.addr){ const r=await addressFromPin(item.ll); if(r){ b.addr=r.street; b.city=b.city||r.city; b.zip=b.zip||r.zip; item.addr=b.addr; item.city=b.city; item.zip=b.zip; } } // map listings often carry no street address
   const existing=S.accounts[accountId(b)]?.id || matchAccount(b,S.accounts);
   if(existing){ item.onList=existing; renderFinder(); toast("Already on your list."); return; }
   b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true;
@@ -6146,7 +6325,7 @@ async function addStopToDay(id, date=todayStr()){
 function bizRowHtml(i, idx, now){
   const rush=likelyRush(i.tags, now);
   const ol=openStatusLine(i.hours, now), hrs=`<span class="${{good:"g",warn:"w",bad:"r"}[ol.tone]||""}">${esc(ol.t==="Hours not listed"?"Hours unknown":ol.t)}</span>`;
-  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${i.newish?'<b class="fr-new">New</b> ':""}${esc(i.type)}${i.chain?" · Chain":" · Local"}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
+  return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${i.newish?'<b class="fr-new">New</b> ':""}${esc(i.type)} · ${esc(ownershipOf({...i, listing:true}).t)}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
   <div class="fr-acts"><a href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a>${i.phone?`<a href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}<a href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.website?`<a href="${esc(i.website)}" target="_blank" rel="noopener">Website</a>`:""}<button data-fr="add" data-i="${idx}" class="${i.onList?"":"pri"}">${i.onList?"On your list":"+ Add"}</button></div></li>`;
 }
 function renderFinder(){
@@ -6715,6 +6894,8 @@ function closeKnockCard(){
 }
 function openKnockCard(id, step="main"){
   if(!S.accounts[id]) return;
+  if(UI.logAnother!==id) UI.logAnother=null;
+  fillMissingAddress(id);
   _fmMap?.closePopup(); KC.mode="stop"; KC.id=id; KC.biz=null; KC.step=step; KC.d={}; kcRender(); haptic();
 }
 function openBizCard(item){ _fmMap?.closePopup(); KC.mode="biz"; KC.biz=item; KC.id=null; KC.step="main"; kcRender(); haptic(); }
@@ -6748,7 +6929,7 @@ function kcRenderStop(){
   const st=accountStatus(id), ps=pinStyle(id), ll=geoOf(id), hours=stopHours(id, todayStr(), new Date());
   const locked=a.suppressed || readiness(id).k==="locked_out";
   const dist=_gpsLast&&ll?geoDist(_gpsLast,ll):null;
-  const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"");
+  const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"")+(ownershipOf(a)?` · ${esc(ownershipOf(a).t)}`:"");
   const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"&&!inst?"#1C2022":"#fff"}">${esc(inst?"Installed":PIN_LABEL[st.k]||st.t)}</span>`;
   let body="";
   if(KC.step==="main"){
@@ -6756,12 +6937,13 @@ function kcRenderStop(){
     const hl=String(hours.label).split(" · ")[0], unknownHrs=/unknown|conflict/i.test(hl), wk=stopWeek(id), hs=wk&&openStatusLine(wk);
     const pos=(UI.mapRoute?.ids||[]).indexOf(id)+1, planned=Object.entries(S.meta.planned||{}).find(([d,ids])=>ids.includes(id));
     body=`${hs&&hs.t!=="Hours not listed"?kcHoursHtml(hs.t, hs.tone)+weekHoursHtml(wk):kcHoursHtml(unknownHrs?"Hours not known yet":hl, unknownHrs?"muted":hours.rank>=4?"bad":hours.rank<=1?"good":"")}
+      ${(o=>o&&o.k!=="local"&&!o.fromRep?`<div class="kc-tip own-${o.k}"><span><b>${esc(o.t)}.</b> ${esc(o.note)}</span></div>`:"")(ownershipOf(a))}
       ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(tip)}</span></div>`:""}
       ${isInstalled(id)?equipHtml(id,true):""}
       ${locked?`<div class="kc-tip warn"><span>Not eligible for contact. Check the record before knocking.</span></div>`:`
-      <div class="kc-q2">How did it go?</div>
+      ${loggedToday(id)?loggedTodayHtml(id, loggedToday(id), true):`<div class="kc-q2">How did it go?</div>
       <div class="kc-out">${Object.entries(KC_OUT).map(([k,o])=>`<button class="kc-o" data-kc="out" data-v="${k}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,28)}<span>${o.t}</span></button>`).join("")}</div>
-      <div class="kc-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-kc="out" data-v="${k}">${kcSvg(FMI[k==="location_issue"?"closed":"not_eligible"],18)}<span>${t}</span></button>`).join("")}</div>`}
+      <div class="kc-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-kc="out" data-v="${k}">${kcSvg(FMI[k==="location_issue"?"closed":"not_eligible"],18)}<span>${t}</span></button>`).join("")}</div>`}`}
       ${locked?"":planned&&!pos?`<div class="kc-onroute">${ROUTE_ICON}On ${esc(dayWord(Math.round((new Date(planned[0]+"T12:00:00")-new Date(todayStr()+"T12:00:00"))/864e5),planned[0]))}'s route</div>`:kcDayButtons(hs?.next||null, "stopday", pos)}
       ${a.publicContact||a.myPhone?kcContacts({mine:a.myPhone, mineFrom:a.myPhoneFrom, listed:a.publicContact?a.phone:"", email:a.publicContact?a.email:"", website:a.website, addMine:"addphone"}):kcContacts({website:a.website, addMine:"addphone"})}
       ${kcActs(ll, a.myPhone||(a.publicContact?a.phone:""), `<button class="kc-a" data-kc="record">${kcSvg(KC_ICON.open,20)}<span>Full record</span></button>`)}
@@ -6780,10 +6962,18 @@ function kcStepHtml(id){
   const back=`<button class="kc-back" data-kc="back">${kcSvg(FMI.back,20)}<span>Back</span></button>`;
   const save=(label="Save")=>`<button class="kc-save" data-kc="save">${label}</button>`;
   if(s==="optin"){
-    const per=SUMMER_CREDIT[d.level], dv=Number(d.devices)||0;
-    return `<div class="kc-q">Cycling level</div><div class="kc-chips">${chip("level","50","50% · $100 each",d.level==="50")}${chip("level","75","75% · $150 each",d.level==="75")}</div>
-    <div class="kc-q">Thermostats</div><div class="kc-chips">${["1","2","3","4","5"].map(x=>chip("devices",x,x,d.devices===x)).join("")}<input class="kc-num" type="number" min="1" inputmode="numeric" data-kc-f="devices" aria-label="Thermostats" placeholder="6+" value="${["1","2","3","4","5"].includes(d.devices)?"":esc(d.devices||"")}"></div>
+    const per=SUMMER_CREDIT[d.level], dv=Number(d.devices)||0, plan=d.plan||"thermo", miss=d.miss||"";
+    const q=(t,k,sm="")=>`<div class="kc-q${miss===k?" kc-miss":""}">${t}${sm?` <small>${sm}</small>`:""}</div>`;
+    const levels=()=>`${q("Cycling level","level")}<div class="kc-chips">${chip("level","50","50% · $100 each",d.level==="50")}${chip("level","75","75% · $150 each",d.level==="75")}</div>`;
+    const byok=d.byok||S.meta.byokDefault||"all";
+    const others=(d.others||[]).map((o,i)=>`<div class="kc-other"><div class="kc-two"><input type="text" data-kc-o="addr" data-i="${i}" autocomplete="off" placeholder="Other location address" aria-label="Other location address" value="${esc(o.addr||"")}"><input class="kc-num" type="number" min="0" inputmode="numeric" data-kc-o="devices" data-i="${i}" aria-label="Thermostats there" placeholder="Units" value="${esc(o.devices||"")}"></div><button class="kc-x" data-kc="delother" data-v="${i}" aria-label="Remove this location">✕</button></div>`).join("");
+    return `${q("Signed up for","plan")}<div class="kc-chips">${chip("plan","thermo","Thermostats",plan==="thermo")}${chip("plan","byok","BYOK only",plan==="byok")}</div>
+    ${plan==="thermo"?`${levels()}
+    ${q("Thermostats","devices")}<div class="kc-chips">${["1","2","3","4","5"].map(x=>chip("devices",x,x,d.devices===x)).join("")}<input class="kc-num" type="number" min="1" inputmode="numeric" data-kc-f="devices" aria-label="Thermostats" placeholder="6+" value="${["1","2","3","4","5"].includes(d.devices)?"":esc(d.devices||"")}"></div>
     <div class="kc-tip good" data-kc-credit ${per&&dv?"":"hidden"}><span>About <b>$${per*dv} a year</b> in summer bill credits for them</span></div>
+    ${q("BYOK too","byok","kept from your last enrollment")}<div class="kc-chips">${chip("byok","all","All units",byok==="all")}${chip("byok","some","Some",byok==="some")}${chip("byok","none","None",byok==="none")}${byok==="some"?`<input class="kc-num" type="number" min="1" inputmode="numeric" data-kc-f="byokUnits" aria-label="BYOK units" placeholder="How many" value="${esc(d.byokUnits||"")}">`:""}</div>`
+    :`${q("What changed","upg","no Duke thermostats")}<div class="kc-chips">${BYOK_UPGRADES.map(([k,t])=>chip("upg",k,t,d.upg===k)).join("")}</div>${d.upg==="new"?levels():""}`}
+    ${others}<button class="kc-link kc-linkbtn" data-kc="addother">+ Another location, same owner</button>
     <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
     <div class="kc-q">Install <small>if it's set</small></div><div class="kc-two"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"><input type="time" data-kc-f="installTime" aria-label="Install time" value="${esc(d.installTime||"")}"></div>
     <button class="kc-link kc-linkbtn" data-kc="fullform">Full enrollment form (kW, notes, checks)</button>
@@ -6811,7 +7001,9 @@ function kcDoneHtml(id){
   const far=mi=>mi<0.1?Math.round(mi*5280)+" ft":mi.toFixed(1)+" mi";
   const row=(x,i)=>`<button class="kc-nx${i===0?" first":""}" data-kc="${x.kind==="biz"?"nextbiz":"next"}" data-v="${x.kind==="biz"?i:esc(x.id)}"><span class="kc-nxt"><b>${esc(x.name)}</b><span>${esc(far(x.mi))}${x.sub?" · "+esc(x.sub):""}</span></span>${kcSvg(FMI.chev,18)}</button>`;
   const e=v?.result==="optin"?S.notes[id]?.enroll:null;
-  const enroll=e?`<div class="kc-enr">${!(e.history||[]).some(h=>h.stage==="submitted")?`<button class="kc-save" data-kc="calledin">Called it in</button>`:`<div class="kc-ds">Submitted to Duke ✓</div>`}
+  const called=(e?.history||[]).some(h=>h.stage==="submitted"||h.stage==="install_scheduled");
+  const enroll=e?`<div class="kc-enr"><div class="kc-two">${!called?`<button class="kc-save" data-kc="calledin">Called it in</button>`:`<div class="kc-ds">${e.stage==="install_scheduled"&&!(e.history||[]).some(h=>h.stage==="submitted")?"Install set ✓":"Submitted to Duke ✓"}</div>`}${!e.tracked?`<button class="kc-save${called?"":" ghost"}" data-kc="tracked">In my tracker</button>`:`<div class="kc-ds">In my tracker ✓</div>`}</div>
+      ${KC.d.before?.others?.length?`<div class="kc-ds">${KC.d.before.others.length} other location${KC.d.before.others.length===1?"":"s"} pinned and counted. Log ${KC.d.before.others.length===1?"it":"them"} in your tracker too.</div>`:""}
       <div class="kc-row3">${a?.phone?`<a class="kc-a" href="sms:${esc(a.phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg(KC_ICON.call,18)}<span>Text recap</span></a>`:""}<a class="kc-a" href="mailto:${esc(a?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg(FMI.mail,18)}<span>Email recap</span></a>${e.install?`<button class="kc-a" data-kc="installcal">${kcSvg(FMI.calendar,18)}<span>Install to calendar</span></button>`:""}</div></div>`:"";
   const needsPlan=!KC.d.plan && v && ["dm_absent","followup"].includes(v.result);
   return `<div class="kc-done"><div class="kc-check">${kcSvg(FMI.check,34)}</div><div class="kc-dt">${esc(KC_OUT[v?.result]?.t||OUTCOMES[v?.result]?.label||"Logged")}</div>${KC.d.plan?`<div class="kc-ds">Back ${esc(KC.d.plan)}</div>`:""}${KC.d.extra?`<div class="kc-ds">${esc(KC.d.extra)}</div>`:""}</div>
@@ -6881,6 +7073,48 @@ function nextStopAfter(id){
     const mi=geoDist(from,ll); if(!best||mi<best.mi) best={id:k,mi}; }
   return best;
 }
+// The enrollment can't be saved half-filled: what they signed up for decides what's required.
+function optinMissing(d){
+  const plan=d.plan||"thermo";
+  if(plan==="byok"){ if(!d.upg) return ["upg","Pick what changed for BYOK."]; if(d.upg==="new" && !d.level) return ["level","Pick the cycling level."]; }
+  else { if(!d.level) return ["level","Pick the cycling level."]; if(!(Math.round(Number(d.devices))>0)) return ["devices","How many thermostats?"];
+    const byok=d.byok||S.meta.byokDefault||"all"; if(byok==="some" && !(Math.round(Number(d.byokUnits))>0)) return ["byok","How many units are BYOK?"]; }
+  const bad=(d.others||[]).findIndex(o=>String(o.addr||"").trim().length<5);
+  if(bad>=0 && (d.others||[]).some(o=>String(o.addr||"").trim()||String(o.devices||"").trim())) return ["plan","Add the other location's address, or remove it."];
+  return null;
+}
+function optinFields(d){
+  const plan=d.plan||"thermo", f={plan};
+  if(plan==="byok"){ f.upgrade=d.upg; f.devices=""; f.level=d.upg==="new"?d.level:d.upg.split("-")[1]; f.byok="all"; return f; }
+  f.level=d.level||""; f.devices=Math.max(0,Math.round(Number(d.devices)||0))||"";
+  const byok=d.byok||S.meta.byokDefault||"all"; if(byok==="all") f.byok="all"; else if(byok==="some") f.byok=Math.round(Number(d.byokUnits))||"";
+  return f;
+}
+// Same owner, another location: its own stop and its own enrollment, pinned where it is and kept off today's route.
+async function enrollOtherLocations(id, v, others){
+  const a=S.accounts[id], made=[];
+  for(const o of (others||[])){
+    const line=String(o.addr||"").trim(); if(line.length<5) continue;
+    let place=null; try{ place=(await Promise.race([geocodeQuery(line,1), new Promise(r=>setTimeout(()=>r(null),6000))]))?.[0]||null; }catch(e){}
+    const parts=line.split(",").map(x=>x.trim());
+    const b={name:a.name, addr:place?.street||parts[0], city:place?.city||parts[1]||"", zip:place?.zip||(line.match(/\b\d{5}\b/)||[""])[0], phone:a.phone||"", contact:"", bizType:a.bizType||"",
+      list:"rep", origin:"rep", source:"other_location", discovery:{kind:"independent"}, manual:true, otherOf:id, importedAt:new Date().toISOString()};
+    if(place) b.pin={lat:+place.ll[0].toFixed(6), lon:+place.ll[1].toFixed(6)};
+    b.id=accountId(b); if(S.accounts[b.id]) b.id=b.id+"-"+uid().slice(0,4);
+    S={...S, accounts:{...S.accounts, [b.id]:b}};
+    const n=note(b.id), dv=Math.max(0,Math.round(Number(o.devices)||0))||"";
+    const ov={id:uid(), at:v.at, result:"optin", sub:"", gates:[], minutes:null, notes:`Same owner as ${nice(a.name)} (${[a.addr,a.city].filter(Boolean).join(", ")})`, discovery:{kind:"independent"}, via:"other_location", linked:id,
+      plan:v.plan, level:v.level, devices:v.upgrade?"":dv, kw:"", install:"", ...(v.upgrade?{upgrade:v.upgrade, byok:"all"}:v.byok?{byok:v.byok==="all"?"all":dv||v.byok}:{})};
+    n.visits.push(ov); startEnrollment(n, ov); n.participation=enrollEvents(ov, ov.discovery);
+    if(S.notes[id]?.dm) n.dm={...S.notes[id].dm};
+    try{ await Store.saveAccounts(); await Store.saveNote(b.id); }catch(e){ delete S.accounts[b.id]; delete S.notes[b.id]; toast("The other location wasn't saved."); continue; }
+    if(!_fmIds.includes(b.id)) _fmIds.push(b.id);
+    if(!place) toast("Other location saved. Couldn't find it on the map; drop its pin from the record.");
+    made.push(b.id);
+  }
+  if(made.length){ placeAllStops(); mapRefresh(); }
+  return made;
+}
 // Save one knock: the visit, the follow-up plan, and whether the rep was at the door (distance only, never a location).
 async function kcSave(){
   const id=KC.id, s=KC.step, d=KC.d, a=S.accounts[id];
@@ -6888,12 +7122,14 @@ async function kcSave(){
   const n=note(id);
   if(!a || a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
   if(SUBS[s] && !d.sub && ["location_issue","not_eligible"].includes(s)){ toast("Choose the reason first."); return; }
+  if(s==="optin"){ const miss=optinMissing(d); if(miss){ d.miss=miss[0]; kcRender(); toast(miss[1]); return; } }
   if(s==="followup" && d.kind==="confirmed" && (!d.when || d.when==="none" || !isClockTime(d.when.split("|")[1]))){ toast("Choose a dated time for the confirmed appointment."); return; }
   const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today, enroll:n.enroll?structuredClone(n.enroll):undefined, dm:n.dm?{...n.dm}:undefined};
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
-  if(s==="optin"){ v.level=d.level||""; v.devices=Math.max(0,Math.round(Number(d.devices)||0))||""; v.kw=""; v.install=d.install||""; if(d.install && isClockTime(d.installTime)) v.installTime=d.installTime; startEnrollment(n,v);
+  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && isClockTime(d.installTime)) v.installTime=d.installTime; startEnrollment(n,v);
+    before.participation=n.participation?.slice(); n.participation=[...(n.participation||[]), ...enrollEvents(v, v.discovery)];
     if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()}; }
   n.visits.push(v); n.today=false;
   let plan=null;
@@ -6908,14 +7144,18 @@ async function kcSave(){
   else if(n.ret && ["not_interested","location_issue","not_eligible","optin"].includes(s)) changeCommitment(n,"closed",null,v.id);
   commitmentWrites.add(id);
   try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
-  catch(e){ n.visits=before.visits; n.ret=before.ret; if(before.hist) n.commitmentHistory=before.hist; else delete n.commitmentHistory; n.today=before.today; if(before.enroll) n.enroll=before.enroll; else delete n.enroll; if(before.dm) n.dm=before.dm; else delete n.dm; toast("Not saved. Try again."); return; }
+  catch(e){ n.visits=before.visits; n.ret=before.ret; if(before.hist) n.commitmentHistory=before.hist; else delete n.commitmentHistory; n.today=before.today; if(before.enroll) n.enroll=before.enroll; else delete n.enroll; if(before.dm) n.dm=before.dm; else delete n.dm; if("participation" in before){ if(before.participation) n.participation=before.participation; else delete n.participation; } toast("Not saved. Try again."); return; }
   finally{ commitmentWrites.delete(id); }
+  if(s==="optin" && v.plan==="thermo" && d.byok && d.byok!==S.meta.byokDefault){ S.meta.byokDefault=d.byok; try{ await Store.saveMeta(); }catch(e){} } // remember the rep's usual BYOK answer
   if(KC.id!==id || KC.step!==s || KC.d!==d){ routeDrop(id); mapRefresh(); return; }
   haptic(18); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
   let extra="";
   if(s==="optin"){ const dv=Number(v.devices)||0, per=SUMMER_CREDIT[v.level], mo=todayStr().slice(0,7);
     const nMonth=Object.values(S.notes).filter(x=>(x.visits||[]).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;
-    extra=[dv?`${dv} thermostat${dv===1?"":"s"}${v.level?" at "+v.level+"%":""}`:"", dv&&per?`about $${dv*per}/yr for them`:"", nMonth<=1?"your first this month":`#${nMonth} this month`].filter(Boolean).join(" · "); }
+    const others=await enrollOtherLocations(id, v, d.others);
+    if(KC.id!==id) return;
+    if(others.length) before.others=others;
+    extra=[dv?`${dv} thermostat${dv===1?"":"s"}${v.level?" at "+v.level+"%":""}`:"", dv&&per?`about $${dv*per}/yr for them`:"", byokLabel(v.upgrade?{upgrade:v.upgrade}:{byok:v.byok}), others.length?`+${others.length} other location${others.length===1?"":"s"}`:"", nMonth<=1?"your first this month":`#${nMonth} this month`].filter(Boolean).join(" · "); }
   else if(s==="dm_absent"){ const t=dmTries(id); if(t>=2) extra=`${ordinal(t)} try without the decision-maker`; }
   KC.d={logged:v, before, plan:plan?(plan.time?fmtDate(plan.date)+" "+displayClock(plan.time):fmtDate(plan.date)):"", extra};
   KC.step="done"; kcRender();
@@ -6931,9 +7171,12 @@ async function kcUndo(){
   n.visits=b.visits; n.ret=b.ret; if(b.hist) n.commitmentHistory=b.hist; else delete n.commitmentHistory; n.today=b.today;
   if("enroll" in b){ if(b.enroll) n.enroll=b.enroll; else delete n.enroll; }
   if("dm" in b){ if(b.dm) n.dm=b.dm; else delete n.dm; }
+  if("participation" in b){ if(b.participation) n.participation=b.participation; else delete n.participation; }
   try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
   catch(e){ Object.assign(n,current); for(const k of Object.keys(n)) if(!Object.hasOwn(current,k)) delete n[k]; toast("Undo not saved. Try again."); return; }
   finally{ commitmentWrites.delete(id); }
+  for(const o of (b.others||[])) await deleteStop(o);
+  if(b.others?.length) placeAllStops();
   mapRefresh(); toast("Undone");
   if(KC.id===id && KC.d.logged?.id===logged.id){ KC.step="main"; KC.d={}; kcRender(); }
   if(UI.sheet?.account===id) UI.sheet.refresh?.();
@@ -6952,12 +7195,16 @@ function kcClick(e){
   if(k==="record"){ const id=KC.id; closeKnockCard(); return openAccount(id); }
   if(k==="equip"){ const id=KC.id; closeKnockCard(); return openEquip(id); }
   if(k==="out") return kcStart(KC.id, v);
-  if(["sub","when","ask","kind","again","method","level","devices"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v;
+  if(k==="logagain"){ UI.logAnother=KC.id; return kcRender(); }
+  if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
     if(k==="sub" && KC.step==="dm_absent" && !KC.d.askSet) KC.d.ask={owner_offsite:"owner",manager:"account holder",employee:"owner",left_info:"owner"}[v]||KC.d.ask; // who to ask for follows who you reached
     if(k==="ask") KC.d.askSet=true;
     return kcRender(); }
   if(k==="fullform"){ const id=KC.id; closeKnockCard(); return openVisit(id,{result:"optin"}); }
   if(k==="calledin"){ const id=KC.id; return advanceEnrollmentQuiet(id).then(()=>kcRender()); }
+  if(k==="tracked"){ const id=KC.id; return markTracked(id).then(()=>kcRender()); }
+  if(k==="addother"){ KC.d.others=[...(KC.d.others||[]), {addr:"", devices:""}]; kcRender(); return setTimeout(()=>KC.el?.querySelector(`[data-kc-o="addr"][data-i="${KC.d.others.length-1}"]`)?.focus(),50); }
+  if(k==="delother"){ KC.d.others=(KC.d.others||[]).filter((_,i)=>i!==+v); return kcRender(); }
   if(k==="installcal") return addInstallToCalendar(KC.id);
   if(k==="quickplan") return kcQuickPlan(+v||1);
   if(k==="nextbiz"){ const it=KC.d.doors?.[+v]?.item; if(!it) return; if(_fmMap) _fmMap.flyTo(it.ll, Math.max(_fmMap.getZoom(),17), {duration:.6}); return openBizCard(it); }
@@ -6981,7 +7228,9 @@ function kcClick(e){
   if(k==="spotadd"){ const s=KC.d.spot||{}, ll=KC.ll; closeKnockCard(); return openAccountForm(null,null,{lat:+ll[0].toFixed(6),lon:+ll[1].toFixed(6)},{fields:{addr:s.street||"",city:s.city||"",zip:s.zip||""}}); }
   if(k==="owner"){ const ll=KC.ll; closeKnockCard(); return openParcelAt(ll); }
 }
-document.addEventListener?.("input",e=>{ if(e.target?.matches?.("[data-kc-f]")){ const f=e.target.dataset.kcF; KC.d[f]=e.target.value; if(f==="devices") kcCreditTip(); }
+document.addEventListener?.("input",e=>{ if(e.target?.id==="f_name"){ const h=document.getElementById("ownHint"); if(h) h.textContent=ownHint(e.target.value); }
+  if(e.target?.matches?.("[data-kc-f]")){ const f=e.target.dataset.kcF; KC.d[f]=e.target.value; if(f==="devices") kcCreditTip(); }
+  if(e.target?.matches?.("[data-kc-o]")){ const o=KC.d.others?.[+e.target.dataset.i]; if(o) o[e.target.dataset.kcO]=e.target.value; }
   if(e.target?.matches?.("[data-kc-phone]")) KC.d.num=e.target.value; if(e.target?.matches?.("[data-kc-note]")) KC.d.notes=e.target.value; });
 document.addEventListener?.("change",e=>{ if(e.target?.matches?.("[data-kc-date]") && e.target.value){ KC.d.when=e.target.value+"|"; kcRender(); } else if(e.target?.matches?.("[data-kc-time]") && KC.d.when && KC.d.when!=="none"){ KC.d.when=KC.d.when.split("|")[0]+"|"+e.target.value; } });
 document.addEventListener?.("keydown",e=>{ if(e.key==="Escape" && KC.mode) closeKnockCard(); });
@@ -6989,10 +7238,11 @@ document.addEventListener?.("keydown",e=>{ if(e.key==="Escape" && KC.mode) close
 function kcRenderBiz(){
   const i=KC.biz, [color,glyph]=bizIconOf(i), hs=openStatusLine(i.hours), nx=hs.next;
   const dist=_gpsLast?geoDist(_gpsLast,i.ll):null;
-  const sub=esc(i.type||"Business")+(i.chain?" · Chain":" · Local")+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(i.addr?`<br>${esc([i.addr,i.city].filter(Boolean).join(", "))}`:"");
+  const own=ownershipOf({...i, listing:true}), sub=esc(i.type||"Business")+" · "+esc(own.t)+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(i.addr?`<br>${esc([i.addr,i.city].filter(Boolean).join(", "))}`:"");
   const heavy=energyHeavy(i.tags);
   kcShow(kcHead(glyph, color, i.name, sub, `<span class="kc-pill line">Not on list</span>`)+
     `${kcHoursHtml(hs.t, hs.tone)}${weekHoursHtml(i.hours)}
+    ${own.k!=="local"?`<div class="kc-tip own-${own.k}"><span><b>${esc(own.t)}.</b> ${esc(own.note)}</span></div>`:""}
     ${heavy?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(heavy)}. ${likelyRush(i.tags,new Date())?esc(likelyRush(i.tags,new Date()))+".":""}</span></div>`:""}
     ${kcDayButtons(nx, "bizday")}
     <button class="kc-save ghost" data-kc="addbiz">${kcSvg(KC_ICON.add,22)} Add to my list</button>

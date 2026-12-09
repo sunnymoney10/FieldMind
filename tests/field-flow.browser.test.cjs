@@ -53,8 +53,15 @@ test('enroll from the card, call it in, and delete a stop added by mistake witho
     await p.evaluate(()=>{ S.accounts.d={id:'d',name:'Dropped Pin Cafe',addr:'4 Fiction Ln',city:'Raleigh',list:'rep',origin:'rep',manual:true,pin:{lat:35.7803,lon:-78.6398}};
       note('d').brief={schemaVersion:2, profile:{owner:{status:'found',value:'Marisol Example'}}, decision:{route:'unknown'}}; placeAllStops(); openKnockCard('d'); });
     await p.getByRole('button',{name:'Enrolled'}).click();
+    // Required fields block: no level, no thermostats, no save.
+    await p.getByRole('button',{name:'Save enrollment'}).click();
+    await p.locator('.kc-q.kc-miss',{hasText:'Cycling level'}).waitFor();
+    assert.equal(await p.locator('.kc-done').count(),0);
     await p.getByRole('button',{name:/75%/}).click();
+    await p.getByRole('button',{name:'Save enrollment'}).click();
+    await p.locator('.kc-q.kc-miss',{hasText:'Thermostats'}).waitFor();
     await p.locator('.kc-c[data-kc="devices"][data-v="3"]').click();
+    assert.equal(await p.locator('.kc-c.on[data-kc="byok"]').textContent(),'All units','BYOK on every unit by default, no extra tap');
     assert.match(await p.locator('[data-kc-credit]').textContent(),/\$450 a year/);
     await p.locator('#kcDmName').click(); await p.keyboard.type('Mar');
     assert.equal(await p.inputValue('#kcDmName'),'Marisol Example'); assert.equal(await p.inputValue('#kcDmRole'),'Owner');
@@ -64,11 +71,18 @@ test('enroll from the card, call it in, and delete a stop added by mistake witho
     const n=await p.evaluate(()=>S.notes.d);
     assert.equal(n.visits[0].result,'optin'); assert.equal(n.visits[0].level,'75'); assert.equal(n.visits[0].devices,3);
     assert.equal(n.enroll.stage,'agreed'); assert.deepEqual([n.dm.name,n.dm.role],['Marisol Example','Owner']);
-    assert.match(await p.locator('.kc-done').textContent(),/3 thermostats at 75% · about \$450\/yr for them/);
+    assert.equal(n.enroll.byok,'all'); assert.deepEqual(n.participation.map(e=>e.kind),['new_enrollment','byok']);
+    assert.match(await p.locator('.kc-done').textContent(),/3 thermostats at 75% · about \$450\/yr for them · BYOK all units/);
     if(SHOTS) await p.waitForTimeout(400), await p.screenshot({path:SHOTS+'/flow-enrolled.png'});
     await p.getByRole('button',{name:'Called it in'}).click();
     await p.waitForFunction(()=>S.notes.d.enroll.stage==='submitted');
     await p.getByText('Submitted to Duke ✓').waitFor();
+    // The rep's own tracker (Itron) is its own step, and Today nags until it's done.
+    assert.ok(await p.evaluate(()=>glanceCard([],[]).includes('to log in your tracker')));
+    await p.getByRole('button',{name:'In my tracker'}).click();
+    await p.waitForFunction(()=>!!S.notes.d.enroll.tracked);
+    await p.getByText('In my tracker ✓').waitFor();
+    assert.ok(!(await p.evaluate(()=>glanceCard([],[]).includes('to log in your tracker'))));
     // Hit Enrolled by accident on a pin you just dropped: delete the stop right here.
     await p.getByRole('button',{name:'Delete stop'}).click();
     await p.locator('#modalYes').click();
@@ -77,6 +91,34 @@ test('enroll from the card, call it in, and delete a stop added by mistake witho
     // List stops can't be deleted from the card; only stops you added.
     await p.evaluate(()=>openKnockCard('b'));
     assert.equal(await p.locator('[data-kc="delstop"]').count(),0);
+    assert.deepEqual(errors,[]);
+  } finally { await b.close(); }
+});
+test('BYOK-only upgrade with the owner\'s other location in the same log: two enrollments, one off the route',async()=>{
+  const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const {p,errors}=await setup(b);
+    await p.route('https://nominatim.openstreetmap.org/**',r=>r.fulfill({contentType:'application/json',body:JSON.stringify([{lat:'35.2600',lon:'-77.6300',display_name:'9 Sample Rd, Pink Hill',address:{house_number:'9',road:'Sample Rd',town:'Pink Hill',postcode:'28572'}}])}));
+    await p.evaluate(()=>openKnockCard('a'));
+    await p.getByRole('button',{name:'Enrolled'}).click();
+    await p.getByRole('button',{name:'BYOK only'}).click();
+    await p.getByRole('button',{name:'Save enrollment'}).click();
+    await p.locator('.kc-q.kc-miss',{hasText:'What changed'}).waitFor();
+    await p.getByRole('button',{name:'30 → 50%'}).click();
+    await p.getByRole('button',{name:/Another location/}).click();
+    await p.locator('[data-kc-o="addr"]').fill('9 Sample Rd, Pink Hill');
+    await p.getByRole('button',{name:'Save enrollment'}).click();
+    await p.locator('.kc-done').waitFor();
+    const r=await p.evaluate(()=>{ const other=Object.values(S.accounts).find(x=>x.otherOf==='a'); return {e:S.notes.a.enroll, kinds:S.notes.a.participation.map(x=>x.kind), other, on:other&&S.notes[other.id], text:document.querySelector('.kc-done').parentElement.textContent}; });
+    assert.equal(r.e.upgrade,'30-50'); assert.equal(r.e.level,'50'); assert.equal(r.e.devices,'');
+    assert.deepEqual(r.kinds,['upgrade','byok']);
+    assert.ok(r.other,'the other location is its own stop'); assert.equal(r.other.addr,'9 Sample Rd'); assert.equal(r.other.city,'Pink Hill'); assert.deepEqual(r.other.pin,{lat:35.26,lon:-77.63});
+    assert.equal(r.on.visits[0].result,'optin'); assert.equal(r.on.enroll.upgrade,'30-50');
+    assert.match(r.text,/1 other location pinned and counted/);
+    assert.ok(!(await p.evaluate(()=>UI.mapRoute.ids.includes(Object.values(S.accounts).find(x=>x.otherOf==='a').id))),'kept off the route');
+    // Undo takes back both.
+    await p.getByRole('button',{name:'Undo'}).click();
+    await p.waitForFunction(()=>!S.notes.a.enroll && !Object.values(S.accounts).some(x=>x.otherOf==='a'));
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 });
