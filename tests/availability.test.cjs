@@ -38,7 +38,7 @@ test('rep-confirmed hours drive route filters through save, reload and time refr
     await p.waitForFunction(()=>note('studio').siteSchedule?.days?.mon?.open==='09:00');
     await p.reload();await p.waitForFunction(()=>S.accounts.studio);
     if(await p.locator('#sheet').isVisible()) await p.locator('#sheetBack').click();
-    await p.locator('[data-mode="list"]').click();
+    await p.locator('nav [data-tab="stops"]').click(); await p.locator('[data-act="stopsmore"]').click(); await p.locator('[data-mode="list"]').click(); // Plan a day lives under Stops → More
     await p.locator('[data-af="soon"]').click();
     assert.equal(await p.locator('#view [data-open]').count(),1);
     assert.equal(await p.locator('#view [data-open]').getAttribute('data-open'),'studio');
