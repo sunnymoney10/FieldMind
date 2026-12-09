@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path');const {chromium}=require('playwright
 const SHOTS=process.env.FIELDMIND_SHOTS||'';
 async function setup(b){
   const p=await b.newPage({viewport:{width:390,height:844}}), errors=[];
-  p.on('pageerror',e=>errors.push(e.message));
+  p.on('pageerror',e=>{ errors.push(e.message); console.error('[pageerror] '+e.stack); }); // the stack goes to the log so a failure in CI says where
   await p.route('**/*',r=>{const u=new URL(r.request().url());
     if(u.href==='https://fieldmind.test/')return r.fulfill({contentType:'text/html',body:fs.readFileSync(R+'index.html','utf8')});
     const v=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);if(v&&fs.existsSync(R+v[1]))return r.fulfill({contentType:v[1].endsWith('.js')?'text/javascript':'text/css',body:fs.readFileSync(R+v[1])});
