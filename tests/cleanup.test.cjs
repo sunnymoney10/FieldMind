@@ -24,3 +24,13 @@ test('just clear the route keeps every stop',async()=>{
   await a.run('clearRoute2("route")');
   assert.equal(Object.keys(a.run('S.accounts')).length,4); assert.equal(a.run('UI.mapRoute'),null);
 });
+
+test('opening a record leaves an empty contact; the stop still counts as unknocked, and a ZIP can be cleared',()=>{
+  const {app}=require('./harness.cjs'); const a=app();
+  a.run(`startReal(); S.accounts.r={id:'r',name:'Synthetic Cafe',addr:'1 Fiction Ln',zip:'27893',list:'rep',origin:'rep'};
+    S.accounts.i={id:'i',name:'Synthetic Shop',addr:'2 Fiction Ln',zip:'27893',list:'approved'};
+    S.accounts.k={id:'k',name:'Synthetic Gym',addr:'3 Fiction Ln',zip:'27893',list:'approved'};
+    note('r'); note('i'); S.notes.k={visits:[{id:'v',at:'2030-01-01T10:00:00Z',result:'dm_absent'}]};`);
+  assert.equal(a.run('untouched("r")'),true);
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(unknockedByZip())')),[['27893',['r','i']]]);
+});

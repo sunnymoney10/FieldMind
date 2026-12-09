@@ -128,7 +128,7 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-pill);padding:6px 12px;font-size:var(--fs-sm);white-space:nowrap;cursor:pointer}
 .act-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px;margin-top:12px}
-.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 2px;border-radius:12px;border:0;background:var(--surface);color:var(--accent-ink,var(--ink));font:600 12px var(--body);text-decoration:none;cursor:pointer;box-shadow:0 0 0 1px var(--line) inset}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 2px;border-radius:12px;border:0;background:var(--surface);color:var(--ink);font:600 12px var(--body);text-decoration:none;cursor:pointer;box-shadow:0 0 0 1px var(--line) inset}
 .act:active{transform:scale(.96)}.act svg{color:var(--accent,#FF3D8C)}
 .linkbtn{all:unset;cursor:pointer;color:var(--accent,#FF3D8C);font-weight:600;font-size:var(--fs-sm);padding:6px 0;display:inline-block}
 .card>.row2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.card>.row2:first-child{border-top:0;padding-top:2px}.card>.row2:last-child{padding-bottom:2px}.card>.row2>div:last-child{text-align:right;color:var(--muted)}
@@ -1045,6 +1045,10 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .sync-card .si-code{letter-spacing:.3em;text-align:center}
 .imp-rows summary{display:flex;flex-direction:column;gap:3px;list-style:none;cursor:pointer}.imp-rows summary::-webkit-details-marker{display:none}.imp-rows{width:100%}.imp-rows .inner{width:100%;margin-top:10px}.choice .fmi{color:var(--accent-text);margin-bottom:4px}
 .round-pair{display:flex;gap:8px}
+.hrows{display:flex;flex-direction:column;gap:10px}.hrow{background:var(--surface);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.hrow-t{display:flex;align-items:center;justify-content:space-between;gap:10px}.hrow-t b{font-size:var(--fs-lg)}.hrow-t select{width:auto;min-width:150px;min-height:44px}
+.hrow-c{display:flex;align-items:center;gap:8px}.hrow-c input{flex:1;min-width:0;min-height:44px}.hrow-c span{color:var(--muted)}.hrow-c[hidden]{display:none}
+@media (prefers-color-scheme: dark){.stops-next,.next-up:not(.quiet){background:#262B2E;box-shadow:inset 0 0 0 1px rgba(220,239,85,.18)}.stops-next .sc{background:#1C2022}}
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -2512,6 +2516,11 @@ function whenToGo(id, now=new Date()){
   const unknown=[status==="unknown"&&"hours", !r&&"business type", !(dm?.name)&&"who decides"].filter(Boolean);
   return {rows, unknown};
 }
+// Settled stops (enrolled, closed out) still keep hours you can fix.
+function doneHoursCard(id){
+  const wk=stopWeek(id), rows=wk?WEEK_GROUPS.map(([,t,list])=>{ const dh=dayHours(wk,list[0]); return `<div class="wtg"><span>${t}</span><b>${dh?dh.closed?"Closed":(dh.open?fmtHm(dh.open):"?")+" – "+fmtHm(dh.close):"Not known"}</b></div>`; }).join(""):"";
+  return `<div class="fof when"><div class="k">Hours</div>${rows||`<p class="small muted" style="margin:4px 0 0">Not known yet.</p>`}<button class="linkbtn" data-act="sitehours" data-id="${esc(id)}">${S.notes[id]?.siteSchedule?"Edit hours":"Add hours"}</button></div>`;
+}
 function whenToGoCard(id, extra=""){
   const w=whenToGo(id);
   return `<div class="fof when"><div class="k">When to go</div>${w.rows.map(x=>`<div class="wtg"><span>${esc(x.k)}</span><b class="${x.tone}">${esc(x.v)}</b></div>`).join("")}${extra}</div>`;
@@ -2890,7 +2899,7 @@ function viewInsightsBase(quality=""){
   <div class="igroup">
     ${irow("import","doc","Import a list",nStops?`${nStops} stop${nStops===1?"":"s"}`:"")}
     ${irow("dirpaste","copy","Paste a directory")}
-    ${unk?irow("cleanup","close","Clean up",`${unk} unknocked`):""}
+    ${nStops?irow("cleanup","close","Clean up",unk?`${unk} unknocked`:""):""}
     ${(n=>n?irow("fixsource","info","Missing source",`${n} stop${n===1?"":"s"}`):"")(unsourcedStops().length)}
   </div>
   <div class="igroup">
@@ -3597,7 +3606,7 @@ function accountBody(id){
   const schedule = n.siteSchedule, published = publishedHours(n);
   const source = safeHttpUrl(published?.link), useSource = safeHttpUrl(published?.extended_use_link);
   // Hours live inside When to go: one card says when the door is worth knocking.
-  const hoursLine = stopHoursLine(id,routeDay), hoursExtra = done ? "" : `${/confirm before driving/.test(hoursLine)?"":`<div class="wtg-h">${hoursLine}</div>`}${published?.value ? `<p class="small">${esc(published.value)} ${source ? `<a href="${esc(source)}" target="_blank" rel="noopener">Source</a>` : ""}</p>` : ""}${useSource ? `<p class="small"><a href="${esc(useSource)}" target="_blank" rel="noopener">Extended hours source</a></p>` : ""}${schedule?.details ? `<p class="small">${esc(schedule.details)}</p>` : ""}<button class="linkbtn" data-act="sitehours" data-id="${esc(id)}">Confirm hours</button>`;
+  const hoursLine = stopHoursLine(id,routeDay), hoursExtra = done ? "" : `${/confirm before driving/.test(hoursLine)?"":`<div class="wtg-h">${hoursLine}</div>`}${published?.value ? `<p class="small">${esc(published.value)} ${source ? `<a href="${esc(source)}" target="_blank" rel="noopener">Source</a>` : ""}</p>` : ""}${useSource ? `<p class="small"><a href="${esc(useSource)}" target="_blank" rel="noopener">Extended hours source</a></p>` : ""}${schedule?.details ? `<p class="small">${esc(schedule.details)}</p>` : ""}<button class="linkbtn" data-act="sitehours" data-id="${esc(id)}">${schedule?"Edit hours":"Add hours"}</button>`;
   // Deactivation lockout warning — shown prominently before any research content
   const deact=deactivationInfo(id);
   if(deact && !deact.eligible){
@@ -3614,7 +3623,7 @@ function accountBody(id){
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
   if(geoOf(id) && navigator.onLine!==false) setTimeout(()=>checkOutageFor(id),0);
-  h += `<div id="outageLine">${_outageById[id] && Date.now()-_outageById[id].at<5*60e3 ? _outageById[id].html : ""}</div>` + enrollCard(id) + existingCard(id) + (done?"":whenToGoCard(id, hoursExtra) + programCard());
+  h += `<div id="outageLine">${_outageById[id] && Date.now()-_outageById[id].at<5*60e3 ? _outageById[id].html : ""}</div>` + enrollCard(id) + existingCard(id) + (done?doneHoursCard(id):whenToGoCard(id, hoursExtra) + programCard());
   if(appr && !done && !(n.dm?.name && !n.enroll)) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst && !done) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   const tabs=[["overview","Overview"],["business","Business"],["energy","Energy"],["notes","Notes"]];
@@ -4030,51 +4039,64 @@ function openEvidence(id, evId){
 }
 
 /* ---- Confirm operating hours and event use ---- */
+// Hours the way people say them: weekdays, Saturday, Sunday, each a common window or custom.
+// A day left blank is unknown, never closed.
+const HOUR_PRESETS=[["","Not known"],["closed","Closed"],["07:00-17:00","7 AM – 5 PM"],["08:00-15:00","8 AM – 3 PM"],["08:00-17:00","8 AM – 5 PM"],["09:00-17:00","9 AM – 5 PM"],["10:00-18:00","10 AM – 6 PM"],["11:00-21:00","11 AM – 9 PM"],["custom","Custom…"]];
+const WEEK_GROUPS=[["wk","Mon – Fri",["mon","tue","wed","thu","fri"]],["sat","Saturday",["sat"]],["sun","Sunday",["sun"]]];
+const DAY_NAMES={mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday",sun:"Sunday"};
+function hoursValueOf(d){ if(!d) return {v:""}; if(d.close===null) return {v:"closed"}; const k=(d.open||"")+"-"+(d.close||""); return {v:HOUR_PRESETS.some(p=>p[0]===k)?k:"custom", open:d.open||"", close:d.close||""}; }
+function hoursRowHtml(key,label,d){
+  const hv=hoursValueOf(d), ids=key==="wk"?["siteOpen","siteClose"]:["siteOpen_"+key,"siteClose_"+key];
+  return `<div class="hrow" data-hrow="${key}"><div class="hrow-t"><b>${esc(label)}</b><select data-hp="${key}" aria-label="${esc(label)} hours">${HOUR_PRESETS.map(([v,t])=>`<option value="${v}" ${v===hv.v?"selected":""}>${t}</option>`).join("")}</select></div>
+    <div class="hrow-c" ${hv.v==="closed"?"hidden":""}><input id="${ids[0]}" data-ho="${key}" type="time" value="${esc(hv.open||"")}" aria-label="${esc(label)} opens"><span>to</span><input id="${ids[1]}" data-hc="${key}" type="time" value="${esc(hv.close||"")}" aria-label="${esc(label)} closes"></div></div>`;
+}
 function openSiteHours(id){
   const current = note(id).siteSchedule || {};
-  const draftDays = {...current.days};
-  const visitDate = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
-  let day = WEEKDAYS[new Date(visitDate+"T12:00:00").getDay()];
+  const days = {...current.days};
+  const same = list => list.every(d=>JSON.stringify(days[d]||null)===JSON.stringify(days[list[0]]||null));
+  let daily = !WEEK_GROUPS.every(([,,list])=>same(list));
   let saving = false;
   const options = (items, selected) => Object.entries(items).map(([value, label]) =>
     `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
-  const dailyFields = () => {
-    const d = draftDays[day];
-    return `<div class="row" style="gap:12px"><div class="field" style="flex:1;min-width:0"><label for="siteOpen">Opens</label><input id="siteOpen" type="time" value="${esc(d?.open||"")}"></div>
-      <div class="field" style="flex:1;min-width:0"><label for="siteClose">Closes</label><input id="siteClose" type="time" value="${esc(d?.close || "")}"></div></div>
-      <span class="hint">Split or unsure hours? Leave Opens blank.</span>
-      <label><input id="siteClosed" type="checkbox" ${d?.close === null ? "checked" : ""}> Closed all day</label>
-      <div class="field"><label for="siteOccupancy">Anyone inside during event hours?</label><select id="siteOccupancy">${options({"":"Unknown",empty:"Limited or no overlap, then empty",occupied:"Customers or staff may be present",varies:"Varies"}, d?.occupancy)}</select></div>`;
-  };
-  openSheet("Confirm hours and use", () => `<form class="stack" onsubmit="return false">
-    <div class="field"><label for="siteWeekday">Business day</label><select id="siteWeekday">${options({sun:"Sunday",mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday"}, day)}</select></div>
-    <div id="siteDaily" class="stack">${dailyFields()}</div>
+  const occ = Object.values(days).find(d=>d?.occupancy)?.occupancy || "";
+  const rows = () => daily ? Object.entries(DAY_NAMES).map(([d,t])=>hoursRowHtml(d,t,days[d])).join("") : WEEK_GROUPS.map(([k,t,list])=>hoursRowHtml(k,t,days[list[0]])).join("");
+  openSheet("Hours", () => `<form class="stack" onsubmit="return false">
+    <div id="hoursRows" class="hrows">${rows()}</div>
+    <button class="linkbtn" data-act="hoursdaily">${daily?"Group weekdays again":"Different hours by day?"}</button>
+    <div class="field"><label for="siteOccupancy">Anyone inside during event hours?</label><select id="siteOccupancy">${options({"":"Not known",empty:"Mostly empty then",occupied:"Customers or staff there",varies:"Varies"}, occ)}</select></div>
     <details class="fold" ${current.special||current.cooling||current.details?"open":""}><summary>After-hours use, cooling, exceptions</summary><div class="inner stack">
-    <div class="field"><label for="siteSpecial">After-hours or seasonal use</label><select id="siteSpecial">${options({"":"Unknown",none:"Business confirmed no extended use",events:"After-hours events",camps:"Summer camps",both:"After-hours events and summer camps",variable:"Other or variable extended hours"}, current.special)}</select></div>
-    <div class="field"><label for="siteCooling">After-hours cooling</label><select id="siteCooling">${options({"":"Unknown",runs:"AC stays running after closing",pre_cool:"Keeps AC on because pre-cooling can't be scheduled",neither:"Neither reported"}, current.cooling)}</select></div>
-    <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="For example, camps through August or karaoke on Friday nights">${esc(current.details || "")}</textarea></div></div></details>
-  </form>`, `<button class="btn primary" data-act="savesitehours">Save</button>`, {back:()=>openAccount(id)});
-  function captureDay(){
-    const time = $("#siteClose").value, opening=$("#siteOpen").value;
-    const occupancy = $("#siteOccupancy").value;
-    if($("#siteClosed").checked) draftDays[day] = {close:null};
-    else if(time || opening || occupancy) draftDays[day] = {...(time ? {close:time} : {}), ...(opening?{open:opening}:{}), occupancy};
-    else delete draftDays[day];
+    <div class="field"><label for="siteSpecial">After-hours or seasonal use</label><select id="siteSpecial">${options({"":"Not known",none:"No extended use",events:"After-hours events",camps:"Summer camps",both:"Events and summer camps",variable:"Other or variable"}, current.special)}</select></div>
+    <div class="field"><label for="siteCooling">After-hours cooling</label><select id="siteCooling">${options({"":"Not known",runs:"AC stays running after closing",pre_cool:"AC left on; can't schedule pre-cooling",neither:"Neither"}, current.cooling)}</select></div>
+    <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="Camps through August, karaoke Fridays">${esc(current.details || "")}</textarea></div></div></details>
+  </form>`, `<button class="btn primary" data-act="savesitehours">Save hours</button>`, {back:()=>openAccount(id)});
+  // Read the rows on screen into days.
+  function capture(){
+    const read = key => { const sel=document.querySelector(`[data-hp="${key}"]`); if(!sel) return undefined; if(sel.value==="closed") return {close:null};
+      const o=document.querySelector(`[data-ho="${key}"]`)?.value||"", c=document.querySelector(`[data-hc="${key}"]`)?.value||"";
+      return o||c ? {...(o?{open:o}:{}),...(c?{close:c}:{})} : null; };
+    if(daily) Object.keys(DAY_NAMES).forEach(d=>{ const v=read(d); if(v===undefined) return; if(v) days[d]=v; else delete days[d]; });
+    else WEEK_GROUPS.forEach(([k,,list])=>{ const v=read(k); if(v===undefined) return; list.forEach(d=>{ if(v) days[d]={...v}; else delete days[d]; }); });
   }
-  UI.changeSiteDay = value => {
-    captureDay();
-    day = value;
-    $("#siteDaily").innerHTML = dailyFields();
+  UI.hoursDaily = () => { capture(); daily=!daily; UI.sheet.refresh(); };
+  UI.hoursPreset = (key, v) => {
+    const row=document.querySelector(`[data-hrow="${key}"]`); if(!row) return;
+    row.querySelector(".hrow-c").hidden = v==="closed";
+    if(v && v!=="closed" && v!=="custom"){ const [o,c]=v.split("-"); row.querySelector("[data-ho]").value=o; row.querySelector("[data-hc]").value=c; }
+    if(v==="") { row.querySelector("[data-ho]").value=""; row.querySelector("[data-hc]").value=""; }
+    if(v==="custom") row.querySelector("[data-ho]").focus();
   };
   UI.saveSiteHours = async () => {
     if(saving) return;
-    captureDay();
+    capture();
+    const occupancy=$("#siteOccupancy").value;
+    for(const d of Object.keys(days)){ if(days[d] && days[d].close!==null){ if(occupancy) days[d].occupancy=occupancy; else delete days[d].occupancy; } }
     const n = note(id), previous = n.siteSchedule;
-    n.siteSchedule = {observedAt:new Date().toISOString(),source:"Business report",days:draftDays, special:$("#siteSpecial").value, cooling:$("#siteCooling").value, details:$("#siteDetails").value.trim()};
+    n.siteSchedule = {observedAt:new Date().toISOString(),source:"Business report",days:{...days}, special:$("#siteSpecial").value, cooling:$("#siteCooling").value, details:$("#siteDetails").value.trim()};
     saving = true;
     try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
-    catch(error){ if(previous) n.siteSchedule = previous; else delete n.siteSchedule; return; }
+    catch(error){ if(previous) n.siteSchedule = previous; else delete n.siteSchedule; toast("Not saved. Try again."); return; }
     finally{ saving = false; }
+    toast("Hours saved");
     openAccount(id);
   };
 }
@@ -4840,6 +4862,7 @@ document.addEventListener("click", async e => {
   else if(act==="routeclear") clearRoute();
   else if(act==="routeclear2") clearRoute2(b.dataset.v);
   else if(act==="cleanup") openCleanup();
+  else if(act==="cleanupzip") cleanupZip(b.dataset.v);
   else if(act==="stopsmore") openSheet("More", ()=>{ const now=new Date(), today=todayStr(now), need=routeHoursResearch(availabilityIds(activeRouteIds(today),UI.availabilityFilter||"all",now),today,now).length;
       return `<div class="choice-list"><button class="choice" data-mode="list">${fmIcon("calendar",22)}<b>Plan a day by hours</b><span>Pick a date; stops ranked by when they're open</span></button><button class="choice" data-act="prep">${fmIcon("layers",22)}<b>Prepare territory</b><span>Set stops aside before a route</span></button><button class="choice" data-act="centers">${fmIcon("building",22)}<b>Shopping centers</b><span>Find the centers on your list</span></button>${need?`<button class="choice" data-act="reqhours">${fmIcon("clock",22)}<b>Copy hours research request</b><span>${need} stop${need===1?"":"s"} without known hours</span></button>`:""}</div>`; }, "");
   else if(act==="acclear"){ UI.areaCode=null; mapRefresh(); render(); }
@@ -4957,6 +4980,7 @@ document.addEventListener("click", async e => {
   else if(act==="editacct") openAccountForm(id);
   else if(act==="sitehours") openSiteHours(id);
   else if(act==="savesitehours") UI.saveSiteHours();
+  else if(act==="hoursdaily") UI.hoursDaily?.();
   else if(act==="visit") openVisit(id);
   else if(act==="evidence") openEvidence(id);
   else if(act==="editev") openEvidence(id, b.dataset.ev);
@@ -5044,7 +5068,8 @@ document.addEventListener("change", async e => {
   if(e.target.id==="monthSel"){ UI.month=e.target.value; render(); }
   if(e.target.id==="availabilityFilter"){UI.availabilityFilter=e.target.value;render();}
   if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; saveUiState(); render(); }
-  if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
+  if(e.target.dataset?.hp) UI.hoursPreset?.(e.target.dataset.hp, e.target.value);
+  if((e.target.dataset?.ho||e.target.dataset?.hc) && e.target.value){ const sel=document.querySelector(`[data-hp="${e.target.dataset.ho||e.target.dataset.hc}"]`); const row=e.target.closest(".hrow"); if(sel && row){ const k=row.querySelector("[data-ho]").value+"-"+row.querySelector("[data-hc]").value; sel.value=HOUR_PRESETS.some(p=>p[0]===k)?k:"custom"; } }
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_rate"){ const v=Number(e.target.value); if(v>0){ S.meta.payRate=v; await Store.saveMeta().catch(()=>{}); render(); } }
@@ -5811,7 +5836,7 @@ function retSummary(id){
   const r=S.notes[id]?.ret; if(!r?.date) return "";
   const how=r.method==="call"?"Call":r.method==="text"?"Text":r.method==="stop_by"?"Stop by":"Follow up";
   const when=r.date===todayStr()?"Today":fmtDate(r.date);
-  return `<div class="fof ${r.date<todayStr()?"attn":""}"><div class="k">Next follow-up</div><div class="q">${esc(when)}${r.time?" at "+esc(r.time):""} · ${esc(how)}${r.reason?` · ${esc(r.reason)}`:""}</div>
+  return `<div class="fof ${r.date<todayStr()?"attn":""}"><div class="k">Next follow-up</div><div class="q">${esc(when)}${r.time?" at "+esc(isClockTime(r.time)?displayClock(r.time):r.time):""} · ${esc(how)}${r.reason?` · ${esc(r.reason)}`:""}</div>
     <div class="row" style="margin-top:8px"><button class="btn" data-act="completeret" data-id="${esc(id)}" aria-label="Mark follow-up done">Done</button><button class="btn" data-act="retics" data-id="${esc(id)}">Add to calendar</button><button class="btn" data-act="printlabel" data-kind="followup" data-id="${esc(id)}">Print label</button><button class="btn ghost" data-act="editplan" data-id="${esc(id)}">Change</button></div></div>`;
 }
 function enrollCard(id){
@@ -5948,10 +5973,20 @@ async function setRouteMode(m){ S.meta.routeMode=m==="beacon"?"beacon":"exact"; 
 function routeSnapshot(){ return UI.mapRoute ? {...UI.mapRoute, ids:UI.mapRoute.ids.slice()} : null; }
 function restoreRoute(snap){ UI.mapRoute=snap?{...snap, ids:snap.ids.filter(id=>S.accounts[id])}:null; if(UI.mapRoute && !UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); mapRefresh(); }
 // A stop you added (from the map, a ZIP or a route) and never did anything with: no visit, enrollment, go-back, contact or note.
+// No work of yours on it: no visit, commitment, enrollment, contact or note. (Opening a record leaves an empty contact; that doesn't count.)
+function noWorkOn(id){
+  const n=S.notes[id]; if(!n) return true;
+  const dm=n.dm||{};
+  return !(n.visits||[]).length && !n.enroll && !n.ret && !(dm.name||dm.role||dm.best) && !n.existing && !(n.evidence||[]).some(e=>e.basis==="observed") && !String(n.text||n.notes||n.note||"").trim() && !n.siteSchedule;
+}
 function untouched(id){
-  const a=S.accounts[id], n=S.notes[id]; if(!a || a.origin!=="rep" && a.list!=="rep") return false;
-  if(!n) return true;
-  return !(n.visits||[]).length && !n.enroll && !n.ret && !n.dm && !n.today && !n.existing && !(n.evidence||[]).some(e=>e.basis==="observed") && !String(n.text||n.notes||n.note||"").trim();
+  const a=S.accounts[id]; if(!a || a.origin!=="rep" && a.list!=="rep") return false;
+  return noWorkOn(id);
+}
+// Unknocked stops by ZIP, any source: for when your area changes.
+function unknockedByZip(){
+  const by={}; for(const id of Object.keys(S.accounts)){ if(!noWorkOn(id)) continue; const z=String(S.accounts[id].zip||"").slice(0,5)||"No ZIP"; (by[z]=by[z]||[]).push(id); }
+  return Object.entries(by).sort((a,b)=>b[1].length-a[1].length);
 }
 function untouchedStops(ids){ return (ids||Object.keys(S.accounts)).filter(untouched); }
 // Remove stops, with a snapshot so Undo puts every one back exactly.
@@ -5982,10 +6017,14 @@ async function clearRoute2(v){
 }
 // Clean up the whole list: every stop you added and never knocked.
 function openCleanup(){
-  const ids=untouchedStops();
-  if(!ids.length){ toast("Nothing to clean up. Every stop you added has a visit or a note."); return; }
-  openSheet("Clean up", ()=>`<div class="choice-list"><button class="choice" data-act="cleanupgo"><b>Remove ${ids.length} unknocked stop${ids.length===1?"":"s"}</b><span>Ones you added from the map, a ZIP or a route, with no visit or notes. Your imported list and everything you knocked stay.</span></button></div>`);
+  openSheet("Clean up", ()=>{ const ids=untouchedStops(), zips=unknockedByZip();
+    if(!ids.length && !zips.length) return `<p class="muted">Nothing to clean up. Every stop has a visit or a note.</p>`;
+    return `<div class="choice-list">${ids.length?`<button class="choice" data-act="cleanupgo">${fmIcon("close",22)}<b>Remove ${ids.length} you added and never knocked</b><span>From the map, a ZIP or a route. Your imported list stays.</span></button>`:""}</div>
+    ${zips.length?`<h3 class="h-sub" style="margin:18px 0 8px">Or clear an area</h3><p class="small muted" style="margin:0 0 8px">Every unknocked stop in a ZIP, imported ones too. Anything you knocked, saved hours or notes on stays.</p><div class="choice-list">${zips.slice(0,12).map(([z,l])=>`<button class="choice" data-act="cleanupzip" data-v="${esc(z)}">${fmIcon("pin",22)}<b>${esc(z)}</b><span>${l.length} unknocked</span></button>`).join("")}</div>`:""}`; }, "");
 }
+async function cleanupZip(z){ const ids=(unknockedByZip().find(([k])=>k===z)||[,[]])[1]; if(!ids.length) return;
+  if(!(await ask(`Remove ${ids.length} stops in ${z}?`,"Only ones with no visit, contact or notes. Undo brings them back."))) return;
+  dismissSheet(); const undo=await removeStops(ids); render(); mapRefresh(); toast(`${ids.length} removed from ${z}`, {label:"Undo", fn:undo}); }
 async function cleanupGo(){ const ids=untouchedStops(); dismissSheet(); const undo=await removeStops(ids); render(); mapRefresh(); toast(`${ids.length} removed`, {label:"Undo", fn:undo}); }
 function removeFromRoute(id, quiet){
   const snap=routeSnapshot(); if(!snap || !snap.ids.includes(id)) return;
@@ -6789,14 +6828,15 @@ function openStatusLine(h, now=new Date()){
   if(nx.k===0 && nx.openNow){ const left=(+nx.close.slice(0,2)*60+ +nx.close.slice(3))-(now.getHours()*60+now.getMinutes());
     return {t:`Open · Closes ${fmtHm(nx.close)}`, tone:left<=60?"warn":"good", next:nx}; }
   if(nx.k===0) return nx.open ? {t:`Closed · Opens ${fmtHm(nx.open)} today`,tone:"warn",next:nx} : {t:`Opening time unknown · Closes ${fmtHm(nx.close)}`,tone:"",next:null};
-  return {t:`Closed ${dh&&!dh.closed?"for today":"today"} · Open ${dayWord(nx.k,nx.date)} ${span}`, tone:"bad", next:nx};
+  if(!dh) return {t:`Today's hours not known · ${dayWord(nx.k,nx.date)} ${span}`, tone:"", next:nx};
+  return {t:`Closed ${!dh.closed?"for today":"today"} · Open ${dayWord(nx.k,nx.date)} ${span}`, tone:"bad", next:nx};
 }
-function weekHoursHtml(h){
+function weekHoursHtml(h, id){
   if(!h) return "";
   const today=new Date().getDay(), rows=[1,2,3,4,5,6,0].map(i=>{ const d=WEEKDAYS[i], dh=dayHours(h,d);
     const v=!dh?"Not listed":dh.closed?"Closed":`${dh.open?fmtHm(dh.open):"?"} – ${fmtHm(dh.close)}`;
     return `<tr${i===today?' class="on"':""}><th>${d[0].toUpperCase()+d.slice(1)}</th><td>${esc(v)}</td></tr>`; }).join("");
-  return `<details class="kc-week"><summary>Hours this week</summary><table>${rows}</table></details>`;
+  return `<details class="kc-week"><summary>Hours this week</summary><table>${rows}</table>${id?`<button class="linkbtn" data-act="sitehours" data-id="${esc(id)}">Edit hours</button>`:""}</details>`;
 }
 // Does a place fit "open at 1 PM" / "closes by 3" on the chosen day? "yes", "no" or "unknown" (no posted hours).
 function hoursFit(h, f, now=new Date()){
@@ -7898,7 +7938,7 @@ function kcRenderStop(){
     const tip=stopInsight(id);
     const hl=String(hours.label).split(" · ")[0], unknownHrs=/unknown|conflict/i.test(hl), wk=stopWeek(id), hs=wk&&openStatusLine(wk);
     const pos=(UI.mapRoute?.ids||[]).indexOf(id)+1, planned=Object.entries(S.meta.planned||{}).find(([d,ids])=>ids.includes(id));
-    body=`${hs&&hs.t!=="Hours not listed"?kcHoursHtml(hs.t, hs.tone)+weekHoursHtml(wk):kcHoursHtml(unknownHrs?"Hours not known yet":hl, unknownHrs?"muted":hours.rank>=4?"bad":hours.rank<=1?"good":"")}
+    body=`${hs&&hs.t!=="Hours not listed"?kcHoursHtml(hs.t, hs.tone)+weekHoursHtml(wk, id):kcHoursHtml(unknownHrs?"Hours not known yet":hl, unknownHrs?"muted":hours.rank>=4?"bad":hours.rank<=1?"good":"")}
       ${(o=>o&&o.k!=="local"&&!o.fromRep?`<div class="kc-tip own-${o.k}"><span><b>${esc(o.t)}.</b> ${esc(o.note)}</span></div>`:"")(ownershipOf(a))}
       ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(tip)}</span></div>`:""}
       ${isInstalled(id)?equipHtml(id,true):""}
