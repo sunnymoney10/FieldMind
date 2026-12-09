@@ -452,11 +452,11 @@ test('Duke outage feed rows parse, stale rows drop, nearby outages sum',()=>{
 });
 
 test('city utilities and co-ops mean Duke programs do not apply',()=>{
-  const a=app();
-  assert.equal(a.run('servedByFrom(["City of Sampletown"],[]).duke'),false);
-  assert.equal(a.run('servedByFrom([],["Sample EMC"]).kind'),'cooperative');
-  assert.equal(a.run('servedByFrom([],[]).duke'),null,'no local utility mapped: unknown, not a yes');
-  assert.match(a.run('servedLine(servedByFrom(["City of Sampletown"],[]))'),/not a Duke customer/);
+  const a=app(), src=`[{id:"city",status:"ok",claims:[{name:"City of Sampletown",kind:"municipal"}]},{id:"coop",status:"ok",claims:[]},{id:"retail",status:"ok",claims:[]}]`;
+  assert.equal(a.run(`reconcileUtilityClaims(${src},"Duke Energy Progress").duke`),false);
+  assert.equal(a.run(`reconcileUtilityClaims([{id:"coop",status:"ok",claims:[{name:"Sample EMC",kind:"cooperative"}]}],"Duke Energy Progress").candidates[0].kinds[0]`),'cooperative');
+  assert.equal(a.run(`reconcileUtilityClaims([{id:"a",status:"ok",claims:[]}],"Duke Energy Progress").duke`),null,'no local utility mapped: unknown, not a yes');
+  assert.match(a.run(`servedLine(reconcileUtilityClaims(${src},"Duke Energy Progress"))`),/outside Duke Energy Progress campaign/);
 });
 
 test('shopping-center tenant status puts commitments ahead of visits',()=>{
