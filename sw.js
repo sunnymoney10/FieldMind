@@ -4,7 +4,7 @@
    fonts, icons) and the public-domain USGS and NC OneMap aerial photos are kept in a separate, capped cache.
    Everything else cross-origin (geocoding, research, account sync, and tile.openstreetmap.org, whose policy
    doesn't allow offline use) passes straight through and is never stored. */
-const CACHE = "fieldmind-shell-v26";
+const CACHE = "fieldmind-shell-v27";
 const MAP_CACHE = "fieldmind-map-v1";
 // Which cross-origin map requests may be kept, and how many of each (oldest go first).
 const MAP_RULES = [
