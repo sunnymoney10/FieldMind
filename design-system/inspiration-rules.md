@@ -43,5 +43,5 @@ The playbook measured a style: frosted glass, dot-matrix hero numbers, near-mono
 
 - **Motion:** count-up on live numbers, a spring on the dock, and swipe follow-through. All of it respects Reduce Motion.
 - **Map as the home surface:** glass sheets that fold to a header (done), and route progress drawn on the map (done: worked stops checked on a solid walked line, the next stop pulsing like the logo's beacon).
-- **Data views:** thin, almost colorless lines with one citron point. These are for week and month trends on You.
+- **Data views:** thin, almost colorless lines with one citron point. These are for week and month trends on You (done: Weeks or Months on You, the current point pulsing like the beacon).
 - **Staging** for a public case study: our own device photos, synthetic data and grain. It goes on a separate page, never in the app.

@@ -1419,14 +1419,12 @@ html body .trend-h em{font:500 13px var(--body);font-style:normal;color:var(--mu
 html body .trend svg{width:100%;height:84px;display:block;overflow:visible}
 html body .trend-line{fill:none;stroke:var(--ink);stroke-opacity:.7;stroke-width:1.5;vector-effect:non-scaling-stroke}
 html body .trend-grid{stroke:var(--line-strong);stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
-html body .trend-dot{fill:var(--ink)}
 html body .trend-drop{stroke:var(--ink);stroke-opacity:.35;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
-html body .trend-now{fill:var(--citron);stroke:rgba(220,239,85,.35);stroke-width:8}
 html body .trend-f{display:flex;align-items:baseline;justify-content:space-between;font:500 12px var(--body);color:var(--muted);margin-top:6px}
 html body .trend-f b{font:900 26px/1 var(--dot);color:var(--ink)}
 @media (prefers-reduced-motion: reduce){ html body nav.tabs button,html body .btn,html body .round-btn{transition:none!important} html body nav.tabs button:active,html body .btn:active{transform:none} }
 /* numerical style: every count, value and time in Doto, sized so the dots stay legible */
-html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted,html body .trend-h em{font-family:var(--dot)!important;font-weight:900!important;font-size:17px!important;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted{font-family:var(--dot)!important;font-weight:900!important;font-size:17px!important;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 html body .goal-bar b{font:900 20px/1 var(--dot)!important}
 html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--dot)!important;font-weight:900!important;font-size:13px!important;line-height:1!important}
 html body .kc-c[data-kc="devices"],html body .kc-num{font-family:var(--dot)!important;font-weight:900!important;font-size:20px!important}
@@ -1451,6 +1449,24 @@ html body .fm-rprog{display:flex;gap:3px;margin:8px 0 10px}
 html body .fm-rprog i{flex:1;height:5px;border-radius:3px;background:var(--line-strong,rgba(28,32,34,.18))}
 html body .fm-rprog i.on{background:var(--ink)}
 html body .fm-rprog i.now{background:#DCEF55;box-shadow:inset 0 0 0 1px rgba(28,32,34,.35)}
+
+/* ---- You: trend range and the goal as a card (ceiling, Dec 2026) ---- */
+html body .trend-h{align-items:flex-start!important}
+html body .trend-h>div:first-child{display:flex;flex-direction:column;gap:2px}
+html body .trend-h em .num{font:900 15px/1 var(--dot);color:var(--ink)}
+html body .trend-seg{display:flex;background:var(--surface-2);border-radius:999px;padding:3px;gap:2px}
+html body .trend-seg button{min-height:32px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:600 13px var(--body);cursor:pointer}
+html body .trend-seg button[aria-pressed="true"]{background:var(--act);color:var(--act-ink)}
+html body .goal-bar{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--lift-sm);padding:14px 18px!important;margin:12px 0!important;gap:14px!important}
+html body .goal-bar .meter i{background:var(--citron)!important;box-shadow:inset 0 0 0 1px rgba(28,32,34,.18)}
+html body .trend-plot{position:relative}
+html body .trend-dot,html body .trend-now{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+html body .trend-dot{width:5px;height:5px;background:var(--ink)}
+html body .trend-now{width:12px;height:12px;background:var(--citron);box-shadow:0 0 0 1px rgba(28,32,34,.25)}
+html body .trend-beacon{position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--citron);opacity:0;pointer-events:none}
+
+@media (prefers-reduced-motion:no-preference){ html body .trend-beacon{animation:fm-beacon 2.4s cubic-bezier(.2,.6,.3,1) infinite} html body .trend-beacon.b2{animation-delay:1.2s} }
+@media (prefers-reduced-motion:reduce){ html body .trend-beacon{opacity:.6;transform:scale(1.8)} html body .trend-beacon.b2{display:none} }
 /* RDL-LAYER-END */
 </style>
 <body>
@@ -3311,20 +3327,31 @@ function weekTrend(weeks=8, now=new Date()){
   for(const v of allVisits()){ const t=new Date(v.at); if(!(t>=start)) continue; const i=Math.floor((new Date(t.getFullYear(),t.getMonth(),t.getDate())-start)/(7*864e5)); if(i<0||i>=weeks) continue; doors[i]++; if(v.result==="optin") enrolled[i]++; }
   return {doors, enrolled, start:todayStr(start)};
 }
+// Months: the last six calendar months, this one included.
+function monthTrend(months=6, now=new Date()){
+  const doors=Array(months).fill(0), enrolled=Array(months).fill(0), y0=now.getFullYear(), m0=now.getMonth();
+  for(const v of allVisits()){ const t=new Date(v.at); const i=months-1-((y0-t.getFullYear())*12+(m0-t.getMonth())); if(!(i>=0&&i<months)) continue; doors[i]++; if(v.result==="optin") enrolled[i]++; }
+  return {doors, enrolled};
+}
 function weekTrendHtml(){
-  const {doors,enrolled}=weekTrend(), weeks=doors.filter(Boolean).length; if(weeks<2) return "";
+  const month=UI.trendMode==="month";
+  const {doors,enrolled}=month?monthTrend():weekTrend(), weeks=doors.filter(Boolean).length;
+  if(weeks<2 && !month) return "";
   const W=320, H=84, pad=10, max=Math.max(...doors,1), x=i=>pad+i*(W-2*pad)/(doors.length-1), y=n=>H-pad-(n/max)*(H-2*pad-14);
   const pts=doors.map((n,i)=>[x(i),y(n)]);
   let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`; // smooth curve through the points (Catmull-Rom as cubic Béziers)
   for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2;
     d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
-  const last=pts.at(-1), n=doors.at(-1), e=enrolled.reduce((a,b)=>a+b,0);
-  return `<div class="card trend" role="img" aria-label="Doors per week, last 8 weeks: ${doors.join(", ")}. This week ${n}.">
-    <div class="trend-h"><span>Doors per week</span><em>${e} enrolled in 8 weeks</em></div>
+  const last=pts.at(-1), n=doors.at(-1), e=enrolled.reduce((a,b)=>a+b,0), unit=month?"month":"week", span=month?"6 months":"8 weeks";
+  const seg=(v,t)=>`<button type="button" data-act="trendmode" data-v="${v}" aria-pressed="${(v==="month")===month}">${t}</button>`;
+  return `<div class="card trend">
+    <div class="trend-h"><div><span>Doors per ${unit}</span><em>${numify(`${e} enrolled in ${span}`)}</em></div><div class="trend-seg" role="group" aria-label="Trend range">${seg("week","Weeks")}${seg("month","Months")}</div></div>
+    <div class="trend-plot" role="img" aria-label="Doors per ${unit}, last ${span}: ${doors.join(", ")}. This ${unit} ${n}.">
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${[0.33,0.66].map(f=>`<line x1="${pad}" x2="${W-pad}" y1="${(H-pad-f*(H-2*pad-14)).toFixed(1)}" y2="${(H-pad-f*(H-2*pad-14)).toFixed(1)}" class="trend-grid"/>`).join("")}
-      <path d="${d}" class="trend-line"/>${pts.slice(0,-1).map(([a,b])=>`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="2.5" class="trend-dot"/>`).join("")}
-      <line x1="${last[0].toFixed(1)}" x2="${last[0].toFixed(1)}" y1="${(last[1]+10).toFixed(1)}" y2="${H}" class="trend-drop"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="9" class="trend-now"/></svg>
-    <div class="trend-f"><span>8 weeks ago</span><b>${n}</b><span>this week</span></div></div>`;
+      <path d="${d}" class="trend-line"/>
+      <line x1="${last[0].toFixed(1)}" x2="${last[0].toFixed(1)}" y1="${(last[1]+10).toFixed(1)}" y2="${H}" class="trend-drop"/></svg>
+    ${pts.map(([a,b],i)=>{ const at=`left:${(a/W*100).toFixed(2)}%;top:${(b/H*100).toFixed(2)}%`; return i<pts.length-1?`<i class="trend-dot" style="${at}"></i>`:`<i class="trend-now" style="${at}"><i class="trend-beacon"></i><i class="trend-beacon b2"></i></i>`; }).join("")}
+    </div><div class="trend-f"><span>${span} ago</span><b>${n}</b><span>this ${unit}</span></div></div>`;
 }
 // Live numbers count up when you open a page (once per visit, not on every refresh). Skipped with Reduce Motion and in automated browsers.
 let _countKey="";
@@ -5360,6 +5387,7 @@ document.addEventListener("click", async e => {
   else if(act==="areakind") saveAreaKind(id, b.dataset.v);
   else if(act==="areasave") saveAreaKind(id);
   else if(act==="pockets"){ dismissSheet(); setTab("route"); UI.mapPanel="areas"; setTimeout(()=>{ try{ buildOverlays(); }catch(e){} },300); }
+  else if(act==="trendmode"){ UI.trendMode=b.dataset.v==="month"?"month":"week"; render(); }
   else if(act==="acclear"){ UI.areaCode=null; mapRefresh(); render(); }
   else if(act==="acset"){ UI.q=""; UI.filter="all"; setAreaCode(b.dataset.v); render(); }
   else if(act==="stopsreset"){ UI.q=""; UI.filter="all"; render(); }
