@@ -23,13 +23,13 @@ test('You shows doors per week for 8 weeks, hidden until there are two weeks to 
   assert.deepEqual(t.doors,[0,0,0,0,0,0,1,2],'weeks start Monday; this week holds Mon and Tue, last week holds the 2nd; older visits fall off');
   assert.deepEqual(t.enrolled,[0,0,0,0,0,0,0,1]);
 });
-test('the trend switches to the last six months; words stay in the interface face',()=>{
+test('the trend switches to the last six months; a sentence stays in the interface face',()=>{
   const a=app(); a.run(`startReal();`);
   [['x','2030-01-08T10:00:00','optin'],['y','2029-12-07T10:00:00','dm_absent'],['z','2029-12-02T10:00:00','dm_absent'],['w','2029-06-01T10:00:00','dm_absent']].forEach(([id,at,result])=>a.run(`S.accounts['${id}']={id:'${id}',name:'Synthetic ${id}',addr:'1 Fiction Ln'}; S.notes['${id}']={visits:[{id:'v${id}',at:'${at}',result:'${result}'}]};`));
   assert.equal(a.run(`monthTrend(6, new Date('2030-01-09T12:00:00')).doors.join()`),'0,0,0,0,2,1','this month last; June 2029 falls outside six months');
   a.run(`UI.trendMode='month'`); const h=a.run(`weekTrendHtml()`);
   assert.match(h,/Doors per month/); assert.match(h,/data-v="month" aria-pressed="true"/);
-  assert.match(h,/<em><span class="num">\d+<\/span> enrolled in <span class="num">6<\/span> months<\/em>/);
+  assert.match(h,/<em>\d+ enrolled in 6 months<\/em>/,'digits inside a sentence stay in the interface face');
 });
 test('numbers count up only once per page visit, and never with Reduce Motion or in automated browsers',()=>{
   const a=app(); const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');

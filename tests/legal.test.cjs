@@ -25,5 +25,11 @@ test('Terms keep the independence, safety, records and messaging lines',()=>{
 });
 test('no outside studio names in the app or the design docs',()=>{
   const files=['index.html','AGENTS.md',...fs.readdirSync(path.join(R,'design-system')).filter(f=>f.endsWith('.md')).map(f=>'design-system/'+f)];
-  for(const f of files) assert.doesNotMatch(read(f),/rondesignlab|ron design lab/i,f);
+  for(const f of files) assert.doesNotMatch(read(f),/rondesignlab|ron design lab|vexto|mhattrix|higgsfield|\bMy Notes\b/i,f);
+});
+test('live numbers use our own FieldMind Dots, with a real license file and a decimal point that is one round dot',()=>{
+  const html=read('index.html'); assert.doesNotMatch(html,/Doto/);
+  assert.match(html,/--dot:"FieldMind Dots", "Urbanist"/,'words inside a number fall back to the interface face');
+  assert.ok(fs.existsSync(path.join(R,'vendor/fonts/fieldmind-dots.woff2'))); assert.match(read('vendor/fonts/LICENSE-fieldmind-dots.txt'),/SIL Open Font License/);
+  assert.match(read('design-system/numerals-build.py'),/SPECIAL = \{"\.": \[\(0\.5, 0\.5, 1\.3\)\]/,'the decimal point is a single larger dot on the baseline');
 });
