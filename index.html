@@ -1360,6 +1360,30 @@ html body .list .item:last-child{border-bottom:0!important}
 html body .list .item .t{font:600 16px var(--body)!important}
 html body .stripe{width:10px!important;height:10px!important;flex:0 0 10px!important;align-self:center!important;border-radius:50%!important;background:var(--line-strong)!important}
 html body .stripe.good{background:#2BB673!important}html body .stripe.bad{background:var(--pink)!important}html body .stripe.info,html body .stripe.accent{background:var(--citron)!important;box-shadow:0 0 0 1px rgba(0,0,0,.18)}html body .stripe.warn{background:#F2A93B!important}
+/* loop 8: first run, empty states, map card, sign-in */
+html body .first-run{margin:14px 0 14px!important;padding:26px 22px 22px!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift)!important;background:radial-gradient(120% 70% at 100% 0%,rgba(220,239,85,.35),transparent 60%),var(--surface)!important;position:relative;overflow:hidden}
+html body .fr-mark{display:flex;width:64px;height:64px;border-radius:50%;background:var(--act);color:var(--pink);align-items:center;justify-content:center;margin-bottom:18px}
+html body .fr-mark svg{width:40px;height:40px}
+html body .first-run h2{font:600 30px/1.05 var(--display)!important;letter-spacing:-.035em;margin:0 0 10px!important}
+html body .first-run p{font:500 15px/1.45 var(--body)!important}
+html body .first-run-b .btn{min-height:54px!important}
+html body .empty{margin:14px 0!important;padding:34px 22px 26px!important;background:var(--surface)!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;font:500 15px/1.45 var(--body)!important;color:var(--muted)!important;display:flex;flex-direction:column;align-items:center;gap:14px}
+html body .empty::before{content:"";width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,var(--citron) 0 7px,transparent 8px),var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+html body .empty.small{padding:14px!important;box-shadow:none!important;background:transparent!important}
+html body .empty.small::before{display:none}
+html body .fm-card{border-radius:var(--r-lg)!important;padding:20px 18px 18px!important;box-shadow:var(--lift)!important;background:var(--surface)!important;color:var(--ink)!important}
+html body .fm-card-t{font:600 22px/1.1 var(--display)!important;letter-spacing:-.03em;margin-bottom:6px}
+html body .fm-card-s{font:500 14px/1.45 var(--body)!important;color:var(--muted)!important}
+html body .fm-card-b{gap:8px!important;flex-wrap:wrap}
+html body .fm-card-b button,html body .fm-card-b a{min-height:48px!important;border-radius:999px!important;background:var(--surface-2)!important;border:0!important;color:var(--ink)!important;font:600 14px var(--body)!important}
+html body .fm-card-b .pri{flex-basis:100%!important;background:var(--act)!important;color:var(--act-ink)!important}
+html body .sync-card{border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;padding:18px 16px!important}
+html body .sync-card input[type=email],html body .sync-card .si-code{padding:0 16px!important;background:var(--surface-2)!important;border-radius:16px!important}
+html body .search-empty,html body .sec-empty{margin:14px 0!important;padding:34px 22px 26px!important;background:var(--surface)!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;font:500 15px/1.45 var(--body)!important;color:var(--muted)!important;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+html body .search-empty p{margin:0!important}
+html body .search-empty::before,html body .sec-empty::before{content:"";width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,var(--citron) 0 7px,transparent 8px),var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+html body .fm-card{--ink:inherit;--muted:inherit;--surface-2:inherit}
+@media (prefers-color-scheme: dark){ html body .first-run{background:radial-gradient(120% 70% at 100% 0%,rgba(220,239,85,.12),transparent 60%),var(--surface)!important} }
 /* RDL-LAYER-END */
 </style>
 <body>
@@ -2729,7 +2753,7 @@ function siriLink(){ return typeof location!=="undefined" ? location.origin+loca
 /* ============ Example workspace (not saved) ============ */
 function firstRun(){
   if(!Store.ready) return `<div class="empty" role="status">Loading your list…</div>`;
-  return `<div class="first-run"><h2>Add your first stops</h2><p>Import your approved or MIMO list, or add a business you're standing in front of. Only names, addresses and contact holds are kept.</p><div class="first-run-b"><button class="btn primary" data-act="import">Import a list</button><button class="btn" data-act="add">Add a business</button></div></div>`;
+  return `<div class="first-run"><span class="fr-mark" aria-hidden="true"><svg viewBox="0 0 120 120"><path d="M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 60 79 74 74 76 66 C 78 57 68 52 61 57 C 55 61 46 58 47 50" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="48" r="9" fill="#DCEF55"/></svg></span><h2>Add your first stops</h2><p>Import your approved or MIMO list, or add a business you're standing in front of. Only names, addresses and contact holds are kept.</p><div class="first-run-b"><button class="btn primary" data-act="import">Import a list</button><button class="btn" data-act="add">Add a business</button></div></div>`;
 }
 // The app starts empty. Real stops come from an imported list or "Add business"; there is no built-in sample data.
 function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false}; }
