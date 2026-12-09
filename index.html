@@ -8844,7 +8844,7 @@ function kcClick(e){
   if(k==="calledin"){ const id=KC.id; return advanceEnrollmentQuiet(id).then(()=>kcRender()); }
   if(k==="routeoff"){ removeFromRoute(KC.id); return kcRender(); }
   if(k==="tracked"){ const id=KC.id; return markTracked(id).then(()=>kcRender()); }
-  if(k==="addother"){ KC.d.others=[...(KC.d.others||[]), {addr:"", devices:""}]; kcRender(); return setTimeout(()=>KC.el?.querySelector(`[data-kc-o="addr"][data-i="${KC.d.others.length-1}"]`)?.focus(),50); }
+  if(k==="addother"){ KC.d.others=[...(KC.d.others||[]), {addr:"", devices:""}]; const i=KC.d.others.length-1; kcRender(); return setTimeout(()=>KC.el?.querySelector(`[data-kc-o="addr"][data-i="${i}"]`)?.focus(),50); } // the index is taken now: if Save lands first, KC.d has no others
   if(k==="delother"){ KC.d.others=(KC.d.others||[]).filter((_,i)=>i!==+v); return kcRender(); }
   if(k==="installcal") return addInstallToCalendar(KC.id);
   if(k==="quickplan") return kcQuickPlan(+v||1);

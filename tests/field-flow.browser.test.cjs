@@ -123,3 +123,15 @@ test('BYOK-only upgrade with the owner\'s other location in the same log: two en
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 });
+test('saving right after "+ Another location" (before its field takes focus) throws nothing',async()=>{
+  const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const {p,errors}=await setup(b);
+    await p.evaluate(()=>openKnockCard('a'));
+    await p.getByRole('button',{name:'Enrolled'}).click();
+    // Same tick: add the location, then replace the card state the way a finished save does.
+    await p.evaluate(()=>{ document.querySelector('[data-kc="addother"]').click(); KC.d={logged:null}; });
+    await p.waitForTimeout(150);
+    assert.deepEqual(errors,[]);
+  } finally { await b.close(); }
+});
