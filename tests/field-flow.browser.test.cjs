@@ -36,7 +36,7 @@ test('after a knock: the next doors on this strip, a one-tap return, and the rou
     if(SHOTS) await p.waitForTimeout(400), await p.screenshot({path:SHOTS+'/flow-done.png'});
     const doors=await p.locator('.kc-nx').allTextContents();
     assert.match(doors[0],/Unlisted Bakery.*not on your list/); assert.match(doors[1],/Sample Deli/); assert.match(doors[2],/Example Cleaners/);
-    assert.match(doors[3],/Faraway Tire.*Next on your route/,'the route stop is offered, but after the strip');
+    assert.match(doors[3],/Faraway Tire.*Next beacon, when this strip is done/,'the route stop is offered, but after the strip');
     await p.getByRole('button',{name:'Tomorrow'}).click();
     const tomorrow=await p.evaluate(()=>addDays(todayStr(),1));
     await p.waitForFunction(t=>S.notes.a.ret?.date===t, tomorrow);

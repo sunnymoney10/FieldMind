@@ -475,6 +475,11 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .kc-enr{display:flex;flex-direction:column;gap:8px;margin-top:6px}.kc-enr .kc-ds{text-align:center}
 .kc-row3{display:flex;gap:8px}.kc-row3 .kc-a{flex:1}
 .kc-del{color:var(--bad,#B3261E)}
+.seg.route-mode button{display:flex;flex-direction:column;gap:2px;padding:8px}.seg.route-mode button span{font-weight:500;font-size:12px}
+.re-list{list-style:none;margin:0;padding:0}.re-list li{display:grid;grid-template-columns:24px 1fr 40px 40px;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.re-n{font-weight:700;color:var(--muted);text-align:center}.re-t{border:0;background:none;text-align:left;padding:4px 0;color:inherit;display:flex;flex-direction:column}.re-t small{color:var(--muted)}
+.re-b{border:0;background:var(--surface-2);border-radius:10px;height:36px;font-size:15px;color:inherit}
+.kc-onroute .kc-linkbtn{margin-left:auto;border:0;background:none;color:var(--accent);font-weight:600;padding:4px 0}
 .kind-own{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kc-miss{color:var(--danger,#C62828)!important}
 .kc-other{display:flex;gap:8px;align-items:center;margin-top:8px}.kc-other .kc-two{flex:1}
@@ -4240,6 +4245,11 @@ document.addEventListener("click", async e => {
   else if(act==="import") openImport();
   else if(act==="mapsearch") mapSearchFor(UI.q);
   else if(act==="enrollnext") advanceEnrollment(id);
+  else if(act==="routemode"){ setRouteMode(b.dataset.v).then(()=>{ UI.sheet?.refresh?.(); mapRefresh(); toast(b.dataset.v==="beacon"?"Beacons: work the strip around each stop":"Route: hit exactly these stops"); }); }
+  else if(act==="routeclear") clearRoute();
+  else if(act==="routeunadd") routeUnadd();
+  else if(act==="routeoff"){ removeFromRoute(id); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet(); }
+  else if(act==="routeup"){ const ids=UI.mapRoute?.ids||[], i=ids.indexOf(id); if(i>0){ [ids[i-1],ids[i]]=[ids[i],ids[i-1]]; saveRoute(); mapRefresh(); UI.sheet?.refresh?.(); } }
   else if(act==="enrolltracked") markTracked(id).then(()=>{ if(UI.sheet) openAccount(id); else render(); });
   else if(act==="savecredit") saveCreditCheck(id);
   else if(act==="equip") openEquip(id);
@@ -5152,11 +5162,45 @@ function routeDrop(id){
   r.ids.splice(i,1); saveRoute();
   if(!r.ids.length){ UI.mapRoute=null; saveRoute(); toast("Route complete."); }
 }
-function saveRoute(){ S.meta.route = UI.mapRoute ? {date:todayStr(), ids:UI.mapRoute.ids.slice()} : null; Store.saveMeta().catch(()=>{}); }
+function saveRoute(){ S.meta.route = UI.mapRoute ? {date:todayStr(), ids:UI.mapRoute.ids.slice(), ...(UI.mapRoute.added?.length?{added:UI.mapRoute.added.filter(id=>S.accounts[id])}:{})} : null; Store.saveMeta().catch(()=>{}); }
+// Route: hit exactly these stops. Beacons: each stop is a beacon; work the strip around it, then go on to the next.
+function routeMode(){ return S.meta.routeMode==="exact" ? "exact" : "beacon"; } // beacons by default: it's how a list gets worked
+async function setRouteMode(m){ S.meta.routeMode=m==="beacon"?"beacon":"exact"; try{ await Store.saveMeta(); }catch(e){} }
+// Take stops off, clear it all, or undo: a route made by accident is one tap from gone.
+function routeSnapshot(){ return UI.mapRoute ? {...UI.mapRoute, ids:UI.mapRoute.ids.slice()} : null; }
+function restoreRoute(snap){ UI.mapRoute=snap?{...snap, ids:snap.ids.filter(id=>S.accounts[id])}:null; if(UI.mapRoute && !UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); mapRefresh(); }
+function clearRoute(){
+  const snap=routeSnapshot(); if(!snap) return;
+  UI.mapRoute=null; saveRoute(); mapRefresh(); if(UI.sheet?.route) closeSheet();
+  toast(`Route cleared · ${snap.ids.length} stop${snap.ids.length===1?"":"s"}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+}
+function removeFromRoute(id, quiet){
+  const snap=routeSnapshot(); if(!snap || !snap.ids.includes(id)) return;
+  UI.mapRoute.ids=UI.mapRoute.ids.filter(x=>x!==id); if(!UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); mapRefresh();
+  if(!quiet) toast(`Off the route · ${nice(S.accounts[id]?.name||"")}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+}
+// Businesses a route put on the list that haven't been touched since (no visit, no note): safe to take back off.
+function routeUntouchedAdds(){ return (UI.mapRoute?.added||[]).filter(id=>S.accounts[id] && !(S.notes[id]?.visits||[]).length && !S.notes[id]?.ret && !S.notes[id]?.brief); }
+async function routeUnadd(){
+  const ids=routeUntouchedAdds(); if(!ids.length) return;
+  const snap=routeSnapshot(), accts=Object.fromEntries(ids.map(id=>[id,S.accounts[id]])), notes=Object.fromEntries(ids.filter(id=>S.notes[id]).map(id=>[id,S.notes[id]]));
+  await removeAdded(ids); if(UI.mapRoute){ UI.mapRoute.ids=UI.mapRoute.ids.filter(id=>!ids.includes(id)); UI.mapRoute.added=[]; if(!UI.mapRoute.ids.length) UI.mapRoute=null; }
+  saveRoute(); placeAllStops(); mapRefresh(); drawBizPins(); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet();
+  toast(`${ids.length} taken off your list`, {label:"Undo", fn:async()=>{ S={...S, accounts:{...S.accounts, ...accts}}; Object.assign(S.notes, notes); try{ await Store.saveAccounts(); for(const id of Object.keys(notes)) await Store.saveNote(id); }catch(e){} for(const id of ids) if(!_fmIds.includes(id)) _fmIds.push(id); restoreRoute(snap); placeAllStops(); }});
+}
+function openRouteEdit(){
+  const body=()=>{ const ids=UI.mapRoute?.ids||[], m=routeMode();
+    return `<div class="stack">
+    <div class="seg route-mode" role="group" aria-label="How to work it"><button class="${m==="exact"?"on":""}" data-act="routemode" data-v="exact" aria-pressed="${m==="exact"}"><b>Route</b><span>Hit exactly these stops</span></button><button class="${m==="beacon"?"on":""}" data-act="routemode" data-v="beacon" aria-pressed="${m==="beacon"}"><b>Beacons</b><span>Work the strip around each, then the next</span></button></div>
+    ${(n=>n?`<button class="btn" data-act="routeunadd">Also take the ${n} business${n===1?"":"es"} this route added off your list</button>`:"")(routeUntouchedAdds().length)}
+    ${ids.length?`<ol class="re-list">${ids.map((id,i)=>`<li><span class="re-n">${i+1}</span><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id]?.name||""))}</b><small>${esc([S.accounts[id]?.addr,S.accounts[id]?.city].filter(Boolean).join(", "))}</small></button>${i?`<button class="re-b" data-act="routeup" data-id="${esc(id)}" aria-label="Move up">↑</button>`:"<span></span>"}<button class="re-b" data-act="routeoff" data-id="${esc(id)}" aria-label="Remove ${esc(nice(S.accounts[id]?.name||""))} from the route">✕</button></li>`).join("")}</ol>`:`<p class="muted">No stops on today's route.</p>`}
+    </div>`; };
+  openSheet(`Today's route · ${(UI.mapRoute?.ids||[]).length} stops`, body, UI.mapRoute?.ids?.length?`<button class="btn danger" data-act="routeclear">Clear route</button><button class="btn primary" data-act="closesheet">Done</button>`:"", {route:true});
+}
 function loadRoute(){
   const r=S.meta.route, today=todayStr(), planned=(S.meta.planned||{})[today]||[];
   const ids=[...new Set([...(r && r.date===today ? r.ids : []), ...planned])];
-  UI.mapRoute = ids.length ? {ids:ids.filter(id=>S.accounts[id] && !visitedToday(id))} : null;
+  UI.mapRoute = ids.length ? {ids:ids.filter(id=>S.accounts[id] && !visitedToday(id)), ...(r?.date===today && r.added?{added:r.added}:{})} : null;
   if(planned.length || Object.keys(S.meta.planned||{}).some(d=>d<today)){ // a planned day has arrived: it becomes today's route
     S.meta.planned=Object.fromEntries(Object.entries(S.meta.planned||{}).filter(([d])=>d>today));
     if(UI.mapRoute?.ids.length) saveRoute(); else Store.saveMeta().catch(()=>{});
@@ -5270,7 +5314,7 @@ function buildOverlays(){
     <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic(_gpsWatch&&_gpsFollow?FMI.locate.replace('<path ','<path fill="currentColor" '):FMI.locate)}</button>`, "fm-toolbar");
   tb.querySelector('[data-tool="layers"]').addEventListener("click",()=>{ UI.mapPanel = ["layers","areas","installs"].includes(UI.mapPanel)?null:"layers"; buildOverlays(); });
   tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(UI.locState==="denied"){ openLocationHelp(); return; } _gpsFollow=true; if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); buildOverlays(); });
-  tb.querySelector('[data-tool="route"]').addEventListener("click",()=>{ if(UI.mapRoute?.ids?.length){ UI.mapRoute=null; saveRoute(); mapRefresh(); } else { _startGPS(); planMapRoute(); } });
+  tb.querySelector('[data-tool="route"]').addEventListener("click",()=>{ if(UI.mapRoute?.ids?.length){ openRouteEdit(); } else { _startGPS(); planMapRoute(); } });
 
   // Areas panel
   if(UI.mapPanel==="installs"){
@@ -5372,10 +5416,13 @@ function buildOverlays(){
   } else if(routing){
     const r=UI.mapRoute, id=r.ids[0], a=S.accounts[id], ll=geoOf(id);
     const dist=_gpsLast&&ll ? geoDist(_gpsLast,ll) : null, left=pathMiles(_gpsLast, r.ids.map(geoOf).filter(Boolean));
-    const c=_overlay(`<div class="fm-card-k">Next · 1 of ${r.ids.length}${r.of>r.ids.length?` (nearest of ${r.of})`:""}${dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:""} · ${left<10?left.toFixed(1):Math.round(left)} mi route</div>
+    const beacon=routeMode()==="beacon", around=beacon?stripAround(id).length:0;
+    const c=_overlay(`<div class="fm-card-k">${beacon?"Beacon":"Next"} · 1 of ${r.ids.length}${r.of>r.ids.length?` (nearest of ${r.of})`:""}${dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:""} · ${left<10?left.toFixed(1):Math.round(left)} mi route</div>
       <div class="fm-card-t">${esc(a?.name||"")}</div><div class="fm-card-s">${esc([a?.addr,a?.city].filter(Boolean).join(", "))} · ${esc(stopHours(id).label)}</div>
-      <div class="fm-card-b"><a class="pri" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">Navigate</a><button data-r="here">I'm here</button><button data-r="skip">Skip</button></div>`, "fm-card");
-    c.querySelector('[data-r="here"]').addEventListener("click",()=>{ _fmMap.setView(ll, Math.max(_fmMap.getZoom(),17)); setTimeout(()=>_pinLayers[id]?.openPopup(),250); });
+      ${beacon&&around?`<div class="fm-card-s">${around} more door${around===1?"":"s"} on this strip</div>`:""}
+      <div class="fm-card-b"><a class="pri" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">Navigate</a><button data-r="here">${beacon?"Work the strip":"I'm here"}</button><button data-r="skip">Skip</button><button data-r="edit">Edit</button></div>`, "fm-card");
+    c.querySelector('[data-r="edit"]').addEventListener("click",()=>openRouteEdit());
+    c.querySelector('[data-r="here"]').addEventListener("click",()=>{ _fmMap.setView(ll, Math.max(_fmMap.getZoom(),17)); if(beacon && !bizPinsOn()){ S.meta.showBizPins=true; Store.saveMeta().catch(()=>{}); drawBizPins(); } setTimeout(()=>openKnockCard(id),250); });
     c.querySelector('[data-r="skip"]').addEventListener("click",()=>{ r.ids.push(r.ids.shift()); saveRoute(); mapRefresh(); });
   } else {
     let rem=0, vt=0, en=0;
@@ -5530,6 +5577,11 @@ function buildSearch(host){
         const hit=places.find(p=>p.area && p.ring && (p.name||p.city||"").toLowerCase().replace(/^(city|town|village) of /,"")===head);
         if(hit){ show(""); setMapSearch(false); placeChosen(hit); return; }
       }
+      const num=addressNumber(q);
+      if(num && places.length){ // a typed street address goes straight there: no list to pick from
+        const c=_fmMap?.getCenter(), at=c?[c.lat,c.lng]:null, has=p=>(p.street||"").startsWith(num+" ")?0:1;
+        const best=places.filter(p=>!p.area).sort((a,b)=>has(a)-has(b) || (at?geoDist(at,a.ll)-geoDist(at,b.ll):0))[0];
+        if(best){ show(""); setMapSearch(false); dropSearchPin(best); setTimeout(()=>_searchPin?.openPopup(),350); return; } }
       if(!places.length && fallbackBiz){
         let pq={...fallbackBiz};
         if(!pq.where){ // "star beauty world clinton nc 28328": the last words may be the place
@@ -5662,6 +5714,7 @@ function nearestStop(ll, maxMiles=0.04){ // ~200 ft
   for(const id of Object.keys(S.accounts)){ const g=geoOf(id); if(!g) continue; const d=geoDist(g,ll); if(d<=bd){ bd=d; best=id; } }
   return best;
 }
+function addressNumber(q){ const m=String(q||"").trim().match(/^(\d{1,6})[a-z]?\s+[a-z0-9]/i); return m && !/^\d{5}$/.test(String(q).trim()) ? m[1] : ""; }
 function dropSearchPin(p){
   if(!_fmMap || !p) return;
   clearSearchPin(); _gpsFollow=false;
@@ -5682,7 +5735,9 @@ function dropSearchPin(p){
       else openAccountForm(null, null, {lat:p.ll[0], lon:p.ll[1]}, {fields:{name:p.name||"", addr:p.street||"", city:p.city||"", zip:p.zip||""}});
     }));
   });
-  _fmMap.setView(p.ll, 18);
+  // Go straight there. A zoom still animating (keyboard closing, an earlier fly) can swallow a setView, so check and land again.
+  _fmMap.stop?.(); _fmMap.setView(p.ll, 18, {animate:false});
+  setTimeout(()=>{ if(_fmMap && _searchPin && (_fmMap.getZoom()<17 || geoDist([_fmMap.getCenter().lat,_fmMap.getCenter().lng], p.ll)>0.05)) _fmMap.setView(p.ll, 18, {animate:false}); }, 400);
   setTimeout(()=>_searchPin?.openPopup(), 250);
 }
 
@@ -6302,7 +6357,7 @@ async function routeBizList(route=true){
   if(!ok.length){ toast("Those are all on hold, enrolled or already visited today."); return; }
   const prevRoute=UI.mapRoute?{...UI.mapRoute, ids:UI.mapRoute.ids.slice()}:null, prevPlan=plannedFor(date).slice();
   let n;
-  if(!k){ const ids=orderForDay([...new Set([...(UI.mapRoute?.ids||[]), ...ok])], date); UI.mapRoute={ids, of:ids.length}; saveRoute(); n=ids.length; }
+  if(!k){ const ids=orderForDay([...new Set([...(UI.mapRoute?.ids||[]), ...ok])], date); UI.mapRoute={ids, of:ids.length, added:[...new Set([...(UI.mapRoute?.added||[]), ...res.added])]}; saveRoute(); n=ids.length; }
   else { const ids=orderForDay([...new Set([...prevPlan, ...ok])], date); await setPlanned(date, ids); n=ids.length; }
   UI.biz=null; clearArea(); mapRefresh(); drawBizPins();
   if(!k && UI.mapRoute?.ids.length) _fmMap.fitBounds(L.latLngBounds(UI.mapRoute.ids.map(geoOf).filter(Boolean).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
@@ -7009,7 +7064,8 @@ function kcDoneHtml(id){
   return `<div class="kc-done"><div class="kc-check">${kcSvg(FMI.check,34)}</div><div class="kc-dt">${esc(KC_OUT[v?.result]?.t||OUTCOMES[v?.result]?.label||"Logged")}</div>${KC.d.plan?`<div class="kc-ds">Back ${esc(KC.d.plan)}</div>`:""}${KC.d.extra?`<div class="kc-ds">${esc(KC.d.extra)}</div>`:""}</div>
     ${enroll}
     ${needsPlan?`<div class="kc-q">No return set. Come back</div><div class="kc-chips">${[["1","Tomorrow"],["3","In 3 days"],["7","Next week"]].map(([k,t])=>`<button class="kc-c" data-kc="quickplan" data-v="${k}">${t}</button>`).join("")}</div>`:""}
-    ${doors.length||rt?`<div class="kc-nexts"><div class="kc-nk">Next door</div>${doors.map(row).join("")}${rt?`<button class="kc-nx route" data-kc="next" data-v="${esc(rt.id)}"><span class="kc-nxt"><b>${ROUTE_ICON} ${esc(rt.name)}</b><span>Next on your route · ${esc(far(rt.mi))}</span></span>${kcSvg(FMI.chev,18)}</button>`:""}</div>`:`<div class="kc-tip"><span>Nothing else open nearby. Search the map for the next block.</span></div>`}
+    ${doors.length||rt?(()=>{ const exact=routeMode()==="exact", rtb=rt?`<button class="kc-nx route" data-kc="next" data-v="${esc(rt.id)}"><span class="kc-nxt"><b>${ROUTE_ICON} ${esc(rt.name)}</b><span>${exact?"Next on your route":doors.some(x=>x.mi<=0.25)?"Next beacon, when this strip is done":"Next beacon"} · ${esc(far(rt.mi))}</span></span>${kcSvg(FMI.chev,18)}</button>`:"";
+      return exact&&rt?`<div class="kc-nexts"><div class="kc-nk">Next on your route</div>${rtb}${doors.length?`<div class="kc-nk">Also here</div>${doors.map(row).join("")}`:""}</div>`:`<div class="kc-nexts"><div class="kc-nk">Next door</div>${doors.map(row).join("")}${rtb}</div>`; })():`<div class="kc-tip"><span>Nothing else open nearby. Search the map for the next block.</span></div>`}
     <div class="kc-row">${a?.origin==="rep"?`<button class="kc-back" data-kc="delstop">Delete stop</button>`:""}<button class="kc-back" data-kc="undo">Undo</button><button class="kc-save ghost" data-kc="close">Done</button></div>`;
 }
 // The next door, not the next route stop: what's open and closest from here, on your list or not.
@@ -7028,6 +7084,11 @@ function nextDoors(id, max=3){
     out.push({kind:"biz", item:it, mi, name:it.name, sub:[it.type, "not on your list"].filter(Boolean).join(" · ")}); }
   return out.sort((x,y)=>x.mi-y.mi).slice(0,max);
 }
+// The doors around a beacon: list stops and map businesses within a short walk that are still open to knock.
+function stripAround(id, mi=0.25){ const ll=geoOf(id); if(!ll) return []; const today=todayStr(), out=[];
+  for(const k of Object.keys(S.accounts)){ if(k===id) continue; const l2=geoOf(k); if(!l2 || geoDist(ll,l2)>mi) continue; const st=accountStatus(k).k; if(!["new","mimo","returning"].includes(st)) continue; const v=lastVisit(k); if(v && todayStr(new Date(v.at))===today) continue; out.push(k); }
+  for(const it of (_bizPinItems||[])) if(geoDist(ll,it.ll)<=mi && !nearestNamed(it)) out.push(it.key);
+  return out; }
 function routeNextAfter(id, doors=[]){
   const ids=UI.mapRoute?.ids||[], from=geoOf(id)||_gpsLast, today=todayStr();
   const k=ids.find(x=>x!==id && S.accounts[x] && !(lastVisit(x) && todayStr(new Date(lastVisit(x).at))===today));
@@ -7202,6 +7263,7 @@ function kcClick(e){
     return kcRender(); }
   if(k==="fullform"){ const id=KC.id; closeKnockCard(); return openVisit(id,{result:"optin"}); }
   if(k==="calledin"){ const id=KC.id; return advanceEnrollmentQuiet(id).then(()=>kcRender()); }
+  if(k==="routeoff"){ removeFromRoute(KC.id); return kcRender(); }
   if(k==="tracked"){ const id=KC.id; return markTracked(id).then(()=>kcRender()); }
   if(k==="addother"){ KC.d.others=[...(KC.d.others||[]), {addr:"", devices:""}]; kcRender(); return setTimeout(()=>KC.el?.querySelector(`[data-kc-o="addr"][data-i="${KC.d.others.length-1}"]`)?.focus(),50); }
   if(k==="delother"){ KC.d.others=(KC.d.others||[]).filter((_,i)=>i!==+v); return kcRender(); }
@@ -7254,7 +7316,7 @@ function kcRenderBiz(){
 }
 // "Add to today's route", or when it's closed today, "Plan for tomorrow" (the next day it opens).
 function kcDayButtons(nx, act, routePos){
-  if(routePos) return `<div class="kc-onroute">${ROUTE_ICON}On today's route · stop ${routePos}</div>`;
+  if(routePos) return `<div class="kc-onroute">${ROUTE_ICON}On today's route · stop ${routePos}<button class="kc-linkbtn" data-kc="routeoff">Take off</button></div>`;
   if(nx && nx.k>0) return `<button class="kc-save" data-kc="${act}" data-v="${nx.k}">${ROUTE_ICON} Plan for ${esc(dayWord(nx.k,nx.date))}</button>`;
   const later=nx && nx.k===0 && !nx.openNow ? ` · opens ${fmtHm(nx.open)}` : "";
   return `<button class="kc-save" data-kc="${act}" data-v="0">${ROUTE_ICON} Add to today's route${esc(later)}</button>`;
