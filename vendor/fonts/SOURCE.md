@@ -16,3 +16,5 @@ Licenses: LICENSE-Inter.txt, LICENSE-Caveat.txt, LICENSE-IBM-Plex.txt.
 | caveat-600-latin.woff | `f4f7cd4a07a0a6244b58b73ec642c110f9e480480086f3d6b138b928c615fed2` |
 | inter-latin.woff | `0e33ac7c8f48543202083e1b3d968d9096ce6e5743766132e95d7b4cfd966c33` |
 | ibm-plex-mono-500-latin1.woff2 | `5a04b514a778c1ae60bf8a8cfd512597f298f4e51eeecbbb4d87bf21c7b932ba` |
+| `urbanist-latin-var.woff2` | npm `@fontsource-variable/urbanist` 5.3.1 (Urbanist Project Authors) | none; variable weight 100–900, Latin subset |
+| `doto-latin-var.woff2` | npm `@fontsource-variable/doto` 5.3.1 (Doto Project Authors) | none; variable weight, Latin subset; dot-matrix numbers |
