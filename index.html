@@ -1407,23 +1407,6 @@ html body .ff-zx{border:0;background:transparent;color:var(--muted);font:500 18p
 html body .ff-zipadd input{width:92px;height:38px;border-radius:999px!important;border:1px dashed var(--line-strong)!important;background:transparent!important;padding:0 14px!important;font:600 14px var(--body)!important;color:var(--ink)}
 html body .ff-save{padding:4px 14px 6px 18px;display:flex;flex-direction:column;gap:10px}
 html body .ff-name{height:48px;border-radius:16px!important;border:0!important;background:var(--surface-2)!important;padding:0 16px!important;font:600 16px var(--body)!important;color:var(--ink)}
-/* ceiling: motion and trend */
-html body nav.tabs button{transition:background-color .25s ease,color .25s ease,padding .38s cubic-bezier(.34,1.56,.64,1),transform .18s ease!important}
-html body nav.tabs button:active{transform:scale(.92)}
-html body .btn:active,html body .round-btn:active,html body .fm-toolbar button:active{transform:scale(.96)}
-html body .btn,html body .round-btn{transition:transform .15s ease,background-color .2s ease}
-html body .trend{padding:16px 16px 12px!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;background:var(--surface)!important;margin:12px 0!important;border:0!important}
-html body .trend-h{display:flex;justify-content:space-between;align-items:baseline;font:600 15px var(--body);margin-bottom:6px}
-html body .trend-h em{font:500 13px var(--body);font-style:normal;color:var(--muted)}
-html body .trend svg{width:100%;height:84px;display:block;overflow:visible}
-html body .trend-line{fill:none;stroke:var(--ink);stroke-opacity:.7;stroke-width:1.5;vector-effect:non-scaling-stroke}
-html body .trend-grid{stroke:var(--line-strong);stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
-html body .trend-dot{fill:var(--ink)}
-html body .trend-drop{stroke:var(--ink);stroke-opacity:.35;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
-html body .trend-now{fill:var(--citron);stroke:rgba(220,239,85,.35);stroke-width:8}
-html body .trend-f{display:flex;align-items:baseline;justify-content:space-between;font:500 12px var(--body);color:var(--muted);margin-top:6px}
-html body .trend-f b{font:900 26px/1 var(--dot);color:var(--ink)}
-@media (prefers-reduced-motion: reduce){ html body nav.tabs button,html body .btn,html body .round-btn{transition:none!important} html body nav.tabs button:active,html body .btn:active{transform:none} }
 /* RDL-LAYER-END */
 </style>
 <body>
@@ -2820,7 +2803,6 @@ function render(reuseSearch=false){
   try{ const hasMap=!!document.getElementById("fm-map"); v.classList.toggle("map-active", hasMap); if(!hasMap && _fmMap){ _fmMap.closePopup(); _stopGPS(); } }catch(e){} // map stays built; GPS pauses while it is off screen
   if(UI.sheet) UI.sheet.refresh && UI.sheet.refresh();
   if(UI.tab==="today") loadEventWeather();
-  try{ countUpNumbers(v); }catch(e){}
 }
 function topBanner(){
   return "";
@@ -3277,38 +3259,6 @@ function benchmarkHtml(){
     ${row("Opt-ins per hour, with vs without brief", `${gy.rate} vs ${gn.rate}`, gy.n+gn.n<60?"Needs about 30 visits each":"")}
   </div></div></details>`;
 }
-// Doors per week for the last 8 weeks: a thin line, one citron point on this week. Signal for the rep, not a score.
-function weekTrend(weeks=8, now=new Date()){
-  const day=(now.getDay()+6)%7, monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-day), start=new Date(monday.getTime()-(weeks-1)*7*864e5);
-  const doors=Array(weeks).fill(0), enrolled=Array(weeks).fill(0);
-  for(const v of allVisits()){ const t=new Date(v.at); if(!(t>=start)) continue; const i=Math.floor((new Date(t.getFullYear(),t.getMonth(),t.getDate())-start)/(7*864e5)); if(i<0||i>=weeks) continue; doors[i]++; if(v.result==="optin") enrolled[i]++; }
-  return {doors, enrolled, start:todayStr(start)};
-}
-function weekTrendHtml(){
-  const {doors,enrolled}=weekTrend(), weeks=doors.filter(Boolean).length; if(weeks<2) return "";
-  const W=320, H=84, pad=10, max=Math.max(...doors,1), x=i=>pad+i*(W-2*pad)/(doors.length-1), y=n=>H-pad-(n/max)*(H-2*pad-14);
-  const pts=doors.map((n,i)=>[x(i),y(n)]);
-  let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`; // smooth curve through the points (Catmull-Rom as cubic Béziers)
-  for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2;
-    d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
-  const last=pts.at(-1), n=doors.at(-1), e=enrolled.reduce((a,b)=>a+b,0);
-  return `<div class="card trend" role="img" aria-label="Doors per week, last 8 weeks: ${doors.join(", ")}. This week ${n}.">
-    <div class="trend-h"><span>Doors per week</span><em>${e} enrolled in 8 weeks</em></div>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${[0.33,0.66].map(f=>`<line x1="${pad}" x2="${W-pad}" y1="${(H-pad-f*(H-2*pad-14)).toFixed(1)}" y2="${(H-pad-f*(H-2*pad-14)).toFixed(1)}" class="trend-grid"/>`).join("")}
-      <path d="${d}" class="trend-line"/>${pts.slice(0,-1).map(([a,b])=>`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="2.5" class="trend-dot"/>`).join("")}
-      <line x1="${last[0].toFixed(1)}" x2="${last[0].toFixed(1)}" y1="${(last[1]+10).toFixed(1)}" y2="${H}" class="trend-drop"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="9" class="trend-now"/></svg>
-    <div class="trend-f"><span>8 weeks ago</span><b>${n}</b><span>this week</span></div></div>`;
-}
-// Live numbers count up when you open a page (once per visit, not on every refresh). Skipped with Reduce Motion and in automated browsers.
-let _countKey="";
-function countUpNumbers(root){
-  const key=UI.tab+"|"+(UI.todayPage||"")+"|"+todayStr(); if(key===_countKey) return; _countKey=key;
-  if(typeof window==="undefined" || !window.requestAnimationFrame || navigator.webdriver || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
-  root.querySelectorAll(".t3 b, .fn-s b, .trend-f b").forEach(el=>{ const to=Number(el.textContent); if(!Number.isInteger(to)||to<2||to>9999) return;
-    const t0=performance.now(), dur=600; el.style.fontVariantNumeric="tabular-nums";
-    const step=t=>{ if(!el.isConnected) return; const k=Math.min(1,(t-t0)/dur), v=Math.round(to*(1-Math.pow(1-k,3))); el.textContent=String(v); if(k<1) requestAnimationFrame(step); else el.textContent=String(to); };
-    el.textContent="0"; requestAnimationFrame(step); });
-}
 function viewInsights(){ const q=benchmarkHtml(); return viewInsightsBase(q); }
 function viewInsightsBase(quality=""){
   const events=participationRows();
@@ -3323,7 +3273,6 @@ function viewInsightsBase(quality=""){
   // The month at a glance: the funnel, and the goal as one bar.
   html += funnelHtml(UI.month) || `<div class="card fn"><div class="fn-s"><b>${st.visits}</b><span>doors</span></div><div class="fn-s"><b>${st.optins}</b><span>enrolled</span></div></div>`;
   html += `<div class="goal-bar"><span><b>${Math.round(st.kw*10)/10}</b> of ${tgt} kW</span><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>`;
-  html += weekTrendHtml();
   // Grouped rows, one word each, like Settings on the phone. Details live one tap in.
   const irow=(act,icon,label,value="",extra="")=>`<button class="irow" data-act="${act}"${extra}><span class="ii">${fmIcon(icon,19)}</span><b>${label}</b>${value?`<em>${value}</em>`:""}<i>›</i></button>`;
   const mt=monthTotals(UI.month), researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length, nStops=Object.keys(S.accounts).length, unk=untouchedStops().length, inst=S.meta.installer;
