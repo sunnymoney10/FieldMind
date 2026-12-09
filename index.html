@@ -127,6 +127,14 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .search{width:100%;padding:11px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-pill);padding:6px 12px;font-size:var(--fs-sm);white-space:nowrap;cursor:pointer}
+.act-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px;margin-top:12px}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 2px;border-radius:12px;border:0;background:var(--surface);color:var(--accent-ink,var(--ink));font:600 12px var(--body);text-decoration:none;cursor:pointer;box-shadow:0 0 0 1px var(--line) inset}
+.act:active{transform:scale(.96)}.act svg{color:var(--accent,#FF3D8C)}
+.linkbtn{all:unset;cursor:pointer;color:var(--accent,#FF3D8C);font-weight:600;font-size:var(--fs-sm);padding:6px 0;display:inline-block}
+.card>.row2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.card>.row2:first-child{border-top:0;padding-top:2px}.card>.row2:last-child{padding-bottom:2px}.card>.row2>div:last-child{text-align:right;color:var(--muted)}
+.explain{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;-webkit-tap-highlight-color:transparent}
+.explain-q{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--surface-2,rgba(0,0,0,.06));color:var(--muted);font:700 11px var(--body)}
+.meaning{margin:10px 0}.meaning-pop{padding:4px 12px;text-align:left;white-space:normal}.meaning-row+.meaning-row{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.meaning p{margin:4px 0 0;line-height:1.45}
 .name-assist{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:var(--fs-sm)}.name-assist:empty{display:none}
 .na-lab{color:var(--muted)}.na-hit{color:var(--good,#137333);font-weight:600}
 .na-chip{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:var(--r-pill);padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;min-height:36px}.na-chip i{font-style:normal;font-weight:500;color:var(--muted)}
@@ -454,7 +462,20 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .kc-a{flex:1;min-height:58px;border-radius:16px;border:1.5px solid var(--line);background:transparent;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 13px var(--body);cursor:pointer;transition:transform .12s}
 .kc-q{font-weight:800;font-size:18px;margin:16px 0 10px}.kc-q small{display:block;font-weight:500;font-size:14px;color:var(--muted);margin-top:2px}
 .kc-chips{display:flex;flex-wrap:wrap;gap:8px}
-.kc-c{min-height:50px;padding:0 18px;border-radius:25px;border:1.5px solid var(--line-strong);background:transparent;color:var(--ink);font:600 16px var(--body);cursor:pointer;transition:transform .12s,background .15s}
+.kc-c{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line-strong);background:transparent;color:var(--ink);font:600 15px var(--body);cursor:pointer;transition:transform .12s,background .15s}
+.kc-nexts{margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface-2)}
+.kc-nexts .kc-nk{display:block;padding:8px 14px 4px}
+.kc-nx{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.kc-nx.first{border-top:0}.kc-nx.first b{font-size:17px}.kc-nx svg{flex:none;color:var(--muted)}
+.kc-nxt{flex:1;min-width:0;display:flex;flex-direction:column}.kc-nxt b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kc-nxt span{font-size:13px;color:var(--muted)}
+.kc-nx.route b svg{width:15px;height:15px;vertical-align:-2px}
+.kc-two{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;align-items:start}.kc-two input,.kc-num{min-height:44px;width:100%;padding:0 12px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);font:500 16px var(--body)}
+.kc-two .field{margin:0}.kc-num{width:76px;border-radius:22px;text-align:center}
+.kc-tip.good{color:var(--good,#137333)}
+.kc-enr{display:flex;flex-direction:column;gap:8px;margin-top:6px}.kc-enr .kc-ds{text-align:center}
+.kc-row3{display:flex;gap:8px}.kc-row3 .kc-a{flex:1}
+.kc-del{color:var(--bad,#B3261E)}
+.kc .kc-two input,.kc .kc-num,.kc .kc-pick input{background:var(--surface-2)!important;border-radius:12px!important}.kc .kc-num{border-radius:22px!important;width:64px!important;flex:none;padding:0 8px}
 .kc-c.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .kc-pick{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--muted)}.kc-pick input{width:auto;flex:1}
 .kc-row{display:flex;gap:10px;margin-top:18px}
@@ -982,7 +1003,7 @@ const OUTCOMES = {
 const SUBS = {
   location_issue:{q:"What is the site issue?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", cannot_find:"Could not locate business", occupant_changed:"Different current occupant — verify", temp_closed:"Temporarily closed — revisit, not permanently closed"}},
   not_eligible:{q:"What makes this location ineligible?", opts:{residential:"Residential account / location", no_ac:"No air conditioning", gas_heat:"No eligible cooling (gas heat alone does not disqualify)", equipment:"Incompatible equipment", wifi:"Wi-Fi confirmed incompatible", room_units:"Window or room units, or strip heat only", ddc:"Building controls (DDC) or one multi-zone system", other:"Other — explain in notes"}},
-  dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour", owner_offsite:"Owner off-site", dm_busy:"Decision-maker busy", unknown:"Not established"}},
+  dm_absent: {q:"Who did you actually reach?", opts:{employee:"Employee only", left_info:"Left my card / info with staff", manager:"Manager, not account holder", nobody:"Nobody available", closed_hours:"Closed at that hour", owner_offsite:"Owner off-site", dm_busy:"Decision-maker busy", unknown:"Not established"}},
   followup:  {q:"Why revisit?", opts:{confirmed:"Confirmed appointment", window:"Told a specific window", vague:"“Come back sometime”", busy:"Decision-maker busy right now", interested_busy:"Interested — busy now", corporate_referral:"Referred to corporate", landlord_referral:"Landlord approval needed", family_referral:"Spouse / family decision-maker", partner_referral:"Partner approval needed", equipment_check:"Equipment or participation to verify", customer_review:"Customer needs time to review", closed_hours:"Closed at that hour", temp_closed:"Temporarily closed / seasonal hours", unknown:"Reason not established"}},
   unqualified:{q:"What was actually wrong?", opts:{perm_closed:"Permanently closed", vacant:"Vacant premises", wrong_suite:"Wrong suite / address mismatch", temp_closed:"Temporarily closed", restricted:"Restricted business type", no_central:"No central AC / heat pump", tstat:"Thermostat incompatible", wifi:"Wi-Fi not suitable", other:"Something else"}},
   not_interested:{q:"What was behind it?", opts:{incentive:"Incentive not worth it", comfort:"Comfort concerns", event_overlap:"Customers present during events", seasonal_use:"Seasonal / after-hours use", control:"Concern about thermostat control", distrust:"Distrust of utility programs", landlord:"Landlord / corporate decides (legacy)", no_reason:"No reason given", other:"Something else"}}
@@ -1708,6 +1729,64 @@ function allVisits(){
   const out=[]; for(const [id,n] of Object.entries(S.notes)) for(const v of (n.visits||[])) if(S.accounts[id]) out.push({...v, accountId:id});
   return out.sort((a,b)=>a.at.localeCompare(b.at));
 }
+/* ---- Plain-English answers: tap a term where you see it, or ask "what does unrecorded mean?" in Search ----
+   Each entry says what the word means here, in this screen, and what its numbers count. */
+const GLOSSARY=[
+  {k:"discovery", term:"Discovery source", where:"Results", say:"How you found each business you visited. It splits your visits and opt-ins by where the stop came from, so you can see whether your list or your own prospecting is paying off."},
+  {k:"discovery.assigned", term:"Assigned list", where:"Discovery source", say:"Businesses from the approved or MIMO list you imported. You were given these."},
+  {k:"discovery.independent", term:"Independent", where:"Discovery source", say:"Businesses you found and added yourself, not from your list: walking a strip, spotting one on the map, a directory."},
+  {k:"discovery.assisted", term:"MIMO-assisted", where:"Discovery source", say:"Businesses you added because you were already at a MIMO list stop next door. The list stop led you to them."},
+  {k:"discovery.unknown", term:"Unrecorded", where:"Discovery source", say:"Visits where FieldMind doesn't know how you found the business. Either you added it yourself and left “Discovery source” on Unrecorded in Add business, or the visit was logged before FieldMind tracked this. To keep this at zero, pick Independent or MIMO-assisted when you add a business."},
+  {k:"outcomes", term:"Outcomes", where:"Results", say:"What happened at each visit this month, most common first. The small line under each bar shows the reasons you picked."},
+  {k:"outcome.optin", term:"Opt-in / enrolled", where:"Outcomes", say:"The customer agreed to enroll. It stays one enrollment however many thermostats; the steps after (called in, install, first credit) are tracked on the stop."},
+  {k:"outcome.dm_absent", term:"Decision maker not available", where:"Outcomes", say:"You got there but couldn't reach the person who can sign: only staff, the owner was off-site, or nobody was free."},
+  {k:"outcome.followup", term:"Revisit / follow-up", where:"Outcomes", say:"You talked to someone and there's a reason to come back: an appointment, a window they gave you, or “come back sometime.”"},
+  {k:"outcome.location_issue", term:"Vacant / closed / location issue", where:"Outcomes", say:"The business wasn't there as listed: closed for good, vacant, wrong suite, or a different business now."},
+  {k:"outcome.not_eligible", term:"Not eligible", where:"Outcomes", say:"The site can't join: residential, no central AC, incompatible equipment, no secure Wi-Fi."},
+  {k:"outcome.not_interested", term:"Declined", where:"Outcomes", say:"You reached the decision-maker and they said no. The reason helps you see which objections come up most."},
+  {k:"outcome.unqualified", term:"Unqualified location (legacy)", where:"Outcomes", say:"An older outcome from before Closed and Not eligible were split. New visits use those instead."},
+  {k:"outcome.other", term:"Other (legacy)", where:"Outcomes", say:"An older catch-all outcome. New visits use one of the specific outcomes."},
+  {k:"participation", term:"Participation outcomes", where:"Results", say:"Program results this month that aren't just a visit: new enrollments, existing participants you confirmed, upgrades, installs done."},
+  {k:"participation.unrecorded", term:"Unrecorded", where:"Participation outcomes", say:"No kW number was entered for these enrollments, so FieldMind won't guess one. Add kW on the full enrollment form when you have it."},
+  {k:"visits.optins", term:"visits · opt-ins", where:"Results", say:"Visits is how many times you logged a knock at businesses in that group this month (each visit counts, so two trips to one business is two). Opt-ins is how many of those visits ended with an enrollment."},
+  {k:"mimo", term:"MIMO", where:"Lists", say:"Your move-in/move-out list: businesses that changed hands or opened recently, given to you by the program. FieldMind keeps only their names and addresses."},
+  {k:"returning", term:"Returning", where:"Stops", say:"You've visited and there's a reason to go back: a follow-up is set or the decision-maker wasn't there."},
+  {k:"briefed", term:"Briefed", where:"Stops", say:"Public research is saved for this business: what's findable about who runs it and how it operates."},
+  {k:"closedout", term:"Closed out", where:"Stops", say:"Done for now: enrolled, declined, not eligible, or closed. They drop off your next-door suggestions."},
+  {k:"suppressed", term:"Don't contact", where:"Stops", say:"The list marks this business as not to be contacted. FieldMind won't let you log a visit there."},
+  {k:"level", term:"Cycling level", where:"Enrollment", say:"How much Duke can cycle the AC on peak summer days: 50% earns $100 per thermostat a year in bill credits, 75% earns $150."},
+  {k:"nextdoor", term:"Next door", where:"After you log", say:"The closest businesses from where you are that are open and not done today, on your list or not. Your next route stop is listed after them, so you can finish the strip first."},
+];
+function glossaryEntry(k){ return GLOSSARY.find(g=>g.k===k); }
+function explainNumbers(n){ if(!n) return ""; const [v,o]=String(n).split("|").map(Number); if(!Number.isFinite(v)) return "";
+  return `Here: ${v} visit${v===1?"":"s"} · ${o||0} opt-in${o===1?"":"s"} means you logged ${v===1?"one visit":v+" visits"} at businesses in this group this month, and ${!o?"none of them":o===v?"all of them":o+" of them"} ended in an enrollment.`; }
+function explainBtn(label, k, nums){ return `<button type="button" class="explain" data-act="explain" data-k="${esc(k)}"${nums?` data-n="${esc(nums)}"`:""}>${label}<span class="explain-q" aria-hidden="true">?</span></button>`; }
+function openExplain(k, nums){
+  const g=glossaryEntry(k); if(!g) return;
+  const tab=UI.tab;
+  openSheet(g.term, ()=>`<div class="stack"><p class="small muted" style="margin:0">In ${esc(g.where)}</p><p style="margin:0;font-size:17px;line-height:1.45">${esc(g.say)}</p>${nums?`<p style="margin:0;line-height:1.45">${esc(explainNumbers(nums))}</p>`:""}</div>`, "", {back:()=>{ UI.sheet=null; $("#sheet").hidden=true; if(UI.tab!==tab) setTab(tab); else render(); }});
+}
+// "what does unrecorded mean", "what's MIMO", "define opt-in": answered from the glossary, the screen you came from first.
+function askedMeaning(q){
+  const t=norm(q); if(!/^(what|whats|what s|define|meaning|explain|what is|what does)\b|\bmean(s|ing)?\b/.test(t) && !/\?\s*$/.test(q)) return null;
+  const words=t.replace(/\b(what|whats|what s|is|does|do|the|a|an|mean|means|meaning|of|in|define|explain|it|that|this|here|on|my|say|says)\b/g," ").split(/\s+/).filter(w=>w.length>1);
+  if(!words.length) return null;
+  const pre=(w,str)=>str.split(" ").some(x=>x.startsWith(w));
+  const exact=GLOSSARY.filter(g=>norm(g.term)===words.join(" ")); if(exact.length===1) return exact;
+  // Words that name a screen section ("in discovery source") narrow the answer; the rest name the term.
+  const ctx=new Set(words.filter(w=>GLOSSARY.some(g=>pre(w,norm(g.where)))));
+  const subject=words.filter(w=>!ctx.has(w)), look=subject.length?subject:words;
+  const hits=GLOSSARY.map(g=>{ const term=norm(g.term), where=norm(g.where);
+    let score=0; for(const w of look) if(pre(w,term)) score+=3;
+    if(score) for(const w of ctx) if(pre(w,where)) score+=2;
+    if(look.join(" ")===term) score+=5; return {g,score}; }).filter(x=>x.score>=3);
+  const fromResults=UI.lastTab==="more";
+  return hits.sort((a,b)=>b.score-a.score || ((fromResults&&/Discovery|Outcomes|Participation|Results/.test(b.g.where))?1:0)-((fromResults&&/Discovery|Outcomes|Participation|Results/.test(a.g.where))?1:0)).slice(0,3).map(x=>x.g);
+}
+function meaningHtml(list){
+  return `<div class="card meaning">${list.map(g=>`<div class="meaning-row"><div class="small muted">${esc(g.term)} · in ${esc(g.where)}</div><p>${esc(g.say)}</p></div>`).join("")}</div>`;
+}
+
 const DISCOVERY_LABELS = {assigned:"Assigned list", assisted:"MIMO-assisted", independent:"Independent", unknown:"Unrecorded"};
 function discoveryOf(a){
   if(a?.discovery && Object.hasOwn(DISCOVERY_LABELS,a.discovery.kind)) return a.discovery;
@@ -1951,7 +2030,7 @@ function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false
 /* ============ Rendering ============ */
 const tabPositions={};
 function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null,prepBatch:UI.prepBatch,routeDate:UI.routeDate})); }catch(e){} }
-function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
+function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(t!==UI.tab) UI.lastTab=UI.tab; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 // Three tabs (Map · Today · You). Tapping the tab you're on scrolls it back to the top, as on iOS.
 document.querySelectorAll("nav.tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
   if(b.dataset.tab===UI.tab && UI.tab!=="route"){ $("#view").scrollTo?.({top:0,behavior:"smooth"}); return; }
@@ -2266,6 +2345,7 @@ function viewAccounts(){
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
   let html = `<div class="searchbar ios-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="search" id="q" type="search" placeholder="Name, address, notes, contact" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
   const qq=(UI.q||"").trim();
+  const meant=qq?askedMeaning(qq):null; if(meant?.length) html += meaningHtml(meant);
   if(qq) html += `<button class="map-search-row" data-act="mapsearch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span><b>Search the map for “${esc(qq)}”</b><small>Addresses, towns, ZIPs and businesses nearby</small></span></button>`;
   if(!ids.length) return html + (qq?"":`<div class="search-empty"><p>Nothing to search yet. Your stops, notes and contacts show up here once you add them.</p><button class="btn" data-act="import">Import a list</button></div>`);
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
@@ -2333,22 +2413,22 @@ function viewInsightsBase(quality=""){
   </div>`;
   { const mt=monthTotals(UI.month);
     if(mt.days) html += `<div class="section-h"><h2>Hours and miles</h2><span class="muted">${mt.days} day${mt.days===1?"":"s"}</span></div><div class="card wd-month">${mt.days?`<div class="wd-tot"><span><b>${fmtDur(mt.work)}</b> worked</span><span><b>${fmtDur(mt.drive)}</b> driving</span><span><b>${fmtDur(mt.field)}</b> field</span><span><b>${fmtDur(mt.meeting)}</b> meetings</span><span><b>${mt.allMiles}</b> mi${mt.between?` <span class="muted">(incl. ${Math.round(mt.between*10)/10} est.)</span>`:""}</span></div>`:`<p class="muted small" style="margin:0">Time your day from the Workday card on Today.</p>`}</div>`; }
-  html += `<div class="section-h"><h2>Outcomes</h2></div><div class="card"><div class="bars">`;
+  html += `<div class="section-h"><h2>${explainBtn("Outcomes","outcomes")}</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
   for(const k of order){
     const b=st.by[k], pct=b.n/st.visits*100;
     const subs = SUBS[k] ? Object.entries(b.subs).sort((x,y)=>y[1]-x[1]).map(([s,n])=>`${esc(SUBS[k].opts[s]||s)} ${n}`).join(" · ") : "";
-    html += `<div class="bar"><div class="lbl"><span>${OUTCOMES[k].label}</span><span class="mono">${b.n} · ${pct.toFixed(0)}%</span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${subs?`<div class="sub">${subs}</div>`:""}</div>`;
+    html += `<div class="bar"><div class="lbl"><span>${explainBtn(esc(OUTCOMES[k].label),"outcome."+k)}</span><span class="mono">${b.n} · ${pct.toFixed(0)}%</span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${subs?`<div class="sub">${subs}</div>`:""}</div>`;
   }
   html += `</div></div>`;
   const monthly=events.filter(r=>r.event.date.startsWith(UI.month));
   if(monthly.length){
     const {counts,capacity}=participationSummary(monthly);
-    html+=`<div class="section-h"><h2>Participation outcomes</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
-      ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>drow(label+" kW",Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):"Unrecorded")).join("")}</div>`;
+    html+=`<div class="section-h"><h2>${explainBtn("Participation outcomes","participation")}</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
+      ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>drow(label+" kW",Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):explainBtn("Unrecorded","participation.unrecorded"))).join("")}</div>`;
   }
-  if(st.visits) html += `<div class="section-h"><h2>Discovery source</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(DISCOVERY_LABELS[kind],row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
+  if(st.visits) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
 
 
   html += quality;
@@ -2819,7 +2899,7 @@ function headerChips(id){
   else if(rd.k==="unknown") out.push(`<span class="chip warn">Decision-maker unknown</span>`);
   for(const [k,f] of Object.entries(p)) if(f && f.status==="conflict") out.push(`<span class="chip attn">${esc((FIELD_LABEL[k]||k))} conflict</span>`);
   if(a.list==="mimo" && !S._allMimo) out.push(`<span class="chip dim">MIMO</span>`);
-  const st=accountStatus(id); if(st.k!=="new") out.push(`<span class="chip dim">${esc(st.t)}</span>`);
+  const st=accountStatus(id); if(st.k!=="new" && !(st.k==="returning" && S.notes[id]?.ret)) out.push(`<span class="chip dim">${esc(st.t)}</span>`); // the follow-up card already says when
   return out.join("");
 }
 /* FieldMind side of the permissioned WiseGuy host capability. No transport is configured by default. */
@@ -2973,17 +3053,20 @@ function accountBody(id){
   const dest=[a.addr,a.city,[a.state,a.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")||a.name||"";
   const mapsUrl= geoOf(id) ? navUrl(geoOf(id)) : (/iPhone|iPad|iPod/.test(typeof navigator!=="undefined"&&navigator.userAgent||"") ? "https://maps.apple.com/?daddr=" : "https://www.google.com/maps/dir/?api=1&destination=")+encodeURIComponent(dest);
   const addrLine=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "));
-  const heroActions=`<div class="hero-actions" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">`+
-    `<a class="btn" href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>Directions</a>`+
-    (a.myPhone?`<a class="btn" href="tel:${esc(a.myPhone.replace(/[^+\d]/g,""))}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.9 19.9 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 2 .7 2.9a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.2-1.2a2 2 0 012.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0122 16.9z"/></svg>Call ${esc(a.myPhone)} · yours</a>`:"") +
-    (a.phone?`<a class="btn" href="tel:${esc(a.phone.replace(/[^+\d]/g,""))}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.9 19.9 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 2 .7 2.9a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.2-1.2a2 2 0 012.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0122 16.9z"/></svg>Call ${esc(a.phone)}</a>`:"") +
-    (geoOf(id)?`<a class="btn" href="${esc(streetViewUrl(geoOf(id)))}" target="_blank" rel="noopener" style="font-size:var(--fs-sm);padding:5px 10px">Street View</a><button class="btn" data-act="parcel" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px">Property owner</button>`:"")+
-    `<button class="btn" data-act="copyaddr" data-id="${esc(id)}" style="font-size:var(--fs-sm);padding:5px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="margin-right:5px;vertical-align:-2px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy address</button>`+
+  // One row of equal actions, like a place card in Maps: the thumb finds each in the same spot every time.
+  const ll=geoOf(id), tel=(a.myPhone||(a.publicContact!==false?a.phone:""))||"";
+  const act=(tag,attrs,icon,label)=>`<${tag} class="act" ${attrs}>${kcSvg(icon,20)}<span>${label}</span></${tag}>`;
+  const heroActions=`<div class="act-row">`+
+    act("a",`href="${mapsUrl}" target="_blank" rel="noopener"`,KC_ICON.dir,"Directions")+
+    (tel?act("a",`href="tel:${esc(String(tel).replace(/[^+\d]/g,""))}"`,KC_ICON.call,a.myPhone?"Call yours":"Call"):"")+
+    (ll?act("a",`href="${esc(streetViewUrl(ll))}" target="_blank" rel="noopener"`,KC_ICON.street,"Street View")+act("button",`data-act="parcel" data-id="${esc(id)}"`,KC_ICON.owner,"Owner"):"")+
+    act("button",`data-act="copyaddr" data-id="${esc(id)}"`,'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',"Copy")+
     `</div>`;
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}${quickLogRow(id)}<div id="parcel-box"></div><div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
   // Secondary actions in one compact row
   const center=currentCenter(id), discovery=discoveryOf(a);
-  h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`:""}<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"Record shopping-center membership"}</button></div>`;
+  h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`:""}<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"In a shopping center?"}</button></div>`;
+  h+=retSummary(id); // the next commitment first: it's the next thing to do here
   if(discovery.kind==="assisted") h+=`<p class="small muted" style="margin:6px 0 0">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
   h+=wiseSummary(id);
   const routeDay = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
@@ -2993,7 +3076,7 @@ function accountBody(id){
     ${published?.value ? `<p class="small">${esc(published.value)} ${source ? `<a href="${esc(source)}" target="_blank" rel="noopener">Hours source</a>` : ""}</p>` : ""}
     ${useSource ? `<p class="small"><a href="${esc(useSource)}" target="_blank" rel="noopener">Published extended-hours source</a></p>` : ""}
     ${schedule?.details ? `<p class="small">${esc(schedule.details)}</p>` : ""}
-    <button class="btn" data-act="sitehours" data-id="${esc(id)}">Record confirmed hours and use</button></div>`;
+    <button class="linkbtn" data-act="sitehours" data-id="${esc(id)}">Confirm hours</button></div>`;
   // Deactivation lockout warning — shown prominently before any research content
   const deact=deactivationInfo(id);
   if(deact && !deact.eligible){
@@ -3010,10 +3093,9 @@ function accountBody(id){
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
   if(geoOf(id) && navigator.onLine!==false) setTimeout(()=>checkOutageFor(id),0);
-  h += `<div id="outageLine">${_outageById[id] && Date.now()-_outageById[id].at<5*60e3 ? _outageById[id].html : ""}</div>` + retSummary(id) + enrollCard(id) + existingCard(id) + (S.notes[id]?.enroll?"":whenToGoCard(id)) + programCard();
-  if(appr) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
+  h += `<div id="outageLine">${_outageById[id] && Date.now()-_outageById[id].at<5*60e3 ? _outageById[id].html : ""}</div>` + enrollCard(id) + existingCard(id) + (S.notes[id]?.enroll?"":whenToGoCard(id)) + programCard();
+  if(appr && !(n.dm?.name && !n.enroll)) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
   if(b && b.askFirst) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
-  if(!b) h += `<div class="fof"><div class="k">Not researched yet</div><div class="q">Tap Research below.</div></div>`;
   const tabs=[["overview","Overview"],["business","Business"],["energy","Energy"],["notes","Notes"]];
   h += `<div class="seg" role="tablist" style="margin:0;background:var(--surface-2)">${tabs.map(([k,t])=>`<button role="tab" data-btab="${k}" aria-pressed="${UI.briefTab===k}" aria-selected="${UI.briefTab===k}">${t}</button>`).join("")}</div>`;
   h += ({overview:tabOverview, business:tabBusiness, energy:tabEnergy, notes:tabNotes}[UI.briefTab]||tabOverview)(id);
@@ -3228,7 +3310,7 @@ function peopleMatching(q, people){
 const FROM_LABEL={"research":"from the research brief","your notes":"from your notes","their card or listing":"from their card or listing","county property record":"on the county property record"};
 // One assist per open sheet. cfg: {name: selector, role: selector or null, people: () => [...]}
 function nameAssist(cfg){ UI.nameAssist={...cfg, sheet:UI.sheet, roleAuto:false, roleWas:null}; }
-function _naCfg(){ const c=UI.nameAssist; return c && c.sheet===UI.sheet && UI.sheet ? c : null; }
+function _naCfg(){ const c=UI.nameAssist; if(!c) return null; if(c.kc) return KC.mode==="stop" && KC.id===c.kc && KC.step==="optin" ? c : null; return c.sheet===UI.sheet && UI.sheet ? c : null; }
 function _naBox(input){ return input.closest(".field")?.querySelector(".name-assist"); }
 function _naPaint(input){
   const c=_naCfg(), box=_naBox(input); if(!c || !box) return;
@@ -3240,10 +3322,10 @@ function _naPaint(input){
 }
 function _naRole(c, person){
   const r=c.role?document.querySelector(c.role):null; if(!r) return;
-  if(person?.role){ if(c.roleAuto || !r.value.trim()){ if(!c.roleAuto) c.roleWas=r.value; r.value=person.role; c.roleAuto=true; } }
-  else if(c.roleAuto){ r.value=c.roleWas||""; c.roleAuto=false; c.roleWas=null; }
+  if(person?.role){ if(c.roleAuto || !r.value.trim()){ if(!c.roleAuto) c.roleWas=r.value; r.value=person.role; c.roleAuto=true; _naSync(r); } }
+  else if(c.roleAuto){ r.value=c.roleWas||""; c.roleAuto=false; c.roleWas=null; _naSync(r); }
 }
-function _naSync(el){ el.form?.dispatchEvent(new Event("input",{bubbles:true})); } // let the form read the new values
+function _naSync(el){ el.dispatchEvent(new Event("input",{bubbles:true})); } // let the form or card read the new values
 function _naFill(input, person){
   const c=_naCfg(); if(!c) return;
   input.value=person.name; _naRole(c, person); _naPaint(input); _naSync(input);
@@ -4105,6 +4187,7 @@ document.addEventListener("click", async e => {
   else if(act==="reviewcenter") openCenterReview(id);
   else if(act==="savecenter") await UI.saveCenter();
   else if(act==="showcenter") UI.showCenter(b.dataset.center);
+  else if(act==="explain"){ openExplain(b.dataset.k, b.dataset.n||""); }
   else if(act==="centerowner"){ const g=UI.centerGeos||[]; if(g.length){ const c=[g.reduce((s,x)=>s+x[0],0)/g.length, g.reduce((s,x)=>s+x[1],0)/g.length]; openParcelAt(c); } }
   else if(act==="centerfind"){ const g=UI.centerGeos||[]; if(!g.length) return; dismissSheet(); UI.routeMode="map"; setTab("route");
     let tries=0; const go=()=>{ if(!_fmMap||!document.getElementById("fm-map")){ if(++tries<40) setTimeout(go,100); return; }
@@ -4588,6 +4671,15 @@ function enrollAction(id, now=new Date()){
   if(e.stage==="agreed") return {k:"submit", t:"Submit the enrollment", due:true};
   return null;
 }
+// "Called it in" from the card: dates the submission without leaving the map.
+async function advanceEnrollmentQuiet(id){
+  const n=note(id), e=n.enroll; if(!e || (e.history||[]).some(h=>h.stage==="submitted")) return;
+  const before=structuredClone(e);
+  if(e.stage==="agreed") e.stage="submitted";
+  e.history=(e.history||[]).concat({stage:"submitted", at:new Date().toISOString()});
+  try{ if(await Store.saveNote(id)===false) throw Error(); }catch(err){ n.enroll=before; toast("Not saved. Try again."); return; }
+  haptic(12); toast("Submitted to Duke");
+}
 async function advanceEnrollment(id){
   const n=note(id), e=n.enroll; const nx=enrollNext(e); if(!nx) return;
   if(nx[0]==="credit_verified"){ openCreditCheck(id); return; }
@@ -4821,7 +4913,7 @@ function quickLogRow(id){
   const a=S.accounts[id]; if(!a || a.suppressed || readiness(id).k==="locked_out") return "";
   const b=(act)=>{ const o=KC_OUT[act]; return `<button class="kc-o" data-qlog="${act}" data-id="${esc(id)}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,26)}<span>${o.t}</span></button>`; };
   const n=S.notes[id];
-  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent")}${b("followup")}${b("not_interested")}${b("optin")}</div>${!n?.existing&&!n?.enroll?`<button class="btn ghost ql-existing" data-act="existing" data-id="${esc(id)}">Already participating? (confirmed)</button>`:""}`;
+  return `<div class="quick-log" role="group" aria-label="Log this visit in one tap">${b("dm_absent")}${b("followup")}${b("not_interested")}${b("optin")}</div>${!n?.existing&&!n?.enroll?`<button class="linkbtn ql-existing" data-act="existing" data-id="${esc(id)}">Already has Duke's thermostat?</button>`:""}`;
 }
 // ---- Pins and clusters ----
 function makePin(id){
@@ -5297,6 +5389,7 @@ function buildSearch(host){
   const zip=async z=>{ show(`<div class="msg" role="status">Finding ZIP ${esc(z)}…</div>`); const a=await lookupZipArea(z).catch(()=>null); if(!a){ show(`<div class="msg" role="status">Couldn't find ZIP ${esc(z)}.</div>`); return; } show(""); setMapSearch(false); showArea(a); };
   const placeChosen=p=>{ if(p.area && p.ring){ UI.biz=null; showArea({name:p.name||p.city||p.label.split(",")[0], ring:p.ring, source:"OpenStreetMap"}); } else dropSearchPin(p); };
   box.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const q=inp.value.trim(), pq=parseMapQuery(q);
+    const meant=askedMeaning(q); if(meant?.length){ show(`<div class="meaning-pop">${meaningHtml(meant)}</div>`); return; }
     if(pq.kind==="zip") zip(q);
     else if(pq.kind==="biz" && !(pq.named && !pq.where)){ show(""); setMapSearch(false); runBizSearch(pq); }
     else lookup(pq.kind==="biz" ? pq : null); });
@@ -6582,10 +6675,10 @@ function kcStart(id, v){
   const a=S.accounts[id]; if(!a) return;
   if(a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
   haptic();
-  if(v==="optin"){ closeKnockCard(); return openVisit(id,{result:"optin"}); }
   KC.mode="stop"; KC.id=id; KC.step=v; KC.d={};
+  if(v==="optin"){ const n=S.notes[id], last=[...(n?.visits||[])].reverse().find(x=>x.result==="optin"); KC.d={level:last?.level||"", devices:last?.devices?String(last.devices):"", dmName:n?.dm?.name||"", dmRole:n?.dm?.role||"", install:"", installTime:""}; }
   const when="none"; // Suggested slots are choices, not customer commitments.
-  if(v==="dm_absent") KC.d={sub:"", when};
+  if(v==="dm_absent") KC.d={sub:"", when, ask:""};
   if(v==="followup") KC.d={sub:"",kind:"vague", when};
   if(v==="not_interested") KC.d={sub:"", again:"none"};
   kcRender();
@@ -6624,9 +6717,11 @@ function kcRenderStop(){
       ${locked?"":planned&&!pos?`<div class="kc-onroute">${ROUTE_ICON}On ${esc(dayWord(Math.round((new Date(planned[0]+"T12:00:00")-new Date(todayStr()+"T12:00:00"))/864e5),planned[0]))}'s route</div>`:kcDayButtons(hs?.next||null, "stopday", pos)}
       ${a.publicContact||a.myPhone?kcContacts({mine:a.myPhone, mineFrom:a.myPhoneFrom, listed:a.publicContact?a.phone:"", email:a.publicContact?a.email:"", website:a.website, addMine:"addphone"}):kcContacts({website:a.website, addMine:"addphone"})}
       ${kcActs(ll, a.myPhone||(a.publicContact?a.phone:""), `<button class="kc-a" data-kc="record">${kcSvg(KC_ICON.open,20)}<span>Full record</span></button>`)}
-      ${ll?`<button class="kc-link kc-linkbtn" data-kc="whoowns">Who owns the business and the building</button>`:""}`;
+      ${ll?`<button class="kc-link kc-linkbtn" data-kc="whoowns">Who owns the business and the building</button>`:""}
+      ${a.origin==="rep"?`<button class="kc-link kc-linkbtn kc-del" data-kc="delstop">Delete this stop</button>`:""}`;
   } else body=kcStepHtml(id);
   kcShow(kcHead(KC_ICON.pin, ps.fill, nice(a.name)||"(no name)", sub, pill)+body);
+  if(KC.step==="optin"){ if(UI.nameAssist?.kc!==id) nameAssist({kc:id, name:"#kcDmName", role:"#kcDmRole", people:()=>knownPeople(id)}); const i=document.getElementById("kcDmName"); if(i) _naPaint(i); primeParcelOwner(id).then(()=>{ const i=document.getElementById("kcDmName"); if(i&&_naCfg()) _naPaint(i); }); }
 }
 function kcStepHtml(id){
   const s=KC.step, d=KC.d, chip=(k,v,label,on)=>`<button class="kc-c${on?" on":""}" data-kc="${k}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`;
@@ -6636,9 +6731,21 @@ function kcStepHtml(id){
   const reason=()=>`<div class="kc-q">Why follow up?</div><div class="kc-chips">${Object.entries(SUBS.followup.opts).filter(([k])=>!["confirmed","window","vague"].includes(k)).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>`;
   const back=`<button class="kc-back" data-kc="back">${kcSvg('<path d="M15 6l-6 6 6 6"/>',20)}<span>Back</span></button>`;
   const save=(label="Save")=>`<button class="kc-save" data-kc="save">${label}</button>`;
-  if(s==="dm_absent") return `<div class="kc-q">Who did you reach?</div><div class="kc-chips">${Object.entries(SUBS.dm_absent.opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
+  if(s==="optin"){
+    const per=SUMMER_CREDIT[d.level], dv=Number(d.devices)||0;
+    return `<div class="kc-q">Cycling level</div><div class="kc-chips">${chip("level","50","50% · $100 each",d.level==="50")}${chip("level","75","75% · $150 each",d.level==="75")}</div>
+    <div class="kc-q">Thermostats</div><div class="kc-chips">${["1","2","3","4","5"].map(x=>chip("devices",x,x,d.devices===x)).join("")}<input class="kc-num" type="number" min="1" inputmode="numeric" data-kc-f="devices" aria-label="Thermostats" placeholder="6+" value="${["1","2","3","4","5"].includes(d.devices)?"":esc(d.devices||"")}"></div>
+    <div class="kc-tip good" data-kc-credit ${per&&dv?"":"hidden"}><span>About <b>$${per*dv} a year</b> in summer bill credits for them</span></div>
+    <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
+    <div class="kc-q">Install <small>if it's set</small></div><div class="kc-two"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"><input type="time" data-kc-f="installTime" aria-label="Install time" value="${esc(d.installTime||"")}"></div>
+    <button class="kc-link kc-linkbtn" data-kc="fullform">Full enrollment form (kW, notes, checks)</button>
+    <div class="kc-row">${back}${save("Save enrollment")}</div>`;
+  }
+  if(s==="dm_absent"){ const tries=dmTries(id)+1;
+    return `${tries>=2?`<div class="kc-tip"><span>${ordinal(tries)} try without the decision-maker.${tries>=3?" Try a different time of day, or ask for their number and call.":" A different time of day often works."}</span></div>`:""}<div class="kc-q">Who did you reach?</div><div class="kc-chips">${Object.entries(SUBS.dm_absent.opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
     <div class="kc-q">Come back when? <small>Suggested from their hours${(S.notes[id]?.visits||[]).some(v=>v.result==="dm_absent")?" and your last try":""}</small></div>${times()}
-    ${observation()}<div class="kc-row">${back}${save()}</div>`;
+    <div class="kc-q">Ask for</div><div class="kc-chips">${["owner","manager","account holder"].map(r=>chip("ask",r,r[0].toUpperCase()+r.slice(1),d.ask===r)).join("")}</div>
+    ${observation()}<div class="kc-row">${back}${save()}</div>`; }
   if(s==="followup") return `${reason()}<div class="kc-q">When?</div>${times()}
     <div class="kc-q">Ask for</div><div class="kc-chips">${["owner","manager","account holder"].map(r=>chip("ask",r,r[0].toUpperCase()+r.slice(1),d.ask===r)).join("")}</div>
     <div class="kc-q">How firm?</div><div class="kc-chips">${[["confirmed","Set appointment"],["window","They gave a window"],["vague","Flexible"]].map(([k,t])=>chip("kind",k,t,(d.kind||"vague")===k)).join("")}</div>
@@ -6652,10 +6759,68 @@ function kcStepHtml(id){
   return "";
 }
 function kcDoneHtml(id){
-  const v=KC.d.logged, next=nextStopAfter(id);
-  return `<div class="kc-done"><div class="kc-check">${kcSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>',40)}</div><div class="kc-dt">${esc(KC_OUT[v?.result]?.t||OUTCOMES[v?.result]?.label||"Logged")}</div>${KC.d.plan?`<div class="kc-ds">Back ${esc(KC.d.plan)}</div>`:""}</div>
-    ${next?`<button class="kc-next" data-kc="next" data-v="${esc(next.id)}"><span class="kc-nk">Next up · ${next.mi<0.1?Math.round(next.mi*5280)+" ft":next.mi.toFixed(1)+" mi"}</span><b>${esc(nice(S.accounts[next.id].name))}</b><span class="kc-ns">${esc(String(stopHours(next.id).label).split(" · ")[0])}</span><span class="kc-go">Go ${kcSvg('<path d="M9 6l6 6-6 6"/>',20)}</span></button>`:`<div class="kc-tip"><span>No more open stops nearby. Zoom out or pick an area.</span></div>`}
-    <div class="kc-row"><button class="kc-back" data-kc="undo">Undo</button><button class="kc-save ghost" data-kc="close">Done</button></div>`;
+  const v=KC.d.logged, a=S.accounts[id], doors=nextDoors(id), rt=routeNextAfter(id, doors); KC.d.doors=doors;
+  const far=mi=>mi<0.1?Math.round(mi*5280)+" ft":mi.toFixed(1)+" mi";
+  const row=(x,i)=>`<button class="kc-nx${i===0?" first":""}" data-kc="${x.kind==="biz"?"nextbiz":"next"}" data-v="${x.kind==="biz"?i:esc(x.id)}"><span class="kc-nxt"><b>${esc(x.name)}</b><span>${esc(far(x.mi))}${x.sub?" · "+esc(x.sub):""}</span></span>${kcSvg('<path d="M9 6l6 6-6 6"/>',18)}</button>`;
+  const e=v?.result==="optin"?S.notes[id]?.enroll:null;
+  const enroll=e?`<div class="kc-enr">${!(e.history||[]).some(h=>h.stage==="submitted")?`<button class="kc-save" data-kc="calledin">Called it in</button>`:`<div class="kc-ds">Submitted to Duke ✓</div>`}
+      <div class="kc-row3">${a?.phone?`<a class="kc-a" href="sms:${esc(a.phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg(KC_ICON.call,18)}<span>Text recap</span></a>`:""}<a class="kc-a" href="mailto:${esc(a?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',18)}<span>Email recap</span></a>${e.install?`<button class="kc-a" data-kc="installcal">${kcSvg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',18)}<span>Install to calendar</span></button>`:""}</div></div>`:"";
+  const needsPlan=!KC.d.plan && v && ["dm_absent","followup"].includes(v.result);
+  return `<div class="kc-done"><div class="kc-check">${kcSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>',34)}</div><div class="kc-dt">${esc(KC_OUT[v?.result]?.t||OUTCOMES[v?.result]?.label||"Logged")}</div>${KC.d.plan?`<div class="kc-ds">Back ${esc(KC.d.plan)}</div>`:""}${KC.d.extra?`<div class="kc-ds">${esc(KC.d.extra)}</div>`:""}</div>
+    ${enroll}
+    ${needsPlan?`<div class="kc-q">No return set. Come back</div><div class="kc-chips">${[["1","Tomorrow"],["3","In 3 days"],["7","Next week"]].map(([k,t])=>`<button class="kc-c" data-kc="quickplan" data-v="${k}">${t}</button>`).join("")}</div>`:""}
+    ${doors.length||rt?`<div class="kc-nexts"><div class="kc-nk">Next door</div>${doors.map(row).join("")}${rt?`<button class="kc-nx route" data-kc="next" data-v="${esc(rt.id)}"><span class="kc-nxt"><b>${ROUTE_ICON} ${esc(rt.name)}</b><span>Next on your route · ${esc(far(rt.mi))}</span></span>${kcSvg('<path d="M9 6l6 6-6 6"/>',18)}</button>`:""}</div>`:`<div class="kc-tip"><span>Nothing else open nearby. Search the map for the next block.</span></div>`}
+    <div class="kc-row">${a?.origin==="rep"?`<button class="kc-back" data-kc="delstop">Delete stop</button>`:""}<button class="kc-back" data-kc="undo">Undo</button><button class="kc-save ghost" data-kc="close">Done</button></div>`;
+}
+// The next door, not the next route stop: what's open and closest from here, on your list or not.
+function nextDoors(id, max=3){
+  const from=geoOf(id)||_gpsLast; if(!from) return [];
+  const now=new Date(), today=todayStr(now), day=WEEKDAYS[now.getDay()], clock=pad(now.getHours())+":"+pad(now.getMinutes()), out=[];
+  for(const k of Object.keys(S.accounts)){ if(k===id) continue; const a=S.accounts[k], ll=geoOf(k); if(!a||!ll||a.suppressed) continue;
+    const mi=geoDist(from,ll); if(mi>3) continue;
+    const st=accountStatus(k).k; if(!["new","mimo","returning"].includes(st)) continue;
+    const v=lastVisit(k); if(v && todayStr(new Date(v.at))===today) continue;
+    if(stopHours(k).rank>=4 || scheduledAvailability(k,day,clock)==="closed") continue;
+    const r=S.notes[k]?.ret; if(r?.date>today || (r?.date===today && isClockTime(r.time) && r.time>clock) || ["call","text"].includes(r?.method)) continue;
+    out.push({kind:"stop", id:k, mi, name:nice(a.name)||"(no name)", sub:String(stopHours(k).label).split(" · ")[0].replace(/^Hours (not known|unknown).*/i,"")}); }
+  for(const it of (_bizPinItems||[])){ const mi=geoDist(from,it.ll); if(mi>0.5) continue;
+    if(nearestNamed(it)) continue; const hs=openStatusLine(it.hours,now); if(hs.tone==="bad") continue;
+    out.push({kind:"biz", item:it, mi, name:it.name, sub:[it.type, "not on your list"].filter(Boolean).join(" · ")}); }
+  return out.sort((x,y)=>x.mi-y.mi).slice(0,max);
+}
+function routeNextAfter(id, doors=[]){
+  const ids=UI.mapRoute?.ids||[], from=geoOf(id)||_gpsLast, today=todayStr();
+  const k=ids.find(x=>x!==id && S.accounts[x] && !(lastVisit(x) && todayStr(new Date(lastVisit(x).at))===today));
+  if(!k || doors.some(d=>d.id===k)) return null;
+  const ll=geoOf(k); return {id:k, name:nice(S.accounts[k].name), mi:from&&ll?geoDist(from,ll):0};
+}
+// One tap on the done card when no return was set: tomorrow, in 3 days, next week.
+async function kcQuickPlan(days){
+  const id=KC.id, n=note(id), v=KC.d.logged; if(!v || commitmentWrites.has(id)) return;
+  const before={ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice()};
+  const plan={date:addDays(todayStr(),days), kind:"vague", status:"pending", attempts:0, reason:SUBS[v.result]?.opts[v.sub]||"Follow-up"};
+  changeCommitment(n,"planned",plan,v.id);
+  commitmentWrites.add(id);
+  try{ if(await Store.saveNote(id)===false) throw Error(); }
+  catch(e){ n.ret=before.ret; if(before.hist) n.commitmentHistory=before.hist; else delete n.commitmentHistory; toast("Not saved. Try again."); return; }
+  finally{ commitmentWrites.delete(id); }
+  haptic(8); KC.d.plan=fmtDate(plan.date); mapRefresh(); kcRender();
+}
+function kcCreditTip(){ // the credit line follows the thermostat count without redrawing the card under your thumb
+  const tip=KC.el?.querySelector("[data-kc-credit]"), per=SUMMER_CREDIT[KC.d.level], dv=Number(KC.d.devices)||0; if(!tip) return;
+  tip.hidden=!(per&&dv); if(per&&dv) tip.innerHTML=`<span>About <b>$${per*dv} a year</b> in summer bill credits for them</span>`;
+}
+function dmTries(id){ let n=0; for(const v of [...(S.notes[id]?.visits||[])].reverse()){ if(v.result==="dm_absent") n++; else if(v.result!=="followup") break; } return n; }
+function ordinal(n){ return n+(n%100>=11&&n%100<=13?"th":{1:"st",2:"nd",3:"rd"}[n%10]||"th"); }
+// Remove a stop you added, from wherever you are. Notes, visits and route places go with it.
+async function deleteStop(id){
+  if(!S.accounts[id]) return false;
+  delete S.accounts[id]; delete S.notes[id];
+  for(const d of Object.keys(S.meta.planned||{})) S.meta.planned[d]=(S.meta.planned[d]||[]).filter(x=>x!==id);
+  routeDrop(id);
+  try{ await Store.saveAccounts(); await Store.deleteNote(id); await Store.saveMeta(); }catch(e){}
+  if(_fmMap && _pinLayers[id]){ try{ _fmMap.removeLayer(_pinLayers[id]); _clusterLayer?.removeLayer?.(_pinLayers[id]); }catch(e){} delete _pinLayers[id]; }
+  return true;
 }
 function nextStopAfter(id){
   const from=geoOf(id)||_gpsLast; if(!from) return null; const now=new Date(), today=todayStr(now), day=WEEKDAYS[now.getDay()], clock=pad(now.getHours())+":"+pad(now.getMinutes());
@@ -6676,10 +6841,12 @@ async function kcSave(){
   if(!a || a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
   if(SUBS[s] && !d.sub && ["location_issue","not_eligible"].includes(s)){ toast("Choose the reason first."); return; }
   if(s==="followup" && d.kind==="confirmed" && (!d.when || d.when==="none" || !isClockTime(d.when.split("|")[1]))){ toast("Choose a dated time for the confirmed appointment."); return; }
-  const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today};
+  const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today, enroll:n.enroll?structuredClone(n.enroll):undefined, dm:n.dm?{...n.dm}:undefined};
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
+  if(s==="optin"){ v.level=d.level||""; v.devices=Math.max(0,Math.round(Number(d.devices)||0))||""; v.kw=""; v.install=d.install||""; if(d.install && isClockTime(d.installTime)) v.installTime=d.installTime; startEnrollment(n,v);
+    if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()}; }
   n.visits.push(v); n.today=false;
   let plan=null;
   if((s==="dm_absent"||s==="followup") && d.when && d.when!=="none"){
@@ -6690,14 +6857,19 @@ async function kcSave(){
   if(s==="not_interested" && ["90","180","365"].includes(d.again)){ const k=+d.again; plan={date:addDays(todayStr(),k), kind:"vague", status:"pending", attempts:0, reason:"Check back after a no"}; }
   if(plan){ if(n.ret && s==="dm_absent") changeCommitment(n,"attempted",null,v.id); changeCommitment(n,"planned",plan,v.id); }
   else if(n.ret && s==="dm_absent") changeCommitment(n,"attempted",null,v.id);
-  else if(n.ret && ["not_interested","location_issue","not_eligible"].includes(s)) changeCommitment(n,"closed",null,v.id);
+  else if(n.ret && ["not_interested","location_issue","not_eligible","optin"].includes(s)) changeCommitment(n,"closed",null,v.id);
   commitmentWrites.add(id);
   try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
-  catch(e){ n.visits=before.visits; n.ret=before.ret; if(before.hist) n.commitmentHistory=before.hist; else delete n.commitmentHistory; n.today=before.today; toast("Not saved. Try again."); return; }
+  catch(e){ n.visits=before.visits; n.ret=before.ret; if(before.hist) n.commitmentHistory=before.hist; else delete n.commitmentHistory; n.today=before.today; if(before.enroll) n.enroll=before.enroll; else delete n.enroll; if(before.dm) n.dm=before.dm; else delete n.dm; toast("Not saved. Try again."); return; }
   finally{ commitmentWrites.delete(id); }
   if(KC.id!==id || KC.step!==s || KC.d!==d){ routeDrop(id); mapRefresh(); return; }
   haptic(18); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
-  KC.d={logged:v, before, plan:plan?(plan.time?fmtDate(plan.date)+" "+displayClock(plan.time):fmtDate(plan.date)):""};
+  let extra="";
+  if(s==="optin"){ const dv=Number(v.devices)||0, per=SUMMER_CREDIT[v.level], mo=todayStr().slice(0,7);
+    const nMonth=Object.values(S.notes).filter(x=>(x.visits||[]).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;
+    extra=[dv?`${dv} thermostat${dv===1?"":"s"}${v.level?" at "+v.level+"%":""}`:"", dv&&per?`about $${dv*per}/yr for them`:"", nMonth<=1?"your first this month":`#${nMonth} this month`].filter(Boolean).join(" · "); }
+  else if(s==="dm_absent"){ const t=dmTries(id); if(t>=2) extra=`${ordinal(t)} try without the decision-maker`; }
+  KC.d={logged:v, before, plan:plan?(plan.time?fmtDate(plan.date)+" "+displayClock(plan.time):fmtDate(plan.date)):"", extra};
   KC.step="done"; kcRender();
   if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
@@ -6709,6 +6881,8 @@ async function kcUndo(){
   const current=structuredClone(n);
   commitmentWrites.add(id);
   n.visits=b.visits; n.ret=b.ret; if(b.hist) n.commitmentHistory=b.hist; else delete n.commitmentHistory; n.today=b.today;
+  if("enroll" in b){ if(b.enroll) n.enroll=b.enroll; else delete n.enroll; }
+  if("dm" in b){ if(b.dm) n.dm=b.dm; else delete n.dm; }
   try{ if(await Store.saveNote(id)===false) throw Error("Not saved"); }
   catch(e){ Object.assign(n,current); for(const k of Object.keys(n)) if(!Object.hasOwn(current,k)) delete n[k]; toast("Undo not saved. Try again."); return; }
   finally{ commitmentWrites.delete(id); }
@@ -6723,13 +6897,24 @@ function pulseAt(ll, color){
 }
 function kcClick(e){
   e.stopPropagation(); // the card redraws under the tap; never let it reach the map
+  const pp=e.target.closest("[data-person]"); if(pp){ const c=_naCfg(), pr=c?.people()[+pp.dataset.person], inp=c&&document.querySelector(c.name); if(pr&&inp) _naFill(inp,pr); return; }
   const b=e.target.closest("[data-kc]"); if(!b) return;
   const k=b.dataset.kc, v=b.dataset.v;
   if(k==="close") return closeKnockCard();
   if(k==="record"){ const id=KC.id; closeKnockCard(); return openAccount(id); }
   if(k==="equip"){ const id=KC.id; closeKnockCard(); return openEquip(id); }
   if(k==="out") return kcStart(KC.id, v);
-  if(["sub","when","ask","kind","again","method"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v; return kcRender(); }
+  if(["sub","when","ask","kind","again","method","level","devices"].includes(k)){ haptic(5); KC.d[k]= k==="ask"&&KC.d.ask===v ? "" : v;
+    if(k==="sub" && KC.step==="dm_absent" && !KC.d.askSet) KC.d.ask={owner_offsite:"owner",manager:"account holder",employee:"owner",left_info:"owner"}[v]||KC.d.ask; // who to ask for follows who you reached
+    if(k==="ask") KC.d.askSet=true;
+    return kcRender(); }
+  if(k==="fullform"){ const id=KC.id; closeKnockCard(); return openVisit(id,{result:"optin"}); }
+  if(k==="calledin"){ const id=KC.id; return advanceEnrollmentQuiet(id).then(()=>kcRender()); }
+  if(k==="installcal") return addInstallToCalendar(KC.id);
+  if(k==="quickplan") return kcQuickPlan(+v||1);
+  if(k==="nextbiz"){ const it=KC.d.doors?.[+v]?.item; if(!it) return; if(_fmMap) _fmMap.flyTo(it.ll, Math.max(_fmMap.getZoom(),17), {duration:.6}); return openBizCard(it); }
+  if(k==="delstop"){ const id=KC.id, nm=nice(S.accounts[id]?.name||"this stop");
+    return ask(`Delete ${nm}?`,"You added this stop. Its visits and notes go with it.").then(async ok=>{ if(!ok) return; await deleteStop(id); closeKnockCard(); placeAllStops(); mapRefresh(); toast("Stop deleted"); }); }
   if(k==="back"){ if(KC.el?.classList.contains("floating")) return closeKnockCard(); KC.step="main"; KC.d={}; return kcRender(); }
   if(k==="save") return kcSave();
   if(k==="undo") return kcUndo();
@@ -6748,7 +6933,8 @@ function kcClick(e){
   if(k==="spotadd"){ const s=KC.d.spot||{}, ll=KC.ll; closeKnockCard(); return openAccountForm(null,null,{lat:+ll[0].toFixed(6),lon:+ll[1].toFixed(6)},{fields:{addr:s.street||"",city:s.city||"",zip:s.zip||""}}); }
   if(k==="owner"){ const ll=KC.ll; closeKnockCard(); return openParcelAt(ll); }
 }
-document.addEventListener?.("input",e=>{ if(e.target?.matches?.("[data-kc-phone]")) KC.d.num=e.target.value; if(e.target?.matches?.("[data-kc-note]")) KC.d.notes=e.target.value; });
+document.addEventListener?.("input",e=>{ if(e.target?.matches?.("[data-kc-f]")){ const f=e.target.dataset.kcF; KC.d[f]=e.target.value; if(f==="devices") kcCreditTip(); }
+  if(e.target?.matches?.("[data-kc-phone]")) KC.d.num=e.target.value; if(e.target?.matches?.("[data-kc-note]")) KC.d.notes=e.target.value; });
 document.addEventListener?.("change",e=>{ if(e.target?.matches?.("[data-kc-date]") && e.target.value){ KC.d.when=e.target.value+"|"; kcRender(); } else if(e.target?.matches?.("[data-kc-time]") && KC.d.when && KC.d.when!=="none"){ KC.d.when=KC.d.when.split("|")[0]+"|"+e.target.value; } });
 document.addEventListener?.("keydown",e=>{ if(e.key==="Escape" && KC.mode) closeKnockCard(); });
 
