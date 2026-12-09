@@ -120,7 +120,7 @@ test('sign in with an emailed code, sync to a second device, manage devices, del
 
     // Delete account: everything on the server goes; the phone keeps its copy until the rep deletes it.
     await A.page.locator('#sheetBack').click();
-    await A.page.locator('details.fold summary',{hasText:'Settings and backup'}).click();
+    await A.page.locator('button[data-act="settings"]').first().click();
     await A.page.getByRole('button',{name:'Delete account'}).click();
     await A.page.locator('#modalYes').click();
     await A.page.waitForFunction(()=>!Cloud.on);

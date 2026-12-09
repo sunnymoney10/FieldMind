@@ -1,0 +1,23 @@
+// A lead you already dispositioned shows what happened, not the outcome buttons again. Synthetic data only.
+const {test}=require('node:test');const assert=require('node:assert/strict');const {app}=require('./harness.cjs');
+test('settled outcomes and go-backs not yet due hide the outcome row; a due go-back asks again',()=>{
+  const a=app();
+  a.run(`startReal(); S.accounts.x={id:"x",name:"Synthetic Salon",addr:"1 Fiction Ln",list:"approved"}; const old="2030-01-02T15:00:00Z";
+    globalThis.put=(result,ret)=>{ S.notes.x={visits:[{id:"v",at:old,result,sub:""}], ...(ret?{ret}:{})}; };`);
+  a.run('put("optin")'); assert.ok(a.run('!!loggedToday("x")'),'enrolled last month: no outcome row');
+  a.run('put("not_interested")'); assert.ok(a.run('!!loggedToday("x")'));
+  a.run('put("dm_absent")'); assert.equal(a.run('loggedToday("x")'),null,'an open lead with no plan asks');
+  a.run('put("dm_absent",{date:addDays(todayStr(),3),status:"pending"})'); assert.ok(a.run('!!loggedToday("x")'),'go-back in 3 days: shows when');
+  a.run('put("dm_absent",{date:todayStr(),status:"pending"})'); assert.equal(a.run('loggedToday("x")'),null,'go-back due today asks');
+  a.run('put("optin"); UI.logAnother="x"'); assert.equal(a.run('loggedToday("x")'),null,'Log another visit brings the row back');
+  assert.match(a.run('UI.logAnother=null; loggedTodayHtml("x", lastVisit("x"), true)'),/Logged Jan 2/);
+});
+test('last-knock filter: within 30 days, 30/60/90/365+ days ago, never',()=>{
+  const a=app();
+  a.run(`startReal(); const d=n=>new Date(Date.now()-n*864e5).toISOString();
+    for(const [id,days] of [["a",5],["b",45],["c",100],["e",400]]){ S.accounts[id]={id,name:id,addr:id+" Fiction Ln",list:"approved"}; S.notes[id]={visits:[{id:"v"+id,at:d(days),result:"dm_absent"}]}; }
+    S.accounts.n={id:"n",name:"n",addr:"n Fiction Ln",list:"approved"};`);
+  const pick=f=>JSON.parse(a.run(`JSON.stringify(["a","b","c","e","n"].filter(id=>knockAgeOk(id,${JSON.stringify(f)})))`));
+  assert.deepEqual(pick('lt30'),['a']); assert.deepEqual(pick('gt30'),['b','c','e']); assert.deepEqual(pick('gt90'),['c','e']);
+  assert.deepEqual(pick('gt365'),['e']); assert.deepEqual(pick('never'),['n']); assert.deepEqual(pick(''),['a','b','c','e','n']);
+});

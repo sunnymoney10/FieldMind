@@ -480,6 +480,14 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .re-n{font-weight:700;color:var(--muted);text-align:center}.re-t{border:0;background:none;text-align:left;padding:4px 0;color:inherit;display:flex;flex-direction:column}.re-t small{color:var(--muted)}
 .re-b{border:0;background:var(--surface-2);border-radius:10px;height:36px;font-size:15px;color:inherit}
 .kc-onroute .kc-linkbtn{margin-left:auto;border:0;background:none;color:var(--accent);font-weight:600;padding:4px 0}
+.fm-ziplabel{background:#1C2022;color:#fff;border:0;font:700 13px var(--body);padding:2px 6px;border-radius:8px;box-shadow:none}.fm-ziplabel::before{display:none}
+.fm-cats button.on{background:var(--ink);color:var(--bg)}
+.ans-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ans-r{background:var(--surface-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.ans-r span{font-size:13px;color:var(--muted)}.ans-r b{font-size:22px}.ans-r small{font-size:13px;font-weight:500;color:var(--muted)}
+.ans-goals{display:flex;flex-direction:column;gap:10px;margin-top:12px}.ans-goal span{display:block;font-size:13px;color:var(--muted)}.answer hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.cmd b{color:var(--accent)}
+.set section{border-top:1px solid var(--line);padding-top:12px}.set section:first-child{border-top:0;padding-top:0}.set h3{margin:0 0 8px;font-size:17px}.set label{font-weight:600}
+.set-goals{width:100%;border-collapse:collapse}.set-goals th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:4px}.set-goals td{padding:4px}.set-num{width:100%;min-height:44px;padding:0 10px;border-radius:10px;background:var(--surface-2)!important;font:500 16px var(--body)}
+.set .row .field input{width:100%}
 .kind-own{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kc-miss{color:var(--danger,#C62828)!important}
 .kc-other{display:flex;gap:8px;align-items:center;margin-top:8px}.kc-other .kc-two{flex:1}
@@ -573,6 +581,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-search input{flex:1;min-width:0;border:0;background:none;font:16px var(--body);padding:0 14px;min-height:44px;color:#1C2022}
 .fm-search input:focus{outline:none}.fm-search form:focus-within{box-shadow:0 0 0 2px #1C2022,0 2px 10px rgba(0,0,0,.22)}
 .fm-search form button{border:0;background:#1C2022;color:#DCEF55;font:600 var(--fs-sm) var(--body);padding:0 16px;min-height:44px;cursor:pointer}
+.fm-search form button.mic{background:none;color:#1C2022;padding:0 12px}
 .fm-search form button.x{background:none;color:#5d6574;padding:0 12px}
 .fm-sr{margin-top:6px;background:#fff;border-radius:var(--r);box-shadow:0 4px 18px rgba(0,0,0,.25);overflow:hidden;max-height:50vh;overflow-y:auto}
 .fm-sr button{display:block;width:100%;text-align:left;border:0;border-top:1px solid #ECE8DF;background:#fff;padding:10px 14px;min-height:44px;font:var(--fs-sm)/1.3 var(--body);color:#1C2022;cursor:pointer}
@@ -1060,6 +1069,7 @@ const FMI={
   today:"<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M8 3v3.6M16 3v3.6M3.5 10h17\"/><circle cx=\"15.6\" cy=\"15.4\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/>",
   you:"<circle cx=\"12\" cy=\"8.3\" r=\"3.8\"/><path d=\"M4.8 20.4c.9-3.7 3.6-5.6 7.2-5.6s6.3 1.9 7.2 5.6\"/>",
   search:"<circle cx=\"10.6\" cy=\"10.6\" r=\"6.4\"/><path d=\"m15.4 15.4 4.6 4.6\"/>",
+  mic:"<rect x=\"9\" y=\"3.2\" width=\"6\" height=\"10.8\" rx=\"3\"/><path d=\"M5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4v3.4\"/>",
   layers:"<path d=\"m12 3.6 8.6 4.7L12 13 3.4 8.3z\"/><path d=\"M3.4 12.9 12 17.6l8.6-4.7\"/>",
   locate:"<path d=\"M20 4 4.4 10.6l6.4 2.6 2.6 6.4z\"/>",
   route:"<path d=\"M8 18.6h7.6a3.4 3.4 0 0 0 0-6.8H8.4a3.4 3.4 0 0 1 0-6.8H16\"/><circle cx=\"5.2\" cy=\"18.6\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.8\" cy=\"5\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/>",
@@ -1849,6 +1859,99 @@ function openExplain(k, nums){
   openSheet(g.term, ()=>`<div class="stack"><p class="small muted" style="margin:0">In ${esc(g.where)}</p><p style="margin:0;font-size:17px;line-height:1.45">${esc(g.say)}</p>${nums?`<p style="margin:0;line-height:1.45">${esc(explainNumbers(nums))}</p>`:""}</div>`, "", {back:()=>{ UI.sheet=null; $("#sheet").hidden=true; if(UI.tab!==tab) setTab(tab); else render(); }});
 }
 // "what does unrecorded mean", "what's MIMO", "define opt-in": answered from the glossary, the screen you came from first.
+// ---- Ask FieldMind: type (or dictate) what you want, not where it is. Runs on the phone, no AI service, no cost. ----
+// Stats and goals for a day, week or month; pull a list; route ZIPs; switch the tracker; how do I…; what does … mean.
+function periodRange(t, now=new Date()){
+  const day=d=>todayStr(d), today=day(now), dow=(now.getDay()+6)%7, monday=addDays(today,-dow);
+  if(/\byesterday\b/.test(t)) return {from:addDays(today,-1), to:addDays(today,-1), label:"Yesterday"};
+  if(/\blast week\b/.test(t)) return {from:addDays(monday,-7), to:addDays(monday,-1), label:"Last week"};
+  if(/\bweek|weekly\b/.test(t)) return {from:monday, to:today, label:"This week"};
+  if(/\blast month\b/.test(t)){ const d=new Date(now.getFullYear(), now.getMonth()-1, 1), e=new Date(now.getFullYear(), now.getMonth(), 0); return {from:day(d), to:day(e), label:"Last month"}; }
+  if(/\bmonth|monthly\b/.test(t)) return {from:today.slice(0,8)+"01", to:today, label:"This month"};
+  return {from:today, to:today, label:"Today"};
+}
+const DM_TALKED=new Set(["optin","not_interested","followup"]); // a conversation with someone who could decide
+function periodStats(from, to){
+  const vs=allVisits().filter(v=>{ const d=todayStr(new Date(v.at)); return d>=from && d<=to; });
+  const en=vs.filter(v=>v.result==="optin"), out={visits:vs.length, stops:new Set(vs.map(v=>v.accountId)).size, talked:vs.filter(v=>DM_TALKED.has(v.result)).length,
+    enrolled:en.length, units:en.reduce((n,v)=>n+(Number(v.devices)||0),0), byok:en.filter(v=>v.byok||v.upgrade).length, field:0, drive:0, miles:0, days:0};
+  for(const [date] of Object.entries(S.meta.workdays||{})) if(date>=from && date<=to && dayEntries(date).length){ const t=dayTotals(date); out.field+=t.field; out.drive+=t.drive; out.miles+=t.allMiles; out.days++; }
+  out.miles=Math.round(out.miles*10)/10; return out;
+}
+function goalsFor(range){ const g=S.meta.goals||{}, wk=/week/i.test(range.label);
+  return [["Enrollments", wk?g.weekEnroll:range.label==="Today"?g.dayEnroll:g.monthEnroll, "enrolled"], ["Visits", wk?g.weekVisits:range.label==="Today"?g.dayVisits:g.monthVisits, "visits"]].filter(x=>Number(x[1])>0); }
+function statsAnswer(range, withGoals){
+  const st=periodStats(range.from, range.to), row=(k,v)=>`<div class="ans-r"><span>${k}</span><b>${v}</b></div>`;
+  let h=`<div class="ans-grid">${row("Visits",st.visits+(st.stops!==st.visits?` <small>${st.stops} stops</small>`:""))}${row("Talked to a decision-maker",st.talked)}${row("Enrolled",st.enrolled)}${row("Thermostats",st.units)}${row("With BYOK",st.byok)}${row("Field time",fmtDur(st.field))}${row("Driving",fmtDur(st.drive)+(st.miles?` · ${st.miles} mi`:""))}</div>`;
+  const goals=goalsFor(range);
+  if(withGoals || goals.length){
+    if(!goals.length) h+=`<p class="small muted">No ${esc(range.label.toLowerCase().replace("this ",""))} goals set yet.</p><button class="btn" data-act="settings" data-sec="goals">Set goals</button>`;
+    else { const left=Math.max(1, range.label==="This week"?5-((new Date().getDay()+6)%7):range.label==="This month"?Math.ceil((new Date(new Date().getFullYear(),new Date().getMonth()+1,0)-new Date())/864e5*5/7)||1:1);
+      h+=`<div class="ans-goals">${goals.map(([t,g,k])=>{ const have=st[k], pct=Math.min(100,Math.round(have/g*100)), need=Math.max(0,g-have);
+        return `<div class="ans-goal"><div><b>${t}: ${have} of ${g}</b><span>${need?`${need} to go · about ${Math.ceil(need/left)} a working day`:"Goal met"}</span></div><div class="meter"><i style="width:${pct}%"></i></div></div>`; }).join("")}</div>`; }
+  }
+  return h+`<p class="small muted">From your visit log and workday tracker. Visits count every knock; stops count each business once.</p>`;
+}
+// How-to answers: the training a new rep needs, said once, with a button that does it.
+const HOWTO=[
+  {k:/\b(add|new)\b.*\b(business|stop|place)\b|\bdrop (a )?pin\b/, q:"Add a business", a:"Tap + at the top of the map, then tap the spot (or type the name and it fills in from listings). Pasting a Google Maps share link fills everything.", act:["addbiz","Add a business"]},
+  {k:/\b(log|record) (a |the |my )?(visit|knock|outcome)|\bdisposition|\bhow did it go\b/, q:"Log a visit", a:"Tap the pin, then the outcome (Enrolled, DM unavailable, Follow up, Not interested). One tap, then the details it asks for. Once it's logged, the stop shows what happened instead of asking again."},
+  {k:/\benroll|sign (them )?up|opt.?in\b/, q:"Enroll a business", a:"Tap the pin → Enrolled. Pick Thermostats or BYOK only, the cycling level and the count. BYOK is already on for every unit. Add the owner's other location in the same log with “+ Another location”."},
+  {k:/\bbyok|bring your own|upgrade\b/, q:"BYOK and upgrades", a:"Thermostats: BYOK is on for all units by default; change it to Some or None. BYOK only (no Duke thermostats): pick 30→50, 30→75, 50→75, or “refused Duke's thermostat”."},
+  {k:/\b(other|second|another) location|2 for 1|two locations\b/, q:"Owner's other location", a:"While enrolling, tap “+ Another location, same owner” and type its address. It gets its own pin and counts as its own enrollment, kept off today's route."},
+  {k:/\bcall(ed)? (it )?in|submit|tracker for|itron\b/, q:"Call it in and log it in your tracker", a:"After saving an enrollment: “Called it in” when Duke has it, and “In my tracker” once it's in your Itron tracker. Today keeps reminding you until both are done."},
+  {k:/\b(track|log) (my )?(hours|time|miles|mileage)|workday|mileage|tracker\b/, q:"Hours and miles", a:"On Today, tap Driving, Field, Meeting or Break as your day changes. Miles count by GPS while Driving is on. Export the month as a spreadsheet from You → Hours and miles.", act:["today","Open Today"]},
+  {k:/\b(plan|make|build|start) (a )?route|route (me|my day)\b/, q:"Plan a route", a:"Tap the route button on the map for the nearest open stops, or type ZIPs (“28328 then 28382”) and tap “Route these ZIPs in order”. Edit route takes stops off or clears it, with Undo."},
+  {k:/\bbeacon|work the strip|stop list\b/, q:"Route or beacons", a:"Beacons (the default): each stop is an anchor. Work the strip around it, then move on to the next. Route: hit exactly these stops. Switch it in Edit route."},
+  {k:/\b(multiple|several|more than one|two|2|many) zip|zip codes?\b/, q:"Several ZIPs", a:"Type them in the map search, like “28328 28382 28441”, or tap your recent ZIPs to add them. You get each outline, your stops in each, one-tap jumps, and a route ZIP by ZIP."},
+  {k:/\b(delete|remove|undo)\b/, q:"Fix a mistake", a:"Right after logging: Undo on the done card. A stop you added by mistake: Delete stop on its card. A route stop: “Take off” on its card, or Edit route."},
+  {k:/\b(last knock|knocked|days since|30 days|60 days|90 days)\b/, q:"Filter by last knock", a:"On the map, tap “Last knock” and choose 30+, 60+, 90+ days or a year since you knocked, or never knocked."},
+  {k:/\b(sync|sign in|log in|other device|backup|back up)\b/, q:"Sync and backup", a:"You → Sign in with your email code to keep the phone and other devices in step. Signed out, You → Back up saves a file.", act:["you","Open You"]},
+  {k:/\b(research|brief|who owns|owner)\b/, q:"Research a business", a:"Open the stop → Research for public facts with sources, or “Who owns the business and the building” on its card for county records."},
+];
+function howTo(q){ const t=norm(q); if(!/\bhow\b|\bwhere\b|\bcan i\b|\bhelp\b|\bshow me how\b/.test(t)) return null; return HOWTO.filter(h=>h.k.test(t)).slice(0,2); }
+// Recognize a command. Returns {label, run} without doing anything, so Search can preview it.
+function parseCommand(q){
+  const raw=String(q||"").trim(), t=norm(raw).replace(/^(hey|ok|okay|please|fieldmind|can you|could you|i want to|i wanna|i need to|let me)\s+/g,"").trim(); if(!t) return null;
+  const zips=raw.match(/\b\d{5}\b/g)||[];
+  if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the road)$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
+  if(/^(i m |im |i am |start |switch to )?(here|in the field|field|knocking|at the door)$/.test(t)) return {label:"Switch the tracker to Field", run:()=>switchActivity("field").then(()=>toast("In the field"))};
+  if(/^(i m |im |i am |start |taking |on )?(a )?(break|lunch)$/.test(t)) return {label:"Start a Break", run:()=>switchActivity("break").then(()=>toast("On break"))};
+  if(/^(end|stop|finish) (my |the )?(day|work ?day|tracking)$/.test(t)) return {label:"End your workday", run:()=>switchActivity(null).then(()=>toast("Day ended"))};
+  if(/\b(clear|cancel|delete) (my |the |today s )?route\b/.test(t)) return {label:"Clear today's route", run:()=>clearRoute()};
+  if(/\bedit (my |the )?route\b/.test(t)) return {label:"Edit today's route", run:()=>{ setTab("route"); setTimeout(openRouteEdit,300); }};
+  if(/\broute\b/.test(t) && zips.length) return {label:`Route ZIP by ZIP: ${zips.join(" → ")}`, run:()=>{ mapSearchFor(zips.join(" ")); const go=(n=0)=>{ if(UI.mapArea?.zips) routeZips(); else if(n<60) setTimeout(()=>go(n+1),150); }; go(); }};
+  if(/^(plan |make |start |build )?(a |my )?route( me)?( for today)?$/.test(t)) return {label:"Plan a route to the nearest open stops", run:()=>{ setTab("route"); setTimeout(()=>{ _startGPS(); planMapRoute(); },400); }};
+  if(/^(open |show )?(the )?(settings|preferences)$/.test(t)) return {label:"Open Settings", run:()=>openSettings()};
+  if(/\b(set|change|edit) (my )?(goals?|targets?)\b/.test(t)) return {label:"Set your goals", run:()=>openSettings("goals")};
+  if(/\b(goal|goals|target|pace|on track)\b/.test(t)){ const r=periodRange(t.includes("goal")&&!/today|month/.test(t)?"week "+t:t); return {label:`Your goals · ${r.label.toLowerCase()}`, run:()=>openAnswer(`${r.label}: goals`, statsAnswer(r,true))}; }
+  if(/\b(stats|numbers|how (am|did|have) i (doing|do|did|been)|how s my|my (day|week|month)|results|production)\b/.test(t)){ const r=periodRange(t); return {label:`Your stats · ${r.label.toLowerCase()}`, run:()=>openAnswer(`${r.label}`, statsAnswer(r,false))}; }
+  if(/\b(go ?backs?|come ?backs?|follow ?ups?|callbacks?|due back)\b/.test(t)) return {label:"Your go-backs", run:()=>{ setTab("today"); setTimeout(()=>document.getElementById("sec-back")?.scrollIntoView({block:"start"}),250); }};
+  const pull=/\b(pull|show|list|find|give me|see)\b/.test(t);
+  const knock=t.match(/\bnot (been )?knocked (in |for )?(30|60|90|365) ?days?\b|\b(30|60|90) ?days?\b|\b(a |1 )?year\b/);
+  if(pull && (knock || /\bnever knocked|not visited|new\b/.test(t))){ const n=knock?(knock[3]||knock[4]||(knock[5]!==undefined||/year/.test(knock[0])?"365":"")):""; const f=/never knocked|not visited|\bnew\b/.test(t)&&!n?"never":n?("gt"+n):"";
+    return {label:`Stops ${f==="never"?"never knocked":`not knocked in ${n==="365"?"a year":n+" days"}`}${zips.length?" in "+zips.join(", "):""}`, run:()=>{ UI.knockAge=f; UI.mapStatusFilter="all"; if(zips.length) mapSearchFor(zips.join(" ")); else { setTab("route"); mapRefresh?.(); } toast("Filter on: Last knock"); }}; }
+  const dispo=[["optin",/\benroll(ed|ments?)\b/],["dm_absent",/\bdm (unavailable|absent|not in)|decision.?maker (unavailable|not in|absent)\b/],["followup",/\bfollow ?ups?\b/],["not_interested",/\b(declined|not interested|no s)\b/],["location_issue",/\b(vacant|closed|location issue)\b/],["not_eligible",/\bnot eligible|ineligible\b/]].find(([,re])=>re.test(t));
+  if(pull && dispo){ const r=periodRange(t); return {label:`${r.label}'s ${(KC_OUT[dispo[0]]?.t||OUTCOMES[dispo[0]]?.label||dispo[0]).toLowerCase()} visits`, run:()=>{ UI.logDay=r.from; UI.logOut=dispo[0]; UI.logSub=""; UI.todayLog=true; setTab("today"); setTimeout(()=>document.querySelector(".vlog")?.scrollIntoView({block:"start"}),250); }}; }
+  if(pull && zips.length) return {label:`Show ZIP${zips.length>1?"s":""} ${zips.join(", ")}`, run:()=>mapSearchFor(zips.join(" "))};
+  const how=howTo(raw); if(how?.length) return {label:how[0].q, run:()=>openAnswer(how[0].q, how.map(h=>`<p>${esc(h.a)}</p>${h.act?`<button class="btn" data-act="howgo" data-v="${h.act[0]}">${esc(h.act[1])}</button>`:""}`).join("<hr>"))};
+  return null;
+}
+// Talk instead of typing, where the phone's browser offers speech recognition (free, on the device or the browser's service).
+function speechOK(){ return typeof window!=="undefined" && !!(window.SpeechRecognition||window.webkitSpeechRecognition); }
+function listen(inp, done){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return;
+  const r=new SR(); r.lang="en-US"; r.interimResults=true; r.maxAlternatives=1; let last="";
+  inp.placeholder="Listening…"; r.onresult=e=>{ last=[...e.results].map(x=>x[0].transcript).join(" "); inp.value=last; };
+  r.onerror=()=>{ inp.placeholder="Search, or ask: “my stats today”"; toast("Didn't catch that. You can also use the keyboard's mic."); };
+  r.onend=()=>{ inp.placeholder="Search, or ask: “my stats today”"; if(last.trim()) done(last.trim()); };
+  try{ r.start(); haptic(8); }catch(e){}
+}
+function runCommand(q){ const c=parseCommand(q); if(!c) return false; c.run(); return true; }
+function openAnswer(title, html){ openSheet(title, ()=>`<div class="answer">${html}</div>`, `<button class="btn primary" data-act="closesheet">Done</button>`); }
+// Ambient help: when you hit the same wall twice, say what usually works. Each tip once.
+function nudge(key, msg, action){ const seen=S.meta.nudged||{}; if(seen[key]) return; S.meta.nudged={...seen, [key]:new Date().toISOString()}; Store.saveMeta().catch(()=>{}); setTimeout(()=>toast(msg, action),600); }
+const _misses={search:0};
 function askedMeaning(q){
   const t=norm(q); if(!/^(what|whats|what s|define|meaning|explain|what is|what does)\b|\bmean(s|ing)?\b/.test(t) && !/\?\s*$/.test(q)) return null;
   const words=t.replace(/\b(what|whats|what s|is|does|do|the|a|an|mean|means|meaning|of|in|define|explain|it|that|this|here|on|my|say|says)\b/g," ").split(/\s+/).filter(w=>w.length>1);
@@ -2450,6 +2553,7 @@ function viewAccounts(){
   let html = `<div class="searchbar ios-search">${fmIcon("search",18)}<input class="search" id="q" type="search" placeholder="Name, address, notes, contact" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
   const qq=(UI.q||"").trim();
   const meant=qq?askedMeaning(qq):null; if(meant?.length) html += meaningHtml(meant);
+  const cmd=qq&&!meant?.length?parseCommand(qq):null; if(cmd) html+=`<button class="map-search-row cmd" data-act="runcmd">${fmIcon("insight",20)}<span><b>${esc(cmd.label)}</b><small>Tap or press Search</small></span></button>`;
   if(qq) html += `<button class="map-search-row" data-act="mapsearch">${fmIcon("map",20)}<span><b>Search the map for “${esc(qq)}”</b><small>Addresses, towns, ZIPs and businesses nearby</small></span></button>`;
   if(!ids.length) return html + (qq?"":`<div class="search-empty"><p>Nothing to search yet. Your stops, notes and contacts show up here once you add them.</p><button class="btn" data-act="import">Import a list</button></div>`);
   if(shownF.length>1) html += `<div class="chips" role="group" aria-label="Filter">${shownF.map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${UI.filter===k}">${t} <span class="muted">${counts[k]}</span></button>`).join("")}</div>`;
@@ -2498,6 +2602,7 @@ function viewInsightsBase(quality=""){
     <div class="t3"><b>${Math.round(st.kw*10)/10}<small>/${tgt}</small></b><span>kW recorded</span><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="t3"><b>${st.visits}</b><span>visit${st.visits===1?"":"s"}${st.fieldMinutes>=6?` · ${(st.fieldMinutes/60).toFixed(1)} tracked field h`:""}</span></div>
   </div>`;
+  html += `<div class="glist"><button class="grow" data-act="settings"><span><b>Settings</b><small>Goals, workday, map and routes, enrollment, help, backup</small></span><i>›</i></button></div>`;
   // Account: sign in once, then the same stops on every device
   if(Cloud.available() || Cloud.on){
     html += Cloud.on
@@ -2536,19 +2641,56 @@ function viewInsightsBase(quality=""){
 
 
   html += quality;
-  html += `<details class="fold"><summary>Settings and backup</summary><div class="inner stack">
-    <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
-    <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="repName">Your name (for labels)</label><input id="repName" type="text" autocomplete="name" value="${esc(S.meta.repName||"")}"></div><div class="field" style="flex:1"><label for="repPhone">Your phone</label><input id="repPhone" type="tel" autocomplete="tel" value="${esc(S.meta.repPhone||"")}"></div></div>
-    <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles with GPS while “Driving” is on. Only the total is kept, never where you went. Keep FieldMind open; phones stop sharing location when the screen locks.</span></label>
-    <div class="row"><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>
-    ${Cloud.on?`<div class="row"><button class="btn" data-act="signout">Sign out</button><button class="btn danger" data-act="deleteacct">Delete account</button></div>`:""}
-    <button class="btn danger" data-act="wipe">Delete all data</button>
-  </div></details>`;
-  html += `<p class="legal-links small muted"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a></p>`;
-  html += `<details class="fold"><summary>Data sources and credits</summary><div class="inner stack small">${DATA_CREDITS.map(([n,u,w])=>`<p style="margin:0"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> · ${esc(w)}</p>`).join("")}<p class="muted" style="margin:0">Map data © OpenStreetMap contributors, available under the Open Database License. Businesses you add from the map keep that credit. Nothing on your list is sent to these sources except a business's name and address when you ask for a lookup.</p></div></details>`;
   return html;
 }
 
+// ---- Settings: one place, in sections, each a sentence a new rep understands. ----
+function settingsHtml(){
+  const g=S.meta.goals||{}, tgt=Number(S.meta.target)||200, num=(id,v,ph)=>`<input id="${id}" class="set-num" type="number" inputmode="numeric" min="0" placeholder="${ph||"—"}" value="${esc(v??"")}">`;
+  const seg=(name,cur,opts)=>`<div class="seg" role="group">${opts.map(([k,t])=>`<button data-act="setpick" data-k="${name}" data-v="${k}" aria-pressed="${cur===k}">${t}</button>`).join("")}</div>`;
+  return `<div class="stack set">
+  <section id="set-you"><h3>You</h3>
+    <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="repName">Your name</label><input id="repName" type="text" autocomplete="name" value="${esc(S.meta.repName||"")}"></div><div class="field" style="flex:1"><label for="repPhone">Your phone</label><input id="repPhone" type="tel" autocomplete="tel" value="${esc(S.meta.repPhone||"")}"></div></div>
+    <p class="hint">Used on labels and the recap you text a customer.</p>
+    ${Cloud.on?`<div class="row"><button class="btn" data-act="devices">${esc(Cloud.email())} · devices</button></div>`:Cloud.available()?`<div class="row"><button class="btn primary" data-act="signin">Sign in to sync your devices</button></div>`:""}
+  </section>
+  <section id="set-goals"><h3>Goals</h3>
+    <table class="set-goals"><thead><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>
+      <tr><th>Enrollments</th><td>${num("g_dayEnroll",g.dayEnroll)}</td><td>${num("g_weekEnroll",g.weekEnroll)}</td><td>${num("g_monthEnroll",g.monthEnroll)}</td></tr>
+      <tr><th>Visits</th><td>${num("g_dayVisits",g.dayVisits)}</td><td>${num("g_weekVisits",g.weekVisits)}</td><td>${num("g_monthVisits",g.monthVisits)}</td></tr></tbody></table>
+    <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
+    <p class="hint">Ask “my goals this week” anywhere to see where you stand and what's left a day.</p>
+  </section>
+  <section id="set-work"><h3>Workday tracker</h3>
+    <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles with GPS while “Driving” is on. Only the total is kept, never where you went. Keep FieldMind open; phones stop sharing location when the screen locks.</span></label>
+    <div class="row"><button class="btn" data-act="wd-csv">Export this month's hours and miles</button></div>
+  </section>
+  <section id="set-map"><h3>Map and routes</h3>
+    <label>How you work a day</label>${seg("routeMode",routeMode(),[["beacon","Beacons · work each strip"],["exact","Route · exactly these"]])}
+    <label>Map</label>${seg("mapBase",S.meta.mapBase==="sat"?"sat":"map",[["map","Street"],["sat","Satellite"]])}
+    <label class="check"><input type="checkbox" id="set_bizpins" ${bizPinsOn()?"checked":""}><span>Show businesses that aren't on your list when zoomed in</span></label>
+    ${(S.meta.recentZips||[]).length?`<label>Recent ZIPs</label><p class="small">${esc(S.meta.recentZips.join(" · "))} <button class="linkbtn" data-act="setclearzips">Clear</button></p>`:""}
+    <div class="row"><button class="btn" data-act="instedit">${S.meta.installer?"Installer: "+esc(S.meta.installer.name||"Installer"):"Add your installer"}</button></div>
+  </section>
+  <section id="set-enroll"><h3>Enrollment</h3>
+    <label>BYOK when you enroll thermostats</label>${seg("byokDefault",S.meta.byokDefault||"all",[["all","All units"],["some","Some"],["none","None"]])}
+    <p class="hint">The enrollment card starts with this, so your usual answer costs no taps.</p>
+  </section>
+  <section id="set-help"><h3>Help and training</h3>
+    <p class="small">Type or say what you want in the map search or Search: “my stats today”, “route 28328 then 28382”, “I'm driving”, “pull stops not knocked in 90 days”, “what does unrecorded mean”.</p>
+    <div class="glist">${HOWTO.map((h,i)=>`<button class="grow" data-act="sethow" data-i="${i}"><span><b>${esc(h.q)}</b></span><i>›</i></button>`).join("")}</div>
+    <div class="row"><button class="btn" data-act="settips">Show tips again</button></div>
+  </section>
+  <section id="set-data"><h3>Backup and data</h3>
+    <div class="row"><button class="btn" data-act="backup">Copy backup</button><button class="btn" data-act="restore">Restore</button><button class="btn" data-act="exportcsv">Export visits</button><button class="btn" data-act="exportparticipation">Export participation outcomes</button></div>
+    ${Cloud.on?`<div class="row"><button class="btn" data-act="signout">Sign out</button><button class="btn danger" data-act="deleteacct">Delete account</button></div>`:""}
+    <button class="btn danger" data-act="wipe">Delete all data</button>
+  </section>
+  <section><h3>About</h3><p class="legal-links small muted"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a></p>
+    <details class="fold"><summary>Data sources and credits</summary><div class="inner stack small">${DATA_CREDITS.map(([n,u,w])=>`<p style="margin:0"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> · ${esc(w)}</p>`).join("")}<p class="muted" style="margin:0">Map data © OpenStreetMap contributors, available under the Open Database License. Nothing on your list is sent to these sources except a business's name and address when you ask for a lookup.</p></div></details></section>
+  </div>`;
+}
+function openSettings(sec){ openSheet("Settings", settingsHtml, "", {back:null}); if(sec) setTimeout(()=>document.getElementById("set-"+sec)?.scrollIntoView({block:"start"}),60); }
 const DATA_CREDITS=[
   ["© OpenStreetMap contributors","https://www.openstreetmap.org/copyright","map, businesses, hours, address search (ODbL)"],
   ["Duke Energy outage feed","https://outagemap.duke-energy.com/#/current-outages/ncsc","power outages, about every 20 minutes"],
@@ -4055,6 +4197,25 @@ function monthTotals(month){
   out.allMiles=Math.round((out.miles+out.between)*10)/10;
   return out;
 }
+// A deleted entry is remembered by id, so another device's older copy can't bring it back when they sync.
+function dropWorkEntry(w, e){ w.entries=w.entries.filter(x=>x!==e); if(e?.id) w.deleted=[...new Set([...(w.deleted||[]), e.id])]; }
+// Two devices' workday logs, combined entry by entry. Nothing one device logged is lost because the other synced.
+function mergeWorkdays(a, b){
+  const out={};
+  for(const date of new Set([...Object.keys(a||{}), ...Object.keys(b||{})])){
+    const x=a?.[date]||{}, y=b?.[date]||{}, gone=new Set([...(x.deleted||[]), ...(y.deleted||[])]), byId=new Map();
+    for(const e of [...(y.entries||[]), ...(x.entries||[])]){ if(!e || gone.has(e.id)) continue; const k=e.id||JSON.stringify(e), prev=byId.get(k);
+      // the same entry on both: a finished one beats a still-running copy; otherwise the first side (this device) wins
+      if(!prev || (!prev.end && e.end) || (x.entries||[]).includes(e) && !(prev.end && !e.end)) byId.set(k, e); }
+    out[date]={...y, ...x, entries:[...byId.values()].sort((p,q)=>String(p.start).localeCompare(String(q.start)))};
+    if(gone.size) out[date].deleted=[...gone]; else delete out[date].deleted;
+  }
+  return out;
+}
+// Settings from two devices: this device's fields, except the workday log, which is combined.
+function mergeMeta(local, remote){ const out={...remote, ...local}; if(local?.workdays || remote?.workdays) out.workdays=mergeWorkdays(local?.workdays, remote?.workdays); return out; }
+// An activity left running on an earlier day (a Break from last Thursday) is never ended by today's taps. Find it so the rep can close it.
+function openPastEntry(today=todayStr()){ for(const date of Object.keys(S.meta.workdays||{}).sort().reverse()) if(date<today){ const e=dayEntries(date).find(x=>!x.end); if(e) return {date, e}; } return null; }
 async function saveWork(){ try{ await Store.saveMeta(); }catch(e){} }
 // ---- Miles by GPS while "Driving" is on: only the running total is kept, never the track. ----
 const _drive={watch:null, last:null, entryId:null, saveT:0};
@@ -4077,7 +4238,7 @@ function startDriveMiles(entry){
 function stopDriveMiles(){ if(_drive.watch!==null){ try{ navigator.geolocation.clearWatch(_drive.watch); }catch(e){} } _drive.watch=null; _drive.last=null; _drive.entryId=null; }
 async function switchActivity(kind, at=new Date()){
   const date=todayStr(at), w=workdayFor(date), cur=w.entries.find(e=>!e.end);
-  if(cur){ cur.end=at.toISOString(); if(cur.kind==="drive") stopDriveMiles(); if(entryMinutes(cur)<1 && !cur.note && !cur.miles && !(cur.gpsMiles>=0.1)) w.entries=w.entries.filter(e=>e!==cur); }
+  if(cur){ cur.end=at.toISOString(); if(cur.kind==="drive") stopDriveMiles(); if(entryMinutes(cur)<1 && !cur.note && !cur.miles && !(cur.gpsMiles>=0.1)) dropWorkEntry(w, cur); }
   if(kind){ const ne={id:uid(), kind, start:at.toISOString(), end:null, miles:null, note:""}; w.entries.push(ne); if(kind==="drive") startDriveMiles(ne); }
   await saveWork();
   render();
@@ -4120,6 +4281,8 @@ function workdayCard(now=new Date()){
   const btn=(k,label)=>`<button class="wd-btn${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}">${label}</button>`;
   let h=`<section class="wd card"><div class="wd-head"><h2>Workday</h2><button class="wd-link" data-act="wd-add">Add earlier time</button></div>`;
   if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  const past=openPastEntry(date);
+  if(past) h+=`<div class="wd-warn"><span>${esc(WORK_KINDS[past.e.kind]?.t||past.e.kind)} from ${esc(fmtDate(past.date))} at ${esc(fmtClock(past.e.start))} was never ended.</span><button class="btn primary" data-act="wd-edit" data-date="${esc(past.date)}" data-id="${esc(past.e.id)}">Set its end time</button></div>`;
   const stuck=stillDriving(cur, now);
   if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}">Switch to Field from ${esc(fmtClock(stuck.at))}</button></div>`;
   if(cur?.kind==="drive" && driveMilesSupported() && UI.locState==="denied") h+=`<div class="wd-warn"><span>Miles need your location. Time still counts.</span><button class="btn" data-act="lochelp">Turn on location</button></div>`;
@@ -4168,7 +4331,7 @@ function openEntryForm(date, entryId, opts={}){
     w.entries.sort((a,b)=>a.start<b.start?-1:1);
     await saveWork(); closeSheet();
   };
-  UI.delWorkEntry = async () => { if(!(await ask("Delete this time entry?",""))) return; w.entries=w.entries.filter(x=>x!==e); await saveWork(); closeSheet(); };
+  UI.delWorkEntry = async () => { if(!(await ask("Delete this time entry?",""))) return; dropWorkEntry(w, e); await saveWork(); closeSheet(); };
 }
 function workdaysCSV(month){
   const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
@@ -4247,6 +4410,13 @@ document.addEventListener("click", async e => {
   else if(act==="enrollnext") advanceEnrollment(id);
   else if(act==="routemode"){ setRouteMode(b.dataset.v).then(()=>{ UI.sheet?.refresh?.(); mapRefresh(); toast(b.dataset.v==="beacon"?"Beacons: work the strip around each stop":"Route: hit exactly these stops"); }); }
   else if(act==="routeclear") clearRoute();
+  else if(act==="runcmd") runCommand(UI.q);
+  else if(act==="settings") openSettings(b.dataset.sec);
+  else if(act==="setpick"){ const k=b.dataset.k, v=b.dataset.v; if(k==="routeMode") setRouteMode(v); else { S.meta[k]=v; Store.saveMeta().catch(()=>{}); if(k==="mapBase") setBaseLayer(v); } UI.sheet?.refresh?.(); }
+  else if(act==="setclearzips"){ S.meta.recentZips=[]; Store.saveMeta().catch(()=>{}); UI.sheet?.refresh?.(); }
+  else if(act==="sethow"){ const h=HOWTO[+b.dataset.i]; if(h) openSheet(h.q, ()=>`<div class="answer"><p>${esc(h.a)}</p>${h.act?`<button class="btn" data-act="howgo" data-v="${h.act[0]}">${esc(h.act[1])}</button>`:""}</div>`, "", {back:()=>openSettings("help")}); }
+  else if(act==="settips"){ S.meta.nudged={}; S.meta.coachSeen=false; Store.saveMeta().catch(()=>{}); toast("Tips will show again"); }
+  else if(act==="howgo"){ closeSheet(); const v=b.dataset.v; if(v==="addbiz"){ setTab("route"); setTimeout(()=>openAccountForm(null),300); } else setTab(v==="you"?"more":v); }
   else if(act==="routeunadd") routeUnadd();
   else if(act==="routeoff"){ removeFromRoute(id); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet(); }
   else if(act==="routeup"){ const ids=UI.mapRoute?.ids||[], i=ids.indexOf(id); if(i>0){ [ids[i-1],ids[i]]=[ids[i],ids[i-1]]; saveRoute(); mapRefresh(); UI.sheet?.refresh?.(); } }
@@ -4310,7 +4480,7 @@ document.addEventListener("click", async e => {
   else if(act==="lochelp"){ openLocationHelp(); }
   else if(act==="wd-end") switchActivity(null);
   else if(act==="wd-add") openEntryForm(todayStr(), null);
-  else if(act==="wd-edit") openEntryForm(todayStr(), b.dataset.id);
+  else if(act==="wd-edit") openEntryForm(b.dataset.date||todayStr(), b.dataset.id);
   else if(act==="wd-save") UI.saveWorkEntry?.();
   else if(act==="wd-del") UI.delWorkEntry?.();
   else if(act==="wd-csv") downloadText(`fieldmind-hours-miles-${UI.month||todayStr().slice(0,7)}.csv`, workdaysCSV(UI.month||todayStr().slice(0,7)), "Hours and miles copied as CSV. Paste into a spreadsheet.");
@@ -4424,6 +4594,8 @@ document.addEventListener("change", async e => {
   if(e.target.id==="routeDate"){ UI.routeDate=e.target.value; saveUiState(); render(); }
   if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
+  if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
+  if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
@@ -4431,7 +4603,8 @@ document.addEventListener("keydown", e => {
   if(e.key==="Escape" && !$("#modal").hidden){ $("#modalNo").click(); return; }
   if(e.key==="Escape" && UI.sheet){ closeSheet(); return; }
   if((e.key==="Enter"||e.key===" ") && e.target.matches("[data-star]")){ e.preventDefault(); e.target.click(); }
-  if(e.key==="Enter" && e.target.id==="q"){ // nothing on your list matches: look it up on the map instead
+  if(e.key==="Enter" && e.target.id==="q"){ // a command runs; otherwise the first match opens, or the map looks it up
+    if(!askedMeaning(e.target.value)?.length && runCommand(e.target.value)){ e.preventDefault(); return; }
     const first=document.querySelector("#view .list [data-open]");
     if(first) first.click(); else if(e.target.value.trim()) mapSearchFor(e.target.value);
     e.preventDefault();
@@ -4722,7 +4895,16 @@ function pinStyle(id){
   return {...s, todayVisit: visitedToday(id)};
 }
 
+// How long since a stop was knocked: re-work the old ones, skip the fresh ones. Teammates' knocks join this once teams exist.
+const KNOCK_AGES=[["","Any time"],["lt30","Last 30 days"],["gt30","30+ days ago"],["gt60","60+ days ago"],["gt90","90+ days ago"],["gt365","A year+ ago"],["never","Never knocked"]];
+function knockAgeOk(id, f=UI.knockAge, now=new Date()){
+  if(!f) return true; const v=lastVisit(id);
+  if(f==="never") return !v; if(!v) return false;
+  const days=(now-new Date(v.at))/864e5;
+  return f==="lt30" ? days<=30 : days>=+f.slice(2);
+}
 function pinVisible(id){
+  if(!knockAgeOk(id)) return false;
   const sf=UI.mapStatusFilter;
   if(sf && sf!=="all" && STATUS_GROUP(accountStatus(id).k)!==sf) return false;
   if(UI.mapTerritory){
@@ -5075,16 +5257,22 @@ function creditHint(level,devices){
 }
 // Already logged today and nothing is due back today: show what was logged, not another prompt to log.
 // A go-back pin (a return due today) still asks, because that's a new visit.
+// Already dispositioned: show what happened instead of the outcome buttons again. That's a visit today, a settled
+// outcome (enrolled, declined, closed, not eligible) on any day, or a go-back that isn't due yet. A go-back that's due asks again.
+const SETTLED_OUTCOMES=new Set(["optin","not_interested","location_issue","not_eligible"]);
 function loggedToday(id){
-  const n=S.notes[id], v=lastVisit(id), today=todayStr(); if(!v || todayStr(new Date(v.at))!==today) return null;
-  const r=n?.ret; if(r && r.status!=="done" && r.date && r.date<=today && new Date(v.at) < new Date(r.date+"T"+(isClockTime(r.time)?r.time:"00:00"))) return null;
-  if(UI.logAnother===id) return null;
-  return v;
+  const n=S.notes[id], v=lastVisit(id), today=todayStr(); if(!v || UI.logAnother===id) return null;
+  const r=n?.ret, pending=r && r.status!=="done" && r.date;
+  if(pending && r.date<=today && new Date(v.at) < new Date(r.date+"T"+(isClockTime(r.time)?r.time:"00:00"))) return null; // the go-back is due
+  if(todayStr(new Date(v.at))===today) return v;
+  if(SETTLED_OUTCOMES.has(v.result)) return v;
+  if(pending && r.date>today) return v;
+  return null;
 }
 function loggedTodayHtml(id, v, card){
   const o=KC_OUT[v.result], label=o?.t||OUTCOMES[v.result]?.label||"Logged", sub=SUBS[v.result]?.opts[v.sub]||"", r=S.notes[id]?.ret;
   const back=r && r.status!=="done" && r.date>todayStr() ? `Back ${fmtDate(r.date)}${isClockTime(r.time)?" "+displayClock(r.time):""}` : "";
-  return `<div class="lt" style="--oc:${o?.c||"var(--ink)"}"><div class="lt-i">${kcSvg(o?.i||FMI.check,22)}</div><div class="lt-t"><b>Logged today · ${esc(label)}</b><span>${esc([new Date(v.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}), sub, back].filter(Boolean).join(" · "))}</span></div></div>
+  return `<div class="lt" style="--oc:${o?.c||"var(--ink)"}"><div class="lt-i">${kcSvg(o?.i||FMI.check,22)}</div><div class="lt-t"><b>${todayStr(new Date(v.at))===todayStr()?"Logged today":"Logged "+esc(fmtDate(todayStr(new Date(v.at))))} · ${esc(label)}</b><span>${esc([new Date(v.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}), sub, back].filter(Boolean).join(" · "))}</span></div></div>
     <div class="lt-acts">${card?`<button class="kc-link kc-linkbtn" data-kc="logagain">Log another visit</button>`:`<button class="linkbtn" data-act="logagain" data-id="${esc(id)}">Log another visit</button>`}</div>`;
 }
 function quickLogRow(id){
@@ -5300,17 +5488,19 @@ function buildOverlays(){
   const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const qf=(attr,on,label,dot)=>`<button class="fm-chip${on?" on":""}" ${attr} aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
   const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="Search a business or address">${ic(FMI.search,18)}<span>Search a business or address</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic(FMI.add,22)}</button></div>
-    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}</div>`, "fm-head");
+    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}</div>
+    ${UI.knockMenu?`<div class="fm-qf fm-ka" role="group" aria-label="Last knock">${KNOCK_AGES.map(([k,t])=>qf(`data-ka="${k}"`,(UI.knockAge||"")===k,t)).join("")}</div>`:""}`, "fm-head");
   head.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
   head.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; UI.mapPanel=null; mapRefresh(); });
   head.querySelector('[data-af]').addEventListener("click",()=>{ UI.availabilityFilter=open?"all":"open"; haptic(6); render(); setTimeout(()=>drawBizPins(),0); });
+  head.querySelectorAll("[data-ka]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.ka; if(k==="menu"){ UI.knockMenu=!UI.knockMenu; } else { UI.knockAge=k; UI.knockMenu=false; } haptic(6); mapRefresh(); }));
   head.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; haptic(6); mapRefresh(); }));
 
   // Right: three round buttons. Layers (map style, areas, installs) · Route · Me.
   const routing=!!UI.mapRoute?.ids?.length, nInst=S.meta.installer?pendingInstalls().length:0;
   const tb=_overlay(`
     <button data-tool="layers" aria-label="Map layers and areas" aria-pressed="${["layers","areas","installs"].includes(UI.mapPanel)}">${ic(FMI.layers)}${nInst?`<b>${nInst}</b>`:""}</button>
-    <button data-tool="route" aria-label="${routing?"End route":"Plan a route to the nearest stops"}" aria-pressed="${routing}">${routing?ic(FMI.close):ic(FMI.route)}</button>
+    <button data-tool="route" aria-label="${routing?"Edit today's route":"Plan a route to the nearest stops"}" aria-pressed="${routing}">${ic(FMI.route)}</button>
     <button data-tool="gps" aria-label="Show and follow my location" aria-pressed="${!!_gpsWatch && _gpsFollow}">${ic(_gpsWatch&&_gpsFollow?FMI.locate.replace('<path ','<path fill="currentColor" '):FMI.locate)}</button>`, "fm-toolbar");
   tb.querySelector('[data-tool="layers"]').addEventListener("click",()=>{ UI.mapPanel = ["layers","areas","installs"].includes(UI.mapPanel)?null:"layers"; buildOverlays(); });
   tb.querySelector('[data-tool="gps"]').addEventListener("click",()=>{ if(UI.locState==="denied"){ openLocationHelp(); return; } _gpsFollow=true; if(_gpsLast) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),16)); _startGPS(); buildOverlays(); });
@@ -5546,22 +5736,26 @@ function localMatches(q, max=5){
 }
 function buildSearch(host){
   const box=document.createElement("div"); box.className="fm-search"; box.hidden=!UI.mapSearchOpen;
-  box.innerHTML=`<form role="search"><input type="search" enterkeyhint="search" placeholder="Address or business" aria-label="Search an address or business" autocomplete="off"><button type="button" class="x" hidden aria-label="Clear search">✕</button></form><button type="button" class="fm-cancel">Cancel</button><div class="fm-sr" hidden></div>`;
+  box.innerHTML=`<form role="search"><input type="search" enterkeyhint="search" placeholder="Search, or ask: “my stats today”" aria-label="Search an address, business or ZIPs, or ask FieldMind" autocomplete="off"><button type="button" class="x" hidden aria-label="Clear search">✕</button>${speechOK()?`<button type="button" class="mic" aria-label="Talk instead of typing">${fmIcon("mic",18)}</button>`:""}</form><button type="button" class="fm-cancel">Cancel</button><div class="fm-sr" hidden></div>`;
   L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
   host.appendChild(box);
   const inp=box.querySelector("input"), sr=box.querySelector(".fm-sr"), x=box.querySelector(".x");
   const show=html=>{ sr.innerHTML=html; sr.hidden=!html; };
   const stopRow=id=>{ const a=S.accounts[id]; return `<button type="button" data-stop="${esc(id)}"><b>${esc(a.name||"(no name)")}</b><span>${esc([a.addr,a.city].filter(Boolean).join(", "))}${geoOf(id)?"":" · no map location yet"}</span></button>`; };
-  const chips=()=>`<div class="h">Find businesses here</div><div class="fm-cats">${["Local businesses",...BIZ_CATS.slice(0,8).map(c=>c.label)].map(l=>`<button type="button" data-cat="${esc(l)}">${esc(l)}</button>`).join("")}</div><div class="fm-tip">Try “small business in Raleigh”, “restaurants open now”, “27601” or “Wake County”.</div>`;
+  const zipChips=()=>{ const zs=knownZips(), cur=parseZips(inp.value).length?parseZips(inp.value):(/^\d{5}$/.test(inp.value.trim())?[inp.value.trim()]:[]); if(!zs.length) return "";
+    return `<div class="h">Your ZIPs <small>tap to add, then search</small></div><div class="fm-cats">${zs.map(z=>`<button type="button" data-zipadd="${z.zip}" aria-pressed="${cur.includes(z.zip)}" class="${cur.includes(z.zip)?"on":""}">${z.zip}${z.stops?` <small>${z.stops}</small>`:""}</button>`).join("")}</div>`; };
+  const chips=()=>zipChips()+`<div class="h">Find businesses here</div><div class="fm-cats">${["Local businesses",...BIZ_CATS.slice(0,8).map(c=>c.label)].map(l=>`<button type="button" data-cat="${esc(l)}">${esc(l)}</button>`).join("")}</div><div class="fm-tip">Try “small business in Raleigh”, “restaurants open now”, “27601” or “Wake County”.</div>`;
   const suggest=()=>{
     const q=inp.value.trim(); x.hidden=!q; if(!q){ show(chips()); return; }
     const m=localMatches(q), pq=parseMapQuery(q);
     const where=pq.where==="me"?"near you":pq.where?"in "+pq.where:"in this area";
     const bizRow=pq.kind==="biz"?`<button type="button" data-biz="1"><b>${esc(pq.generic||!pq.what?(pq.local?"Local businesses":"Businesses"):pq.what)} ${esc(where)}</b><span>${pq.local?"Local only · ":""}${pq.openNow?"Open now · ":""}Filter by hours, rush, type and your list</span></button>`:"";
-    const zipRow=pq.kind==="zip"?`<button type="button" data-zip="1"><b>ZIP ${esc(q)}</b><span>Show the ZIP outline</span></button>`:"";
-    show(bizRow+zipRow+(m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Address, town, county or place</span></button>`);
+    const zipRow=pq.kind==="zip"?`<button type="button" data-zip="1"><b>ZIP ${esc(q)}</b><span>Show the ZIP outline</span></button>`+zipChips():pq.kind==="zips"?`<button type="button" data-zips="1"><b>${pq.zips.length} ZIPs: ${esc(pq.zips.join(" → "))}</b><span>Outlines, your stops in each, route them in this order</span></button>`+zipChips():"";
+    const cmd=parseCommand(q), cmdRow=cmd&&pq.kind!=="zips"&&pq.kind!=="zip"?`<button type="button" data-cmd="1" class="cmd"><b>${esc(cmd.label)}</b><span>Tap or press Search</span></button>`:"";
+    show(cmdRow+bizRow+zipRow+(m.length?`<div class="h">On your list</div>${m.map(stopRow).join("")}`:"")+`<button type="button" data-geo="1"><b>Find “${esc(q)}” on the map</b><span>Address, town, county or place</span></button>`);
   };
-  inp.addEventListener("input",suggest); inp.addEventListener("focus",()=>{ if(!inp.value.trim()) show(chips()); });
+  inp.addEventListener("input",suggest); inp.addEventListener("focus",suggest);
+  box.querySelector(".mic")?.addEventListener("click",()=>listen(inp, t=>{ inp.value=t; inp.dispatchEvent(new Event("input")); box.querySelector("form").requestSubmit(); }));
   x.addEventListener("click",()=>{ inp.value=""; x.hidden=true; show(""); clearSearchPin(); inp.focus(); });
   box.querySelector(".fm-cancel").addEventListener("click",()=>setMapSearch(false));
   inp.addEventListener("keydown",e=>{ if(e.key==="Escape") setMapSearch(false); });
@@ -5602,16 +5796,19 @@ function buildSearch(host){
           else if(zipW) pq={...pq, what:core.join(" ").toLowerCase(), whatRaw:core.join(" "), where:zipW, raw:q};
         }
         show(""); setMapSearch(false); runBizSearch(pq); return; }
+      if(!places.length && ++_misses.search>=2) nudge("search-miss","Tip: type ZIPs (28328 28382), a kind of business (“salons open now”), or ask “how do I…”.");
       if(!places.length){ show(`<div class="msg" role="status">No match for “${esc(q)}”. Try adding the city or ZIP.</div><button type="button" data-geoadd="1"><b>Add “${esc(clip(q,30))}” here</b><span>Fills in from nearby listings, or paste it from Google Maps</span></button><button type="button" data-geoogle="1"><b>Search Google Maps for “${esc(q)}”</b><span>Opens Google Maps. Share → Copy there, then Paste in Add business</span></button>`); return; }
       if(places.length===1 || (places[0].area && places[0].ring)){ show(""); setMapSearch(false); placeChosen(places[0]); return; }
       show(`<div class="h">Places</div>`+places.map((p,i)=>`<button type="button" data-place="${i}"><b>${esc(p.name||p.street||p.label.split(",")[0])}</b><span>${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</span></button>`).join(""));
     }catch(e){ show(`<div class="msg" role="status">Couldn't look that up. Check your signal and try again.</div>`); }
   };
-  const zip=async z=>{ show(`<div class="msg" role="status">Finding ZIP ${esc(z)}…</div>`); const a=await lookupZipArea(z).catch(()=>null); if(!a){ show(`<div class="msg" role="status">Couldn't find ZIP ${esc(z)}.</div>`); return; } show(""); setMapSearch(false); showArea(a); };
+  const zip=async z=>{ show(`<div class="msg" role="status">Finding ZIP ${esc(z)}…</div>`); const a=await lookupZipArea(z).catch(()=>null); if(a) rememberZips([z]); if(!a){ show(`<div class="msg" role="status">Couldn't find ZIP ${esc(z)}.</div>`); return; } show(""); setMapSearch(false); showArea(a); };
   const placeChosen=p=>{ if(p.area && p.ring){ UI.biz=null; showArea({name:p.name||p.city||p.label.split(",")[0], ring:p.ring, source:"OpenStreetMap"}); } else dropSearchPin(p); };
   box.querySelector("form").addEventListener("submit",e=>{ e.preventDefault(); const q=inp.value.trim(), pq=parseMapQuery(q);
     const meant=askedMeaning(q); if(meant?.length){ show(`<div class="meaning-pop">${meaningHtml(meant)}</div>`); return; }
-    if(pq.kind==="zip") zip(q);
+    if(pq.kind!=="zips" && pq.kind!=="zip" && parseCommand(q)){ show(""); setMapSearch(false); runCommand(q); return; }
+    if(pq.kind==="zips"){ show(`<div class="msg" role="status">Finding ${pq.zips.length} ZIPs…</div>`); showZips(pq.zips).then(()=>{ show(""); setMapSearch(false); }); }
+    else if(pq.kind==="zip") zip(q);
     else if(pq.kind==="biz" && !(pq.named && !pq.where)){ show(""); setMapSearch(false); runBizSearch(pq); }
     else lookup(pq.kind==="biz" ? pq : null); });
   sr.addEventListener("click",e=>{
@@ -5620,6 +5817,10 @@ function buildSearch(host){
     const c=e.target.closest("[data-cat]"); if(c){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(c.dataset.cat==="Local businesses"?"local businesses":c.dataset.cat)); return; }
     if(e.target.closest("[data-biz]")){ show(""); setMapSearch(false); runBizSearch(parseMapQuery(inp.value)); return; }
     if(e.target.closest("[data-zip]")){ zip(inp.value.trim()); return; }
+    if(e.target.closest("[data-cmd]")){ const q=inp.value.trim(); show(""); setMapSearch(false); runCommand(q); return; }
+    if(e.target.closest("[data-zips]")){ box.querySelector("form").requestSubmit(); return; }
+    const za=e.target.closest("[data-zipadd]"); if(za){ const z=za.dataset.zipadd, cur=parseZips(inp.value).length?parseZips(inp.value):(/^\d{5}$/.test(inp.value.trim())?[inp.value.trim()]:[]);
+      const next=cur.includes(z)?cur.filter(x=>x!==z):[...cur, z]; inp.value=next.join(" "); inp.dispatchEvent(new Event("input")); return; }
     if(e.target.closest("[data-geoadd]")){ const q=inp.value.trim(); show(""); setMapSearch(false); openAccountForm(null,null,null,{fields:{name:q}}); setTimeout(()=>{ if(_pfCfg()) _pfLookup(q,false); },0); return; }
     if(e.target.closest("[data-geoogle]")){ window.open(googleSearchUrl(inp.value.trim()),"_blank","noopener"); return; }
     if(e.target.closest("[data-geo]")) lookup();
@@ -5681,7 +5882,9 @@ async function setBaseLayer(kind){
     if(v) put([...layers, v]); else if(!sat) put([rasterStreetLayer()]);
   }
 }
-function redrawArea(){ const a=UI.mapArea; if(!a || !_finderLayers()) return; _areaLayer.clearLayers(); if(a.ring) L.polygon(a.ring,{color:"#E5484D", weight:3, dashArray:"6 6", fillColor:"#C8175F", fillOpacity:.06, interactive:false}).addTo(_areaLayer); }
+function redrawArea(){ const a=UI.mapArea; if(!a || !_finderLayers()) return; _areaLayer.clearLayers();
+  if(a.zips){ a.zips.forEach((z,i)=>{ if(!z.ring) return; const on=a.sel===i; L.polygon(z.ring,{color:"#E5484D", weight:on?4:2.5, dashArray:on?null:"6 6", fillColor:"#C8175F", fillOpacity:on?.1:.04, interactive:false}).bindTooltip(z.zip,{permanent:true, direction:"center", className:"fm-ziplabel"}).addTo(_areaLayer); }); return; }
+  if(a.ring) L.polygon(a.ring,{color:"#E5484D", weight:3, dashArray:"6 6", fillColor:"#C8175F", fillOpacity:.06, interactive:false}).addTo(_areaLayer); }
 // Run a search on the map from anywhere (the Search tab hands off here).
 function mapSearchFor(q){
   q=String(q||"").trim(); if(!q) return;
@@ -5764,11 +5967,11 @@ const BRAND_OWNERSHIP=[
   ["corp",/\bwells fargo\b|\bbank of america\b|\btruist\b|\bpnc\b|\bfirst citizens\b|\bsouthern bank\b|\bfidelity bank\b|\bunited community bank\b|\bstate employees'? credit union\b/],
 ];
 const OWNERSHIP={
-  local:{t:"Local", note:"Independent business. The owner is usually close by."},
-  owner:{t:"Owner-operated", note:"Brand stores are usually owned by a local franchisee or member. Ask for the owner."},
-  mixed:{t:"Chain, ask who owns it", note:"Some stores are company-run and some are locally owned. Ask who owns this one."},
-  corp:{t:"Corporate", note:"Company-run store. Energy decisions are usually made at headquarters, not in the store."},
-  chain:{t:"Chain", note:"Part of a chain. Ask whether it's locally owned."},
+  local:{t:"Likely local", note:"No brand in the listing. Confirm who owns it and who signs for the power bill."},
+  owner:{t:"Usually owner-operated", note:"This brand's stores are usually owned by a local franchisee or member. Ask for the owner, and who signs for the power bill."},
+  mixed:{t:"Chain · ask who owns it", note:"Some of these stores are company-run and some are locally owned. Ask who owns this one."},
+  corp:{t:"Usually corporate", note:"This brand's stores are usually company-run, so energy decisions are often made at headquarters. Ask who handles the power bill."},
+  chain:{t:"Chain · ownership unknown", note:"Part of a chain. Ask whether it's locally owned."},
 };
 const OWN_CHOICES=[["","Not sure"],["local","Local, independent"],["owner","Franchise, owner-operated"],["corp","Corporate"]];
 function isLocallyRun(i){ const k=ownershipOf({...i, listing:true}).k; return k==="local"||k==="owner"; }
@@ -5784,7 +5987,9 @@ function brandOwnership(name){ const n=" "+String(name||"").toLowerCase().replac
 // The rep's answer first, then the brand table, then the map's own chain flag.
 function ownershipOf(x){
   const k=(x?.own && OWNERSHIP[x.own] ? x.own : "") || brandOwnership(x?.name) || (x?.chain ? "chain" : x?.listing ? "local" : "");
-  return k ? {k, ...OWNERSHIP[k], fromRep:!!x?.own} : null;
+  if(!k) return null; const o={k, ...OWNERSHIP[k], fromRep:!!x?.own};
+  if(o.fromRep) o.t={local:"Local",owner:"Owner-operated",corp:"Corporate"}[k]+" · you confirmed"; // the rep's answer is the only "confirmed" here
+  return o;
 }
 const BIZ_TYPE_CHOICES=["Restaurant","Grocery","Convenience store or gas","Retail store","Office","Auto","Salon or barber","Medical or dental","Gym","Church","Hotel","Childcare","Warehouse or manufacturing","Farm","Other"];
 const BIZ_CATS = [
@@ -5839,6 +6044,7 @@ function parseMapQuery(raw){
   let q=String(raw||"").trim().toLowerCase().replace(/\s+/g," ");
   const out={raw:String(raw||"").trim(), kind:"place", what:"", where:"", local:false, openNow:false, cat:null, generic:false};
   if(!q) return out;
+  const zs=parseZips(q); if(zs.length>1){ out.kind="zips"; out.zips=zs; return out; }
   if(/^\d{5}$/.test(q)){ out.kind="zip"; out.where=q; return out; }
   if(/^\d+\s+\S/.test(q)) return out; // a street address
   if(/\b(small|local|locally|independent|independently|mom (and|&) pop|family owned|owner operated|non-chain|not chains?)\b/.test(q)){ out.local=true; q=q.replace(/\b(locally|independently) (owned|operated)( (and|&|or|\/) ?(owned|operated))?\b|\b(owner operated|non-chain|not chains?)\b/g,"local").replace(/\blocal(\s+local)+\b/g,"local").trim(); }
@@ -6007,6 +6213,42 @@ function ringFromGeoJSON(g){ // largest outer ring as [lat,lng]
   for(const p of polys){ const r=p[0]; if(!r || r.length<4) continue; let a=0; for(let i=0,j=r.length-1;i<r.length;j=i++) a+=(r[j][0]+r[i][0])*(r[j][1]-r[i][1]); a=Math.abs(a); if(a>area){ area=a; best=r; } }
   return best ? simplifyRing(best.map(([x,y])=>[y,x])) : null;
 }
+// ---- ZIP-first: most of the work is planned ZIP by ZIP. ----
+// "28328 28382 28441", "28328, 28382", "28328 to 28382 then 28441": several ZIPs, in the order typed.
+function parseZips(q){ const t=String(q||"").trim(); if(!/^\d{5}(?:\s*(?:,|;|\/|&|\+|-|>|and|to|then|\s)\s*\d{5})+$/i.test(t)) return []; return [...new Set(t.match(/\d{5}/g))]; }
+function rememberZips(zips){ S.meta.recentZips=[...new Set([...zips, ...(S.meta.recentZips||[])])].slice(0,10); Store.saveMeta().catch(()=>{}); }
+// ZIPs you can tap: ones you've searched, then the ZIPs your stops are in (most stops first).
+function knownZips(max=10){
+  const n={}; for(const a of Object.values(S.accounts)){ const z=String(a.zip||"").slice(0,5); if(/^\d{5}$/.test(z)) n[z]=(n[z]||0)+1; }
+  return [...new Set([...(S.meta.recentZips||[]), ...Object.keys(n).sort((x,y)=>n[y]-n[x])])].slice(0,max).map(z=>({zip:z, stops:n[z]||0}));
+}
+function stopsInZip(z, ids=_fmIds){ return ids.filter(id=>{ const a=S.accounts[id]; if(!a) return false; if(String(a.zip||"").slice(0,5)===z.zip) return true; const ll=geoOf(id); return !a.zip && !!(z.ring && ll && pointInPolygon(ll, z.ring)); }); }
+async function showZips(zips){
+  const areas=(await Promise.all(zips.map(z=>lookupZipArea(z).catch(()=>null)))).map((a,i)=>a?{...a, zip:zips[i]}:null).filter(Boolean);
+  if(!areas.length){ toast("Couldn't find those ZIPs. Check your signal and try again."); return; }
+  rememberZips(areas.map(a=>a.zip));
+  const missing=zips.filter(z=>!areas.some(a=>a.zip===z));
+  UI.biz=null; showArea({name:areas.map(a=>a.zip).join(" · "), zips:areas, sel:null, source:areas[0].source});
+  if(missing.length) toast(`Couldn't find ZIP ${missing.join(", ")}`);
+}
+// A route ZIP by ZIP, in the order you gave: every open stop in the first ZIP, then the next.
+function zipRoute(areas){
+  const from=_gpsLast||_center(), parts=[], used=new Set(); let cur=from, ids=[];
+  for(const z of areas){
+    const c=stopsInZip(z).filter(id=>!used.has(id) && routeCandidate(id) && geoOf(id)).map(id=>({id, ll:geoOf(id)}));
+    const order=planRoute(cur, c); order.forEach(id=>used.add(id)); ids=ids.concat(order); parts.push([z.zip, order.length]);
+    if(order.length) cur=geoOf(order[order.length-1]);
+  }
+  return {ids:ids.slice(0,ROUTE_MAX), parts, more:Math.max(0,ids.length-ROUTE_MAX)};
+}
+function routeZips(){
+  const A=UI.mapArea; if(!A?.zips) return; const r=zipRoute(A.zips);
+  if(!r.ids.length){ toast("No open, unworked stops in those ZIPs."); return; }
+  const snap=routeSnapshot(); UI.mapRoute={ids:r.ids, of:r.ids.length+r.more, zips:A.zips.map(z=>z.zip)}; saveRoute();
+  clearArea(); mapRefresh();
+  _fmMap.fitBounds(L.latLngBounds(r.ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
+  toast(`Route through ${r.parts.length} ZIPs · ${r.parts.map(([z,n])=>`${z}: ${n}`).join(", ")}${r.more?` · first ${ROUTE_MAX}`:""}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+}
 async function lookupZipArea(zip){
   const url="https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84/query?where="+encodeURIComponent(`ZCTA5='${zip}'`)+"&outFields=ZCTA5&returnGeometry=true&outSR=4326&maxAllowableOffset=0.0003&f=geojson";
   try{ const r=await fetch(url); if(r.ok){ const ring=ringFromGeoJSON(await r.json()); if(ring) return {name:"ZIP "+zip, ring, source:"U.S. Census ZIP area"}; } }catch(e){}
@@ -6017,7 +6259,8 @@ async function lookupZipArea(zip){
 function showArea(area){
   if(!area || !_finderLayers()) return;
   UI.mapArea=area; redrawArea();
-  if(area.ring){
+  if(area.zips){ const pts=area.zips.flatMap(z=>z.ring||(z.center?[z.center]:[])); if(pts.length) _fmMap.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[20,70], paddingBottomRight:[20,230]}); }
+  else if(area.ring){
     _fmMap.fitBounds(L.latLngBounds(area.ring),{paddingTopLeft:[20,70], paddingBottomRight:[20,190]});
   } else if(area.center) _fmMap.setView(area.center, 13);
   renderFinder();
@@ -6393,6 +6636,12 @@ function renderFinder(){
   _resultLayer.clearLayers();
   if(!A && !B){ box.hidden=true; box.innerHTML=""; clearFocusPin(); return; }
   box.hidden=false;
+  if(!B && A.zips){
+    box.innerHTML=`<div class="ff-h"><div><b>${A.zips.length} ZIPs</b><span>Tap one to jump there</span></div><button class="ff-x" data-fr="close" aria-label="Close">✕</button></div>
+      <div class="ff-chips">${A.zips.map((z,i)=>`<button class="ff-chip${A.sel===i?" on":""}" data-fr="zipjump" data-i="${i}" aria-pressed="${A.sel===i}">${i+1}. ${esc(z.zip)} <span class="muted">${stopsInZip(z).length}</span></button>`).join("")}</div>
+      <div class="ff-acts"><button class="pri" data-fr="ziproute">Route these ZIPs in order</button>${A.sel!=null?`<button data-fr="zipbiz">Businesses in ${esc(A.zips[A.sel].zip)}</button>`:""}<button data-fr="zipsave">Save as areas</button></div>`;
+    return;
+  }
   if(!B){
     box.innerHTML=`<div class="ff-h"><div><b>${esc(A.name)}</b><span>${esc(A.source||"OpenStreetMap")} outline</span></div><button class="ff-x" data-fr="close" aria-label="Close">✕</button></div>
       <div class="ff-acts"><button class="pri" data-fr="bizhere">Businesses here</button>${A.ring?`<button data-fr="savearea">Save as area</button>`:""}</div>`;
@@ -6459,6 +6708,11 @@ function finderClick(e){
   const a=fr.dataset.fr, i=UI.biz?.items?.[+fr.dataset.i];
   if(a==="close"){ UI.biz=null; clearArea(); return; }
   if(a==="savearea") return saveAreaAsTerritory();
+  if(a==="zipjump"){ const A=UI.mapArea, z=A?.zips?.[+fr.dataset.i]; if(!z) return; A.sel=+fr.dataset.i; redrawArea(); renderFinder(); if(z.ring) _fmMap.fitBounds(L.latLngBounds(z.ring),{paddingTopLeft:[20,70], paddingBottomRight:[20,230]}); else if(z.center) _fmMap.setView(z.center,13); return; }
+  if(a==="ziproute") return routeZips();
+  if(a==="zipbiz"){ const A=UI.mapArea, z=A?.zips?.[A.sel]; if(!z) return; UI.mapArea={name:"ZIP "+z.zip, ring:z.ring, center:z.center, source:z.source}; return runBizSearch({...parseMapQuery("local businesses"), raw:"businesses", where:z.zip, _area:UI.mapArea}); }
+  if(a==="zipsave"){ const A=UI.mapArea; if(!A?.zips) return; const add=A.zips.filter(z=>z.ring).map(z=>({id:uid(), name:"ZIP "+z.zip, pts:z.ring.map(p=>[+p[0].toFixed(5), +p[1].toFixed(5)]), at:new Date().toISOString()}));
+    S.meta.territories=(S.meta.territories||[]).concat(add); Store.saveMeta().catch(()=>{}); clearArea(); mapRefresh(); toast(`Saved ${add.length} ZIP area${add.length===1?"":"s"}`); return; }
   if(a==="retry"){ const pq=UI.biz?.pq; if(pq) return runBizSearch(UI.mapArea?.ring?{...pq,_area:UI.mapArea}:pq); return; }
   if(a==="addnamed"){ const B=UI.biz, A=UI.mapArea, where=String(B?.pq?.where||"");
     const zips=(B.items||[]).map(i=>i.zip).filter(Boolean), common=zips.sort((x,y)=>zips.filter(z=>z===y).length-zips.filter(z=>z===x).length)[0]||"";
@@ -7560,14 +7814,14 @@ const Cloud = {
           if(curHash===remoteHash){ if(remoteHash) hashes[key]=remoteHash; else delete hashes[key]; continue; }
           const dirty=curHash!==hashes[key];
           if(!dirty || cur===undefined){ // nothing local to protect: take the server's copy
-            if(r.kind==="meta"){ if(!r.deleted){ Object.assign(S.meta, r.body); } }
+            if(r.kind==="meta"){ if(!r.deleted){ const wd=mergeWorkdays(S.meta.workdays, r.body.workdays); Object.assign(S.meta, r.body); if(Object.keys(wd).length) S.meta.workdays=wd; } }
             else { const bag=r.kind==="account"?S.accounts:S.notes; if(r.deleted) delete bag[r.item_id]; else bag[r.item_id]=r.body; }
             if(remoteHash) hashes[key]=remoteHash; else delete hashes[key];
             changed=true;
           } else if(!r.deleted){ // edited here and elsewhere: keep both sides' history, this device's latest fields
             if(r.kind==="account"){ S.accounts[r.item_id]={...r.body, ...cur, suppressed:!!(cur.suppressed||r.body.suppressed)}; }
             else if(r.kind==="note") S.notes[r.item_id]=mergeNote(cur, r.body);
-            else Object.assign(S.meta, {...r.body, ...cur});
+            else Object.assign(S.meta, mergeMeta(cur, r.body));
             changed=true;
           }
           since=r.updated_at;
