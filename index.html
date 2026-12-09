@@ -457,6 +457,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .re-skip{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface-2)}.re-skip span{font-size:15px}
 @media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
 .fn{display:flex;align-items:flex-start;justify-content:space-between;gap:2px;padding:14px 10px}.fn i{font-style:normal;color:var(--muted);padding-top:6px}.fn-s{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}.fn-s b{font-size:24px;line-height:1.1}.fn-s span{font-size:12px;color:var(--muted)}.fn-s small{font-size:11px;font-weight:700;color:var(--accent);margin-top:2px}
+.drow-fix{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.drow-fix b{color:var(--accent)}.fix-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.fix-row .seg{display:flex;gap:6px}.fix-row .seg button{border:1.5px solid var(--line);background:none;border-radius:999px;padding:8px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer}
 .choice-list{display:flex;flex-direction:column;gap:10px}.choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface,#fff);color:var(--ink);font:inherit;cursor:pointer}.choice b{font-size:17px}.choice span{font-size:14px;color:var(--muted)}.choice:active{transform:scale(.98)}
 .kc-mic{float:right;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-transform:none;letter-spacing:0;margin-top:-6px}
 .kc-q2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
@@ -2042,6 +2043,7 @@ const DISCOVERY_LABELS = {assigned:"Assigned list", assisted:"MIMO-assisted", in
 function discoveryOf(a){
   if(a?.discovery && Object.hasOwn(DISCOVERY_LABELS,a.discovery.kind)) return a.discovery;
   if(!a?.manual && (a?.list==="approved" || a?.list==="mimo")) return {kind:"assigned"};
+  if(a?.origin==="rep" || a?.list==="rep") return {kind:"independent"}; // you added it: you found it
   return {kind:"unknown"};
 }
 const PARTICIPATION_TYPES = {
@@ -2143,6 +2145,20 @@ function funnelHtml(month){
   const step=(n,l,sub)=>`<div class="fn-s"><b>${n}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
   return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"decision-makers",f.reach!=null?f.reach+"% reached":"")}<i>›</i>${step(f.yes,"said yes",f.close!=null?f.close+"% of talks":"")}<i>›</i>${step(f.enrolled,"enrolled",f.perYes&&f.perYes>1?f.perYes.toFixed(1)+" per yes":"")}</div>`;
 }
+// Stops whose visits have no source: one tap each says where it came from.
+// Only a source you set (or a stop you added yourself) fills in an old visit; a list stop's old visits aren't relabeled by guess.
+function sourceFix(a){ return a?.discovery?.fixed ? a.discovery.kind : (a?.origin==="rep"||a?.list==="rep") ? "independent" : null; }
+function unsourcedStops(){ return [...new Set(allVisits().filter(v=>{ const k=v.discovery?.kind; return (!k||k==="unknown") && !sourceFix(S.accounts[v.accountId]); }).map(v=>v.accountId))]; }
+function openFixSource(){
+  const ids=unsourcedStops(); if(!ids.length){ toast("Every visit has a source."); return closeSheet?.(); }
+  openSheet("Where did these come from?", ()=>`<div class="stack">${unsourcedStops().map(id=>`<div class="fix-row"><b>${esc(nice(S.accounts[id].name))}</b><div class="seg">${[["assigned","My list"],["independent","On my own"]].map(([k,t])=>`<button data-act="setsource" data-id="${esc(id)}" data-v="${k}">${t}</button>`).join("")}</div></div>`).join("")}</div>`);
+}
+async function setSource(id, kind){
+  const a=S.accounts[id]; if(!a) return; a.discovery={kind, fixed:true};
+  for(const v of S.notes[id]?.visits||[]) if(!v.discovery?.kind || v.discovery.kind==="unknown") v.discovery={kind};
+  try{ await Store.saveAccounts(); await Store.saveNote(id); }catch(e){}
+  if(unsourcedStops().length) openFixSource(); else { closeSheet(); toast("All set. Every visit has a source."); } render();
+}
 function stats(month){
   const vs = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
@@ -2157,7 +2173,8 @@ function stats(month){
   const access = vs.filter(v=>ACCESS_TIMING.has(v.result)).length;
   const discoveryCounts = {};
   for(const visit of vs){
-    const kind = visit.discovery?.kind;
+    let kind = visit.discovery?.kind;
+    if(!Object.hasOwn(DISCOVERY_LABELS,kind) || kind==="unknown") kind=sourceFix(S.accounts[visit.accountId])||"unknown";
     const key = Object.hasOwn(DISCOVERY_LABELS,kind) ? kind : "unknown";
     const row = discoveryCounts[key] ||= {visits:0, optins:0};
     row.visits++;
@@ -2759,7 +2776,7 @@ function viewInsightsBase(quality=""){
     html+=`<div class="section-h"><h2>${explainBtn("Participation outcomes","participation")}</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
       ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>drow(label+" kW",Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):explainBtn("Unrecorded","participation.unrecorded"))).join("")}</div>`;
   }
-  if(st.visits) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" opt-ins")).join("")}</div>`;
+  if(st.visits) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>kind==="unknown"?`<button class="drow-fix" data-act="fixsource"><span>${row.visits} visit${row.visits===1?"":"s"} without a source</span><b>Fix ›</b></button>`:drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" enrolled")).join("")}</div>`;
 
 
   html += quality;
@@ -4093,7 +4110,7 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
       <label>Latitude<input name="pinLat" inputmode="decimal" value="${esc(a.pin?.lat??"")}"></label>
       <label>Longitude<input name="pinLon" inputmode="decimal" value="${esc(a.pin?.lon??"")}"></label>
       <span class="hint">Use coordinates you confirmed for this business.</span></div></details>
-    ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="unknown">Unrecorded</option><option value="independent">Independent prospecting</option>${anchors.map(key=>`<option value="anchor:${esc(key)}">MIMO-assisted · ${esc(S.accounts[key].name)} · ${esc(S.accounts[key].addr)}</option>`).join("")}</select>${anchors.length?"":'<span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span>'}</div>`):""}
+    ${!id?(anchor?`<div class="field">MIMO-assisted discovery near ${esc(anchor.name)} · ${esc(anchor.addr)}</div>`:`<div class="field"><label for="discovery">Discovery source</label><select name="discovery" id="discovery"><option value="independent">I found it</option><option value="unknown">Not sure</option>${anchors.map(key=>`<option value="anchor:${esc(key)}">MIMO-assisted · ${esc(S.accounts[key].name)} · ${esc(S.accounts[key].addr)}</option>`).join("")}</select>${anchors.length?"":'<span class="hint">For a MIMO-assisted discovery, open its anchor and choose Add nearby business.</span>'}</div>`):""}
     <p class="small muted" style="margin:0">${id&&a.origin!=="rep"?"From your approved list. Its list status can't be changed here.":"Not on your approved list. Check eligibility before enrolling."}</p>
   </form>`;
   openSheet(id?"Edit business":"Add business", body, `${id?`<button class="btn danger" data-act="delacct">Delete</button>`:""}<button class="btn primary" data-act="saveacct">Save</button>`, {back: id?()=>openAccount(id):null, onOpen(){
@@ -4682,6 +4699,8 @@ document.addEventListener("click", async e => {
   else if(act==="routeclear") clearRoute();
   else if(act==="routeclear2") clearRoute2(b.dataset.v);
   else if(act==="cleanup") openCleanup();
+  else if(act==="fixsource") openFixSource();
+  else if(act==="setsource") setSource(b.dataset.id, b.dataset.v);
   else if(act==="cleanupgo") cleanupGo();
   else if(act==="runcmd") runCommand(UI.q);
   else if(act==="settings") openSettings(b.dataset.sec);
@@ -7975,6 +7994,7 @@ async function kcSave(){
   else if(s==="dm_absent"){ const t=dmTries(id); if(t>=2) extra=`${ordinal(t)} try without the decision-maker`; }
   KC.d={logged:v, before, plan:plan?(plan.time?fmtDate(plan.date)+" "+displayClock(plan.time):fmtDate(plan.date)):"", extra};
   KC.step="done"; kcRender();
+  if(!String(a.addr||"").trim()) setTimeout(()=>toast(`${nice(a.name)} has no address yet. Add it so this visit counts on your route and reports.`, {label:"Add address", fn:()=>{ closeKnockCard(); openAccountForm(id); }}), 900);
   if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 async function kcUndo(){

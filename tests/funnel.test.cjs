@@ -11,3 +11,14 @@ test('funnel: doors → decision-makers → yes → enrollments, extra locations
   assert.equal(f.close,100); assert.equal(f.perYes,2);
   assert.match(a.run('funnelHtml(todayStr().slice(0,7))'),/2\.0 per yes/);
 });
+test('visits without a source: stops you added count as yours; a list stop is fixed by one tap, never guessed',async()=>{
+  const a=app(); const now=new Date().toISOString();
+  a.run(`startReal(); Store.saveAccounts=async()=>true; Store.saveNote=async()=>true; openSheet=()=>{}; closeSheet=()=>{}; render=()=>{}; toast=()=>{};
+    S.accounts.mine={id:'mine',name:'Mine',addr:'1 A St',list:'rep',origin:'rep'}; S.accounts.lst={id:'lst',name:'Listed',addr:'2 A St',list:'approved'};
+    S.notes={mine:{visits:[{id:'v1',at:${JSON.stringify(now)},result:'dm_absent'}]}, lst:{visits:[{id:'v2',at:${JSON.stringify(now)},result:'dm_absent'}]}};`);
+  assert.deepEqual(JSON.parse(JSON.stringify(a.run('unsourcedStops()'))),['lst']);
+  await a.run('setSource("lst","assigned")');
+  assert.deepEqual(JSON.parse(JSON.stringify(a.run('unsourcedStops()'))),[]);
+  const c=JSON.parse(JSON.stringify(a.run('stats(todayStr().slice(0,7)).discoveryCounts')));
+  assert.equal(c.independent.visits,1); assert.equal(c.assigned.visits,1); assert.ok(!c.unknown);
+});
