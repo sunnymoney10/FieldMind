@@ -56,4 +56,4 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 
 ## Brand
 
-The mark is a bold continuous brain line with a citron signal point — "the brains of the operation." Colors: Daylight (`#F1EBDF` background, `#1C2022` ink, `#FF3D8C` accent, `#DCEF55` citron). Type: Urbanist for the interface, Doto (dot-matrix) for live numbers. Full system in `design-system/README.md`; the Dec 2026 redesign is in `design-system/case-study-2026-12.md`.
+The mark is a bold continuous brain line with a citron beacon pulsing out from it — "the brains of the operation." Colors: Daylight (`#F1EBDF` background, `#1C2022` ink, `#FF3D8C` accent, `#DCEF55` citron). Type: Urbanist for the interface, Doto (dot-matrix) for live numbers. Full system in `design-system/README.md`; the Dec 2026 redesign is in `design-system/case-study-2026-12.md`.

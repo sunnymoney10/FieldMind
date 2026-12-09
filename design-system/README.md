@@ -10,9 +10,9 @@ Use this system for every FieldMind screen, page, deck and marketing piece. With
 
 One line, one point. The line is every source FieldMind reads. The point is where they meet: the one finding that changes the visit.
 
-The **mark** is a brain drawn as one bold, continuous line. The line is **the operation**: all the available data, folded into how the business works. It starts at the stem, runs the lobes, and folds inward to a citron point in a carbon ring: **the brains behind the operation**, the one finding that changes the visit. See *Logos*.
+The **mark** is a brain with a beacon, drawn as one bold, continuous line. The line is **the operation**: all the available data, folded into how the business works. It starts at the stem, runs the lobes, and folds inward to a citron **beacon**: **the brains behind the operation**, the one finding that changes the visit, sending out its signal. See *Logos*.
 
-**Logo files come from one source.** `node design-system/logo-build.cjs` draws the mark once and writes every SVG and PNG (favicon 16 and 32, Home Screen 180, 192, 512 and 1024, maskable 512, the brand marks). Change the line there, never by hand in a single file. The Home Screen icon is the one place with depth: a lit carbon ground, a faint pink-to-pink line and a soft citron halo, so it holds up beside other apps. The favicon and every mark inside the app stay flat.
+**Logo files come from one source.** `node design-system/logo-build.cjs` draws the mark once and writes every SVG and PNG (favicon 16 and 32, Home Screen 180, 192, 512 and 1024, maskable 512, the brand marks). Change the line there, never by hand in a single file. The Home Screen icon is the one place with depth: a lit carbon ground, a faint pink-to-pink line, and the beacon's rings pulsing out from under the line, so it holds up beside other apps. The favicon and every mark inside the app stay flat.
 
 ## Principles
 

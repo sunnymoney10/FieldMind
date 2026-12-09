@@ -1,10 +1,10 @@
 // FieldMind logo: one source for every file. The idea never changes: one continuous brain line that ends in a
-// citron signal point, "the brains of the operation". Run `node design-system/logo-build.cjs` after editing.
+// citron beacon, "the brains of the operation". Run `node design-system/logo-build.cjs` after editing.
 // Writes the SVGs, then renders the PNGs with the pre-installed Chromium (Playwright).
 const fs = require("fs"), path = require("path");
 const R = path.join(__dirname, "..");
 
-// The line, on a 120 grid. Tail at bottom left, five lobes clockwise, then the inner hook into the signal point.
+// The line, on a 120 grid. Tail at bottom left, five lobes clockwise, then the inner hook into the beacon.
 // 2026-12 refinement: the hook's curves are opened up so the line no longer pinches where it turns.
 const MARK = "M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 62 80 74 77 77 69 C 80 60 73 51 63 53 C 55 55 49 54 48 49";
 const DOT = [48, 48];
@@ -22,23 +22,25 @@ function defs(id, { bg, glow }) {
 </defs>`;
 }
 // The mark itself. ring: an ink ring around the dot so it reads on light grounds. flat: no gradients (tiny sizes).
-function mark(id, { width, ring, glow, flat, dot = 10 }) {
+// pulse: the beacon's rings, radiating from the point and passing under the line (Home Screen and carbon marks only).
+const PULSE = [[18, 0.5], [30, 0.32], [44, 0.18], [60, 0.09]];
+function mark(id, { width, ring, glow, flat, pulse, dot = 10 }) {
   const stroke = flat ? C.pink : `url(#${id}s)`, fill = flat ? C.citron : `url(#${id}d)`;
-  return `${glow ? `<circle cx="${DOT[0]}" cy="${DOT[1]}" r="24" fill="url(#${id}g)"/>` : ""}<path d="${MARK}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>${ring ? `<circle cx="${DOT[0]}" cy="${DOT[1]}" r="${dot + 3.5}" fill="${C.ink}"/>` : ""}<circle cx="${DOT[0]}" cy="${DOT[1]}" r="${dot}" fill="${fill}"/>`;
+  return `${pulse ? PULSE.map(([r, o]) => `<circle cx="${DOT[0]}" cy="${DOT[1]}" r="${r}" fill="none" stroke="${C.citron}" stroke-width="${(1.55 / pulse).toFixed(2)}" stroke-opacity="${o}"/>`).join("") : ""}${glow ? `<circle cx="${DOT[0]}" cy="${DOT[1]}" r="24" fill="url(#${id}g)"/>` : ""}<path d="${MARK}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>${ring ? `<circle cx="${DOT[0]}" cy="${DOT[1]}" r="${dot + 3.5}" fill="${C.ink}"/>` : ""}<circle cx="${DOT[0]}" cy="${DOT[1]}" r="${dot}" fill="${fill}"/>`;
 }
 const svg = (label, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="${label}">${body}</svg>\n`;
 
 const files = {
-  // Home Screen icon: full bleed (iOS and Android round the corners), lit ink ground, glowing signal point.
-  "icons/icon.svg": svg("FieldMind", `${defs("i", { bg: 1, glow: 1 })}<rect width="120" height="120" fill="url(#ib)"/><g transform="${place(0.7)}">${mark("i", { width: 15, glow: 1 })}</g>`),
+  // Home Screen icon: full bleed (iOS and Android round the corners), lit ink ground, the beacon pulsing out from under the line.
+  "icons/icon.svg": svg("FieldMind", `${defs("i", { bg: 1, glow: 1 })}<rect width="120" height="120" fill="url(#ib)"/><g transform="${place(0.7)}">${mark("i", { width: 15, glow: 1, pulse: 0.7 })}</g>`),
   // Maskable: the mark stays inside the 80% safe circle whatever shape the launcher cuts.
-  "icons/icon-maskable.svg": svg("FieldMind", `${defs("m", { bg: 1, glow: 1 })}<rect width="120" height="120" fill="url(#mb)"/><g transform="${place(0.56)}">${mark("m", { width: 15, glow: 1 })}</g>`),
+  "icons/icon-maskable.svg": svg("FieldMind", `${defs("m", { bg: 1, glow: 1 })}<rect width="120" height="120" fill="url(#mb)"/><g transform="${place(0.56)}">${mark("m", { width: 15, glow: 1, pulse: 0.56 })}</g>`),
   // Browser tab: the mark alone, a heavier line for 16-32 px, ink ring so the dot reads on light and dark tabs.
   "icons/favicon.svg": svg("FieldMind", `<g transform="${place(0.92, 0)}">${mark("f", { width: 17, ring: 1, flat: 1, dot: 10.5 })}</g>`),
   "design-system/assets/Logos/favicon.svg": null, // same as icons/favicon.svg
   "design-system/assets/Logos/brain-mark.svg": svg("FieldMind", `${defs("k", {})}<g transform="${place(0.92, 0)}">${mark("k", { width: 15, ring: 1 })}</g>`),
-  "design-system/assets/Logos/brain-mark-on-carbon.svg": svg("FieldMind", `${defs("c", { bg: 1, glow: 1 })}<rect width="120" height="120" fill="url(#cb)"/><g transform="${place(0.86)}">${mark("c", { width: 15, glow: 1 })}</g>`),
-  "design-system/assets/Logos/app-icon.svg": svg("FieldMind app icon", `${defs("a", { bg: 1, glow: 1 })}<rect width="120" height="120" rx="27" fill="url(#ab)"/><g transform="${place(0.7)}">${mark("a", { width: 15, glow: 1 })}</g>`),
+  "design-system/assets/Logos/brain-mark-on-carbon.svg": svg("FieldMind", `${defs("c", { bg: 1, glow: 1 })}<rect width="120" height="120" fill="url(#cb)"/><g transform="${place(0.86)}">${mark("c", { width: 15, glow: 1, pulse: 0.86 })}</g>`),
+  "design-system/assets/Logos/app-icon.svg": svg("FieldMind app icon", `${defs("a", { bg: 1, glow: 1 })}<rect width="120" height="120" rx="27" fill="url(#ab)"/><g transform="${place(0.7)}">${mark("a", { width: 15, glow: 1, pulse: 0.7 })}</g>`),
   // Research button: the mark on a pink disc, so the line turns ink and the dot keeps its signal.
   "design-system/assets/Logos/research-button.svg": svg("Research", `<circle cx="60" cy="60" r="60" fill="${C.pink}"/><g transform="${place(0.64)}"><path d="${MARK}" fill="none" stroke="${C.ink}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${DOT[0]}" cy="${DOT[1]}" r="10" fill="${C.citron}"/></g>`),
 };

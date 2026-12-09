@@ -7,6 +7,6 @@ test('area code reads from the phone and filters pins',()=>{
   a.run('setAreaCode("252")');
   assert.equal(a.run('pinVisible("a")'),true); assert.equal(a.run('pinVisible("b")'),false);
   a.run('setAreaCode(null)'); assert.equal(a.run('pinVisible("b")'),true);
-  assert.match(a.run('parseCommand("252 numbers").label'),/Stops with a 252 number/);
+  assert.match(a.run('parseCommand("252 numbers").label'),/252 phone numbers/);
   assert.equal(a.run('parseCommand("27893")?.label?.includes("number")||false'),false,'a ZIP is not an area code');
 });
