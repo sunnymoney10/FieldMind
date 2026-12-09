@@ -14,3 +14,16 @@ test('Today badges: neutral count, pink only for comebacks due today',()=>{
   const h=a.run(`viewToday()`);
   assert.match(h,/data-v="back"[^>]*>Come back<span class="tbadge hot">1</); assert.match(h,/data-v="saved"[^>]*>Saved<span class="tbadge">1</);
 });
+test('You shows doors per week for 8 weeks, hidden until there are two weeks to compare',()=>{
+  const a=app(); a.run(`startReal();`);
+  assert.equal(a.run(`weekTrendHtml()`),'','no trend line from a single week');
+  a.run(`const now=new Date('2030-01-09T12:00:00'); globalThis.__now=now;
+    [['x','2030-01-08T10:00:00','optin'],['y','2030-01-07T10:00:00','dm_absent'],['z','2030-01-02T10:00:00','dm_absent'],['w','2029-11-01T10:00:00','dm_absent']].forEach(([id,at,result])=>{ S.accounts[id]={id,name:'Synthetic '+id,addr:id+' Fiction Ln'}; S.notes[id]={visits:[{id:'v'+id,at,result}]}; });`);
+  const t=JSON.parse(a.run(`JSON.stringify(weekTrend(8, new Date('2030-01-09T12:00:00')))`));
+  assert.deepEqual(t.doors,[0,0,0,0,0,0,1,2],'weeks start Monday; this week holds Mon and Tue, last week holds the 2nd; older visits fall off');
+  assert.deepEqual(t.enrolled,[0,0,0,0,0,0,0,1]);
+});
+test('numbers count up only once per page visit, and never with Reduce Motion or in automated browsers',()=>{
+  const a=app(); const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+  assert.match(src,/function countUpNumbers\(root\)\{[\s\S]{0,300}if\(key===_countKey\) return;[\s\S]{0,300}navigator\.webdriver \|\| window\.matchMedia\?\.\("\(prefers-reduced-motion: reduce\)"\)/);
+});
