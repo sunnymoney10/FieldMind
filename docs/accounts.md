@@ -22,7 +22,7 @@ Signing in is optional. The phone stays the working copy, so FieldMind works off
 
 ## Legal pages
 
-`privacy.html` and `terms.html`, version `2026-12-05` (`LEGAL` in `index.html`). Bump the version when either changes in a way that matters; sign-in records the accepted versions in `profiles`. Highlighted placeholders (publisher name, contact email, governing state) must be filled before inviting other reps.
+`privacy.html` and `terms.html`, version `2026-12-09` (`LEGAL` in `index.html`). Bump the version when either changes in a way that matters; sign-in records the accepted versions in `profiles`. Highlighted placeholders (publisher name, contact email, governing state) must be filled before inviting other reps.
 
 ## Home Screen
 

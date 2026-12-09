@@ -4,7 +4,7 @@
    fonts, icons) and the public-domain USGS and NC OneMap aerial photos are kept in a separate, capped cache.
    Everything else cross-origin (geocoding, research, account sync, and tile.openstreetmap.org, whose policy
    doesn't allow offline use) passes straight through and is never stored. */
-const CACHE = "fieldmind-shell-v21";
+const CACHE = "fieldmind-shell-v22";
 const MAP_CACHE = "fieldmind-map-v1";
 // Which cross-origin map requests may be kept, and how many of each (oldest go first).
 const MAP_RULES = [
@@ -40,8 +40,9 @@ self.addEventListener("fetch", e => {
     return; // geocoder, research, account sync, OpenStreetMap tiles: network only
   }
   // Network first so a deploy shows up right away; fall back to the cached copy offline.
+  // "no-cache" asks the server every time instead of trusting the browser's 10-minute copy (GitHub Pages sends max-age=600).
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(req, {cache: "no-cache"}).then(res => {
       if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req).then(hit => hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error())))

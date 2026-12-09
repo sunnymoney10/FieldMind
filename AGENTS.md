@@ -29,6 +29,15 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 - Keep synthetic and real data paths clearly separated in code and in tests.
 - Security and policy tests (`tests/security.test.cjs`, `tests/policy-b2a.test.cjs`) must always pass.
 
+## Design floor, ceiling and borrowing
+
+- **The December 2026 redesign is the floor.** No screen, feature or later project ships below it: layered surfaces, ink/citron/pink signal system, Urbanist and Doto, the floating dock, checked in light and dark at 390 and 820 px. Each change should raise the ceiling, not just hold the floor.
+- **Borrow principles, never expression** (the stricter 3% rule in `design-system/inspiration-rules.md`): no outside assets, layouts, copy, icons or studio names in the repo or the app.
+- **Fonts and assets are self-hosted and licensed for redistribution** (OFL or similar, license file alongside). Never load fonts from Google's or any third-party CDN.
+- **Respect third-party service rules:** Nominatim goes through `nominatimFetch` (1 request a second, cached); attribution stays on the map; links rather than scraping for Google and Apple.
+- **Legal risks are tracked in `docs/legal-precautions.md`.** Bump `LEGAL` in `index.html` with the version date whenever `terms.html` or `privacy.html` changes in a way that matters.
+- **If the user's request is simple, keep the solution simple.** Say so when a plan is overbuilding.
+
 ## Key paths
 
 | Path | What it is |
@@ -41,6 +50,8 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 | `skills/fieldmind-research/` | Claude skill for phone-based research flow |
 | `supabase/migrations/` | Accounts and sync schema (row-level security, identifier guard); see `docs/accounts.md` |
 | `privacy.html`, `terms.html` | Privacy Policy and Terms of Use (versioned; placeholders to fill before inviting reps) |
+| `docs/legal-precautions.md` | Legal risk register: IP, privacy, third-party terms, field-work law |
+| `docs/five-year-simulation.md` | Five-year operation and design-growth simulation, revisited each December |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon and install manifest |
 
 ## Brand

@@ -1,6 +1,6 @@
 # FieldMind, a case-study redesign (Dec 2026)
 
-Studied: Rondesignlab's case studies (Vexto Telemetry, Mhattrix mortgage CRM, Microsoft Dynamics lead CRM, Orion, My Notes). We took their principles, not their screens. Every layout, icon and word here is FieldMind's own.
+Studied: published agency case studies for CRM, telemetry and notes apps, plus a measured style playbook (frosted glass, dot-matrix numerals, one bright accent). We took principles, not screens: no assets, layouts, icons, copy, colors or brand names came across. Every layout, icon and word here is FieldMind's own, built around the rep's work loops. See `design-system/inspiration-rules.md` for how we borrow.
 
 ## What we learned from them
 - **One signal system, not decoration.** Vexto uses four colors that each mean one thing. Mhattrix: "a single accent does the signaling."
