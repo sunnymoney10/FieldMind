@@ -292,6 +292,8 @@ test('OpenStreetMap hours become FieldMind hours; split or overnight days stay u
   assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Su 11:00-14:00,17:00-21:00");return h===null||h.close_by_day.mon===undefined})()`),true);
   assert.equal(a.run(`(()=>{const h=parseOsmHours("Fr 18:00-02:00");return !h||h.close_by_day.fri===undefined})()`),true);
   assert.equal(a.run(`parseOsmHours("sunrise-sunset")`),null);
+  assert.equal(a.run(`parseOsmHours("Mo-Fr 99:00-99:30")`),null,'impossible hours are rejected, not stored');
+  assert.equal(a.run(`parseOsmHours("Mo-Fr 09:75-17:00")`),null);
   assert.equal(a.run(`hoursStatusAt(parseOsmHours("Mo-Fr 08:00-17:00"), new Date(2026,11,7,16,30))`),'soon'); // Monday
   assert.equal(a.run(`hoursStatusAt(parseOsmHours("Mo-Fr 08:00-17:00"), new Date(2026,11,6,10,0))`),'closed'); // Sunday
   assert.equal(a.run(`likelyRush({amenity:"restaurant"}, new Date(2026,11,7,12,0))`),'Meal rush likely');
