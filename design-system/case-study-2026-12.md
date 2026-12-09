@@ -3,11 +3,11 @@
 Studied: published agency case studies for CRM, telemetry and notes apps, plus a measured style playbook (frosted glass, dot-matrix numerals, one bright accent). We took principles, not screens: no assets, layouts, icons, copy, colors or brand names came across. Every layout, icon and word here is FieldMind's own, built around the rep's work loops. See `design-system/inspiration-rules.md` for how we borrow.
 
 ## What we learned from them
-- **One signal system, not decoration.** Vexto uses four colors that each mean one thing. Mhattrix: "a single accent does the signaling."
-- **Two type voices.** My Notes pairs a clean sans (Urbanist) with a dot-matrix face for numbers and timestamps.
+- **One signal system, not decoration.** A few colors that each mean one thing; a single accent does the signaling.
+- **Two type voices.** A clean sans for the interface, a dot-matrix face for numbers and timestamps.
 - **Layered, soft surfaces.** Large radii, frosted panels over a gentle gradient. Shadows are soft and deep, never boxy.
 - **Round affordances.** Icon chips in circles; a dark round ↗ on anything that opens; ink pills for the active filter, outlined pills for the rest; a floating icon dock.
-- **Distill for the field.** Mhattrix's mobile app: "never to copy the desktop onto a phone… distill it for speed."
+- **Distill for the field.** Never copy the desktop onto a phone; distill it for speed.
 
 ## FieldMind's system
 | Token | Light | Dark | Means |
@@ -18,7 +18,7 @@ Studied: published agency case studies for CRM, telemetry and notes apps, plus a
 | Background | `#ECEAE5` + daylight bloom | `#0B0C0D` + faint bloom | Calm base |
 | Surface | `#FFFFFF` | `#17191B` | Cards |
 
-- **Type:** Urbanist (interface; headings 44px/500, tight tracking), Doto (live numbers: today's counts, timers). Both OFL, served from `vendor/fonts/`.
+- **Type:** Urbanist (interface; headings 44px/500, tight tracking), FieldMind Dots (live numbers: today's counts, timers; our own round-dot numerals since Dec 2026, replacing Doto). Both OFL, served from `vendor/fonts/`.
 - **Radii:** cards 24–28px, pills and chips fully round.
 - **Dock:** icons only; the active tab grows into an ink pill with its label. It steps aside while the knock card is open.
 - **Stop cards:** a round icon chip for the kind of business (guessed from the public name), a small status dot, name over a soft status pill, and a round chevron.

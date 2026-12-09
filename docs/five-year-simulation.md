@@ -46,7 +46,7 @@ This plays FieldMind forward from December 2026 to see what breaks, what it cost
 2. **State differences** in public records. *Fix:* the adapters in `worker/adapters/` grow one per county or state, behind the same name-and-address-only boundary.
 3. **The data boundary under pressure.** A new partner will ask to "just import account numbers." The answer stays no. The boundary is the product's trust, and it's enforced in code and tests.
 
-**Design growth.** The brand system splits into the core (brain mark, ink, citron, pink, Urbanist, Doto) plus a program accent that lives only in program-specific chips. The floor checklist in `design-system/inspiration-rules.md` is applied to every profile.
+**Design growth.** The brand system splits into the core (brain mark, ink, citron, pink, Urbanist, FieldMind Dots) plus a program accent that lives only in program-specific chips. The floor checklist in `design-system/inspiration-rules.md` is applied to every profile.
 
 **Legal.** Per-state solicitation and privacy checks. Trademark registration if the name is cleared and the product is sold.
 
