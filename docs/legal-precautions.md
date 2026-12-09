@@ -34,6 +34,7 @@ Status: ✅ in place · 🔜 do before inviting reps · 📈 do when scaling.
 | OpenStreetMap data | ODbL: attribution required | Attribution on the map and in the Terms | ✅ |
 | Nominatim (address lookup) | At most 1 request a second, no search-as-you-type, bulk geocoding discouraged | One shared queue spaces every request 1.1 s apart and caches repeats. No autocomplete. | ✅ |
 | Nominatim for large imports | Bulk use isn't allowed | Before many reps import big lists, move bulk geocoding to the U.S. Census geocoder (public domain) or a paid geocoder | 📈 |
+| OpenFreeMap (main map) | No general limits. Automated collection is allowed only as user-started offline downloads: at most 3,000 tiles and 50 MB each, 4 requests at a time, with a User-Agent that names the app (checked Dec 2026) | Keeps only tiles the rep has already looked at, capped at 4,000, plus the style file. No bulk prefetch. A "save this area" download would need OpenFreeMap's OK first, because a browser can't set its own User-Agent | ✅ |
 | tile.openstreetmap.org | Light use only, attribution required | Fallback layer only. The main map uses OpenFreeMap. | ✅ |
 | Overpass API (business search) | Fair use | Searches are user-initiated, never automatic sweeps | ✅ |
 | USGS imagery, Census ZIP outlines, NWS weather | Public domain | Credited | ✅ |
