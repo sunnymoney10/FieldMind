@@ -1022,12 +1022,12 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .sc{background:var(--surface);border-radius:16px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px -10px rgba(28,32,34,.35);margin-bottom:8px;overflow:hidden;transition:transform .25s ease,margin .25s ease,box-shadow .2s}
 .sc-h{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;background:none;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .sc-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--line)}
-.sc.good .sc-dot{background:#30A46C}.sc.info .sc-dot{background:var(--accent)}.sc.bad .sc-dot{background:#C2410C}.sc.warn .sc-dot{background:#D97706}
+.sc.bad .sc-w{color:#C2410C;font-weight:600}.sc.good .sc-dot{background:#30A46C}.sc.info .sc-dot{background:var(--accent)}.sc.bad .sc-dot{background:#C2410C}.sc.warn .sc-dot{background:#D97706}
 .sc-t{flex:1;min-width:0;font-weight:650;font-size:var(--fs-md,16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc-w{flex:none;max-width:42%;font-size:var(--fs-sm);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc-chev{flex:none;display:flex;color:var(--muted);transition:transform .2s}.sc.open .sc-chev{transform:rotate(90deg)}
 .sc-b{padding:0 14px 14px;animation:scIn .22s ease}.sc-a{color:var(--muted);margin-bottom:6px}
-.sc-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.sc-acts .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.sc-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-top:10px}.sc-acts .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 4px;font-size:var(--fs-sm)}.sc-acts .btn .fmi{flex:none}
 .sc-acts .btn.on{color:var(--accent-text)}.sc-acts a.btn{text-decoration:none}
 .sg.stacked .sg-cards{cursor:pointer;padding-bottom:16px}
 .sg.stacked .sc:nth-child(2){margin-top:-50px;transform:scale(.95) translateY(10px);z-index:-1;position:relative}
@@ -2604,8 +2604,10 @@ function nextUpToday(now=new Date()){
 // Comebacks, soonest first. "firm" = confirmed appointments, "calls" = flexible callbacks.
 function followUps(filter="all"){
   const list=returnsList().filter(r=>filter==="all" || (filter==="firm" ? r.kind==="confirmed" : r.method==="call" && r.kind!=="confirmed"));
-  const tag=r=>`<span class="pill ${r.overdue?"bad":r.due?"warn":""}">${r.overdue?"Overdue · "+fmtDate(r.date):r.due?"Today":fmtDate(r.date)}${r.time?" · "+esc(isClockTime(r.time)?displayClock(r.time):r.time):""}${r.endTime?"–"+esc(isClockTime(r.endTime)?displayClock(r.endTime):r.endTime):""}</span>${r.kind==="confirmed"?'<span class="pill good">Confirmed</span>':""}`;
-  return list.length ? `<div class="list">${list.map(r=>accountRow(r.id,tag(r))).join("")}</div>` : "";
+  // Same cards as Stops: the card says when (and how) to come back; tap it to log, call, or go.
+  const clock=t=>isClockTime(t)?displayClock(t):t;
+  const when=r=>(r.overdue?"Overdue · "+fmtDate(r.date):r.due?"Today":fmtDate(r.date))+(r.time?" · "+clock(r.time):"")+(r.endTime?"–"+clock(r.endTime):"")+(r.method==="call"?" · Call":r.method==="text"?" · Text":"")+(r.kind==="confirmed"?" · Confirmed":"");
+  return list.length ? `<div class="sg fan"><div class="sg-cards">${list.map(r=>stopCard(r.id, UI.cardOpen===r.id, when(r), r.overdue?"bad":r.due?"warn":"info")).join("")}</div></div>` : "";
 }
 function showOnMap(id){
   UI.routeMode="map"; if(UI.sheet){ UI.sheet=null; $("#sheet").hidden=true; }
@@ -2760,16 +2762,16 @@ function nextStop(){
   const fresh=g.new.filter(ok); if(fresh.length) return {id:pick(fresh), why:here?"Closest to knock":"Next to knock"};
   return null;
 }
-function stopCard(id, open, label){
+function stopCard(id, open, label, toneIn){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id), rd=readiness(id);
-  const tone = rd.k==="suppressed"||rd.k==="locked_out" ? "bad" : st.k==="returning" ? "info" : st.tone||"";
+  const tone = toneIn ? toneIn : rd.k==="suppressed"||rd.k==="locked_out" ? "bad" : st.k==="returning" ? "info" : st.tone||"";
   const what = label ? label : rd.k==="suppressed" ? "Don't contact" : rd.k==="locked_out" ? "Not eligible yet" : st.k==="new" ? (nice(a.city)||"Not visited") : st.t;
   const addr=[nice(a.addr),nice(a.city)].filter(Boolean).join(", ");
   let h=`<div class="sc ${open?"open":""} ${tone}" data-sc="${esc(id)}"><button class="sc-h" data-sct="${esc(id)}" aria-expanded="${open}"><span class="sc-dot"></span><span class="sc-t">${esc(nice(a.name)||"(no name)")}</span><span class="sc-w">${esc(what)}</span><span class="sc-chev">${fmIcon("chev",16)}</span></button>`;
   if(open){
-    const ll=geoOf(id), dest=[a.addr,a.city,a.state,a.zip].filter(Boolean).join(", ");
+    const ll=geoOf(id), dest=[a.addr,a.city,a.state,a.zip].filter(Boolean).join(", "), tel=String(a.myPhone||(a.publicContact!==false?a.phone:"")||"").replace(/[^+\d]/g,"");
     const dir= ll ? navUrl(ll) : "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(dest);
-    h+=`<div class="sc-b">${addr?`<div class="sc-a">${esc(addr)}</div>`:""}${stopHoursLine(id)}${st.k==="enrolled"?"":quickLogRow(id)}<div class="sc-acts"><button class="btn" data-open="${esc(id)}">${fmIcon("doc",18)} Open</button><a class="btn" href="${esc(dir)}" target="_blank" rel="noopener">${fmIcon("directions",18)} Go</a><button class="btn ${n?.today?"on":""}" data-star="${esc(id)}">${fmIcon("save",18)} ${n?.today?"Saved":"Save"}</button></div></div>`;
+    h+=`<div class="sc-b">${addr?`<div class="sc-a">${esc(addr)}</div>`:""}${stopHoursLine(id)}${st.k==="enrolled"?"":quickLogRow(id)}<div class="sc-acts"><button class="btn" data-open="${esc(id)}">${fmIcon("doc",18)} Open</button><a class="btn" href="${esc(dir)}" target="_blank" rel="noopener">${fmIcon("directions",18)} Go</a>${tel?`<a class="btn" href="tel:${esc(tel)}">${fmIcon("call",18)} Call</a>`:""}<button class="btn ${n?.today?"on":""}" data-star="${esc(id)}">${fmIcon("save",18)} ${n?.today?"Saved":"Save"}</button></div></div>`;
   }
   return h+`</div>`;
 }
