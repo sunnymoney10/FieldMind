@@ -33,7 +33,11 @@ test('businesses already show as pins when zoomed in, and one tap adds one to th
     await page.waitForFunction(()=>_bizPinLayer?.getLayers().length===2);
     assert.equal(bboxes.length,1);
     assert.doesNotMatch(bboxes[0],/Synthetic|addr|name"\]\["Synthetic/,'only a bounding box is sent');
-    assert.equal(await page.getByText('No stops yet').count(),0,'the empty card gets out of the way once businesses show');
+    // The empty card stays put when the map zooms in (vanishing on the first location fix looked like a glitch);
+    // the rep folds it out of the way with one tap, and it stays folded.
+    assert.equal(await page.getByText('No stops yet').count(),1,'the empty card does not jump away on zoom');
+    await page.locator('#fm-map .fm-card [data-min]').click();
+    assert.ok(await page.evaluate(()=>document.querySelector('.app').classList.contains('min-welcome')),'one tap folds it');
     // A small pan inside the same grid box reuses the answer.
     await page.evaluate(()=>_fmMap.panBy([20,0],{animate:false}));
     await page.waitForTimeout(800);
