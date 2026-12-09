@@ -31,3 +31,11 @@ test('Ask logs spending and paychecks in plain words',()=>{
   assert.match(a.run('parseCommand("got paid 1234.56").label'),/\$1234\.56 paycheck/);
   assert.match(a.run('parseCommand("what is my take home").label'),/take-home/);
 });
+test('pay rate: tracked hours times rate, compared with the checks',()=>{
+  const a=app(); a.run(`startReal(); S.meta.payRate=20; S.meta.ownGas=false;
+    S.meta.workdays={"2099-03-02":{entries:[{id:"e1",kind:"field",start:"2099-03-02T09:00:00",end:"2099-03-02T17:00:00"}]}};
+    S.meta.money={items:[{id:"p",kind:"pay",amount:130,date:"2099-03-06"}]};`);
+  const s=JSON.parse(JSON.stringify(a.run('moneySummary("2099-03-01","2099-03-07")')));
+  assert.equal(s.expected,160); assert.equal(s.rate,20);
+  assert.match(a.run('moneyRateHtml("2099-03", moneySummary("2099-03-01","2099-03-07"))'),/\$30\.00 under/);
+});

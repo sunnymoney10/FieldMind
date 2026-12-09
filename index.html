@@ -783,7 +783,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .toast button{border:0;background:none;color:#FF85B6;font:600 15px var(--body);min-height:44px;min-width:60px;padding:0 12px;border-radius:10px;cursor:pointer}
 /* one-tap outcomes on the business screen */
 .quick-log{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
-.mn-l{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-l.est span{color:var(--muted)}.mn-l.tot{border-bottom:0}.mn-l.tot b{font-size:18px}.mn-acts{margin-top:10px;gap:8px}.mn-acts .btn{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}.mn-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.mn-row>span{flex:1;display:flex;flex-direction:column}.mn-row small{color:var(--muted)}.mn-row .good{color:var(--good,#137333)}.mn-chk{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-chk span{font-size:14px;color:var(--muted)}
+.mn-l{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-l.est span{color:var(--muted)}.mn-l.tot{border-bottom:0}.mn-l.tot b{font-size:18px}.mn-rate{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-weight:600}.mn-rate input{max-width:110px}.mn-acts{margin-top:10px;gap:8px}.mn-acts .btn{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}.mn-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.mn-row>span{flex:1;display:flex;flex-direction:column}.mn-row small{color:var(--muted)}.mn-row .good{color:var(--good,#137333)}.mn-chk{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-chk span{font-size:14px;color:var(--muted)}
 .ql-q{margin-top:14px;font:700 12px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.ql-q+.quick-log{margin-top:6px}.ql-more .kc-m{min-height:38px;font-size:13px}
 .quick-log button{min-height:52px;border:0;border-radius:var(--r);background:var(--surface);color:var(--ink);font:600 13px/1.2 var(--body);padding:4px 6px;cursor:pointer}
 .quick-log button.pri{background:var(--tint);color:#fff}
@@ -4333,7 +4333,8 @@ function moneySummary(from, to){
   // gas you logged replaces the estimate, so it's never counted twice
   const gasEst=byCat.fuel ? 0 : (S.meta.ownGas===false ? 0 : Math.round(miles*fuelPerMile()*100)/100);
   const take=pay-spent-gasEst, hours=work/60;
-  return {from, to, work, hours, miles:Math.round(miles*10)/10, pay, spent, byCat, gasEst, take, perHour: hours>=0.5&&pay>0 ? take/hours : null, items};
+  const rate=Number(S.meta.payRate)>0?Number(S.meta.payRate):0, expected=rate?Math.round(hours*rate*100)/100:null;
+  return {from, to, work, hours, miles:Math.round(miles*10)/10, pay, spent, byCat, gasEst, take, perHour: hours>=0.5&&pay>0 ? take/hours : null, rate, expected, items};
 }
 const money$=n=>(n<0?"−$":"$")+Math.abs(n).toFixed(2);
 function monthRange(month){ const [y,m]=month.split("-").map(Number); return {from:month+"-01", to:todayStr(new Date(y,m,0,12))}; }
@@ -4342,8 +4343,18 @@ function moneyCardHtml(month){
   const line=(l,v,cls="")=>`<div class="mn-l ${cls}"><span>${l}</span><b>${v}</b></div>`;
   return `<div class="section-h"><h2>Money</h2></div><div class="card mn">
     ${any||sm.gasEst?`${line("Paid",money$(sm.pay))}${line("Spent on the job",money$(-sm.spent))}${sm.gasEst?line(`Gas, est. ${Math.round(sm.miles)} mi`,money$(-sm.gasEst),"est"):""}${line("Take-home",money$(sm.take),"tot")}${sm.perHour!=null?line("Per hour worked",money$(sm.perHour),"tot"):""}`
-      :`<p class="small muted" style="margin:0">Log what the job costs you (lunch, water, work pants, a phone case) and your paychecks. FieldMind sets them against your tracked hours and miles to show what you really take home per hour.</p>`}
+      :""}
+    ${moneyRateHtml(month, sm)}
+    ${any||sm.gasEst?"":`<p class="small muted" style="margin:0">Log what the job costs you (lunch, water, work pants, a phone case) and your paychecks. FieldMind sets them against your tracked hours and miles to show what you really take home per hour.</p>`}
     <div class="row mn-acts"><button class="btn" data-act="moneyadd" data-kind="spend">+ Spent</button><button class="btn" data-act="moneyadd" data-kind="pay">+ Paycheck</button>${any?`<button class="btn" data-act="moneyopen">See all</button>`:""}</div></div>`;
+}
+// Paid by the hour: the hours are the pay, and the wins are what make those hours worth it to the company.
+function moneyRateHtml(month, sm){
+  if(!sm.rate) return `<label class="mn-rate">Your hourly rate <input id="set_rate" type="number" inputmode="decimal" step="0.01" min="0" placeholder="$/h"></label>`;
+  const st=stats(month), paidH=sm.hours, w=st.optins||0, kw=Math.round((st.kw||0)*10)/10;
+  const val=paidH>=1?`<p class="small muted" style="margin:6px 0 0">${paidH.toFixed(1)} paid hours · ${w} enrollment${w===1?"":"s"}${kw?` · ${kw} kW`:""}${w?` · about ${money$(paidH*sm.rate/w)} of your time per enrollment`:""}</p>`:"";
+  const diff=sm.pay>0&&sm.expected?sm.pay-sm.expected:null;
+  return `<div class="mn-l est"><span>Hours × ${money$(sm.rate)}/h <button class="linkbtn" data-act="ratechange">change</button></span><b>${money$(sm.expected||0)}</b></div>${diff!=null&&Math.abs(diff)>=1?`<p class="small muted" style="margin:4px 0 0">Your checks are ${money$(Math.abs(diff))} ${diff<0?"under":"over"} your tracked hours × rate (taxes and pay periods explain most of it).</p>`:""}${val}`;
 }
 function openMoneyForm(kind="spend", draft={}){
   const pay=kind==="pay", d={date:todayStr(), cat:"", ...draft};
@@ -4659,6 +4670,7 @@ document.addEventListener("click", async e => {
   else if(act==="moneyadd") openMoneyForm(b.dataset.kind);
   else if(act==="moneysave") saveMoneyForm(b.dataset.kind);
   else if(act==="moneyopen") openMoneyList();
+  else if(act==="ratechange"){ delete S.meta.payRate; Store.saveMeta().catch(()=>{}); render(); }
   else if(act==="moneydel"){ const id=b.dataset.id; dropMoney(id).then(()=>{ openMoneyList(); render(); }); }
   else if(act==="instdel") UI.delInstaller?.();
   else if(act==="closesheet") closeSheet();
@@ -4769,6 +4781,7 @@ document.addEventListener("change", async e => {
   if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
+  if(e.target.id==="set_rate"){ const v=Number(e.target.value); if(v>0){ S.meta.payRate=v; await Store.saveMeta().catch(()=>{}); render(); } }
   if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
