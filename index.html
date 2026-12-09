@@ -5299,6 +5299,24 @@ function readBackup(text){
   for(const id of Object.keys(restored.notes)) if(!Object.hasOwn(restored.accounts,id)) delete restored.notes[id]; // a note without its stop can't be reached
   return restored;
 }
+// Swap in a checked backup. If it can't be saved, the current records come back (and, signed in,
+// are written back to the account), so a failed restore never leaves a half-replaced workspace.
+async function applyRestore(restored){
+  const prev=S, oldNotes=Object.keys(prev.notes), newNotes=Object.keys(restored.notes);
+  S=restored;
+  try{
+    if(Store.mode!=="cloud"){ if(Store.saveLocal()===false) throw Error("Not saved"); }
+    else { await Store.saveAccounts(); for(const k of oldNotes) if(!S.notes[k]) await Store.deleteNote(k); for(const k of newNotes) await Store.saveNote(k); }
+    return true;
+  }catch(err){
+    S=prev; fieldSearchIndex=null;
+    if(Store.mode!=="cloud"){ Store.saveLocal(true); toast("Restore could not be saved. Your current records are still here."); return false; }
+    try{ await Store.saveAccounts(); for(const k of newNotes) if(!S.notes[k]) await Store.deleteNote(k); for(const k of oldNotes) await Store.saveNote(k);
+      toast("Restore could not be saved. Your current records are still here."); }
+    catch(e){ toast("Restore stopped partway. Your records are still on this screen: copy a backup before closing FieldMind."); }
+    return false;
+  }
+}
 function openRestore(){
   openSheet("Restore backup", ()=>`<div class="stack"><p class="small muted" style="margin:0">Paste a backup copied from FieldMind. It replaces everything currently stored.</p><textarea id="rtext" style="min-height:40vh"></textarea></div>`, `<button class="btn primary block" data-act="dorestore">Replace my data</button>`);
 }
@@ -5530,16 +5548,7 @@ document.addEventListener("click", async e => {
     catch(e){ toast("The backup could not be restored. Check its accounts and notes."); return; }
     const count=Object.keys(restored.accounts).length;
     if(!(await ask("Replace all data?",`This backup has ${count} business${count===1?"":"es"} and replaces everything currently stored.`))) return;
-    const prev=S, oldNotes=Object.keys(S.notes);
-    S=restored;
-    try{
-      if(Store.mode!=="cloud"){ if(Store.saveLocal()===false) throw Error("Not saved"); }
-      else { await Store.saveAccounts(); for(const k of oldNotes) if(!S.notes[k]) await Store.deleteNote(k); for(const k of Object.keys(S.notes)) await Store.saveNote(k); }
-    }catch(err){
-      // Keep the rep's current records and the pasted backup so they can retry.
-      S=prev; fieldSearchIndex=null; if(Store.mode!=="cloud") Store.saveLocal(true);
-      toast("Restore could not be saved. Your current records are still here."); return;
-    }
+    if(!(await applyRestore(restored))) return;
     UI.sheet=null; $("#sheet").hidden=true; render(); toast("Backup restored");
   }
   else if(act==="wipe"){

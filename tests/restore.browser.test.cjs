@@ -56,3 +56,21 @@ test('failed device restore keeps the live workspace and pasted backup, then ret
     assert.equal(await page.evaluate(()=>S.meta._fieldMigration),undefined);
   }finally{await browser.close();}
 });
+
+test('signed in, a restore that fails partway writes the current records back to the account',async()=>{
+  const a=app();
+  a.run(`S={accounts:{keep:{id:'keep',name:'Synthetic Keep'}},notes:{keep:{visits:[{id:'v',result:'dm_absent',at:'2030-01-01T10:00:00Z'}]}},meta:{target:200},demo:false};
+    Store.mode='cloud'; globalThis.calls=[]; globalThis.failOn='new';
+    Store.saveAccounts=async()=>{calls.push('accounts:'+Object.keys(S.accounts).join(','));};
+    Store.deleteNote=async id=>{calls.push('delete:'+id);};
+    Store.saveNote=async id=>{calls.push('note:'+id); if(id===failOn) throw Error('Synthetic write failure');};
+    globalThis.toast=m=>{globalThis.lastToast=m;};`);
+  const ok=await a.run(`applyRestore({accounts:{new:{id:'new',name:'Synthetic New'}},notes:{new:{}},meta:{target:200},demo:false})`);
+  assert.equal(ok,false);
+  assert.equal(a.run('Object.keys(S.accounts).join()'),'keep','the current records are back on screen');
+  assert.equal(a.run('calls.join()'),'accounts:new,delete:keep,note:new,accounts:keep,delete:new,note:keep','and written back to the account');
+  assert.match(a.run('lastToast'),/current records are still here/);
+  a.run(`calls=[]; Store.saveNote=async id=>{calls.push('note:'+id); throw Error('Synthetic write failure');};`);
+  await a.run(`applyRestore({accounts:{new:{id:'new',name:'Synthetic New'}},notes:{new:{}},meta:{target:200},demo:false})`);
+  assert.match(a.run('lastToast'),/copy a backup/,'when the write-back fails too, it says so');
+});
