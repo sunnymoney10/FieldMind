@@ -4,7 +4,7 @@ const J=x=>JSON.parse(JSON.stringify(x));
 test('door phrases read into an outcome, a reason and a best time',()=>{
   const a=app(); a.run('startReal()');
   const d=q=>J(a.run(`doorPhrase(${JSON.stringify(q)}, norm(${JSON.stringify(q)}))`));
-  assert.deepEqual(d("Nobody's here"),{result:"dm_absent",sub:"nobody",best:"",note:""});
+  assert.deepEqual(d("Nobody's here"),{result:"dm_absent",sub:"nobody",best:"",day:"",part:"",habit:false,guess:[],note:""});
   const m=d("No decision maker, the manager said they're usually here at 3");
   assert.equal(m.result,"dm_absent"); assert.equal(m.sub,"manager"); assert.equal(m.best,"15:00"); assert.match(m.note,/manager/);
   assert.equal(d("they're not interested").result,"not_interested");
@@ -33,4 +33,26 @@ test('on the card: "call one in" opens the enrollment step; other speech is show
   a.run('cardHeard("I need to call one in")'); assert.equal(a.run('KC.step'),'optin');
   a.run('KC.step="main"; cardHeard("the weather is nice")'); assert.equal(a.run('KC.step'),'main'); assert.match(a.run('_t.at(-1)'),/Heard “the weather is nice”/);
   assert.equal(a.run('enrollPhrase(norm("show my enrollment stats"))'),false);
+});
+test('more ways to say it: closed, owner out, back on a day, and a bare return time read as a guess',()=>{
+  const a=app(); a.run('startReal()');
+  const d=q=>J(a.run(`doorPhrase(${JSON.stringify(q)}, norm(${JSON.stringify(q)}))`));
+  const m=d("manager's usually here at 3");
+  assert.equal(m.result,"dm_absent"); assert.equal(m.best,"15:00"); assert.deepEqual(m.guess,["DM unavailable","PM"]);
+  const c=d("not open yet, opens at 11"); assert.equal(c.sub,"closed_hours"); assert.equal(c.best,"11:00"); assert.deepEqual(c.guess,["AM"]);
+  const o=d("owner is out till Monday"); assert.equal(o.sub,"owner_offsite"); assert.equal(o.day,"Mon"); assert.deepEqual(o.guess,[]);
+  assert.equal(d("owner's at lunch, back at 1").best,"13:00");
+  assert.equal(d("no answer").sub,"nobody"); assert.equal(d("door's locked").sub,"closed_hours");
+  assert.deepEqual(d("they come in at 4 pm").guess,["DM unavailable"],'a said PM is not a guess');
+  assert.equal(d("manager said come back at 4 pm").sub,"manager");
+  for(const q of ["permanently closed","route my installs on monday","show the owner","my stats today","plan a route"]) assert.equal(d(q),null,q);
+});
+test('guesses show on the preview and stay marked on the saved best time',async()=>{
+  const a=app(); a.run(`startReal(); S.accounts.s={id:'s',name:'Synthetic Salon',addr:'1 Fiction Ln',city:'Raleigh',list:'approved'}; S.notes={}; KC.mode='stop'; KC.id='s'; kcRender=()=>{}; Store.saveNote=async()=>true;`);
+  assert.match(a.run(`parseCommand("manager's usually here at 3").label`),/DM unavailable · usually here 3:00 PM, no follow-up · guessed: DM unavailable, PM/);
+  assert.match(a.run('parseCommand("owner is out till Monday").label'),/back Mon, no follow-up$/);
+  await a.run(`logDoorPhrase("s", doorPhrase("manager's usually here at 3", norm("manager's usually here at 3")))`);
+  const n=J(a.run('S.notes.s'));
+  assert.equal(n.visits.at(-1).result,'dm_absent'); assert.equal(n.dm.best,'Usually here 3:00 PM (PM guessed)');
+  assert.equal(a.run('parseBestTime(S.notes.s.dm.best)'),'15:00','the marked text still reads back as a time');
 });

@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FieldMind">
@@ -150,6 +150,7 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .sheet header{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
 .sheet header h2{font-size:var(--fs-lg);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet .body{flex:1;overflow-y:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.fm-card-over{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#FBE3EE;color:#1C2022;font-size:14px}.fm-card-over span{flex:1}.fm-card-over button{min-height:40px;border:0;border-radius:10px;padding:0 12px;background:#C8175F;color:#fff;font:600 14px var(--body)}
 .sheet .foot .btn.danger{flex:0 0 auto;margin-right:auto;padding-left:4px;padding-right:18px;background:transparent;box-shadow:none} /* Delete sits apart from Save */
 .sheet .foot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);display:flex;gap:8px}
 .sheet .foot .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding-inline:8px;min-width:0}.sheet .foot .btn .fmi{flex:none}
@@ -719,7 +720,9 @@ header.top .sync .dot{width:9px;height:9px}
 .wd-list{margin-top:12px;border-top:.5px solid var(--line)}
 .wd-row{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:.5px solid var(--line);background:none;text-align:left;font:var(--fs-sm)/1.3 var(--body);color:var(--ink);cursor:pointer}
 .wd-k{font-weight:700;font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.wd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.wd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-ed{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:600}
+.goal-hit{border-left:4px solid var(--citron)}.goal-hit h2{margin:0 0 4px;font-size:17px}.goal-hit .list{margin:8px 0}.goal-hit .row{gap:8px}
+.wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wd-tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-sm);color:var(--ink)}
 .wd-tot b{font-variant-numeric:tabular-nums}
 .first-run{margin:24px 16px;padding:22px 20px;background:var(--surface);border-radius:var(--r);box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
@@ -1279,6 +1282,9 @@ html body .gl-row.bad{box-shadow:var(--lift),inset 4px 0 0 var(--pink)!important
 /* ---- loop 3: map ---- */
 html body .app:has(#fm-map.kc-open) nav.tabs,html body .app:has(.kc.floating) nav.tabs{opacity:0;pointer-events:none;transform:translate(-50%,24px)}
 html body nav.tabs{transition:opacity .2s,transform .25s}
+/* Rows fade out as they pass under the floating dock instead of sliding into it. A mask fades the list itself,
+   so the daylight bloom behind it shows through in light and dark. The map keeps its full bottom edge. */
+html body main:not(:has(#fm-map)){-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 118px - env(safe-area-inset-bottom)),transparent calc(100% - 30px - env(safe-area-inset-bottom)));mask-image:linear-gradient(to bottom,#000 calc(100% - 118px - env(safe-area-inset-bottom)),transparent calc(100% - 30px - env(safe-area-inset-bottom)))}
 html body .fm-card{bottom:calc(92px + env(safe-area-inset-bottom))!important;border-radius:26px!important;box-shadow:0 20px 44px -18px rgba(0,0,0,.45)!important;left:14px!important;right:14px!important}
 html body .fm-stats{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 html body #fm-map .leaflet-bottom{bottom:calc(80px + env(safe-area-inset-bottom))}
@@ -1418,10 +1424,11 @@ html body .trend-drop{stroke:var(--ink);stroke-opacity:.35;stroke-dasharray:3 3;
 html body .trend-f{display:flex;align-items:baseline;justify-content:space-between;font:500 12px var(--body);color:var(--muted);margin-top:6px}
 html body .trend-f b{font:600 26px/1 var(--dot);color:var(--ink)}
 @media (prefers-reduced-motion: reduce){ html body nav.tabs button,html body .btn,html body .round-btn{transition:none!important} html body nav.tabs button:active,html body .btn:active{transform:none} }
-/* numerical style: every count, value and time in FieldMind Dots, sized so the dots stay legible */
-html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted{font-family:var(--dot)!important;font-weight:600!important;font-size:17px!important;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-html body .goal-bar b{font:600 20px/1 var(--dot)!important}
-html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--dot)!important;font-weight:600!important;font-size:13px!important;line-height:1!important}
+/* numerical style: FieldMind Dots for numbers that stand on their own (stat tiles, timers, money).
+   Numbers inside a line of text (chips, row values, group headers, badges, "0 of 200 kW") stay in Urbanist: at that size the dots blur. */
+html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted{font-family:var(--body)!important;font-weight:600!important;font-size:inherit!important;letter-spacing:0;font-variant-numeric:tabular-nums}
+html body .goal-bar b{font:700 17px/1 var(--body)!important;font-variant-numeric:tabular-nums}
+html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--body)!important;font-weight:600!important;font-size:13px!important;line-height:1!important}
 html body .kc-c[data-kc="devices"],html body .kc-num{font-family:var(--dot)!important;font-weight:600!important;font-size:20px!important}
 html body .kc-num::placeholder{font-family:var(--body);font-weight:600;font-size:15px}
 html body .fm-stats b,html body .wd-foot b,html body .sc-w b{font-family:var(--dot)!important;font-weight:600!important}
@@ -1508,26 +1515,31 @@ html body .fm-sr .h{text-transform:none;letter-spacing:0;font:600 13px var(--bod
 html body .fm-sr .fm-cats{padding:0 12px 12px}
 html body .fm-sr .fm-cats button{background:var(--surface-2)!important;color:var(--ink)!important;border:0!important}
 /* RDL-LAYER-END */
-#fmLaunch{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:#F1EBDF;transition:opacity .38s ease,transform .38s ease}
+#fmLaunch{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:#F1EBDF;transition:opacity .32s ease}
 #fmLaunch.out{opacity:0;pointer-events:none}
-#fmLaunch .fl-mark{width:104px;height:104px;overflow:visible;animation:fl-in .55s cubic-bezier(.2,.7,.2,1) both}
+#fmLaunch .fl-mark{width:96px;height:96px;overflow:visible}
 #fmLaunch .fl-brain{fill:none;stroke:url(#flS);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
-#fmLaunch .fl-dot{fill:#DCEF55;stroke:#1C2022;stroke-width:3}
-#fmLaunch .fl-ring{fill:none;stroke:#C8DB3F;stroke-width:2.4;opacity:0;transform-origin:48px 48px;transform-box:view-box}
-#fmLaunch .fl-line{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));margin:0;text-align:center;font:500 13px "Urbanist",system-ui,sans-serif;letter-spacing:.02em;color:rgba(28,32,34,.55);animation:fl-fade .6s .25s ease both}
-@media (prefers-color-scheme:dark){ #fmLaunch{background:#131618} #fmLaunch .fl-dot{stroke:none} #fmLaunch .fl-ring{stroke:#DCEF55} #fmLaunch .fl-line{color:rgba(241,235,223,.5)} }
-@media (prefers-reduced-motion:no-preference){ #fmLaunch .fl-ring{animation:fl-ring 1.6s .35s cubic-bezier(.2,.6,.3,1) infinite} #fmLaunch .fl-ring.r2{animation-delay:1.15s} #fmLaunch.out{transform:scale(1.04)} }
-@media (prefers-reduced-motion:reduce){ #fmLaunch .fl-mark,#fmLaunch .fl-line{animation:none} }
-@keyframes fl-in{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+#fmLaunch .fl-dot{fill:#DCEF55;stroke:#1C2022;stroke-width:3;transform-origin:48px 48px;transform-box:view-box}
+#fmLaunch .fl-glow{fill:#DCEF55;opacity:0;filter:blur(7px);transform-origin:48px 48px;transform-box:view-box}
+#fmLaunch .fl-line{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));margin:0;text-align:center;font:500 13px "Urbanist",system-ui,sans-serif;letter-spacing:.02em;color:rgba(28,32,34,.5)}
+@media (prefers-color-scheme:dark){ #fmLaunch{background:#131618} #fmLaunch .fl-dot{stroke:none} #fmLaunch .fl-line{color:rgba(241,235,223,.45)} }
+@media (prefers-reduced-motion:no-preference){
+  #fmLaunch .fl-brain{stroke-dasharray:1 1.2;animation:fl-draw .5s cubic-bezier(.6,0,.2,1) both}
+  #fmLaunch .fl-dot{animation:fl-pop .34s .42s cubic-bezier(.3,1.6,.5,1) both}
+  #fmLaunch .fl-glow{animation:fl-glow 1.4s .55s ease-in-out infinite alternate}
+  #fmLaunch .fl-line{animation:fl-fade .5s .3s ease both} }
+@media (prefers-reduced-motion:reduce){ #fmLaunch .fl-glow{opacity:.35} }
+@keyframes fl-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fl-pop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes fl-glow{from{opacity:.15;transform:scale(.8)}to{opacity:.55;transform:scale(1.15)}}
 @keyframes fl-fade{from{opacity:0}to{opacity:1}}
-@keyframes fl-ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(3.4)}}
 </style>
 <body>
-<!-- Opening screen: the mark alone, the beacon pulsing out, a quiet line underneath. Gone as soon as your stops are in. -->
-<div id="fmLaunch" aria-hidden="true"><svg class="fl-mark" viewBox="-14 -14 124 124"><defs><linearGradient id="flS" x1="0" y1="15" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF5FA2"/><stop offset=".55" stop-color="#FF3D8C"/><stop offset="1" stop-color="#EC2F7E"/></linearGradient></defs><circle class="fl-ring" cx="48" cy="48" r="14"/><circle class="fl-ring r2" cx="48" cy="48" r="14"/><path class="fl-brain" d="M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 62 80 74 77 77 69 C 80 60 73 51 63 53 C 55 55 49 54 48 49" pathLength="1"/><circle class="fl-dot" cx="48" cy="48" r="10"/></svg><p class="fl-line">the brains of the operation</p></div>
+<!-- Opening screen: the brain drawn in one line, the beacon lighting at its end, a quiet line underneath. Gone as soon as your stops are in. -->
+<div id="fmLaunch" aria-hidden="true"><svg class="fl-mark" viewBox="-14 -14 124 124"><defs><linearGradient id="flS" x1="0" y1="15" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF5FA2"/><stop offset=".55" stop-color="#FF3D8C"/><stop offset="1" stop-color="#EC2F7E"/></linearGradient></defs><path class="fl-brain" d="M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 62 80 74 77 77 69 C 80 60 73 51 63 53 C 55 55 49 54 48 49" pathLength="1"/><circle class="fl-glow" cx="48" cy="48" r="17"/><circle class="fl-dot" cx="48" cy="48" r="10"/></svg><p class="fl-line">the brains of the operation</p></div>
 <script data-launch>/* never leave the opening screen up: a failsafe in case the app stalls, and none at all for automated checks */
 (function(){var t0=Date.now(),el=typeof document!=="undefined"&&document.getElementById?document.getElementById("fmLaunch"):null;if(!el)return;if(typeof navigator!=="undefined"&&navigator.webdriver){el.remove();return;}
-window.fmLaunchDone=function(){if(!el||!el.isConnected)return;var wait=Math.max(0,700-(Date.now()-t0));setTimeout(function(){el.classList.add("out");setTimeout(function(){el.remove();},420);},wait);};
+window.fmLaunchDone=function(){if(!el||!el.isConnected)return;var wait=Math.max(0,620-(Date.now()-t0));setTimeout(function(){el.classList.add("out");setTimeout(function(){el.remove();},420);},wait);};
 setTimeout(window.fmLaunchDone,3500);})();</script>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
 <svg hidden aria-hidden="true"><defs><symbol id="brain-mark" viewBox="0 0 120 120"><g transform="translate(4.8 4.8) scale(.92)"><path d="M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 62 80 74 77 77 69 C 80 60 73 51 63 53 C 55 55 49 54 48 49" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="48" r="13.5" fill="#1C2022"/><circle cx="48" cy="48" r="10" fill="#DCEF55"/></g></symbol></defs></svg>
@@ -2495,16 +2507,36 @@ function howTo(q){ const t=norm(q); if(!/\bhow\b|\bwhere\b|\bcan i\b|\bhelp\b|\b
 // Recognize a command. Returns {label, run} without doing anything, so Search can preview it.
 // The stop you're at: the open card, else the stop within about 200 ft of you.
 function hereStop(){ if(KC.mode==="stop" && KC.id && S.accounts[KC.id]) return KC.id; return _gpsLast ? nearestStop(_gpsLast) : null; }
-// Spoken at the door: "nobody's here", "no decision maker, the manager says they're usually here at 3", "not interested".
+// Spoken at the door: "nobody's here", "no decision maker, the manager says they're usually here at 3", "manager's usually here at 3",
+// "owner's out till Monday", "they're closed, opens at 11", "not interested". Anything FieldMind filled in on its own (an AM/PM it
+// assumed, an outcome read from only a return time) is listed in guess, so the rep sees it before it's saved.
+const DOOR_WHO="(dm|decision ?maker|owner|manager|boss|gm|general manager)";
+const DOOR_TIME="(\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)?|noon)";
 function doorPhrase(raw, t){
-  const absent=/\b(nobody|no one|noone)( s| is)? (here|there|around|in)\b|\bno (dm|decision ?maker|owner)\b|\b(dm|decision ?maker|owner)( is| s)? (not|isn t|isnt) (here|in|there)\b|\bdm unavailable\b/.test(t);
+  if(/^(pull|show|list|find|route|plan|map|how|what|where|who|when|set|open|clear|edit)\b/.test(t)) return null; // an Ask command, not the door
+  if(/\b(permanently closed|closed down|out of business|shut down|vacant)\b/.test(t)) return null; // a site issue: tap it, don't guess
+  const ownerOut=new RegExp(`\\b${DOOR_WHO}( s| is)? (out|away|off|gone|at lunch|on lunch|on vacation|off site|offsite|not around|out of town)\\b`).test(t);
+  const closed=/^(they re |they are |theyre |it s |its |we re )?closed\b|\bnot open( yet)?\b|\b(door s|door is|it s|its) locked\b|\bclosed (today|right now|now|for lunch|at this hour)\b/.test(t);
+  const absent=closed || ownerOut || /\b(nobody|no one|noone)( s| is)? (here|there|around|in|home)\b|\bnobody home\b|\bno answer\b|\bno (dm|decision ?maker|owner)\b|\b(dm|decision ?maker|owner)( is| s)? (not|isn t|isnt) (here|in|there)\b|\bdm unavailable\b/.test(t);
   const notInt=/^(they re |they are |theyre |he s |she s )?not interested\b/.test(t);
-  if(!absent && !notInt) return null;
-  const m=raw.match(/(?:usually|normally|typically|always)?\s*(?:here|in|there|back|comes? in|gets? in)\s+(?:at|around|by|after)\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?|noon)/i) || raw.match(/(?:try|come back|stop back)\s+(?:at|around|after)\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?)/i);
-  const best=m?parseBestTime(m[1]):"";
-  const sub=notInt?"no_reason":/manager/.test(t)?"manager":/employee|staff|cashier|clerk/.test(t)?"employee":/closed/.test(t)?"closed_hours":/nobody|no one|noone/.test(t)?"nobody":"unknown";
-  return {result:notInt?"not_interested":"dm_absent", sub, best, note:best||/manager|employee|staff|said|says/.test(t)?raw.trim():""};
+  const m=raw.match(new RegExp(`(?:usually|normally|typically|always)?\\s*(?:here|in|there|back|comes? in|gets? in|opens?)\\s+(?:at|around|by|after)\\s+${DOOR_TIME}`,"i")) || raw.match(new RegExp(`(?:try|come back|stop back)\\s+(?:at|around|after)\\s+${DOOR_TIME}`,"i"));
+  const dm=t.match(/\b(?:back|till|until|til|try|come back|stop back|here|in|on|after)\s+(?:on\s+|in the\s+|the\s+)?(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mornings?|afternoons?|evenings?)\b/);
+  const cue=/\b(come back|stop back|try (back|again|after|at)|usually|normally|typically|comes? in|gets? in|opens?)\b/.test(t) || new RegExp(`\\b${DOOR_WHO}\\b`).test(t);
+  const inferred=!absent && !notInt && !!(m||dm) && cue; // only a return time was said: read it as DM unavailable, marked a guess
+  if(!absent && !notInt && !inferred) return null;
+  const best=m?parseBestTime(m[1]):"", guess=[];
+  if(inferred) guess.push("DM unavailable");
+  const hr=m?+(m[1].match(/\d+/)||[0])[0]:0;
+  if(best && hr>=1 && hr<=12 && !/[ap]\.?m/i.test(m[1])) guess.push(+best.slice(0,2)<12?"AM":"PM"); // "at 3" read as 3 PM
+  let day="", part="";
+  if(dm){ const w=dm[1]; if(/^(mornings?|afternoons?|evenings?)$/.test(w)) part=w.replace(/s?$/,"s");
+    else { const i=w==="tomorrow"?(new Date().getDay()+1)%7:["sunday","monday","tuesday","wednesday","thursday","friday","saturday"].indexOf(w); day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][i]; } }
+  const sub=notInt?"no_reason":closed?"closed_hours":/\bmanager (said|says|told)\b/.test(t)||/manager/.test(t)&&!inferred&&!/^manager( s| is)? (out|away|off|gone)/.test(t)?"manager":/employee|staff|cashier|clerk/.test(t)?"employee":ownerOut?"owner_offsite":/nobody|no one|noone|no answer/.test(t)?"nobody":"unknown";
+  const habit=/\b(usually|normally|typically|always|comes? in|gets? in|opens?)\b/.test(t);
+  return {result:notInt?"not_interested":"dm_absent", sub, best, day, part, habit, guess, note:best||day||part||inferred||/manager|employee|staff|said|says/.test(t)?raw.trim():""};
 }
+// "usually here Mon 3:00 PM" / "back Monday" / "" from what was said.
+function doorWhen(dp){ const w=[dp.day, dp.best?displayClock(dp.best):"", !dp.best&&dp.part||""].filter(Boolean).join(" "); return w?(dp.habit?"usually here ":"back ")+w:""; }
 // Said on the card: a door phrase logs it; "call one in" or "they enrolled" opens the enrollment step; anything else is shown back.
 function cardHeard(said){
   const c=parseCommand(said);
@@ -2517,13 +2549,14 @@ async function logDoorPhrase(id, dp){
   const before=(S.notes[id]?.visits||[]).length;
   await kcSave();
   if((S.notes[id]?.visits||[]).length===before) return; // not saved: keep nothing from it
-  if(dp.best){ const n=note(id); n.dm={...(n.dm||{}), best:"Usually here "+displayClock(dp.best)}; try{ await Store.saveNote(id); }catch(e){} if(KC.id===id) kcRender(); }
+  const w=doorWhen(dp), g=(dp.guess||[]).filter(x=>x==="AM"||x==="PM");
+  if(w){ const n=note(id); n.dm={...(n.dm||{}), best:w[0].toUpperCase()+w.slice(1)+(g.length?` (${g.join(", ")} guessed)`:"")}; try{ await Store.saveNote(id); }catch(e){} if(KC.id===id) kcRender(); }
 }
 function parseCommand(q){
   const raw=String(q||"").trim(), t=norm(raw).replace(/^(hey|ok|okay|please|fieldmind|can you|could you|i want to|i wanna|i need to|let me)\s+/g,"").trim(); if(!t) return null;
   const zips=raw.match(/\b\d{5}\b/g)||[];
   { const dp=doorPhrase(raw, t); if(dp){ const id=hereStop();
-      if(id) return {label:`${nice(S.accounts[id].name)}: ${dp.result==="not_interested"?"Not interested":"DM unavailable"}${dp.best?` · usually here ${displayClock(dp.best)}, no follow-up`:""}`, run:()=>logDoorPhrase(id, dp)};
+      if(id){ const w=doorWhen(dp); return {label:`${nice(S.accounts[id].name)}: ${dp.result==="not_interested"?"Not interested":"DM unavailable"}${w?` · ${w}, no follow-up`:""}${dp.guess?.length?` · guessed: ${dp.guess.join(", ")}`:""}`, run:()=>logDoorPhrase(id, dp)}; }
       return {label:"Open the stop first, or get within 200 ft, then say it again", run:()=>toast("Tap the stop's pin, then say it again.")}; } }
   if(enrollPhrase(t)){ const id=hereStop(); if(id) return {label:`Enroll ${nice(S.accounts[id].name)}`, run:()=>kcStart(id,"optin")}; }
   if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the road)$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
@@ -3240,6 +3273,7 @@ function viewToday(){
   } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
   if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
   else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
+  h+=goalNudgeHtml(now);
   h+=glanceCard(due, saved, now);
   h+=`<div id="wx">${wxCardHtml()}</div>`;
   h+=workdayCard(now);
@@ -3554,6 +3588,7 @@ function settingsHtml(){
     <table class="set-goals"><thead><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>
       <tr><th>Enrollments</th><td>${num("g_dayEnroll",g.dayEnroll)}</td><td>${num("g_weekEnroll",g.weekEnroll)}</td><td>${num("g_monthEnroll",g.monthEnroll)}</td></tr>
       <tr><th>Visits</th><td>${num("g_dayVisits",g.dayVisits)}</td><td>${num("g_weekVisits",g.weekVisits)}</td><td>${num("g_monthVisits",g.monthVisits)}</td></tr></tbody></table>
+    <div class="field"><label for="set_dayhours">Workday length, hours <small class="muted">for “Goal hit, N left”</small></label><input id="set_dayhours" class="set-num" type="number" inputmode="decimal" step="0.25" min="1" max="16" placeholder="8" value="${esc(S.meta.dayHours??"")}"></div>
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
     <p class="hint">Ask “my goals” anytime.</p>
   </section>
@@ -5348,7 +5383,7 @@ function workdayCard(now=new Date()){
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}${isOff()?"":`<button class="wd-off" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
   if(es.length){
-    h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
+    h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.edited||e.added?`<span class="wd-ed">${e.edited?"edited":"added"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
     const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
     h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving","drive")}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
   }
@@ -5384,20 +5419,93 @@ function openEntryForm(date, entryId, opts={}){
     if(odd && await ask("Forgot to switch to Field?", `That's ${fmtDur(odd.mins)} of driving for ${miles} mi, about ${Math.round(odd.mph)} mph. Tap OK to count driving until about ${fmtClock(odd.arrive)} and the rest as Field. You can change it after.`)){
       const realEnd=rec.end; rec.end=odd.arrive;
       const next=w.entries.find(x=>x!==e && x.start===realEnd && x.kind==="field");
-      if(next) next.start=odd.arrive; else w.entries.push({id:uid(), kind:"field", start:odd.arrive, end:realEnd, miles:null, note:"Split from a long drive"});
+      if(next) markEdited(next, {start:odd.arrive}); else w.entries.push({id:uid(), kind:"field", start:odd.arrive, end:realEnd, miles:null, note:"Split from a long drive", added:new Date().toISOString()});
     }
-    if(e) Object.assign(e, rec); else w.entries.push({id:uid(), ...rec});
+    if(e) markEdited(e, rec); else w.entries.push({id:uid(), ...rec, added:new Date().toISOString()});
     w.entries.sort((a,b)=>a.start<b.start?-1:1);
     await saveWork(); closeSheet();
   };
   UI.delWorkEntry = async () => { if(!(await ask("Delete this time entry?",""))) return; dropWorkEntry(w, e); await saveWork(); closeSheet(); };
 }
+// ---- Edited marker: taps are real time; a time entry changed or added afterwards says so in the export ----
+// Only the times and the activity count as an edit. Miles and notes are filled in after a drive by design.
+// The first version is kept (orig), so the export can say what it was. Each later edit moves the "edited" time.
+const sameMinute=(a,b)=>(a?Math.floor(Date.parse(a)/60000):null)===(b?Math.floor(Date.parse(b)/60000):null);
+function markEdited(e, rec, at=new Date()){
+  const was={kind:e.kind, start:e.start, end:e.end||null}, next={...was, ...rec};
+  const changed=next.kind!==was.kind || !sameMinute(next.start, was.start) || !sameMinute(next.end||null, was.end);
+  Object.assign(e, rec);
+  if(changed){ e.edited=at.toISOString(); if(!e.orig) e.orig=was; }
+  return changed;
+}
+function editedNote(e){
+  const when=iso=>`${fmtDate(todayStr(new Date(iso)))} ${fmtClock(iso)}`;
+  if(e.edited){ const o=e.orig||{}, span=o.start?`${fmtClock(o.start)}–${o.end?fmtClock(o.end):"running"}`:"";
+    return `edited ${when(e.edited)}`+(span?` · was ${span}${o.kind&&o.kind!==e.kind?" "+(WORK_KINDS[o.kind]?.t||o.kind):""}`:""); }
+  if(e.added) return `added later ${when(e.added)}`;
+  return "";
+}
+
+// ---- Goal hit with hours left: "Goal hit, nice. 2h 40m left: here are the 6 nearest stops worth it." ----
+// Next stops, never a scold. Shows only while the day is running, the day's goals are all met, and 30+ min are left.
+function dayLengthMin(){ const h=Number(S.meta.dayHours); return (h>0&&h<=16?h:8)*60; }
+function dailyGoalsHit(date=todayStr()){
+  const g=S.meta.goals||{}, set=[["enrolled",g.dayEnroll],["visits",g.dayVisits]].filter(x=>Number(x[1])>0);
+  if(!set.length) return false;
+  const st=periodStats(date,date); return set.every(([k,v])=>st[k]>=Number(v));
+}
+// Where the rep is: the phone's location, else the last stop they logged today.
+function goalNudgeFrom(date){
+  if(_gpsLast) return _gpsLast;
+  const v=allVisits().filter(x=>todayStr(new Date(x.at))===date && geoOf(x.accountId)).sort((a,b)=>a.at<b.at?1:-1)[0];
+  return v ? geoOf(v.accountId) : null;
+}
+function goalNudge(now=new Date()){
+  const date=todayStr(now); if(isOff(date) || UI.goalNudgeOff===date || !runningEntry(date)) return null;
+  if(!dailyGoalsHit(date)) return null;
+  const left=dayLengthMin()-dayTotals(date,now).work; if(left<30) return null;
+  const from=goalNudgeFrom(date); if(!from) return {left, ids:[], from:null};
+  const day=WEEKDAYS[now.getDay()], hm=pad(now.getHours())+":"+pad(now.getMinutes()), want=Math.min(6, Math.max(1, Math.floor(left/20)));
+  const near=[];
+  for(const id of Object.keys(S.accounts)){ const ll=geoOf(id); if(!ll) continue; const mi=geoDist(from,ll); if(mi<=15) near.push({id, ll, mi}); }
+  near.sort((a,b)=>a.mi-b.mi);
+  const ok=[];
+  for(const s of near){ if(ok.length>=want) break;
+    const id=s.id, n=S.notes[id]||{};
+    if(n.enroll || n.existing || settledOf(id)) continue;
+    if(["suppressed","locked_out"].includes(readiness(id).k) || accountStatus(id).k==="closed") continue;
+    if(n.ret?.date && n.ret.status!=="done" && n.ret.date>date) continue;          // a comeback set for another day waits for it
+    const lv=lastVisit(id); if(lv && todayStr(new Date(lv.at))===date) continue;     // already knocked today
+    if(scheduledAvailability(id,day,hm)==="closed" || stopHours(id,date,now).rank>=4) continue;
+    ok.push(s);
+  }
+  const order=ok.length>1 ? planRoute(from, ok.map(s=>({id:s.id, ll:s.ll}))) : ok.map(s=>s.id);
+  const pruned=pruneDetours(from, order);                                             // the same "worth the drive" rule as routes
+  const mi=Object.fromEntries(ok.map(s=>[s.id, Math.round(s.mi*ROAD*10)/10]));
+  return {left, from, ids:pruned.ids, skipped:pruned.skipped.length, mi};
+}
+function goalNudgeHtml(now=new Date()){
+  const g=goalNudge(now); if(!g) return "";
+  const n=g.ids.length, head=`Goal hit, nice. ${fmtDur(g.left)} left`;
+  if(!g.from) return `<section class="card goal-hit"><h2>${esc(head)}.</h2><p class="small muted" style="margin:0">Turn on location, or log your last stop, to see the nearest stops worth it.</p><div class="row"><button class="btn primary" data-act="glroute">Open the map</button><button class="btn" data-act="goalnudgeoff">Not today</button></div></section>`;
+  if(!n) return `<section class="card goal-hit"><h2>${esc(head)}.</h2><p class="small muted" style="margin:0">Nothing open and worth the drive close by. The map may show more.</p><div class="row"><button class="btn primary" data-act="glroute">Open the map</button><button class="btn" data-act="goalnudgeoff">Not today</button></div></section>`;
+  return `<section class="card goal-hit"><h2>${esc(head)}: here ${n===1?"is the nearest stop":`are the ${n} nearest stops`} worth it.</h2>
+    <div class="list">${g.ids.map(id=>accountRow(id, `<span class="pill">${esc(g.mi[id])} mi</span>`)).join("")}</div>
+    <div class="row"><button class="btn primary" data-act="goalroute">Route ${n===1?"it":"these"}</button><button class="btn" data-act="goalnudgeoff">Not today</button></div></section>`;
+}
+function routeGoalStops(){
+  const g=goalNudge(); if(!g?.ids.length){ toast("No stops to route right now."); return; }
+  const snap=routeSnapshot();
+  UI.mapRoute={ids:g.ids.slice(), miles:routeMiles(g.from, g.ids)}; saveRoute(); UI.routeMode="map"; if(UI.tab!=="route") setTab("route");
+  setTimeout(()=>{ try{ mapRefresh(); }catch(e){} }, 300);
+  toast(`${g.ids.length} stop${g.ids.length===1?"":"s"} · ${fuelText(UI.mapRoute.miles)}`, snap?{label:"Undo", fn:()=>restoreRoute(snap)}:undefined);
+}
 function workdaysCSV(month){
   const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
-  const lines=[["date","activity","start","end","minutes","miles","note"].join(",")];
+  const lines=[["date","activity","start","end","minutes","miles","note","edited"].join(",")];
   for(const date of Object.keys(S.meta.workdays||{}).sort()) if(!month || date.startsWith(month)){
-    for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", e.note].map(q).join(","));
-    const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`].map(q).join(","));
+    for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", e.note, editedNote(e)].map(q).join(","));
+    const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`,""].map(q).join(","));
   }
   return lines.join("\n");
 }
@@ -5678,6 +5786,8 @@ document.addEventListener("click", async e => {
   else if(act==="equip") openEquip(id);
   else if(act==="saveequip") saveEquip(id);
   else if(act==="printlabel") printLabel(id, b.dataset.kind);
+  else if(act==="goalroute") routeGoalStops();
+  else if(act==="goalnudgeoff"){ UI.goalNudgeOff=todayStr(); render(); }
   else if(act==="glroute"){ UI.routeMode="map"; setTab("route"); }
   else if(act==="signin"){ UI.signInWhere = UI.tab==="today" && b.closest("#syncCard") ? "today" : null; if(UI.signInWhere){ UI.signIn={step:"email",email:"",busy:false,msg:"",agree:false}; render(); setTimeout(()=>$("#si_email")?.focus(),50); } else openSignIn(); }
   else if(act==="syncnotnow"){ S.meta.syncAskOff=true; Store.saveMeta().catch(()=>{}); render(); toast("It's under You whenever you want it."); }
@@ -5854,6 +5964,7 @@ document.addEventListener("change", async e => {
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_rate"){ const v=Number(e.target.value); if(v>0){ S.meta.payRate=v; await Store.saveMeta().catch(()=>{}); render(); } }
+  if(e.target.id==="set_dayhours"){ const v=Number(e.target.value); if(v>0 && v<=16) S.meta.dayHours=v; else delete S.meta.dayHours; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
@@ -6148,13 +6259,34 @@ function legMinutes(a, b){
   return d<=DAY.walkMi ? d/DAY.walkMph*60 : d/DAY.driveMph*60 + DAY.park;
 }
 // Keep stops in route order while the day has room; come-backs due today always stay.
-function fitDay(start, ordered, mustKeep=new Set()){
-  const out=[]; let t=0, cur=start;
+function fitDay(start, ordered, mustKeep=new Set(), o={}){
+  const budget=o.minutes??DAY.minutes, door=o.door??DAY.door, out=[]; let t=0, cur=start;
   for(const s of ordered){
-    const cost=legMinutes(cur, s.ll)+DAY.door;
-    if(mustKeep.has(s.id) || (t+cost<=DAY.minutes && out.length<DAY.max)){ out.push(s.id); t+=cost; cur=s.ll; }
+    const cost=legMinutes(cur, s.ll)+door;
+    if(mustKeep.has(s.id) || (t+cost<=budget && out.length<DAY.max)){ out.push(s.id); t+=cost; cur=s.ll; }
   }
   return {ids:out, minutes:Math.round(t)};
+}
+// Your pace, learned from your own days: time between logging one door and the next, minus the trip between them.
+// Enrollments and quick doors are measured apart, then blended by how often you enroll. Defaults until there's history.
+function doorPace(now=new Date()){
+  const since=now-60*864e5, byDay={};
+  for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]){ const t=new Date(v.at); if(!(t>=since) || t>now) continue; (byDay[todayStr(t)]=byDay[todayStr(t)]||[]).push({id,t,optin:v.result==="optin"}); }
+  const quick=[], enroll=[]; let doors=0, optins=0;
+  for(const vs of Object.values(byDay)){ vs.sort((a,b)=>a.t-b.t);
+    vs.forEach(v=>{ doors++; if(v.optin) optins++; });
+    for(let i=1;i<vs.length;i++){ const gap=(vs[i].t-vs[i-1].t)/6e4; if(gap<=0 || gap>120) continue; // a break or lunch, not a door
+      const m=Math.max(2, gap-legMinutes(geoOf(vs[i-1].id), geoOf(vs[i].id))); (vs[i].optin?enroll:quick).push(m); } }
+  const med=a=>{ const s=a.slice().sort((x,y)=>x-y); return s.length ? s[Math.floor(s.length/2)] : null; };
+  const q=quick.length>=5?med(quick):DAY.door, e=enroll.length>=3?med(enroll):35, rate=doors>=10?optins/doors:0.2;
+  return {quick:Math.round(q), enroll:Math.round(e), rate, door:Math.round(rate*e+(1-rate)*q), learned:quick.length>=5};
+}
+// Minutes of knocking left: until the end of the day (5 PM unless set) while the day is on; before 9 or after the
+// day is over you're planning a whole day ahead. An hour is the least a route plans for.
+function dayMinutesLeft(now=new Date()){
+  const [h,m]=String(S.meta.dayEnd||"17:00").split(":").map(Number), end=new Date(now); end.setHours(h,m||0,0,0);
+  if(now.getHours()<9 || now>=end) return DAY.minutes;
+  return Math.min(DAY.minutes, Math.max(60, Math.round((end-now)/6e4)));
 }
 // ---- Fuel: what the route costs to drive, and which stops aren't worth the drive where they fall on it ----
 const ROAD=1.3; // roads aren't straight lines
@@ -6844,7 +6976,7 @@ function planMapRoute(quiet){
   const timed=commit.some(c=>c.open!=null || c.close!=null);
   const order=timed ? planTimedRoute(_gpsLast||null, stops.map(c=>({...c})), now.getHours()*60+now.getMinutes(), {mph:DAY.driveMph, dwell:DAY.door}) : planRoute(_gpsLast, stops.map(c=>({...c})));
   const pruned=pruneDetours(_gpsLast||null, order, keep);
-  const day=fitDay(_gpsLast||null, pruned.ids.map(id=>byId[id]), keep), ids=day.ids;
+  const pace=doorPace(), day=fitDay(_gpsLast||null, pruned.ids.map(id=>byId[id]), keep, {minutes:dayMinutesLeft(now), door:pace.door}), ids=day.ids;
   UI.mapRoute={ids, of:cands.length+commit.length, minutes:day.minutes, grow:_geoQueue.length>0, miles:routeMiles(_gpsLast||null, ids),
     skipped:pruned.skipped.map(x=>x.id), skipMi:Math.round(pruned.skipped.reduce((t,x)=>t+x.mi,0)), commits:commit.filter(c=>ids.includes(c.id)).length}; saveRoute();
   mapRefresh();
@@ -6853,7 +6985,7 @@ function planMapRoute(quiet){
   const inst=installRouteMode()==="ask" && UI.addInstalls!==today ? installsOn(today).filter(id=>!ids.includes(id)) : [];
   if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
   else if(inst.length && !isOff()) toast(`Route of ${ids.length} · ${fuelText(UI.mapRoute.miles)}. You have ${inst.length} install${inst.length===1?"":"s"} today.`, {label:"Add to route", fn:()=>{ UI.addInstalls=today; planMapRoute(); }});
-  else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
+  else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${pace.door} min a door${pace.learned?" (your pace)":""} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
   if(ids.length) _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
 function routeAddBack(){
@@ -7095,11 +7227,19 @@ function buildOverlays(){
   } else if(routing){
     const r=UI.mapRoute, id=r.ids[0], a=S.accounts[id], ll=geoOf(id);
     const dist=_gpsLast&&ll ? geoDist(_gpsLast,ll) : null, left=pathMiles(_gpsLast, r.ids.map(geoOf).filter(Boolean));
+    // Running long (enrollments take time): how many of the remaining stops still fit before the end of the day.
+    const held=new Set(routeCommitments().map(x=>x.id)), fits=fitDay(_gpsLast||null, r.ids.map(x=>({id:x, ll:geoOf(x)})).filter(x=>x.ll), held, {minutes:dayMinutesLeft(), door:doorPace().door}).ids.length;
+    const movable=r.ids.filter(x=>!held.has(x)), over=r.installDay?0:Math.min(movable.length, Math.max(0, r.ids.length-Math.max(1,fits)));
     const beacon=routeMode()==="beacon", around=beacon?stripAround(id).length:0;
     const c=_overlay(`<div class="fm-card-k">${beacon?"Beacon":"Next"} · ${(r.done?.length||0)+1} of ${(r.done?.length||0)+r.ids.length}${r.of>r.ids.length?` (nearest of ${r.of})`:""}${dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:""} · ${left<10?left.toFixed(1):Math.round(left)} mi route</div>
       <div class="fm-card-t">${esc(a?.name||"")}</div><div class="fm-card-s">${esc([a?.addr,a?.city].filter(Boolean).join(", "))} · ${esc(stopHours(id).label)}</div>
+      ${over?`<div class="fm-card-over"><span>Running long: about ${over} won't fit today</span><button data-r="tomorrow">Move ${over} to tomorrow</button></div>`:""}
       ${beacon&&around?`<div class="fm-card-s">${around} more door${around===1?"":"s"} on this strip</div>`:""}
       <div class="fm-card-b"><a class="pri" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">Navigate</a><button data-r="here">${beacon?"Work the strip":"I'm here"}</button><button data-r="skip">Skip</button><button data-r="edit">Edit</button></div>`, "fm-card");
+    c.querySelector('[data-r="tomorrow"]')?.addEventListener("click",async()=>{
+      const moved=movable.slice(-over), t=new Date(); r.ids=r.ids.filter(x=>!moved.includes(x)); t.setDate(t.getDate()+1); const tm=todayStr(t);
+      await setPlanned(tm, [...new Set([...plannedFor(tm), ...moved])]); saveRoute(); mapRefresh();
+      toast(`${moved.length} stop${moved.length===1?"":"s"} moved to tomorrow's route`); });
     c.querySelector('[data-r="edit"]').addEventListener("click",()=>openRouteEdit());
     c.querySelector('[data-r="here"]').addEventListener("click",()=>{ _fmMap.setView(ll, Math.max(_fmMap.getZoom(),17)); if(beacon && !bizPinsOn()){ S.meta.showBizPins=true; Store.saveMeta().catch(()=>{}); drawBizPins(); } setTimeout(()=>openKnockCard(id),250); });
     c.querySelector('[data-r="skip"]').addEventListener("click",()=>{ r.ids.push(r.ids.shift()); saveRoute(); mapRefresh(); });
