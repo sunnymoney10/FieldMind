@@ -31,7 +31,7 @@ test('rep-confirmed hours drive route filters through save, reload and time refr
       for(const id of ['studio','unknown','closed']) S.accounts[id]={id,name:'Synthetic '+id,list:'rep'};
       note('closed').siteSchedule={days:{mon:{close:null}}};openAccount('studio');
     });
-    await p.getByText('Confirm hours',{exact:true}).click();
+    await p.getByText('Add hours',{exact:true}).click();
     await p.locator('#siteOpen').fill('09:00');
     await p.locator('#siteClose').fill('17:00');
     await p.locator('[data-act="savesitehours"]').click();
