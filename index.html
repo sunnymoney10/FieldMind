@@ -2281,7 +2281,7 @@ async function runSaid(said){
   const c=parseCommand(said); if(!c){ toast(`Heard “${said}”. Try “nobody's here” or “I'm driving”.`); return; }
   c.run();
 }
-function siriLink(){ return location.origin+location.pathname+"?say="; }
+function siriLink(){ return typeof location!=="undefined" ? location.origin+location.pathname+"?say=" : "?say="; }
 
 /* ============ Example workspace (not saved) ============ */
 function firstRun(){
