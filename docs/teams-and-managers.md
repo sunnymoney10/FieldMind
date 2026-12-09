@@ -76,3 +76,7 @@ Row-level security through a `security definer` function `can_see(owner, project
 3. Should the admin see field notes, or only outcomes and counts?
 4. Does the manager ever log visits on a ride-along? If so, they also get a rep role.
 5. What are the column headings in the manager's sheets? Only the headings, not the rows, so the export can match them.
+
+## Personal folder stays personal
+
+A rep's Personal folder (pay, take-home, job costs) is never visible to an admin or owner, and never in a team export. On the phone it sits in its own folder off the You tab, with amounts blurred until the rep taps Show amounts and blurred again when the app goes to the background. When sync ships, it is stored only under the rep's own account (row-level security), never in shared team tables.

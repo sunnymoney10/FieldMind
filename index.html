@@ -783,7 +783,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .toast button{border:0;background:none;color:#FF85B6;font:600 15px var(--body);min-height:44px;min-width:60px;padding:0 12px;border-radius:10px;cursor:pointer}
 /* one-tap outcomes on the business screen */
 .quick-log{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
-.mn-l{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-l.est span{color:var(--muted)}.mn-l.tot{border-bottom:0}.mn-l.tot b{font-size:18px}.mn-rate{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-weight:600}.mn-rate input{max-width:110px}.mn-acts{margin-top:10px;gap:8px}.mn-acts .btn{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}.mn-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.mn-row>span{flex:1;display:flex;flex-direction:column}.mn-row small{color:var(--muted)}.mn-row .good{color:var(--good,#137333)}.mn-chk{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-chk span{font-size:14px;color:var(--muted)}
+.mn-l{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-l.est span{color:var(--muted)}.mn-l.tot{border-bottom:0}.mn-l.tot b{font-size:18px}.priv-bar{align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap}.priv:not(.shown) .mn b,.priv:not(.shown) .mn-row>b,.priv:not(.shown) .mn-chk,.priv:not(.shown) .mn .small{filter:blur(8px);user-select:none}
+.mn-rate{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-weight:600}.mn-rate input{max-width:110px}.mn-acts{margin-top:10px;gap:8px}.mn-acts .btn{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}.mn-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.mn-row>span{flex:1;display:flex;flex-direction:column}.mn-row small{color:var(--muted)}.mn-row .good{color:var(--good,#137333)}.mn-chk{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid var(--line)}.mn-chk span{font-size:14px;color:var(--muted)}
 .ql-q{margin-top:14px;font:700 12px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.ql-q+.quick-log{margin-top:6px}.ql-more .kc-m{min-height:38px;font-size:13px}
 .quick-log button{min-height:52px;border:0;border-radius:var(--r);background:var(--surface);color:var(--ink);font:600 13px/1.2 var(--body);padding:4px 6px;cursor:pointer}
 .quick-log button.pri{background:var(--tint);color:#fff}
@@ -1941,8 +1942,8 @@ function parseCommand(q){
   if(/^(end|stop|finish) (my |the )?(day|work ?day|tracking)$/.test(t)) return {label:"End your workday", run:()=>switchActivity(null).then(()=>toast("Day ended"))};
   { const sp=raw.match(/^(?:i\s+)?(?:spent|paid|bought|bought\s+.+?\s+for)\s+\$?(\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)?\s*(?:on|for|at)?\s*(.*)$/i) || raw.match(/^\$?(\d+(?:\.\d{1,2})?)\s+(?:on|for)\s+(.+)$/i);
     const pc=raw.match(/^(?:got\s+paid|paycheck|pay\s*check|payday)\s*(?:of|was|is)?\s*\$?(\d+(?:\.\d{1,2})?)/i);
-    if(pc) return {label:`Log a ${money$(Number(pc[1]))} paycheck for today`, run:()=>addMoney({kind:"pay", amount:Number(pc[1])}).then(x=>{ render(); toast(`Paycheck ${money$(x.amount)} saved`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })};
-    if(sp && !/route|stop/.test(sp[2]||"")){ const note=(sp[2]||"").trim(), cat=guessMoneyCat(raw); return {label:`Log ${money$(Number(sp[1]))} spent${note?" on "+note:""} · ${MONEY_CATS[cat]}`, run:()=>addMoney({kind:"spend", amount:Number(sp[1]), note, cat}).then(x=>{ render(); toast(`${money$(x.amount)} · ${MONEY_CATS[cat]}`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })}; }
+    if(pc) return {label:`Log a ${money$(Number(pc[1]))} paycheck for today`, run:()=>addMoney({kind:"pay", amount:Number(pc[1])}).then(x=>{ render(); toast("Paycheck saved", {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })};
+    if(sp && !/route|stop/.test(sp[2]||"")){ const note=(sp[2]||"").trim(), cat=guessMoneyCat(raw); return {label:`Log ${money$(Number(sp[1]))} spent${note?" on "+note:""} · ${MONEY_CATS[cat]}`, run:()=>addMoney({kind:"spend", amount:Number(sp[1]), note, cat}).then(x=>{ render(); toast(`Saved · ${MONEY_CATS[cat]}`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })}; }
     if(/\b(take ?home|how much (did|do) i (make|earn)|my pay|real hourly|per hour)\b/.test(t)) return {label:"Your money: paid, spent, take-home per hour", run:()=>openMoneyList()}; }
   if(/\b(clear|cancel|delete) (my |the |today s )?route\b/.test(t)) return {label:"Clear today's route", run:()=>clearRoute()};
   if(/\bedit (my |the )?route\b/.test(t)) return {label:"Edit today's route", run:()=>{ setTab("route"); setTimeout(openRouteEdit,300); }};
@@ -2658,7 +2659,7 @@ function viewInsightsBase(quality=""){
   </div>`;
   { const mt=monthTotals(UI.month);
     if(mt.days) html += `<div class="section-h"><h2>Hours and miles</h2><span class="muted">${mt.days} day${mt.days===1?"":"s"}</span></div><div class="card wd-month">${mt.days?`<div class="wd-tot"><span><b>${fmtDur(mt.work)}</b> worked</span><span><b>${fmtDur(mt.drive)}</b> driving</span><span><b>${fmtDur(mt.field)}</b> field</span><span><b>${fmtDur(mt.meeting)}</b> meetings</span><span><b>${mt.allMiles}</b> mi${mt.between?` <span class="muted">(incl. ${Math.round(mt.between*10)/10} est.)</span>`:""}</span></div>`:`<p class="muted small" style="margin:0">Time your day from the Workday card on Today.</p>`}</div>`; }
-  html += moneyCardHtml(UI.month);
+  html += `<div class="glist"><button class="grow" data-act="moneyopen"><span><b>Personal</b><small>Pay, take-home and job costs · amounts stay hidden until you tap</small></span><i>›</i></button></div>`;
   html += `<div class="section-h"><h2>${explainBtn("Outcomes","outcomes")}</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
@@ -4346,7 +4347,7 @@ function moneyCardHtml(month){
       :""}
     ${moneyRateHtml(month, sm)}
     ${any||sm.gasEst?"":`<p class="small muted" style="margin:0">Log what the job costs you (lunch, water, work pants, a phone case) and your paychecks. FieldMind sets them against your tracked hours and miles to show what you really take home per hour.</p>`}
-    <div class="row mn-acts"><button class="btn" data-act="moneyadd" data-kind="spend">+ Spent</button><button class="btn" data-act="moneyadd" data-kind="pay">+ Paycheck</button>${any?`<button class="btn" data-act="moneyopen">See all</button>`:""}</div></div>`;
+    <div class="row mn-acts"><button class="btn" data-act="moneyadd" data-kind="spend">+ Spent</button><button class="btn" data-act="moneyadd" data-kind="pay">+ Paycheck</button></div></div>`;
 }
 // Paid by the hour: the hours are the pay, and the wins are what make those hours worth it to the company.
 function moneyRateHtml(month, sm){
@@ -4377,18 +4378,21 @@ async function saveMoneyForm(kind){
   else { it.note=String(fd.get("note")||"").trim(); it.cat=String(fd.get("cat")||"") || guessMoneyCat(it.note); if(fd.get("reimb")) it.reimb=true; }
   let saved; try{ saved=await addMoney(it); }catch(e){ toast("Not saved. Try again."); return; }
   closeSheet(); render();
-  toast(it.kind==="pay"?`Paycheck ${money$(amount)} saved`:`${money$(amount)} · ${MONEY_CATS[it.cat]}`, {label:"Undo", fn:()=>dropMoney(saved.id).then(render)});
+  toast(it.kind==="pay"?"Paycheck saved":`Saved · ${MONEY_CATS[it.cat]}`, {label:"Undo", fn:()=>dropMoney(saved.id).then(render)});
 }
 function openMoneyList(){
-  openSheet("Money", ()=>{
-    const items=[...moneyItems()].sort((a,b)=>a.date<b.date?1:-1).slice(0,120);
+  UI.moneyShown=false;
+  openSheet("Personal", ()=>{
+    const month=UI.month||todayStr().slice(0,7), items=[...moneyItems()].sort((a,b)=>a.date<b.date?1:-1).slice(0,120);
     const checks=items.filter(x=>x.kind==="pay").slice(0,6).map(p=>{ const pp=payPeriod(p), sm=moneySummary(pp.from, pp.to);
       return `<div class="mn-chk"><b>${money$(p.amount)} paid ${esc(fmtDate(p.date))}</b><span>${esc(fmtDate(pp.from))}–${esc(fmtDate(pp.to))} · ${sm.hours>=0.1?fmtDur(sm.work)+" worked":"no hours tracked"} · ${money$(sm.spent+sm.gasEst)} costs${sm.perHour!=null?` · <b>${money$(sm.perHour)}/h take-home</b>`:""}</span></div>`; }).join("");
-    return `<div class="stack">${checks?`<div class="card stack"><h3>Per paycheck</h3>${checks}</div>`:""}
+    return `<div class="stack priv${UI.moneyShown?" shown":""}"><div class="row priv-bar"><span class="small muted">Only on your phone and your synced devices.</span><button class="btn" data-act="moneyshow">${UI.moneyShown?"Hide amounts":"Show amounts"}</button></div>${moneyCardHtml(month)}${checks?`<div class="card stack"><h3>Per paycheck</h3>${checks}</div>`:""}
       <div class="card"><h3>Everything</h3>${items.map(x=>`<div class="mn-row"><span><b>${x.kind==="pay"?"Paycheck":esc(MONEY_CATS[x.cat]||"Other")}</b><small>${esc(fmtDate(x.date))}${x.note?" · "+esc(x.note):""}${x.reimb?" · paid back":""}</small></span><b class="${x.kind==="pay"?"good":""}">${x.kind==="pay"?"+":"−"}$${x.amount.toFixed(2)}</b><button class="linkbtn" data-act="moneydel" data-id="${esc(x.id)}" aria-label="Delete">Delete</button></div>`).join("")||`<p class="muted small">Nothing logged yet.</p>`}</div>
       <p class="small muted">Gas is estimated from your tracked miles at ${S.meta.mpg||25} mpg and $${Number(S.meta.gas||3.2).toFixed(2)}/gal unless you log gas yourself. Change it in Settings, Map and routes.</p></div>`;
-  }, `<button class="btn" data-act="moneyadd" data-kind="spend">+ Spent</button><button class="btn" data-act="moneyadd" data-kind="pay">+ Paycheck</button>`);
+  });
 }
+function hideMoney(){ UI.moneyShown=false; const el=typeof document!=="undefined"&&document.querySelector?.(".priv"); if(el){ el.classList.remove("shown"); const b=el.querySelector('[data-act="moneyshow"]'); if(b) b.textContent="Show amounts"; } }
+if(typeof document!=="undefined") document.addEventListener?.("visibilitychange",()=>{ if(document.visibilityState!=="visible") hideMoney(); });
 
 // An activity left running on an earlier day (a Break from last Thursday) is never ended by today's taps. Find it so the rep can close it.
 function openPastEntry(today=todayStr()){ for(const date of Object.keys(S.meta.workdays||{}).sort().reverse()) if(date<today){ const e=dayEntries(date).find(x=>!x.end); if(e) return {date, e}; } return null; }
@@ -4670,6 +4674,7 @@ document.addEventListener("click", async e => {
   else if(act==="moneyadd") openMoneyForm(b.dataset.kind);
   else if(act==="moneysave") saveMoneyForm(b.dataset.kind);
   else if(act==="moneyopen") openMoneyList();
+  else if(act==="moneyshow"){ if(UI.moneyShown) hideMoney(); else { UI.moneyShown=true; const el=document.querySelector(".priv"); el?.classList.add("shown"); b.textContent="Hide amounts"; } }
   else if(act==="ratechange"){ delete S.meta.payRate; Store.saveMeta().catch(()=>{}); render(); }
   else if(act==="moneydel"){ const id=b.dataset.id; dropMoney(id).then(()=>{ openMoneyList(); render(); }); }
   else if(act==="instdel") UI.delInstaller?.();
