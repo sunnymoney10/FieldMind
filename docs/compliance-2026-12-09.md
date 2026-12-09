@@ -29,15 +29,9 @@ FieldMind ships as a web app (GitHub Pages, installable to the Home Screen) and 
 ## Owner actions before inviting reps
 
 1. **Fill the placeholders** in `privacy.html` and `terms.html`: publisher's full name, privacy contact email, and governing-law state. A policy with `[privacy contact email]` in it isn't a working policy.
-2. **Confirm the live database is locked.** From any computer, with the key from `index.html`:
-   ```sh
-   K=sb_publishable_IuafIFBfAyu-TBCGHptlGA_JIGecJNs; U=https://eyvwbxfudthqaahclxrj.supabase.co
-   curl -s "$U/rest/v1/workspace_items?select=user_id&limit=1" -H "apikey: $K"   # expect [] or a permission error, never rows
-   curl -s "$U/storage/v1/bucket" -H "apikey: $K" -H "Authorization: Bearer $K"  # expect [] (no public buckets)
-   ```
-   Also check Supabase → Advisors → Security shows no warnings. This session couldn't reach Supabase to run it.
-3. **Duke Energy.** The app says it is independent of Duke, and shows Duke's program terms, outage map and name. Confirm with your employer or Duke that reps may use an independent tool for this work, and that program wording is current. Trademark use should stay descriptive, never Duke's logo or a look that suggests Duke made it.
-4. **Lawyer review** of the Privacy Policy and Terms, especially the $100 liability cap and the governing-law choice.
+2. ~~Confirm the live database is locked.~~ **Done December 9** with the page's public key, as an attacker would: all three tables refuse anonymous reads ("permission denied"), the delete-account function refuses anonymous calls, there are no storage buckets, the schema listing needs the secret key, and sign-up requires email confirmation (email is the only provider). Still worth a look: Supabase → Advisors → Security.
+3. **Duke Energy.** Draft message in `docs/owner-requests-2026-12-09.md`. The app says it is independent of Duke, and shows Duke's program terms, outage map and name. Confirm with your employer or Duke that reps may use an independent tool for this work, and that program wording is current. Trademark use should stay descriptive, never Duke's logo or a look that suggests Duke made it.
+4. **Lawyer review** (draft request in `docs/owner-requests-2026-12-09.md`) of the Privacy Policy and Terms, especially the $100 liability cap and the governing-law choice.
 5. **If FieldMind goes to the App Store:** fill the privacy "nutrition label" from the Privacy Policy, state the Claude handoff and the consent in App Review notes, and keep in-app account deletion visible.
 6. **At team scale:** the app geocodes through OpenStreetMap's free Nominatim at one request per 1.1 seconds, which fits one rep's list. Hundreds of reps importing lists would break its usage policy; use a paid or self-hosted geocoder then.
 
@@ -45,7 +39,7 @@ FieldMind ships as a web app (GitHub Pages, installable to the Home Screen) and 
 
 - axe-core 4 (WCAG 2.0/2.1/2.2 A and AA rules) on Map, Today, Stops, You, knock card, record, Settings (with the AI section), Import, Add business and the consent dialog, in light and dark at iPhone size.
 - Outside hosts listed from `index.html` and matched to the policy; secrets scan over the whole repo (API keys, tokens, private keys, service-role keys): none.
-- Supabase migration read: row-level security on all three tables, `anon` revoked, deletion cascades.
+- Supabase migration read: row-level security on all three tables, `anon` revoked, deletion cascades. Live project probed anonymously: locked (see owner action 2).
 - `npm test`: 332 of 332 pass, including the new compliance tests.
 
 ## Sources
