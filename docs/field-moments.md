@@ -41,3 +41,19 @@ Speed is the product. For every moment in a rep's day, this is the one next move
 - Lead with the next commitment; reference material (program summary, research tabs) below.
 - Chips are 44 pt, wrap in rows, never one per line.
 - Words a rep wouldn't know get a "?" that explains them in place; Search and the map search answer "what does … mean".
+
+## Field day feedback (December 9)
+
+| Moment | FieldMind now |
+|---|---|
+| Walk in after a store you already logged today | Shows "Logged today" and what you logged; a go-back pin due today still asks |
+| Enroll | Thermostats (BYOK on every unit by default, remembered) or BYOK only (30→50, 30→75, 50→75, or refused Duke's thermostat). Can't save without a level and a unit count |
+| Same owner, another location | Add its address in the same log: it's pinned, counts as its own enrollment, and stays off today's route and the map's enrolled count |
+| After enrolling | "Called it in" (Duke) and "In my tracker" (Itron) are separate. Today lists enrollments not in the tracker until they are, even when an install date skipped Submitted |
+| Chain or local | Brand stores are tagged owner-operated, corporate, or ask-who-owns-it. "Local only" keeps owner-operated brands. Add business asks "Kind of business" and "Who owns it" as two dropdowns |
+| Working the list | Beacons (default): work the strip around each stop, then the next. Route: hit exactly these. Switch it in Edit route |
+| Accidental route | Edit route: take stops off, clear with Undo, and take back the businesses it added to your list |
+| Type an address | Drops the pin and zooms straight to it |
+| Driving left on | The tracker asks when miles and time don't add up, and offers Field from when you stopped moving |
+| Review the day | Visit log: any day, by outcome, then by reason |
+| Teams | Plan in `docs/teams-and-managers.md` |
