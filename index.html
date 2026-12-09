@@ -7708,8 +7708,8 @@ function bizAccount(item){
 // Only a map area is sent (never a name or address); a stop is matched by name within about 200 m, and each
 // stop is checked at most once a month. Never overwrites what the rep or research already has. ----
 const OSM_FILL_DAYS=30, OSM_MATCH_MI=0.125;
-// Strict admission for automatic enrichment, not for search/discovery.
-// An uncertain identity is preferable to copying another tenant's data.
+// Address parts for matching a listing to a stop. Automatic enrichment only, not search or discovery:
+// an uncertain identity is better than copying another tenant's data.
 function osmAddressParts(raw,explicitUnit=""){
   const str=String(raw||"").trim();
   const hit=str.match(/(?:\s*,?\s+(?:ste|suite|unit)\.?\s+|\s*#\s*)([a-z0-9][a-z0-9-]*)\s*$/i);
