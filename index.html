@@ -301,6 +301,7 @@ body{font-size:var(--fs-md);line-height:1.5}
 .item .s{font-size:var(--fs-md);margin-top:2px}
 .stop-hours{display:block;font-weight:700;font-size:var(--fs-md);margin-top:4px;overflow-wrap:anywhere}
 .stop-hours.warn{color:var(--warn)}
+.stop-hours.done{color:var(--muted)}
 .route-date{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .route-date input{width:auto;max-width:100%}
 .route-tier{margin-top:18px}
@@ -651,6 +652,7 @@ header.top .sync .dot{width:9px;height:9px}
 .item .s{font-size:var(--fs-md);color:var(--muted)}
 .stop-hours{display:block!important;font-weight:500!important;font-size:var(--fs-sm)!important;margin:2px 0 1px!important;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal!important}
 .stop-hours.warn{color:var(--warn)}
+.stop-hours.done{color:var(--muted)}
 .item .pills{gap:4px;margin-top:6px}
 .item .pill{font-size:var(--fs-xs);font-weight:600;padding:2px 8px;line-height:16px;min-height:0}
 .item .stripe{width:3px;border-radius:2px;align-self:stretch}
@@ -2334,6 +2336,7 @@ function availabilityIds(ids,filter,now){
   const day=WEEKDAYS[now.getDay()],clock=pad(now.getHours())+":"+pad(now.getMinutes());
   return ids.filter(id=>{
     const status=scheduledAvailability(id,day,clock);
+    if(filter==="unknown" && settledOf(id)) return false; // nothing to verify at a stop that's done
     return status===filter || (filter==="open" && status==="soon");
   });
 }
@@ -2370,6 +2373,8 @@ function stopHours(id, date = todayStr(), now = new Date()){
   return {hasDay:true,label, rank:fit ? 0 : 1, notice:fit ? (site.cooling === "runs" ? "AC runs after closing" : "Needs scheduled pre-cooling") : overlap};
 }
 function stopHoursLine(id, date, now){
+  const done=settledOf(id);
+  if(done) return `<span class="stop-hours done">${esc(done.label)}${done.at?" · "+esc(fmtDate(todayStr(new Date(done.at)))):""}</span>`;
   const hours = stopHours(id,date,now), short = String(hours.label);
   return `<span class="stop-hours ${hours.rank >= 2 ? "warn" : ""}" title="${esc(hours.label)}">${esc(short)}</span>`;
 }
@@ -2928,9 +2933,9 @@ function viewRoute(){
   h += `<div><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
   if(routeHoursResearch(ids,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
   h += `</div>`;
-  const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted"];
+  const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted", "Done here"];
   const groups = titles.map(() => []);
-  for(const id of ids) groups[stopHours(id,date,now).rank].push(id);
+  for(const id of ids) groups[settledOf(id) ? 6 : stopHours(id,date,now).rank].push(id);
   // Long lists: draw the first ROUTE_LIST_CAP rows (in priority order), then offer the rest
   let budget = UI.routeShowAll ? Infinity : ROUTE_LIST_CAP, shown = 0;
   groups.forEach((group, rank) => {
@@ -3300,14 +3305,15 @@ function accountBody(id){
   let h = `<div class="hero"><h1>${esc(nice(cur?cur.name:(m.listedName||"(no name)")))}</h1>${cur&&cur.name!==m.listedName?`<div class="addr">Listed as ${esc(nice(m.listedName))}</div>`:""}<div class="addr">${addrLine}</div>${heroActions}${quickLogRow(id)}<div id="parcel-box"></div><div class="chips" style="margin-top:8px">${headerChips(id)}</div></div>`;
   // Secondary actions in one compact row
   const center=currentCenter(id), discovery=discoveryOf(a);
-  h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`:""}<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"In a shopping center?"}</button></div>`;
+  const done=settledOf(id);
+  h+=`<div class="hero-more">${a.addr && !savedPin(id)?`<button class="btn" data-act="lookuppin" data-id="${esc(id)}">Look up map coordinates</button>`:""}${a.list==="mimo"?`<button class="btn" data-act="nearby" data-id="${esc(id)}">Add nearby business</button>`:""}${center||!done?`<button class="btn" data-act="reviewcenter" data-id="${esc(id)}">${center?"Shopping center · "+esc(center.name):"In a shopping center?"}</button>`:""}</div>`;
   h+=retSummary(id); // the next commitment first: it's the next thing to do here
   if(discovery.kind==="assisted") h+=`<p class="small muted" style="margin:6px 0 0">MIMO-assisted discovery · ${esc(S.accounts[discovery.anchorId]?.name||"Former anchor")}</p>`;
   h+=wiseSummary(id);
   const routeDay = UI.tab === "route" && UI.routeDate >= todayStr() ? UI.routeDate : todayStr();
   const schedule = n.siteSchedule, published = publishedHours(n);
   const source = safeHttpUrl(published?.link), useSource = safeHttpUrl(published?.extended_use_link);
-  h += `<div class="panel paper"><div class="fof"><div class="k">Hours and event fit</div><div class="q">${stopHoursLine(id,routeDay)}</div>
+  if(!done) h += `<div class="panel paper"><div class="fof"><div class="k">Hours and event fit</div><div class="q">${stopHoursLine(id,routeDay)}</div>
     ${published?.value ? `<p class="small">${esc(published.value)} ${source ? `<a href="${esc(source)}" target="_blank" rel="noopener">Hours source</a>` : ""}</p>` : ""}
     ${useSource ? `<p class="small"><a href="${esc(useSource)}" target="_blank" rel="noopener">Published extended-hours source</a></p>` : ""}
     ${schedule?.details ? `<p class="small">${esc(schedule.details)}</p>` : ""}
@@ -3328,9 +3334,9 @@ function accountBody(id){
   // Who to ask for — context-aware pre-visit approach line
   const appr=approachLine(id);
   if(geoOf(id) && navigator.onLine!==false) setTimeout(()=>checkOutageFor(id),0);
-  h += `<div id="outageLine">${_outageById[id] && Date.now()-_outageById[id].at<5*60e3 ? _outageById[id].html : ""}</div>` + enrollCard(id) + existingCard(id) + (S.notes[id]?.enroll?"":whenToGoCard(id)) + programCard();
-  if(appr && !(n.dm?.name && !n.enroll)) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
-  if(b && b.askFirst) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
+  h += `<div id="outageLine">${_outageById[id] && Date.now()-_outageById[id].at<5*60e3 ? _outageById[id].html : ""}</div>` + enrollCard(id) + existingCard(id) + (done?"":whenToGoCard(id) + programCard());
+  if(appr && !done && !(n.dm?.name && !n.enroll)) h += `<div class="fof"><div class="k">Who to ask for</div><div class="q">${appr.line}${appr.context?` <span class="chip dim" style="vertical-align:middle">${esc(appr.context)}</span>`:""}</div></div>`;
+  if(b && b.askFirst && !done) h += `<div class="fof"><div class="k">Find out first</div><div class="q">${esc(b.askFirst)}</div></div>`;
   const tabs=[["overview","Overview"],["business","Business"],["energy","Energy"],["notes","Notes"]];
   h += `<div class="seg" role="tablist" style="margin:0;background:var(--surface-2)">${tabs.map(([k,t])=>`<button role="tab" data-btab="${k}" aria-pressed="${UI.briefTab===k}" aria-selected="${UI.briefTab===k}">${t}</button>`).join("")}</div>`;
   h += ({overview:tabOverview, business:tabBusiness, energy:tabEnergy, notes:tabNotes}[UI.briefTab]||tabOverview)(id);
@@ -3339,7 +3345,7 @@ function accountBody(id){
 function orow(icon, title, chip, detail){ return `<div class="orow">${icon}<div><div class="t">${esc(title)} ${chip||""}</div>${detail?`<div class="d">${detail}</div>`:""}</div></div>`; }
 function tabOverview(id){
   const a=S.accounts[id], n=note(id), b=n.brief;
-  if(!b) return `<div class="orows">${orow(IC.device,"Prior program equipment", devicesOf(a).map(d=>`<span class="chip dim">${esc(d)}</span>`).join(" ")+` <span class="chip dim">Historical</span>`, "Recorded for a previous account. Not evidence of current equipment or eligibility.")}</div>`;
+  if(!b) return devicesOf(a).length ? `<div class="orows">${orow(IC.device,"Prior program equipment", devicesOf(a).map(d=>`<span class="chip dim">${esc(d)}</span>`).join(" ")+` <span class="chip dim">Historical</span>`, "Recorded for a previous account. Not evidence of current equipment or eligibility.")}</div>` : `<p class="small muted">No research yet. Tap Research below to look this business up.</p>`;
   const p=b.profile||{}, d=b.decision||{}, t=b.thermostats, s=b.story||{};
   const occ=p.occupancy;
   const sig=[]; if(a.device||a.list==="mimo") sig.push("prior participation"); if(t) sig.push(`est. ${t.low}${t.high&&t.high!=t.low?"–"+t.high:""} thermostat${(t.high||t.low)==1?"":"s"} (inferred)`); if(b.salience==="high"||b.salience==="some") sig.push("energy signals");
@@ -3728,17 +3734,19 @@ function openSiteHours(id){
     `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
   const dailyFields = () => {
     const d = draftDays[day];
-    return `<div class="field"><label for="siteOpen">Confirmed opening time</label><input id="siteOpen" type="time" value="${esc(d?.open||"")}"><span class="hint">Enter a start for continuous same-day hours. Leave blank for split or uncertain hours.</span></div>
-      <div class="field"><label for="siteClose">Confirmed closing time</label><input id="siteClose" type="time" value="${esc(d?.close || "")}"></div>
+    return `<div class="row" style="gap:12px"><div class="field" style="flex:1;min-width:0"><label for="siteOpen">Opens</label><input id="siteOpen" type="time" value="${esc(d?.open||"")}"></div>
+      <div class="field" style="flex:1;min-width:0"><label for="siteClose">Closes</label><input id="siteClose" type="time" value="${esc(d?.close || "")}"></div></div>
+      <span class="hint">Split or unsure hours? Leave Opens blank.</span>
       <label><input id="siteClosed" type="checkbox" ${d?.close === null ? "checked" : ""}> Closed all day</label>
-      <div class="field"><label for="siteOccupancy">Customers or staff during this campaign’s event window</label><select id="siteOccupancy">${options({"":"Unknown",empty:"Limited or no overlap, then empty",occupied:"Customers or staff may be present",varies:"Varies"}, d?.occupancy)}</select></div>`;
+      <div class="field"><label for="siteOccupancy">Anyone inside during event hours?</label><select id="siteOccupancy">${options({"":"Unknown",empty:"Limited or no overlap, then empty",occupied:"Customers or staff may be present",varies:"Varies"}, d?.occupancy)}</select></div>`;
   };
   openSheet("Confirm hours and use", () => `<form class="stack" onsubmit="return false">
     <div class="field"><label for="siteWeekday">Business day</label><select id="siteWeekday">${options({sun:"Sunday",mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday"}, day)}</select></div>
     <div id="siteDaily" class="stack">${dailyFields()}</div>
+    <details class="fold" ${current.special||current.cooling||current.details?"open":""}><summary>After-hours use, cooling, exceptions</summary><div class="inner stack">
     <div class="field"><label for="siteSpecial">After-hours or seasonal use</label><select id="siteSpecial">${options({"":"Unknown",none:"Business confirmed no extended use",events:"After-hours events",camps:"Summer camps",both:"After-hours events and summer camps",variable:"Other or variable extended hours"}, current.special)}</select></div>
     <div class="field"><label for="siteCooling">After-hours cooling</label><select id="siteCooling">${options({"":"Unknown",runs:"AC stays running after closing",pre_cool:"Keeps AC on because pre-cooling can't be scheduled",neither:"Neither reported"}, current.cooling)}</select></div>
-    <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="For example, camps through August or karaoke on Friday nights">${esc(current.details || "")}</textarea></div>
+    <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="For example, camps through August or karaoke on Friday nights">${esc(current.details || "")}</textarea></div></div></details>
   </form>`, `<button class="btn primary" data-act="savesitehours">Save</button>`, {back:()=>openAccount(id)});
   function captureDay(){
     const time = $("#siteClose").value, opening=$("#siteOpen").value;
@@ -5235,7 +5243,7 @@ function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
   const i=ENROLL_STAGES.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
   const steps=ENROLL_STAGES.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
-  return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${e.installTime?" "+esc(e.installTime):""}`:""}</div>
+  return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${isClockTime(e.installTime)?" at "+esc(displayClock(e.installTime)):""}`:""}</div>
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     ${byokLabel(e)?`<p class="small" style="margin:4px 0 0">${esc(byokLabel(e))}</p>`:""}
     ${S.accounts[id]?.otherOf&&S.accounts[S.accounts[id].otherOf]?`<p class="small muted" style="margin:4px 0 0">Same owner as <button class="linkbtn" data-open="${esc(S.accounts[id].otherOf)}">${esc(nice(S.accounts[S.accounts[id].otherOf].name))}</button></p>`:""}
@@ -5260,6 +5268,13 @@ function creditHint(level,devices){
 // Already dispositioned: show what happened instead of the outcome buttons again. That's a visit today, a settled
 // outcome (enrolled, declined, closed, not eligible) on any day, or a go-back that isn't due yet. A go-back that's due asks again.
 const SETTLED_OUTCOMES=new Set(["optin","not_interested","location_issue","not_eligible"]);
+// Done here: enrolled, or the last visit settled it. Hours, approach lines and pitch cards no longer apply.
+function settledOf(id){
+  const n=S.notes[id], v=lastVisit(id);
+  if(n?.enroll){ const at=n.enroll.history?.[0]?.at||v?.at; return {result:"optin", at, label:"Enrolled"}; }
+  if(v && SETTLED_OUTCOMES.has(v.result) && !(n?.ret && n.ret.status!=="done" && n.ret.date)) return {result:v.result, at:v.at, label:KC_OUT[v.result]?.t||OUTCOMES[v.result]?.label||"Settled"};
+  return null;
+}
 function loggedToday(id){
   const n=S.notes[id], v=lastVisit(id), today=todayStr(); if(!v || UI.logAnother===id) return null;
   const r=n?.ret, pending=r && r.status!=="done" && r.date;

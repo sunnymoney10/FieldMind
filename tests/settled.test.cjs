@@ -21,3 +21,19 @@ test('last-knock filter: within 30 days, 30/60/90/365+ days ago, never',()=>{
   assert.deepEqual(pick('lt30'),['a']); assert.deepEqual(pick('gt30'),['b','c','e']); assert.deepEqual(pick('gt90'),['c','e']);
   assert.deepEqual(pick('gt365'),['e']); assert.deepEqual(pick('never'),['n']); assert.deepEqual(pick(''),['a','b','c','e','n']);
 });
+test('an enrolled or settled stop drops hours nags, approach lines and pitch cards',()=>{
+  const a=app();
+  a.run(`startReal(); S.accounts.x={id:"x",name:"Synthetic Smoke Shop",addr:"1 Fiction Ln",city:"Testville",list:"approved"};
+    S.notes.x={visits:[{id:"v",at:"2030-01-02T15:00:00Z",result:"optin",sub:""}], dm:{name:"Pat Example",role:"Owner"},
+      enroll:{stage:"submitted",devices:"2",history:[{stage:"agreed",at:"2030-01-02T15:00:00Z"}]}};
+    S.accounts.y={id:"y",name:"Synthetic Diner",addr:"2 Fiction Ln",city:"Testville",list:"approved"};`);
+  const body=a.run('accountBody("x")');
+  for(const gone of ['Hours and event fit','Who to ask for','In a shopping center?','data-qlog=','Prior program equipment'])
+    assert.ok(!body.includes(gone), 'enrolled card should not show '+gone);
+  assert.match(a.run('stopHoursLine("x")'),/Enrolled · Jan 2/);
+  assert.match(a.run('stopHoursLine("y")'),/confirm before driving/,'an open stop still asks for hours');
+  assert.deepEqual(JSON.parse(a.run('JSON.stringify(availabilityIds(["x","y"],"unknown",new Date()))')),['y']);
+  a.run('delete S.notes.x.enroll; S.notes.x.visits[0].result="not_eligible"');
+  assert.match(a.run('stopHoursLine("x")'),/Not eligible|Location/);
+  assert.ok(!a.run('accountBody("x")').includes('Hours and event fit'));
+});
