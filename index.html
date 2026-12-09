@@ -1038,6 +1038,10 @@ nav.tabs .badge{left:calc(50% + 8px)}
 @keyframes scIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sc,.sc-b,.sg.fan.just .sc{animation:none;transition:none}}
 .wtg-h{margin-top:8px;font-size:var(--fs-sm);color:var(--muted)}
+.sync-card{display:flex;flex-direction:column;gap:10px;background:var(--surface);border-radius:18px;padding:14px;margin:0 0 14px;box-shadow:0 6px 18px -12px rgba(28,32,34,.4)}
+.sy-t{display:flex;gap:10px;align-items:flex-start}.sy-t span{display:flex;flex-direction:column;gap:2px}.sy-t b{font-size:var(--fs-lg)}.sy-t small{color:var(--muted);font-size:var(--fs-sm)}
+.sy-b{display:flex;gap:8px}.sy-b .btn{flex:1;min-height:46px}.sync-card input[type=email],.sync-card .si-code{min-height:48px;font-size:18px}
+.sync-card .si-code{letter-spacing:.3em;text-align:center}
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -2665,6 +2669,8 @@ function viewToday(){
   if(nx){ const a=S.accounts[nx.id];
     h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary" data-open="${esc(nx.id)}">${nx.action==="call"?"Call details":"Text details"}</button>`:`<button class="btn primary" data-act="showonmap" data-id="${esc(nx.id)}">Go</button>`}<button class="btn" data-open="${esc(nx.id)}">Open</button></div></section>`;
   } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary" data-act="glroute">Open the map</button></div></section>`;
+  if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
+  else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
   h+=glanceCard(due, saved, now);
   h+=`<div id="wx">${wxCardHtml()}</div>`;
   h+=workdayCard(now);
@@ -2868,6 +2874,7 @@ function viewInsightsBase(quality=""){
     ${irow("moneyopen","person","Personal","Hidden")}
     ${irow("briefme","insight","Research",`${researched}/${nStops}`)}
   </div>
+  ${syncCardHtml("you")}
   <div class="igroup">
     ${irow("import","doc","Import a list",nStops?`${nStops} stop${nStops===1?"":"s"}`:"")}
     ${irow("dirpaste","copy","Paste a directory")}
@@ -2875,7 +2882,7 @@ function viewInsightsBase(quality=""){
     ${(n=>n?irow("fixsource","info","Missing source",`${n} stop${n===1?"":"s"}`):"")(unsourcedStops().length)}
   </div>
   <div class="igroup">
-    ${Cloud.on?irow("devices","device",esc(Cloud.email())):(Cloud.available()?irow("signin","device","Sync your devices","Off"):"")}
+    ${Cloud.on?irow("devices","device",esc(Cloud.email())):""}
     ${irow("instedit","base","Installer",inst?esc(inst.name||inst.place):"")}
     ${!installed&&!S.meta.homeHintDone?irow("homescreen","add","Add to Home Screen"):""}
     ${irow("settings","more","Settings")}
@@ -4845,7 +4852,8 @@ document.addEventListener("click", async e => {
   else if(act==="saveequip") saveEquip(id);
   else if(act==="printlabel") printLabel(id, b.dataset.kind);
   else if(act==="glroute"){ UI.routeMode="map"; setTab("route"); }
-  else if(act==="signin") openSignIn();
+  else if(act==="signin"){ UI.signInWhere = UI.tab==="today" && b.closest("#syncCard") ? "today" : null; if(UI.signInWhere){ UI.signIn={step:"email",email:"",busy:false,msg:"",agree:false}; render(); setTimeout(()=>$("#si_email")?.focus(),50); } else openSignIn(); }
+  else if(act==="syncnotnow"){ S.meta.syncAskOff=true; Store.saveMeta().catch(()=>{}); render(); toast("It's under You whenever you want it."); }
   else if(act.startsWith("si-")) signInAct(act);
   else if(act==="devices") openDevices();
   else if(act==="dev-remove"){ if(await ask("Remove this device?","It stops syncing and is signed out the next time it opens FieldMind.")){ try{ await Cloud.removeDevice(id); }catch(err){ toast("Couldn't remove it. Check your connection."); } UI.devSheet?.reload(); } }
@@ -8526,42 +8534,47 @@ const Cloud = {
 function paintCloud(){ document.querySelectorAll("[data-cloud-status]").forEach(el=>el.textContent=Cloud.status()); }
 
 // Sign in: email, then the 6-digit code from the email. No passwords.
-function openSignIn(){
-  const V={step:"email", email:"", busy:false, msg:"", agree:false};
-  const body=()=>V.step==="email" ? `<form id="siform" class="stack" onsubmit="return false">
-      <div class="si-hero">${MARK.replace("width:28px;height:28px","width:56px;height:56px")}<h3>Sync across your devices</h3><p>Your stops, visits and follow-ups on your phone, tablet and computer. Works offline; syncs when you're back online.</p></div>
-      <div class="field"><label for="si_email">Email</label><input id="si_email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required value="${esc(V.email)}" placeholder="you@example.com"></div>
-      <label class="si-agree"><input type="checkbox" id="si_agree" ${V.agree?"checked":""}><span>I'm 18 or older and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
-      ${V.msg?`<p class="small bad-text" role="alert">${esc(V.msg)}</p>`:""}
-      <button class="btn primary block" data-act="si-send" ${V.busy?"disabled":""}>${V.busy?"Sending…":"Email me a code"}</button></form>`
-    : `<form id="siform" class="stack" onsubmit="return false">
-      <div class="si-hero"><h3>Check your email</h3><p>We sent a code to <b>${esc(V.email)}</b>.</p></div>
-      <div class="field"><label for="si_code">Code</label><input id="si_code" class="si-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required></div>
-      ${V.msg?`<p class="small bad-text" role="alert">${esc(V.msg)}</p>`:""}
-      <button class="btn primary block" data-act="si-verify" ${V.busy?"disabled":""}>${V.busy?"Signing in…":"Sign in"}</button>
-      <button class="btn ghost block" data-act="si-back">Use a different email</button></form>`;
-  openSheet("Sign in", body, "");
-  UI.signIn=V;
-  setTimeout(()=>$("#si_email")?.focus(),50);
+// Sign-in has no screen of its own: one card, right where you are. Email, then the code (it fills in from Mail and signs in by itself).
+function syncCardHtml(where){
+  if(Cloud.on || !Cloud.available()) return "";
+  const V=UI.signIn;
+  if(!V) return `<div class="sync-card" id="syncCard"><div class="sy-t">${fmIcon("device",20)}<span><b>Keep this on all your devices?</b><small>Phone, tablet, computer. Still works offline.</small></span></div><div class="sy-b"><button class="btn primary" data-act="signin">Sync your devices</button>${where==="today"?`<button class="btn ghost" data-act="syncnotnow">Not now</button>`:""}</div></div>`;
+  if(V.step==="email") return `<form class="sync-card open" id="syncCard" onsubmit="return false"><div class="sy-t">${fmIcon("device",20)}<span><b>Keep this on all your devices?</b></span></div>
+    <input id="si_email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required value="${esc(V.email)}" placeholder="Your email" aria-label="Email">
+    <label class="si-agree"><input type="checkbox" id="si_agree" ${V.agree?"checked":""}><span>I'm 18 or older and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    ${V.msg?`<p class="small bad-text" role="alert">${esc(V.msg)}</p>`:""}
+    <div class="sy-b"><button class="btn primary" data-act="si-send" ${V.busy?"disabled":""}>${V.busy?"Sending…":"Email me a code"}</button><button class="btn ghost" data-act="si-cancel">Cancel</button></div></form>`;
+  return `<form class="sync-card open" id="syncCard" onsubmit="return false"><div class="sy-t">${fmIcon("mail",20)}<span><b>Code sent to ${esc(V.email)}</b><small>It fills in from Mail.</small></span></div>
+    <input id="si_code" class="si-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required aria-label="Code" placeholder="••••••">
+    ${V.msg?`<p class="small bad-text" role="alert">${esc(V.msg)}</p>`:""}
+    <div class="sy-b"><button class="btn primary" data-act="si-verify" ${V.busy?"disabled":""}>${V.busy?"Signing in…":"Sign in"}</button><button class="btn ghost" data-act="si-back">Different email</button></div></form>`;
 }
+function openSignIn(){
+  UI.signIn={step:"email", email:"", busy:false, msg:"", agree:false};
+  if(UI.sheet) dismissSheet();
+  if(!document.getElementById("syncCard")) setTab("more"); else render();
+  setTimeout(()=>{ const c=$("#syncCard"); c?.scrollIntoView?.({block:"center",behavior:"smooth"}); $("#si_email")?.focus({preventScroll:true}); },60);
+}
+function siRefresh(){ render(); }
 async function signInAct(act){
   const V=UI.signIn; if(!V) return;
-  if(act==="si-back"){ V.step="email"; V.msg=""; UI.sheet.refresh(); return; }
+  if(act==="si-cancel"){ UI.signIn=null; siRefresh(); return; }
+  if(act==="si-back"){ V.step="email"; V.msg=""; siRefresh(); setTimeout(()=>$("#si_email")?.focus(),50); return; }
   if(act==="si-send"){
     const email=($("#si_email")?.value||"").trim().toLowerCase(); V.email=email; V.agree=!!$("#si_agree")?.checked;
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ V.msg="Enter your email address."; UI.sheet.refresh(); return; }
-    if(!V.agree){ V.msg="Check the box to confirm you're 18 or older and agree to the Terms."; UI.sheet.refresh(); return; }
-    V.busy=true; V.msg=""; UI.sheet.refresh();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ V.msg="Enter your email address."; siRefresh(); return; }
+    if(!V.agree){ V.msg="Check the box to confirm you're 18 or older and agree to the Terms."; siRefresh(); return; }
+    V.busy=true; V.msg=""; siRefresh();
     try{ await Cloud.sendCode(email, await captchaToken()); V.step="code"; }
     catch(e){ V.msg=e.status===429?"Too many codes requested. Wait a minute and try again.":e instanceof TypeError?"No connection. Try again when you have signal.":"Couldn't send the code. "+e.message; }
-    V.busy=false; UI.sheet.refresh(); setTimeout(()=>$("#si_code")?.focus(),50); return;
+    V.busy=false; siRefresh(); setTimeout(()=>$("#si_code")?.focus(),50); return;
   }
   if(act==="si-verify"){
     const code=($("#si_code")?.value||"").replace(/\D/g,"");
-    if(code.length<6){ V.msg="Enter the code from the email."; UI.sheet.refresh(); return; }
-    V.busy=true; V.msg=""; UI.sheet.refresh();
-    try{ await Cloud.verify(V.email, code); UI.signIn=null; dismissSheet(); toast("Signed in. Your stops sync across your devices."); }
-    catch(e){ V.busy=false; V.msg=e.status===400||e.status===403?"That code didn't work. Check the newest email, or send a new code.":"Couldn't sign in. "+e.message; UI.sheet&&UI.sheet.refresh(); }
+    if(code.length<6){ V.msg="Enter the code from the email."; siRefresh(); return; }
+    V.busy=true; V.msg=""; siRefresh();
+    try{ await Cloud.verify(V.email, code); UI.signIn=null; render(); toast("Signed in. Your stops sync across your devices."); }
+    catch(e){ V.busy=false; V.msg=e.status===400||e.status===403?"That code didn't work. Check the newest email, or send a new code.":"Couldn't sign in. "+e.message; siRefresh(); }
   }
 }
 function openDevices(){
