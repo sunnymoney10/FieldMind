@@ -27,3 +27,10 @@ test('numbers count up only once per page visit, and never with Reduce Motion or
   const a=app(); const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
   assert.match(src,/function countUpNumbers\(root\)\{[\s\S]{0,300}if\(key===_countKey\) return;[\s\S]{0,300}navigator\.webdriver \|\| window\.matchMedia\?\.\("\(prefers-reduced-motion: reduce\)"\)/);
 });
+test('numerical style: digits in a value get the dot-matrix face, words do not',()=>{
+  const a=app();
+  assert.equal(a.run(`numify("6 stops")`),'<span class="num">6</span> stops');
+  assert.equal(a.run(`numify("0/6")`),'<span class="num">0/6</span>');
+  assert.equal(a.run(`numify("Hidden")`),'Hidden');
+  assert.equal(a.run(`numify('<b class="x2">3h 20m</b>')`),'<b class="x2"><span class="num">3</span>h <span class="num">20</span>m</b>','tags are left alone');
+});
