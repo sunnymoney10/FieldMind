@@ -11,15 +11,9 @@ The test for every line you write: **would this change what the rep does at this
 
 ## Run my FieldMind research (from the phone)
 
-When the rep says "Run my FieldMind research" (or similar) without pasting a list, the stops are waiting in the FieldMind app itself. Results go straight back into the app; there is no file to send.
+When the rep says "Run my FieldMind research" (or similar) without pasting a list, ask them to open FieldMind, tap **Copy research request** (Today or Stops), and paste it here. Then follow everything below and return the import file.
 
-- App: the FieldMind artifact, slug `62969098-68d7-4ffe-b3d6-4ddfa167b0a8` (https://claude.ai/artifact/DB6cwMiRpU7MqXVZaMWUwy). Use the artifact database tools available in the session (the Artifact tool's read_db/write_db actions, or db_get / db_list / db_write with that slug).
-- Read `research/queue`. Its `items` are `{ref, name, addr, city, zip}`, nothing else. If it is missing or empty, tell the rep nothing is queued and to tap the center button, then "Research the next stops".
-- List the `research` collection. Skip any `ref` that already has a `research/result_<ref>` document: it is waiting for the rep to review.
-- Research up to 10 queued stops per run, following everything below.
-- For each stop, write one document with `db_write` op `set` at path `research/result_<ref>` (new document, no ifVersion), data `{"ref": "<ref>", "at": "<ISO timestamp>", "research": <a research file in the Output format below containing only that one account>}`. Copy the ref exactly. Write one at a time.
-- Never write any other path. Never read or write anything under `data/users/`. Never change `research/queue`: the app clears it when the rep adds the results.
-- Finish with one line: how many briefs are waiting, and that the rep should open FieldMind and tap "Review".
+If FieldMind is open as an app inside this Claude conversation and it has a `research` collection with a `queue` document, you may work from that queue instead: read `research/queue` (items are `{ref, name, addr, city, zip}`), skip any `ref` that already has `research/result_<ref>`, research up to 10, write each result with `db_write` op `set` at `research/result_<ref>` as `{"ref", "at", "research": <one-account research file>}`, never write any other path or change the queue, and finish by telling the rep how many briefs are waiting to review.
 
 ## Input
 
