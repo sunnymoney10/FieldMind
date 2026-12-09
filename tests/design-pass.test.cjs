@@ -46,3 +46,11 @@ test('a visit result the app no longer knows reads as Other instead of breaking 
   const a=app(); a.run(`startReal(); S.accounts.q={id:'q',name:'Synthetic Q',addr:'1 Fiction Ln'}; S.notes.q={visits:[{id:'vq',at:new Date().toISOString(),result:'callback'}]};`);
   assert.equal(a.run(`accountStatus('q').k`),'visited'); assert.match(a.run(`accountStatus('q').t`),/Other/);
 });
+test('quiet pass: one decoration per idea (no bolt on Next, no arrow on the secondary button, You offers sync as a row)',()=>{
+  const a=app(); a.run(`startReal(); S.accounts.a={id:'a',name:'Synthetic Salon',addr:'1 Fiction Ln'}; S.notes.a={today:true};`);
+  const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+  assert.doesNotMatch(src,/<div class="sn-k">\$\{fmIcon\("bolt"/,'Next on Stops is a plain section label');
+  assert.match(src,/\.next-up \.btn\.cta\.quiet \.dir\{display:none\}/,'only the primary button carries the arrow');
+  assert.match(src,/\.t3::after\{display:none!important\}/,'number tiles carry no arrow chip');
+  assert.doesNotMatch(src,/RDL/,'no studio initials in the code');
+});

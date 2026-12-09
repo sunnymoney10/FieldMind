@@ -1109,8 +1109,8 @@ nav.tabs .badge{left:calc(50% + 8px)}
  .today-pages > .wd{grid-row:4 / span 12}
  .sheet .body{padding-left:28px;padding-right:28px}
 }
-/* RDL-LAYER-START */
-/* ===== RDL layer (Dec 2026): FieldMind as a design-studio case study =====
+/* CASE-STUDY-LAYER-START */
+/* ===== Case-study layer (Dec 2026): FieldMind as a design-studio case study =====
    Two voices: Urbanist for the interface, Doto (dot-matrix) for live numbers and timestamps.
    Signal system: ink = act, citron = the one thing that matters, pink = urgent. Everything else is quiet. */
 @font-face{font-family:"Urbanist";src:url("vendor/fonts/urbanist-latin-var.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
@@ -1493,7 +1493,24 @@ html body .money-amt-in span{font:900 30px/1 var(--dot);color:var(--muted)}
 html body .money-amt-in input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;padding:0!important;font:900 40px/1.1 var(--dot)!important;color:var(--ink);letter-spacing:.02em;-moz-appearance:textfield}
 html body .money-amt-in input::-webkit-outer-spin-button,html body .money-amt-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 html body .money-amt-in input::placeholder{color:var(--muted);opacity:.45}
-/* RDL-LAYER-END */
+
+/* ---- Quiet pass (Dec 2026): one idea per card, decoration only where it carries signal ----
+   Rows end in a value or a chevron, not both plus a pill. Status pills only when there's a status.
+   One citron per region. Labels in sentence case. Secondary buttons carry no arrow. */
+html body .t3::after{display:none!important}
+html body .t3{min-height:96px}
+html body .next-up .nu-k{font:600 13px var(--body);letter-spacing:0;text-transform:none}
+html body .next-up .btn.cta.quiet .dir{display:none}
+html body .stops-next{background:transparent!important;box-shadow:none!important;padding:0!important;margin:4px 0 14px!important;border-radius:0!important}
+html body .stops-next .sn-k{display:flex;align-items:center;gap:8px;padding:6px 4px 10px;min-height:44px;box-sizing:border-box;font:600 15px var(--body);color:var(--ink);letter-spacing:0;text-transform:none}
+html body .stops-next .sn-k::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--citron);box-shadow:0 0 0 3px rgba(220,239,85,.3)}
+html body .stops-next .sc{background:var(--surface)!important}
+html body .sc:not(.info):not(.good):not(.bad):not(.warn) .sc-w{background:none!important;padding:2px 0!important;font-weight:500}
+html body .sg.stacked .sc:nth-child(3){display:none}
+html body .fn-s small{background:none!important;padding:0!important;color:var(--muted)!important;font:600 12px var(--body)!important}
+html body .trend-f .tn{display:flex;align-items:baseline;gap:6px}
+html body .syncrow .ii{color:var(--ink)}
+/* CASE-STUDY-LAYER-END */
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -3188,7 +3205,7 @@ function viewToday(){
   // Next up
   const nx=nextUpToday(now);
   if(nx){ const a=S.accounts[nx.id];
-    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
+    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label && !/verify hours/.test(nx.why)?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
   } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
   if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
   else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
@@ -3316,7 +3333,7 @@ function viewStops(){
   const t=f!=="all" ? null : nextUpToday(), nx=f!=="all" ? null : t ? {id:t.id, why:t.why} : nextStop();
   const shownNext = nx && !UI.areaCode ? nx.id : null;
   if(!ids.length) html+=`<div class="empty">No stops match. <button class="linkbtn" data-af="all">Show all</button></div>`;
-  if(shownNext){ html+=`<div class="stops-next"><div class="sn-k">${fmIcon("bolt",16)} ${esc(/^next\b/i.test(nx.why)?nx.why:"Next · "+nx.why)}</div>${stopCard(nx.id, UI.cardOpen===nx.id)}</div>`; }
+  if(shownNext){ html+=`<div class="stops-next"><div class="sn-k">${esc(/^next\b/i.test(nx.why)?nx.why:"Next · "+nx.why)}</div>${stopCard(nx.id, UI.cardOpen===nx.id)}</div>`; }
   UI.stackOpen=UI.stackOpen||{};
   STOP_GROUPS.forEach(([k,label])=>{
     const list=g[k].filter(id=>id!==shownNext); if(!list.length) return;
@@ -3416,7 +3433,7 @@ function weekTrendHtml(){
       <path d="${d}" class="trend-line"/>
       <line x1="${last[0].toFixed(1)}" x2="${last[0].toFixed(1)}" y1="${(last[1]+10).toFixed(1)}" y2="${H}" class="trend-drop"/></svg>
     ${pts.map(([a,b],i)=>{ const at=`left:${(a/W*100).toFixed(2)}%;top:${(b/H*100).toFixed(2)}%`; return i<pts.length-1?`<i class="trend-dot" style="${at}"></i>`:`<i class="trend-now" style="${at}"><i class="trend-beacon"></i><i class="trend-beacon b2"></i></i>`; }).join("")}
-    </div><div class="trend-f"><span>${span} ago</span><b>${n}</b><span>this ${unit}</span></div></div>`;
+    </div><div class="trend-f"><span>${span} ago</span><span class="tn"><b>${n}</b> this ${unit}</span></div></div>`;
 }
 // Live numbers count up when you open a page (once per visit, not on every refresh). Skipped with Reduce Motion and in automated browsers.
 let _countKey="";
@@ -9426,6 +9443,7 @@ function paintCloud(){ document.querySelectorAll("[data-cloud-status]").forEach(
 function syncCardHtml(where){
   if(Cloud.on || !Cloud.available()) return "";
   const V=UI.signIn;
+  if(!V && where==="you") return `<div class="igroup" id="syncCard"><button class="irow syncrow" data-act="signin"><span class="ii">${fmIcon("device",19)}</span><b>Sync your devices</b><em>Off</em><i>›</i></button></div>`;
   if(!V) return `<div class="sync-card" id="syncCard"><div class="sy-t">${fmIcon("device",20)}<span><b>Keep this on all your devices?</b><small>Phone, tablet, computer. Still works offline.</small></span></div><div class="sy-b"><button class="btn primary" data-act="signin">Sync your devices</button>${where==="today"?`<button class="btn ghost" data-act="syncnotnow">Not now</button>`:""}</div></div>`;
   if(V.step==="email") return `<form class="sync-card open" id="syncCard" onsubmit="return false"><div class="sy-t">${fmIcon("device",20)}<span><b>Keep this on all your devices?</b></span></div>
     <input id="si_email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required value="${esc(V.email)}" placeholder="Your email" aria-label="Email">

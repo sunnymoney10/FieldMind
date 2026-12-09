@@ -38,6 +38,7 @@ The playbook measured a style: frosted glass, dot-matrix hero numbers, near-mono
 - Contrast is at least 4.5:1 for text, with tap targets of at least 44px.
 - It works offline, and fonts and icons come from the app itself.
 - It's checked in screenshots at 390 and 820 px wide, in light and dark.
+- Quiet: one idea per card. A row ends in a value or a chevron; a pill appears only when there's a status. Only the primary button carries an arrow. Sentence case, no all-caps labels.
 
 ## Ceiling: what we explore next
 
