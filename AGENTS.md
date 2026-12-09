@@ -31,7 +31,7 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 
 ## Design floor, ceiling and borrowing
 
-- **The December 2026 redesign is the floor.** No screen, feature or later project ships below it: layered surfaces, ink/citron/pink signal system, Urbanist and Doto, the floating dock, checked in light and dark at 390 and 820 px. Each change should raise the ceiling, not just hold the floor.
+- **The December 2026 redesign is the floor.** No screen, feature or later project ships below it: layered surfaces, ink/citron/pink signal system, Urbanist and FieldMind Dots, the floating dock, checked in light and dark at 390 and 820 px. Each change should raise the ceiling, not just hold the floor.
 - **Borrow principles, never expression** (the stricter 3% rule in `design-system/inspiration-rules.md`): no outside assets, layouts, copy, icons or studio names in the repo or the app.
 - **Fonts and assets are self-hosted and licensed for redistribution** (OFL or similar, license file alongside). Never load fonts from Google's or any third-party CDN.
 - **Respect third-party service rules:** Nominatim goes through `nominatimFetch` (1 request a second, cached); attribution stays on the map; links rather than scraping for Google and Apple.
@@ -56,4 +56,4 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 
 ## Brand
 
-The mark is a bold continuous brain line with a citron beacon pulsing out from it — "the brains of the operation." Colors: Daylight (`#F1EBDF` background, `#1C2022` ink, `#FF3D8C` accent, `#DCEF55` citron). Type: Urbanist for the interface, Doto (dot-matrix) for live numbers. Full system in `design-system/README.md`; the Dec 2026 redesign is in `design-system/case-study-2026-12.md`.
+The mark is a bold continuous brain line with a citron beacon pulsing out from it — "the brains of the operation." Colors: Daylight (`#F1EBDF` background, `#1C2022` ink, `#FF3D8C` accent, `#DCEF55` citron). Type: Urbanist for the interface, FieldMind Dots (our own round-dot numerals, built by `design-system/numerals-build.py`) for live numbers. Full system in `design-system/README.md`; the Dec 2026 redesign is in `design-system/case-study-2026-12.md`.

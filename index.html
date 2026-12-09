@@ -1117,14 +1117,14 @@ nav.tabs .badge{left:calc(50% + 8px)}
 }
 /* RDL-LAYER-START */
 /* ===== RDL layer (Dec 2026): FieldMind as a design-studio case study =====
-   Two voices: Urbanist for the interface, Doto (dot-matrix) for live numbers and timestamps.
+   Two voices: Urbanist for the interface, FieldMind Dots (our own round-dot numerals, one line like the mark) for live numbers and timestamps.
    Signal system: ink = act, citron = the one thing that matters, pink = urgent. Everything else is quiet. */
 @font-face{font-family:"Urbanist";src:url("vendor/fonts/urbanist-latin-var.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Doto";src:url("vendor/fonts/doto-latin-var.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"FieldMind Dots";src:url("vendor/fonts/fieldmind-dots.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:block}
 :root, .paper{
   --display:"Urbanist", -apple-system, system-ui, sans-serif;
   --body:"Urbanist", -apple-system, system-ui, sans-serif;
-  --dot:"Doto", ui-monospace, monospace;
+  --dot:"FieldMind Dots", "Urbanist", system-ui, sans-serif;
   --bg:#ECEAE5; --surface:#FFFFFF; --surface-2:#F4F2EE; --glass:rgba(255,255,255,.66);
   --ink:#121416; --muted:#7B8086; --line:rgba(18,20,22,.09); --line-strong:rgba(18,20,22,.22);
   --citron:#DCEF55; --citron-ink:#121416; --pink:#FF3D8C; --pink-soft:rgba(255,61,140,.12);
@@ -1327,7 +1327,7 @@ html body details.choice > summary > .fmi{grid-row:span 2;width:48px!important;h
 @media (prefers-color-scheme: dark){ html body details.choice > summary > .fmi{background:var(--citron);color:#0B0C0D!important} }
 /* ---- loop 6: You, knock card head, timers ---- */
 html body .fn{padding:20px 12px!important;background:var(--surface)!important}
-html body .fn-s b{font:900 40px/1 var(--dot)!important;letter-spacing:0}
+html body .fn-s b{font:600 40px/1 var(--dot)!important;letter-spacing:0}
 html body .fn-s span{font:600 13px var(--body);color:var(--muted);margin-top:6px}
 html body .fn-s small{margin-top:6px;font:700 11px var(--body);background:var(--citron);color:#121416;padding:2px 8px;border-radius:999px}
 html body .fn i{color:var(--line-strong);padding-top:12px}
@@ -1344,9 +1344,9 @@ html body .kc-pill{font:700 12px var(--body)!important;background:var(--surface-
 html body .kc-x{width:40px;height:40px;border-radius:50%!important;background:var(--surface-2)!important}
 html body .kc-q{font:600 16px var(--body)!important}
 html body .wd-now b{font:600 16px var(--body)}
-html body .wd-timer{font:900 26px/1 var(--dot)!important;color:var(--ink)}
+html body .wd-timer{font:600 26px/1 var(--dot)!important;color:var(--ink)}
 
-html body .goal-bar span{font:600 14px var(--body)}html body .goal-bar b{font:900 18px var(--dot)}
+html body .goal-bar span{font:600 14px var(--body)}html body .goal-bar b{font:600 18px var(--dot)}
 html body .meter i{background:var(--citron)!important;border-radius:999px}
 /* loop 7: settings as cards */
 html body .set section{background:var(--surface)!important;border:0!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;padding:18px 16px!important;margin:0 0 12px!important}
@@ -1421,15 +1421,15 @@ html body .trend-line{fill:none;stroke:var(--ink);stroke-opacity:.7;stroke-width
 html body .trend-grid{stroke:var(--line-strong);stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
 html body .trend-drop{stroke:var(--ink);stroke-opacity:.35;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 html body .trend-f{display:flex;align-items:baseline;justify-content:space-between;font:500 12px var(--body);color:var(--muted);margin-top:6px}
-html body .trend-f b{font:900 26px/1 var(--dot);color:var(--ink)}
+html body .trend-f b{font:600 26px/1 var(--dot);color:var(--ink)}
 @media (prefers-reduced-motion: reduce){ html body nav.tabs button,html body .btn,html body .round-btn{transition:none!important} html body nav.tabs button:active,html body .btn:active{transform:none} }
-/* numerical style: every count, value and time in Doto, sized so the dots stay legible */
-html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted{font-family:var(--dot)!important;font-weight:900!important;font-size:17px!important;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-html body .goal-bar b{font:900 20px/1 var(--dot)!important}
-html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--dot)!important;font-weight:900!important;font-size:13px!important;line-height:1!important}
-html body .kc-c[data-kc="devices"],html body .kc-num{font-family:var(--dot)!important;font-weight:900!important;font-size:20px!important}
+/* numerical style: every count, value and time in FieldMind Dots, sized so the dots stay legible */
+html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted{font-family:var(--dot)!important;font-weight:600!important;font-size:17px!important;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+html body .goal-bar b{font:600 20px/1 var(--dot)!important}
+html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--dot)!important;font-weight:600!important;font-size:13px!important;line-height:1!important}
+html body .kc-c[data-kc="devices"],html body .kc-num{font-family:var(--dot)!important;font-weight:600!important;font-size:20px!important}
 html body .kc-num::placeholder{font-family:var(--body);font-weight:600;font-size:15px}
-html body .fm-stats b,html body .wd-foot b,html body .sc-w b{font-family:var(--dot)!important;font-weight:900!important}
+html body .fm-stats b,html body .wd-foot b,html body .sc-w b{font-family:var(--dot)!important;font-weight:600!important}
 
 html body .irow em{font-variant-numeric:tabular-nums}
 
@@ -1453,7 +1453,7 @@ html body .fm-rprog i.now{background:#DCEF55;box-shadow:inset 0 0 0 1px rgba(28,
 /* ---- You: trend range and the goal as a card (ceiling, Dec 2026) ---- */
 html body .trend-h{align-items:flex-start!important}
 html body .trend-h>div:first-child{display:flex;flex-direction:column;gap:2px}
-html body .trend-h em .num{font:900 15px/1 var(--dot);color:var(--ink)}
+
 html body .trend-seg{display:flex;background:var(--surface-2);border-radius:999px;padding:3px;gap:2px}
 html body .trend-seg button{min-height:32px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:600 13px var(--body);cursor:pointer}
 html body .trend-seg button[aria-pressed="true"]{background:var(--act);color:var(--act-ink)}
@@ -1473,7 +1473,7 @@ html body .chip.dim{background:var(--surface-2)!important;color:var(--ink)!impor
 html body .re-list{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--lift-sm);padding:2px 12px 2px 8px;margin:10px 0}
 html body .re-list li{grid-template-columns:30px 1fr 40px 40px!important;padding:10px 0!important}
 html body .re-list li:last-child{border-bottom:0!important}
-html body .re-n{font:900 18px/1 var(--dot)!important;color:var(--ink)!important;opacity:.55}
+html body .re-n{font:600 18px/1 var(--dot)!important;color:var(--ink)!important;opacity:.55}
 html body .re-list li:first-child .re-n{opacity:1}
 html body .re-b{width:36px;border-radius:50%!important}
 
@@ -1494,9 +1494,9 @@ html body .sg.stacked .sc:nth-child(n+4){display:none}
 
 /* ---- Money: the amount is the live number, set in the dot-matrix face (Dec 2026) ---- */
 html body .money-amt-in{display:flex;align-items:center;gap:6px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--lift-sm);padding:10px 18px;min-height:76px}
-html body .money-amt-in:focus-within{box-shadow:var(--lift-sm),0 0 0 3px var(--citron)}
-html body .money-amt-in span{font:900 30px/1 var(--dot);color:var(--muted)}
-html body .money-amt-in input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;padding:0!important;font:900 40px/1.1 var(--dot)!important;color:var(--ink);letter-spacing:.02em;-moz-appearance:textfield}
+html body .money-amt-in:focus-within{box-shadow:var(--lift-sm),0 0 0 1.5px var(--line-strong)}
+html body .money-amt-in span{font:600 30px/1 var(--dot);color:var(--muted)}
+html body .money-amt-in input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;padding:0!important;font:600 40px/1.1 var(--dot)!important;color:var(--ink);letter-spacing:.02em;-moz-appearance:textfield}
 html body .money-amt-in input::-webkit-outer-spin-button,html body .money-amt-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 html body .money-amt-in input::placeholder{color:var(--muted);opacity:.45}
 /* RDL-LAYER-END */
@@ -3378,7 +3378,7 @@ function weekTrendHtml(){
   const last=pts.at(-1), n=doors.at(-1), e=enrolled.reduce((a,b)=>a+b,0), unit=month?"month":"week", span=month?"6 months":"8 weeks";
   const seg=(v,t)=>`<button type="button" data-act="trendmode" data-v="${v}" aria-pressed="${(v==="month")===month}">${t}</button>`;
   return `<div class="card trend">
-    <div class="trend-h"><div><span>Doors per ${unit}</span><em>${numify(`${e} enrolled in ${span}`)}</em></div><div class="trend-seg" role="group" aria-label="Trend range">${seg("week","Weeks")}${seg("month","Months")}</div></div>
+    <div class="trend-h"><div><span>Doors per ${unit}</span><em>${e} enrolled in ${span}</em></div><div class="trend-seg" role="group" aria-label="Trend range">${seg("week","Weeks")}${seg("month","Months")}</div></div>
     <div class="trend-plot" role="img" aria-label="Doors per ${unit}, last ${span}: ${doors.join(", ")}. This ${unit} ${n}.">
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${[0.33,0.66].map(f=>`<line x1="${pad}" x2="${W-pad}" y1="${(H-pad-f*(H-2*pad-14)).toFixed(1)}" y2="${(H-pad-f*(H-2*pad-14)).toFixed(1)}" class="trend-grid"/>`).join("")}
       <path d="${d}" class="trend-line"/>

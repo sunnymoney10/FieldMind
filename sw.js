@@ -4,7 +4,7 @@
    fonts, icons) and the public-domain USGS and NC OneMap aerial photos are kept in a separate, capped cache.
    Everything else cross-origin (geocoding, research, account sync, and tile.openstreetmap.org, whose policy
    doesn't allow offline use) passes straight through and is never stored. */
-const CACHE = "fieldmind-shell-v29";
+const CACHE = "fieldmind-shell-v30";
 const MAP_CACHE = "fieldmind-map-v1";
 // Which cross-origin map requests may be kept, and how many of each (oldest go first).
 const MAP_RULES = [
@@ -19,7 +19,7 @@ const SHELL = [
   "./vendor/maplibre/maplibre-gl.js", "./vendor/maplibre/maplibre-gl.css", "./vendor/maplibre/leaflet-maplibre-gl.js",
   "./vendor/leaflet/images/marker-icon.png", "./vendor/leaflet/images/marker-icon-2x.png",
   "./vendor/leaflet/images/marker-shadow.png", "./vendor/leaflet/images/layers.png", "./vendor/leaflet/images/layers-2x.png",
-  "./vendor/fonts/inter-latin.woff", "./vendor/fonts/ibm-plex-mono-500-latin1.woff2", "./vendor/fonts/caveat-600-latin.woff", "./vendor/fonts/urbanist-latin-var.woff2", "./vendor/fonts/doto-latin-var.woff2"
+  "./vendor/fonts/inter-latin.woff", "./vendor/fonts/ibm-plex-mono-500-latin1.woff2", "./vendor/fonts/caveat-600-latin.woff", "./vendor/fonts/urbanist-latin-var.woff2", "./vendor/fonts/fieldmind-dots.woff2"
 ];
 
 self.addEventListener("install", e => {

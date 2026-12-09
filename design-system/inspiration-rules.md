@@ -23,7 +23,7 @@ The playbook measured a style: frosted glass, dot-matrix hero numbers, near-mono
 |---|---|---|
 | Lime `#dcfc34` | Citron `#DCEF55` plus pink `#FF3D8C` for urgent | Our brand colors predate the playbook. Pink marks the things a rep must act on today. |
 | Helvetica Neue | Urbanist, self-hosted (OFL) | Helvetica Neue is a licensed font we can't ship. Self-hosting means no font requests leave the phone. |
-| Doto from Google Fonts | Doto, self-hosted (OFL) | Loading fonts from Google's servers sends each visitor's IP address to Google. A German court fined a site for this in 2022. |
+| Doto from Google Fonts | Our own FieldMind Dots (round dots, drawn in `numerals-build.py`; Doto was self-hosted until Dec 2026) | Loading fonts from Google's servers sends each visitor's IP address to Google. A German court fined a site for this in 2022. |
 | Never bold | Weight 600 for labels and buttons | Reps read FieldMind in direct sun. Light type washes out outdoors. |
 | One dot numeral per card | Dot numerals only for live counts (funnel, tiles, timer) | Same rule: one hero figure, everything else in sans. |
 | Glass with a lit top edge | Glass only on the dock, map controls and search | Glass needs color under it. The map gives that; plain pages get solid cards. |
@@ -34,7 +34,7 @@ The playbook measured a style: frosted glass, dot-matrix hero numbers, near-mono
 
 - Ink means act, citron means signal, pink means urgent. Each appears at most once per region.
 - Corners come from 16, 24, 28 or pill. Cards lift with one soft shadow and have no borders.
-- Live numbers use Doto. Everything else uses Urbanist, in sentence case.
+- Live numbers use FieldMind Dots (our own round-dot numerals); a digit inside a sentence stays in Urbanist. Everything else uses Urbanist, in sentence case.
 - Contrast is at least 4.5:1 for text, with tap targets of at least 44px.
 - It works offline, and fonts and icons come from the app itself.
 - It's checked in screenshots at 390 and 820 px wide, in light and dark.
