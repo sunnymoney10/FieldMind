@@ -35,3 +35,8 @@ test('Settings has every section, shows saved goals, and Ask can open it',()=>{
   assert.match(h,/data-k="byokDefault" data-v="some" aria-pressed="true"/);
   assert.match(label(a,'set my goals'),/Set your goals/); assert.match(label(a,'settings'),/Open Settings/);
 });
+test('Hey Siri says whether this copy is the one Siri will open',()=>{
+  const a=app(); a.run('startReal()');
+  assert.match(a.run('siriFit()'),/Safari|Home Screen|signed in/);
+  assert.match(a.run('settingsHtml()'),/id="set-siri"/);
+});

@@ -2281,6 +2281,13 @@ async function runSaid(said){
   const c=parseCommand(said); if(!c){ toast(`Heard “${said}”. Try “nobody's here” or “I'm driving”.`); return; }
   c.run();
 }
+// Shortcuts opens links in Safari; on iPhone the Home Screen icon keeps separate data until sync is on. Say which one this is.
+function siriFit(){
+  const icon=typeof window!=="undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone);
+  if(Cloud.on) return "You're signed in, so Siri sees your stops wherever it opens FieldMind.";
+  return icon ? "You're using the Home Screen icon. Siri opens Safari, which has its own separate copy, so it won't see these stops until you sign in to sync. Until then, use FieldMind in Safari if you want Hey Siri."
+    : "You're using FieldMind in Safari, so Hey Siri sees your stops. (If you switch to the Home Screen icon later, sign in so both share them.)";
+}
 function siriLink(){ return typeof location!=="undefined" ? location.origin+location.pathname+"?say=" : "?say="; }
 
 /* ============ Example workspace (not saved) ============ */
@@ -2773,7 +2780,7 @@ function settingsHtml(){
     <p class="small">Say “Hey Siri, FieldMind”, then “nobody's here” or “I'm driving”, without touching the phone. Set it up once in the Shortcuts app:</p>
     <ol class="small" style="margin:0 0 6px 18px;padding:0"><li>Shortcuts → + → name it <b>FieldMind</b>.</li><li>Add <b>Dictate Text</b>.</li><li>Add <b>URL Encode</b> (it uses the Dictated Text).</li><li>Add <b>Open URLs</b>: paste the link below, then add the <b>URL Encoded Text</b> right after it.</li></ol>
     <div class="row"><input readonly value="${esc(siriLink())}" aria-label="Link for the Shortcut" style="flex:1" onclick="this.select()"><button class="btn" data-act="copysiri">Copy</button></div>
-    <p class="hint">Shortcuts opens links in Safari. On iPhone, Safari and the Home Screen icon keep separate data, so use FieldMind in Safari for this, or sign in so both share your stops. Door phrases need location on to find the stop you're at.</p>
+    <p class="hint">${siriFit()} Door phrases need location on to find the stop you're at.</p>
   </section>
   <section id="set-help"><h3>Help and training</h3>
     <p class="small">Type or say what you want in the map search or Search: “my stats today”, “route 28328 then 28382”, “I'm driving”, “pull stops not knocked in 90 days”, “what does unrecorded mean”.</p>
