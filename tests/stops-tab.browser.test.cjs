@@ -10,8 +10,8 @@ test('Stops tab stacks cards, fans a stack out and opens a card in place',async(
     await p.evaluate(()=>{ startReal();
       const names=['Synthetic Salon','Fiction Diner','Sample Hardware','Example Bakery','Demo Fitness','Test Auto Care'];
       names.forEach((n,i)=>{ S.accounts['s'+i]={id:'s'+i,name:n,addr:(10+i)+' Fiction Ln',city:'Raleigh',phone:i<2?'252-555-010'+i:'919-555-010'+i}; });
-      S.notes.s5={visits:[{date:'2026-12-01',result:'optin'}]};
-      S.notes.s4={visits:[{date:'2026-12-01',result:'dm_absent'}],ret:{date:'2026-12-01'}};
+      S.notes.s5={visits:[{id:'vx',at:'2026-12-01T15:00:00Z',result:'optin'}]};
+      S.notes.s4={visits:[{id:'vx',at:'2026-12-01T15:00:00Z',result:'dm_absent'}],ret:{date:'2026-12-01'}};
       render(); });
     assert.equal(await p.locator('nav.tabs button[data-tab]').count(),4);
     await p.locator('nav.tabs button[data-tab="stops"]').click();
@@ -29,6 +29,12 @@ test('Stops tab stacks cards, fans a stack out and opens a card in place',async(
     await p.locator('#q').fill('252');
     await p.locator('[data-act="acset"]').click();
     assert.equal(await p.locator('.sg .sc').count(),2);
+    // Come back uses the same cards, labelled with when and how.
+    await p.evaluate(()=>{ S.notes.s3={visits:[{id:'vx',at:'2026-12-01T15:00:00Z',result:'followup'}],ret:{date:todayStr(),time:'14:00',method:'call'}}; setAreaCode(null); UI.todayPage='back'; setTab('today'); });
+    await p.locator('.sc[data-sc="s3"]').waitFor();
+    assert.match(await p.locator('.sc[data-sc="s3"] .sc-w').textContent(),/Today · 2:00 PM · Call/);
+    await p.locator('[data-sct="s3"]').click();
+    await p.locator('.sc.open[data-sc="s3"] a[href^="tel:"]').waitFor();
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 });
