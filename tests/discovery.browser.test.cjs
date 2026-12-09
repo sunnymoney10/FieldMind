@@ -19,13 +19,13 @@ test('offline map to anchored discovery, failed visit save, retry, reload and at
       S.accounts.anchor={id:'anchor',name:'Synthetic Anchor',addr:'10 Example Way',list:'mimo',pin:{lat:35,lon:-78}};
       render();
     });
-    await page.locator('[data-mode="list"]').click();
+    await page.locator('nav [data-tab="stops"]').click(); await page.locator('[data-act="stopsmore"]').click(); await page.locator('[data-mode="list"]').click(); // Plan a day lives under Stops → More
     await page.locator('#view [data-open="anchor"]').click();
     await page.getByRole('button',{name:'Add nearby business'}).click();
     await page.locator('#f_name').fill('Synthetic Studio');
     await page.locator('#f_addr').fill('12 Example Way');
     await page.locator('[data-act="saveacct"]').click();
-    await page.getByRole('button',{name:'Log visit'}).click();
+    await page.getByRole('button',{name:'Add notes'}).click();
     await page.locator('input[name="result"][value="optin"]').check({force:true});
     await page.evaluate(()=>{window.saveLocalOriginal=Store.saveLocal; Store.saveLocal=()=>false;});
     await page.getByRole('button',{name:'Save visit'}).click();
@@ -102,11 +102,11 @@ test('offline Explore avoids address disclosure and looks up only the confirmed 
       UI.routeMode='list'; render();
     });
     await page.locator('#view [data-open="s"]').click();
-    await page.getByText('Look up map coordinates',{exact:true}).click();
+    await page.getByRole('button',{name:'Find on map'}).click();
     await page.locator('#modalNo').click();
     assert.deepEqual(searches,[]);
     assert.deepEqual(maps,[]);
-    await page.getByText('Look up map coordinates',{exact:true}).click();
+    await page.getByRole('button',{name:'Find on map'}).click();
     await page.locator('#modalYes').click();
     await page.waitForFunction(()=>S.notes.s?.geo?.source==='Nominatim');
     assert.deepEqual(searches,['12 Example Way, Exampleville, 00000']);

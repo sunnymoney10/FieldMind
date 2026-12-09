@@ -35,3 +35,13 @@ Not zero-cost or not allowed, so not on the list: live busyness, Google Places d
 | 19 | Paste a public business directory (chamber, town, downtown listings): name, address, published phone, category; duplicates skipped; pins placed only if you say so | Done |
 | 20 | Data sources and credits in Settings; OpenStreetMap credit kept on satellite view (ODbL) | Done |
 | — | SBA HUBZone map, Census Business Builder, MapBusinessOnline, plat maps, town profile sites, EDC property listings, NCDOT county maps | Not added: no field decision depends on them, or the data is already in FieldMind (parcels via NC OneMap) |
+
+## Added Dec 9, 2026: fill in what FieldMind already knows
+
+| # | Item | Status |
+|---|---|---|
+| 21 | Names fill themselves in: in Log visit (decision-maker) and Edit business (public contact), names already known for the stop are offered before you type; 3 letters in, the only match is finished for you, and its role (Owner, Manager, Building owner) comes with it. Sources: your notes, the research brief, the public contact, and the county property record (looked up quietly by map spot; LAST FIRST names shown first-last; companies skipped). A role you typed is never overwritten | Done |
+| 22 | Add business fills itself in from the name: typed names are matched against public listings (OpenStreetMap) around the tapped spot, the map or your location, fetched once per area and kept on the phone, so each letter costs nothing. A tap fills address, ZIP, phone, email, website, map spot, type and posted hours | Done |
+| 23 | Paste from Google Maps or Apple Maps (Share → Copy): name, address, phone, website and map spot are read from the shared text and link on the phone, nothing sent. A short link with only the name is completed from nearby listings or the shared spot's address. Map search "No match" now offers Add it here | Done |
+
+Google's own listing data (phone, hours from Google) still needs Google's paid Places API and a key, and reading Google pages directly isn't allowed, so FieldMind takes Google data only through what the rep pastes. Pulling a phone or email off a business's own website needs a server (browsers block reading other sites); it's a candidate for the research engine, not the app.

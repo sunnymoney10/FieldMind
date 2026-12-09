@@ -56,6 +56,10 @@ Fonts are Google-hosted: load `Inter:opsz,wght@14..32,400..800` (the optical-siz
 
 `signal-pink-print` (#E72D7D) is for print only: carbon text on it is 3.96:1, below the 4.5:1 minimum.
 
+## Icons
+
+One bold line, one point: the brain mark's idea at button size. 24 grid, 2.2 round stroke, `currentColor`, a filled point where it matters. Every app icon comes from this set; see `assets/Icons/README.md`.
+
 ## Layout
 
 - Phone first: 390px wide, `space-4` side margins, cards at `radius-lg` on `paper`.
