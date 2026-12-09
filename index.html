@@ -1074,12 +1074,19 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .wd-btn.on .fmi{opacity:1;color:var(--citron,#DCEF55)}
 .wd-bar{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;margin:4px 0 10px;background:var(--bg)}
 .wd-bar span{min-width:4px}
-.wk-field{--wk:#FF3D8C}.wk-drive{--wk:#9DB021}.wk-meeting{--wk:#3A86FF}.wk-break{--wk:#A3A3A3}.wk-admin{--wk:#7C6F64}
+.wk-field{--wk:#FF3D8C}.wk-drive{--wk:#9DB021}.wk-meeting{--wk:#3A86FF}.wk-break{--wk:#A3A3A3}.wk-admin{--wk:#7C6F64}.wk-down{--wk:var(--bad,#D93A3A)}
 .wd-bar span,.wk-dot{background:var(--wk)}
 .wk-dot{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:5px;vertical-align:1px}
 .wd-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .wd-foot .wd-end{width:auto;margin:0;padding:0 4px}
 .wd-off{margin-left:auto;background:none;border:0;min-height:44px;padding:0 4px;color:var(--muted);font:500 14px var(--body);cursor:pointer}
+.wd-off2{margin-left:0}
+.wd-hint{margin:-4px 0 10px;font-size:13px;color:var(--muted)}
+.wd-inc .wd-k{color:var(--bad)}
+.opts.inc-kinds{display:grid!important;grid-template-columns:1fr 1fr}
+.opts.inc-kinds .opt:nth-child(-n+2) span{border-top:0!important}
+.opts.inc-kinds .opt:nth-child(odd):not(:last-child) span{border-right:.5px solid var(--line)!important}
+.opts.inc-kinds .opt:last-child:nth-child(odd){grid-column:1/-1}
 /* Stop card gestures */
 .sc{position:relative}
 .sc::before,.sc::after{position:absolute;top:0;height:56px;display:flex;align-items:center;padding:0 18px;font:700 14px var(--body);opacity:0;transition:opacity .12s}
@@ -2511,6 +2518,7 @@ const HOWTO=[
   {k:/\bbyok|bring your own|upgrade\b/, q:"BYOK and upgrades", a:"BYOK is the winter program: it's yes or no for the thermostats you enroll, on by default. BYOK only (no Duke thermostats): pick 30→50, 30→75, 50→75, or “refused Duke's thermostat”."},
   {k:/\b(other|second|another) location|2 for 1|two locations\b/, q:"Owner's other location", a:"While enrolling, tap “+ Another location, same owner” and type its address. It gets its own pin and counts as its own enrollment, kept off today's route."},
   {k:/\bcall(ed)? (it )?in|submit|tracker for|itron\b/, q:"Call it in and log it in your tracker", a:"After saving an enrollment: “Called it in” when Duke has it, and “In my tracker” once it's in your Itron tracker. Today keeps reminding you until both are done."},
+  {k:/\b(incident|blew a tire|flat tire|broke down|accident|something happened)\b/, q:"Log an incident", a:"On Today, tap Something happened? under the Workday buttons. Pick what it was and what it did to your day. Had to stop keeps the clock running as Stopped until you tap what you're doing next. Every incident is listed under You and in the hours spreadsheet.", act:["today","Open Today"]},
   {k:/\b(track|log) (my )?(hours|time|miles|mileage)|workday|mileage|tracker\b/, q:"Hours and miles", a:"On Today, tap Driving, Field, Meeting or Break as your day changes. Miles count by GPS while Driving is on. Export the month as a spreadsheet from You → Hours and miles.", act:["today","Open Today"]},
   {k:/\b(plan|make|build|start) (a )?route|route (me|my day)\b/, q:"Plan a route", a:"Tap the route button on the map for the nearest open stops, or type ZIPs (“28328 then 28382”) and tap “Route these ZIPs in order”. Edit route takes stops off or clears it, with Undo."},
   {k:/\bbeacon|work the strip|stop list\b/, q:"Route or beacons", a:"Beacons (the default): each stop is an anchor. Work the strip around it, then move on to the next. Route: hit exactly these stops. Switch it in Edit route."},
@@ -2579,6 +2587,8 @@ function parseCommand(q){
   if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the road)$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
   if(/^(i m |im |i am |start |switch to )?(here|in the field|field|knocking|at the door)$/.test(t)) return {label:"Switch the tracker to Field", run:()=>switchActivity("field").then(()=>toast("In the field"))};
   if(/^(i m |im |i am |start |taking |on )?(a )?(break|lunch)$/.test(t)) return {label:"Start a Break", run:()=>switchActivity("break").then(()=>toast("On break"))};
+  { const k=guessIncident(raw); if(k && /\b(i |i m |im |my |we |just |got |had |have |there s |car |tire )/.test(" "+t+" ") && !/\b(business(es)?|customers?|owners?|shops?|stores?|near me|find|show|list|search)\b/.test(t)) return {label:`Log an incident: ${INCIDENT_KINDS[k]}`, run:()=>openIncidentForm(todayStr(), null, {kind:k, note:raw})}; }
+  if(/^(log |report )?(an |a )?(incident|something happened)$/.test(t)) return {label:"Log an incident", run:()=>openIncidentForm(todayStr(), null)};
   if(/^(end|stop|finish) (my |the )?(day|work ?day|tracking)$/.test(t)) return {label:"End your workday", run:()=>switchActivity(null).then(()=>toast("Day ended"))};
   { const sp=raw.match(/^(?:i\s+)?(?:spent|paid|bought|bought\s+.+?\s+for)\s+\$?(\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)?\s*(?:on|for|at)?\s*(.*)$/i) || raw.match(/^\$?(\d+(?:\.\d{1,2})?)\s+(?:on|for)\s+(.+)$/i);
     const pc=raw.match(/^(?:got\s+paid|paycheck|pay\s*check|payday)\s*(?:of|was|is)?\s*\$?(\d+(?:\.\d{1,2})?)/i);
@@ -3549,6 +3559,7 @@ function viewInsightsBase(quality=""){
   const installed=typeof window!=="undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone);
   html += `<div class="igroup">
     ${irow("wd-csv","clock","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
+    ${allIncidents().length?irow("inc-list","info","Incidents",mt.incidents?`${mt.incidents} this month`:""):""}
     ${irow("moneyopen","person","Personal","Hidden")}
     ${irow("briefme","insight","Research",`${researched}/${nStops}`)}
   </div>
@@ -5163,8 +5174,52 @@ const WORK_KINDS = {
   drive:{t:"Driving", short:"Drive"},
   field:{t:"In the field", short:"Field"},
   break:{t:"Break", short:"Break"},
-  admin:{t:"Office / admin", short:"Admin"}
+  admin:{t:"Office / admin", short:"Admin"},
+  down:{t:"Stopped (incident)", short:"Stopped"}
 };
+/* ---- Incidents: anything that interrupts the workday (a blown tire, a storm, a dog at the door) ----
+   Stored per day in S.meta.workdays[date].incidents: {id, kind, at (ISO), note, impact:"kept"|"stopped"|"ended", entryId}.
+   "Had to stop" starts a Stopped stretch on the tracker (counted as worked: you're on the clock), linked by entryId;
+   it ends the moment the rep taps what they're doing next. The rep's own words only. */
+const INCIDENT_KINDS = {
+  car:"Car trouble", crash:"Accident", road:"Road or traffic", weather:"Weather",
+  health:"Hurt or sick", safety:"Felt unsafe", tech:"Phone or tech", personal:"Personal or family", other:"Something else"
+};
+const INCIDENT_IMPACT = {kept:"Kept going", stopped:"Had to stop", ended:"Ended my day"};
+const dayIncidents = (date=todayStr()) => S.meta.workdays?.[date]?.incidents || [];
+// Plain words to a kind: "blew a tire on 77" is car trouble. Only clear phrases count; the rep can always pick.
+function guessIncident(text){
+  const t=norm(text);
+  if(/\b(blew|blown|flat|popped) (out )?(a |my |the )?(front |back |rear )?tire|\btire (blew|went flat|popped|is flat)|blow ?out|broke down|break ?down|car (won t|wouldn t|will not|didn t) start|dead battery|battery (died|is dead)|tow truck|got towed|need a tow|check engine|overheat/.test(t)) return "car";
+  if(/\b(accident|crash|crashed|fender bender|rear ended|hit by a|got hit|hit a car|wreck)\b/.test(t)) return "crash";
+  if(/\b(traffic|road (is |was )?closed|road closure|detour|construction|stuck on|backed up)\b/.test(t)) return "road";
+  if(/\b((thunder|rain|snow|wind)?storm|thunder|lightning|hail|tornado|downpour|pouring|flood|flooding|snow|ice storm|heat advisory|too hot)\b/.test(t)) return "weather";
+  if(/\b(dog|threat|threatened|unsafe|harass|harassed|yelled at|followed me|aggressive|police)\b/.test(t)) return "safety";
+  if(/\b(sick|hurt|injured|injury|fell|tripped|twisted|sprained|cut my|bee sting|stung|heat exhaustion|dizzy)\b/.test(t)) return "health";
+  if(/\b(phone (died|is dead|broke|cracked)|app (crashed|froze|down)|no signal|lost signal|tablet)\b/.test(t)) return "tech";
+  if(/\b(family|my kid|my son|my daughter|school called|daycare|emergency at home)\b/.test(t)) return "personal";
+  return null;
+}
+async function logIncident({kind="other", note="", impact="kept", at=new Date()}){
+  const date=todayStr(at), w=workdayFor(date), cur=w.entries.find(e=>!e.end);
+  if(cur && new Date(cur.start)>at) at=new Date(cur.start); // never end the running activity before it began
+  const inc={id:uid(), kind:INCIDENT_KINDS[kind]?kind:"other", at:at.toISOString(), note:String(note||"").trim().slice(0,280), impact:INCIDENT_IMPACT[impact]?impact:"kept"};
+  w.incidents=[...(w.incidents||[]), inc];
+  if(inc.impact==="stopped"){ await switchActivity("down", at); const e=dayEntries(date).find(x=>x.kind==="down" && !x.end); if(e){ e.note=INCIDENT_KINDS[inc.kind]; e.inc=inc.id; inc.entryId=e.id; } await saveWork(); }
+  else if(inc.impact==="ended" && cur) await switchActivity(null, at);
+  else { await saveWork(); render(); }
+  return inc;
+}
+async function dropIncident(date, id){
+  const w=workdayFor(date), inc=(w.incidents||[]).find(x=>x.id===id); if(!inc) return;
+  w.incidents=w.incidents.filter(x=>x!==inc); w.deleted=[...new Set([...(w.deleted||[]), id])];
+  const e=inc.entryId && w.entries.find(x=>x.id===inc.entryId);
+  if(e){ if(!e.end) stopDriveMiles(); dropWorkEntry(w, e); }
+  await saveWork(); render();
+}
+// Minutes stopped for an incident: its Stopped stretch, while that runs or once it's done.
+function incidentMinutes(date, inc, now=new Date()){ const e=inc.entryId && dayEntries(date).find(x=>x.id===inc.entryId); return e ? entryMinutes(e, now) : 0; }
+function allIncidents(){ const out=[]; for(const date of Object.keys(S.meta.workdays||{})) for(const inc of dayIncidents(date)) out.push({date, inc}); return out.sort((a,b)=>a.inc.at<b.inc.at?1:-1); }
 const ROAD_FACTOR = 1.25; // straight-line to road miles, for the between-stops estimate only
 const dayEntries = (date=todayStr()) => S.meta.workdays?.[date]?.entries || [];
 function workdayFor(date){ const w=(S.meta.workdays=S.meta.workdays||{}); return w[date]||(w[date]={entries:[]}); }
@@ -5180,16 +5235,18 @@ function betweenStopsMiles(date=todayStr()){
   return Math.round(d*ROAD_FACTOR*10)/10;
 }
 function dayTotals(date=todayStr(), now=new Date()){
-  const t={meeting:0, drive:0, field:0, break:0, admin:0, miles:0, between:betweenStopsMiles(date)};
+  const t={meeting:0, drive:0, field:0, break:0, admin:0, down:0, miles:0, between:betweenStopsMiles(date)};
   for(const e of dayEntries(date)){ t[e.kind]=(t[e.kind]||0)+entryMinutes(e,now); if(e.miles) t.miles+=Number(e.miles)||0; }
-  t.work = t.meeting+t.drive+t.field+t.admin; // everything but breaks
+  t.work = t.meeting+t.drive+t.field+t.admin+t.down; // everything but breaks; stopped for an incident is still on the clock
+  t.incidents = dayIncidents(date).length;
   t.allMiles = Math.round((t.miles+t.between)*10)/10;
   return t;
 }
 function monthTotals(month){
-  const out={days:0, work:0, drive:0, field:0, meeting:0, break:0, admin:0, miles:0, between:0};
-  for(const date of Object.keys(S.meta.workdays||{})) if(date.startsWith(month) && dayEntries(date).length){
-    const t=dayTotals(date); out.days++; for(const k of ["work","drive","field","meeting","break","admin","miles","between"]) out[k]+=t[k];
+  const out={days:0, work:0, drive:0, field:0, meeting:0, break:0, admin:0, down:0, miles:0, between:0, incidents:0};
+  for(const date of Object.keys(S.meta.workdays||{})) if(date.startsWith(month)){
+    out.incidents+=dayIncidents(date).length; if(!dayEntries(date).length) continue;
+    const t=dayTotals(date); out.days++; for(const k of ["work","drive","field","meeting","break","admin","down","miles","between"]) out[k]+=t[k];
   }
   out.allMiles=Math.round((out.miles+out.between)*10)/10;
   return out;
@@ -5205,6 +5262,9 @@ function mergeWorkdays(a, b){
       // the same entry on both: a finished one beats a still-running copy; otherwise the first side (this device) wins
       if(!prev || (!prev.end && e.end) || (x.entries||[]).includes(e) && !(prev.end && !e.end)) byId.set(k, e); }
     out[date]={...y, ...x, entries:[...byId.values()].sort((p,q)=>String(p.start).localeCompare(String(q.start)))};
+    // incidents combine the same way: by id, this device's copy wins, a deleted one stays deleted
+    const incs=new Map(); for(const i of [...(y.incidents||[]), ...(x.incidents||[])]) if(i?.id && !gone.has(i.id)) incs.set(i.id, i);
+    if(incs.size) out[date].incidents=[...incs.values()].sort((p,q)=>String(p.at).localeCompare(String(q.at))); else delete out[date].incidents;
     if(gone.size) out[date].deleted=[...gone]; else delete out[date].deleted;
   }
   return out;
@@ -5390,17 +5450,27 @@ function workdayCard(now=new Date()){
   if(es.length){ const span=es.reduce((m,e)=>m+entryMinutes(e,now),0)||1;
     h+=`<div class="wd-bar" role="img" aria-label="Today's time by activity">${es.map(e=>`<span class="wk-${esc(e.kind)}" style="flex:${Math.max(entryMinutes(e,now),span/30,1).toFixed(1)}" title="${esc(WORK_KINDS[e.kind]?.t||e.kind)}"></span>`).join("")}</div>`; }
   if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  if(cur?.kind==="down") h+=`<p class="wd-hint">The clock keeps running while you deal with it. Tap what you're doing when you're back.</p>`;
   const past=openPastEntry(date);
   if(past) h+=`<div class="wd-warn"><span>${esc(WORK_KINDS[past.e.kind]?.t||past.e.kind)} from ${esc(fmtDate(past.date))} at ${esc(fmtClock(past.e.start))} was never ended.</span><button class="btn primary" data-act="wd-edit" data-date="${esc(past.date)}" data-id="${esc(past.e.id)}">Set its end time</button></div>`;
   const stuck=stillDriving(cur, now);
   if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}">Switch to Field from ${esc(fmtClock(stuck.at))}</button></div>`;
   if(cur?.kind==="drive" && driveMilesSupported() && UI.locState==="denied") h+=`<div class="wd-warn"><span>Miles need your location. Time still counts.</span><button class="btn" data-act="lochelp">Turn on location</button></div>`;
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
-  h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}${isOff()?"":`<button class="wd-off" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
+  // one quiet line: End day once the clock runs, "Something happened?" always (the car may not start at all), a day off only before any time is logged
+  h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}<button class="wd-off" data-act="inc-add">Something happened?</button>${isOff()||es.length?"":`<button class="wd-off wd-off2" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
+  const incs=dayIncidents(date);
+  if(es.length || incs.length){
+    // time entries and incidents in one timeline; a Stopped stretch shows on its incident's row, not twice
+    const rows=[...es.filter(e=>!(e.inc && incs.some(i=>i.id===e.inc))).map(e=>({at:e.start, h:`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.edited||e.added?`<span class="wd-ed">${e.edited?"edited":"added"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`})),
+      ...incs.map(i=>{ const m=incidentMinutes(date,i,now), live=i.entryId && cur?.id===i.entryId;
+        return {at:i.at, h:`<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(i.id)}"><span class="wd-k">Incident</span><span class="wd-t">${esc(fmtClock(i.at))} · ${esc(INCIDENT_KINDS[i.kind]||"Something else")}${i.note?` · ${esc(i.note)}`:""}</span><span class="wd-v">${i.impact==="stopped"?`${live?"stopped ":""}${fmtDur(m)}`:i.impact==="ended"?"ended day":""}</span></button>`}; })]
+      .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+    h+=`<div class="wd-list">${rows.map(r=>r.h).join("")}</div>`;
+  }
   if(es.length){
-    h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.edited||e.added?`<span class="wd-ed">${e.edited?"edited":"added"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
     const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
-    h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving","drive")}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
+    h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving","drive")}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
   }
   return h+`</section>`;
 }
@@ -5515,11 +5585,52 @@ function routeGoalStops(){
   setTimeout(()=>{ try{ mapRefresh(); }catch(e){} }, 300);
   toast(`${g.ids.length} stop${g.ids.length===1?"":"s"} · ${fuelText(UI.mapRoute.miles)}`, snap?{label:"Undo", fn:()=>restoreRoute(snap)}:undefined);
 }
+// Log what happened, or fix one logged earlier. New: what, what it did to your day, when, a note. Edit: what, when, back at, note.
+function openIncidentForm(date, id, draft={}){
+  const d=date||todayStr(), w=workdayFor(d), inc=id ? (w.incidents||[]).find(x=>x.id===id) : null; if(id && !inc) return;
+  const e=inc?.entryId ? w.entries.find(x=>x.id===inc.entryId) : null;
+  const hm=iso=>{ if(!iso) return ""; const x=new Date(iso); return pad(x.getHours())+":"+pad(x.getMinutes()); };
+  const V={kind:inc?.kind||draft.kind||guessIncident(draft.note)||"", impact:draft.impact||"kept", at:hm(inc?.at||new Date().toISOString()), back:hm(e?.end), note:inc?.note??draft.note??""};
+  openSheet(inc?"Incident":"Something happened?", ()=>`<form id="incform" class="stack" onsubmit="return false">
+    <div class="field"><span class="lab">What happened</span><div class="opts inc-kinds" role="radiogroup">${Object.entries(INCIDENT_KINDS).map(([k,t])=>`<label class="opt"><input type="radio" name="kind" value="${k}" ${V.kind===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div></div>
+    ${inc?"":`<div class="field"><span class="lab">Your day</span><div class="opts" role="radiogroup">${Object.entries(INCIDENT_IMPACT).map(([k,t])=>`<label class="opt"><input type="radio" name="impact" value="${k}" ${V.impact===k?"checked":""}><span>${esc(t)}</span></label>`).join("")}</div>
+      <p class="small muted" style="margin:6px 0 0">Had to stop keeps the clock running as Stopped until you tap what you're doing next.</p></div>`}
+    <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="inc_at">When</label><input id="inc_at" name="at" type="time" value="${esc(V.at)}"></div>${e?.end?`<div class="field" style="flex:1"><label for="inc_back">Back at</label><input id="inc_back" name="back" type="time" value="${esc(V.back)}"></div>`:""}</div>
+    <div class="field"><label for="inc_note">Note</label><textarea id="inc_note" name="note" rows="3" maxlength="280" placeholder="What happened, where, who you called">${esc(V.note)}</textarea></div>
+  </form>`, `${inc?`<button class="btn danger" data-act="inc-del">Delete</button>`:""}<button class="btn primary" data-act="inc-save">${inc?"Save":"Log it"}</button>`, {onOpen(){
+    const note=$("#inc_note"), f=$("#incform"); if(note && !inc) note.oninput=()=>{ if(!f.querySelector('[name="kind"]:checked')){ const g=guessIncident(note.value); if(g) f.querySelector(`[name="kind"][value="${g}"]`).checked=true; } }; }});
+  const at=hhmm=>{ const [y,mo,da]=d.split("-").map(Number), [hh,mm]=hhmm.split(":").map(Number); return new Date(y,mo-1,da,hh,mm); };
+  UI.saveIncident = async () => {
+    const fd=new FormData($("#incform")), kind=String(fd.get("kind")||""), when=String(fd.get("at")||""), note=String(fd.get("note")||"").trim();
+    if(!kind){ toast("Pick what happened."); return; }
+    if(!when){ toast("Add the time it happened."); return; }
+    const t=at(when);
+    if(!inc){ if(t>new Date()){ toast("That time hasn't happened yet."); return; }
+      closeSheet(); const saved=await logIncident({kind, note, impact:String(fd.get("impact")||"kept"), at:t});
+      toast(saved.impact==="stopped"?"Logged · clock running as Stopped":saved.impact==="ended"?"Logged · day ended":"Incident logged", {label:"Undo", fn:()=>dropIncident(d, saved.id)}); return; }
+    inc.kind=kind; inc.note=note.slice(0,280); inc.at=t.toISOString();
+    if(e){ const back=String(fd.get("back")||""); e.start=inc.at; e.note=INCIDENT_KINDS[kind];
+      if(back){ const b=at(back); if(b<=t){ toast("Back at must be after it happened."); return; } e.end=b.toISOString(); }
+      w.entries.sort((a,b)=>a.start<b.start?-1:1); }
+    w.incidents.sort((a,b)=>a.at<b.at?-1:1);
+    await saveWork(); closeSheet();
+  };
+  UI.delIncident = async () => { if(!(await ask("Delete this incident?", e?"Its stopped time is removed too.":""))) return; await dropIncident(d, inc.id); closeSheet(); };
+}
+// Every incident, newest first: a record for your manager, an insurance claim, or a mileage dispute.
+function openIncidentList(){
+  openSheet("Incidents", ()=>{ const all=allIncidents();
+    return all.length ? `<div class="card wd-list" style="margin:0;border:0">${all.slice(0,200).map(({date,inc})=>{ const m=incidentMinutes(date,inc);
+      return `<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(inc.id)}"><span class="wd-k">${esc(fmtDate(date))}</span><span class="wd-t">${esc(fmtClock(inc.at))} · ${esc(INCIDENT_KINDS[inc.kind]||"Something else")}${inc.note?` · ${esc(inc.note)}`:""}</span><span class="wd-v">${inc.impact==="stopped"?fmtDur(m)+" stopped":inc.impact==="ended"?"ended day":""}</span></button>`; }).join("")}</div>
+      <p class="small muted">Incidents are in the hours and miles spreadsheet too, under You.</p>` : `<p class="muted small">Nothing logged. When something interrupts your day, tap Something happened? on Today.</p>`; });
+}
 function workdaysCSV(month){
   const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
   const lines=[["date","activity","start","end","minutes","miles","note","edited"].join(",")];
   for(const date of Object.keys(S.meta.workdays||{}).sort()) if(!month || date.startsWith(month)){
     for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", e.note, editedNote(e)].map(q).join(","));
+    for(const i of dayIncidents(date)){ const e=i.entryId && dayEntries(date).find(x=>x.id===i.entryId);
+      lines.push([date, `Incident: ${INCIDENT_KINDS[i.kind]||"Something else"} (${(INCIDENT_IMPACT[i.impact]||"").toLowerCase()})`, fmtClock(i.at), e?.end?fmtClock(e.end):"", "", "", i.note, ""].map(q).join(",")); }
     const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`,""].map(q).join(","));
   }
   return lines.join("\n");
@@ -5861,6 +5972,11 @@ document.addEventListener("click", async e => {
   else if(act==="lochelp"){ openLocationHelp(); }
   else if(act==="wd-end") switchActivity(null);
   else if(act==="wd-add") openEntryForm(todayStr(), null);
+  else if(act==="inc-add") openIncidentForm(todayStr(), null);
+  else if(act==="inc-edit") openIncidentForm(b.dataset.date||todayStr(), b.dataset.id);
+  else if(act==="inc-save") UI.saveIncident?.();
+  else if(act==="inc-del") UI.delIncident?.();
+  else if(act==="inc-list") openIncidentList();
   else if(act==="wd-edit") openEntryForm(b.dataset.date||todayStr(), b.dataset.id);
   else if(act==="wd-save") UI.saveWorkEntry?.();
   else if(act==="wd-del") UI.delWorkEntry?.();
