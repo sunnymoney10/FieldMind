@@ -55,8 +55,10 @@ First real day: it tracked mileage, dispositions and stats, and held the stops. 
 - FieldMind is general. The rep's setup is a preset (`docs/job-profiles.md`).
 - Don't copy competitors (Enzy). Learn why features exist, then build our own.
 
-## Open questions for the rep
-- Merge to main so the live app updates? (The live app is still December 6.)
-- Order of next builds: voice mic on Ask · goal-hit nudge · job-profile setup · saved territories.
-- Do they pay their own gas? (The Money estimate assumes yes; `S.meta.ownGas=false` turns it off.)
+## Answered December 9
+- Merge to main: **yes** (PR opened).
+- Next build: **voice mic on Ask**, with door phrases mapped to outcomes.
+- Gas: **the rep pays and mileage is reimbursed later.** Keep the gas estimate in take-home; the reimbursement arrives in the check.
+
+## Still open
 - The 5 teams questions in `docs/teams-and-managers.md`.
