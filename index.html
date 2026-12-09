@@ -4834,6 +4834,22 @@ async function exportCSV(participation=false){
   downloadText(name, csv, participation?"Participation outcomes copied as CSV.":"Visits copied as CSV. Paste into a spreadsheet.");
 }
 async function copyText(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }catch(e){ openSheet("Copy this", ()=>`<textarea style="min-height:60vh" readonly>${esc(t)}</textarea>`, ""); } }
+// A pasted backup is untrusted: check its shape before it can replace anything.
+function readBackup(text){
+  const data=JSON.parse(text);
+  const record=value=>value!==null && typeof value==="object" && !Array.isArray(value);
+  if(!record(data) || !record(data.accounts) || (data.fieldmind!=null && data.fieldmind!==1) ||
+     (data.notes!=null && !record(data.notes)) || (data.meta!=null && !record(data.meta))) throw Error("Invalid backup");
+  // Checkpoint metadata belongs only to this store and cannot be supplied by a backup.
+  const restored={accounts:data.accounts,notes:data.notes||{},meta:{target:200,...(data.meta||{}),chunks:S.meta.chunks||0},demo:false};
+  delete restored.meta._fieldMigration;
+  for(const table of [restored.accounts,restored.notes])
+    for(const [id,item] of Object.entries(table)) if(!id || Object.hasOwn(Object.prototype,id) || !record(item)) throw Error("Invalid record");
+  redactWorkspace(restored);
+  if(Object.keys(restored.notes).some(id=>id.startsWith("a-"))) throw Error("Unresolved note");
+  for(const id of Object.keys(restored.notes)) if(!Object.hasOwn(restored.accounts,id)) delete restored.notes[id]; // a note without its stop can't be reached
+  return restored;
+}
 function openRestore(){
   openSheet("Restore backup", ()=>`<div class="stack"><p class="small muted" style="margin:0">Paste a backup copied from FieldMind. It replaces everything currently stored.</p><textarea id="rtext" style="min-height:40vh"></textarea></div>`, `<button class="btn primary block" data-act="dorestore">Replace my data</button>`);
 }
@@ -5060,19 +5076,21 @@ document.addEventListener("click", async e => {
   else if(act==="backup") copyText(JSON.stringify({fieldmind:1, accounts:S.accounts, notes:S.notes, meta:S.meta}), "Backup copied. Paste it into a note or email to yourself.");
   else if(act==="restore") openRestore();
   else if(act==="dorestore"){
-    let d; try{ d=JSON.parse($("#rtext").value); }catch(err){ toast("That isn't a FieldMind backup."); return; }
-    if(!d || !d.accounts){ toast("That isn't a FieldMind backup."); return; }
-    // Checkpoint metadata belongs only to this store and cannot be supplied by a backup.
-    const restored={accounts:d.accounts,notes:d.notes||{},meta:{target:200,...(d.meta||{}),chunks:S.meta.chunks||0},demo:false};
-    delete restored.meta._fieldMigration;
-    try{
-      redactWorkspace(restored);
-      if(Object.keys(restored.notes).some(id=>id.startsWith("a-"))) throw Error("Unresolved note");
-    }catch(e){ toast("The backup could not be restored. Check its accounts and notes."); return; }
-    if(!(await ask("Replace all data?","Everything currently stored is replaced by the backup."))) return;
-    const oldNotes = Object.keys(S.notes);
+    let restored;
+    try{ restored=readBackup($("#rtext").value); }
+    catch(e){ toast("The backup could not be restored. Check its accounts and notes."); return; }
+    const count=Object.keys(restored.accounts).length;
+    if(!(await ask("Replace all data?",`This backup has ${count} business${count===1?"":"es"} and replaces everything currently stored.`))) return;
+    const prev=S, oldNotes=Object.keys(S.notes);
     S=restored;
-    try{ await Store.saveAccounts(); if(Store.mode==="cloud"){ for(const k of oldNotes) if(!S.notes[k]) await Store.deleteNote(k); for(const k of Object.keys(S.notes)) await Store.saveNote(k); } }catch(err){ return; }
+    try{
+      if(Store.mode!=="cloud"){ if(Store.saveLocal()===false) throw Error("Not saved"); }
+      else { await Store.saveAccounts(); for(const k of oldNotes) if(!S.notes[k]) await Store.deleteNote(k); for(const k of Object.keys(S.notes)) await Store.saveNote(k); }
+    }catch(err){
+      // Keep the rep's current records and the pasted backup so they can retry.
+      S=prev; fieldSearchIndex=null; if(Store.mode!=="cloud") Store.saveLocal(true);
+      toast("Restore could not be saved. Your current records are still here."); return;
+    }
     UI.sheet=null; $("#sheet").hidden=true; render(); toast("Backup restored");
   }
   else if(act==="wipe"){
