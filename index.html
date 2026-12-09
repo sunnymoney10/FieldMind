@@ -1490,6 +1490,29 @@ html body .money-amt-in span{font:600 30px/1 var(--dot);color:var(--muted)}
 html body .money-amt-in input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;padding:0!important;font:600 40px/1.1 var(--dot)!important;color:var(--ink);letter-spacing:.02em;-moz-appearance:textfield}
 html body .money-amt-in input::-webkit-outer-spin-button,html body .money-amt-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 html body .money-amt-in input::placeholder{color:var(--muted);opacity:.45}
+/* your lists and exports */
+html body .exp-fmts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+html body .exp-fmts .btn{min-height:44px;border-radius:999px;font:600 15px var(--body);background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+html body .exp-card{background:var(--surface-2);border-radius:var(--r-lg);padding:14px;display:grid;gap:12px}
+html body .exp-h{display:flex;align-items:center;gap:10px}html body .exp-h b{flex:1;font:600 16px var(--body);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .exp-h span{color:var(--muted);font:500 14px var(--body);font-variant-numeric:tabular-nums}
+html body .exp-h .iconbtn{width:36px;height:36px}
+html body.fm-listening .fm-search .mic,html body.fm-listening .kc-mic{color:#FF3D8C!important;border-color:#FF3D8C!important}
+@media (prefers-reduced-motion:no-preference){ html body.fm-listening .fm-search .mic svg,html body.fm-listening .kc-mic svg{animation:fm-listen 1.1s ease-in-out infinite} @keyframes fm-listen{50%{transform:scale(1.18)}} }
+/* search: one pill, themed results */
+html body .fm-search form{align-items:center;min-height:52px;padding-left:16px;border-radius:999px!important;background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:var(--lift-sm)!important}
+html body .fm-search form:focus-within{border-color:var(--line-strong)!important;box-shadow:var(--lift-sm)!important}
+html body .fm-search .fm-s-ic{display:grid;place-items:center;color:var(--muted)}
+html body .fm-search input{border:0!important;box-shadow:none!important;outline:none!important;background:none!important;border-radius:0!important;padding:0 8px!important;min-height:50px!important;color:var(--ink)!important}
+html body .fm-search form button.mic,html body .fm-search form button.x{background:none!important;color:var(--ink)!important;min-height:50px;padding:0 14px}
+html body .fm-search form button.x{color:var(--muted)!important}
+html body .fm-search .fm-cancel{min-height:52px;border-radius:999px;padding:0 16px;background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:var(--lift-sm)}
+html body .fm-sr{margin-top:8px;border-radius:var(--r-lg)!important;background:var(--surface)!important;border:1px solid var(--line);box-shadow:var(--lift-sm)!important}
+html body .fm-sr button:not(.fm-cats button){background:var(--surface)!important;color:var(--ink)!important;border-top:1px solid var(--line)!important;padding:12px 16px}
+html body .fm-sr button span{color:var(--muted)!important}
+html body .fm-sr .h{text-transform:none;letter-spacing:0;font:600 13px var(--body);color:var(--muted)!important;padding:12px 16px 6px}
+html body .fm-sr .fm-cats{padding:0 12px 12px}
+html body .fm-sr .fm-cats button{background:var(--surface-2)!important;color:var(--ink)!important;border:0!important}
 /* RDL-LAYER-END */
 </style>
 <body>
@@ -2494,16 +2517,29 @@ function parseCommand(q){
   return null;
 }
 // Talk instead of typing, where the phone's browser offers speech recognition (free, on the device or the browser's service).
-function speechOK(){ return typeof window!=="undefined" && !!(window.SpeechRecognition||window.webkitSpeechRecognition); }
+// Some phones list it but refuse it inside a Home Screen app; once refused that way, the mic button stays hidden and
+// the keyboard's own mic does the job.
+const SEARCH_PH="Search the map";
+function speechOK(){ try{ if(localStorage.getItem("fieldmind.noSpeech")==="1") return false; }catch(e){} return typeof window!=="undefined" && !!(window.SpeechRecognition||window.webkitSpeechRecognition); }
+let _rec=null;
 function listen(inp, done){
+  if(_rec){ try{ _rec.stop(); }catch(e){} return; } // a second tap stops listening
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return;
-  const r=new SR(); r.lang="en-US"; r.interimResults=true; r.maxAlternatives=1; let last="";
+  const r=new SR(); r.lang=navigator.language||"en-US"; r.continuous=false; r.interimResults=true; r.maxAlternatives=1;
+  let last="", failed=false, quiet=null;
   const ph=v=>{ if(inp) inp.placeholder=v; };
-  ph("Listening…"); if(!inp) toast("Listening… say what happened");
-  r.onresult=e=>{ last=[...e.results].map(x=>x[0].transcript).join(" "); if(inp) inp.value=last; };
-  r.onerror=()=>{ ph("Search, or ask: “my stats today”"); toast("Didn't catch that. You can also use the keyboard's mic."); };
-  r.onend=()=>{ ph("Search, or ask: “my stats today”"); if(last.trim()) done(last.trim()); };
-  try{ r.start(); haptic(8); }catch(e){}
+  const hush=ms=>{ clearTimeout(quiet); quiet=setTimeout(()=>{ try{ r.stop(); }catch(e){} }, ms); }; // stop on a pause; some phones never do
+  const finish=()=>{ clearTimeout(quiet); _rec=null; document.body.classList.remove("fm-listening"); ph(SEARCH_PH); };
+  r.onstart=()=>{ document.body.classList.add("fm-listening"); ph("Listening…"); if(!inp) toast("Listening… say what happened"); hush(8000); };
+  r.onresult=e=>{ last=[...e.results].map(x=>x[0].transcript).join(" ").replace(/\s+/g," "); if(inp) inp.value=last; hush(e.results[e.results.length-1].isFinal?400:1800); };
+  r.onerror=e=>{ failed=true; const k=e?.error;
+    if(k==="service-not-allowed"){ try{ localStorage.setItem("fieldmind.noSpeech","1"); }catch(x){} document.querySelectorAll(".fm-search .mic,.kc-mic").forEach(el=>el.remove()); toast("Voice isn't available in this app on this phone. Use the keyboard's mic instead."); }
+    else if(k==="not-allowed") toast("Allow the microphone for FieldMind in Settings, or use the keyboard's mic.");
+    else if(k==="network") toast("Voice needs a signal here. The keyboard's mic works offline.");
+    else if(k==="no-speech") toast("Didn't hear anything. Tap the mic and talk.");
+    else if(k!=="aborted") toast("Didn't catch that. Try again, or use the keyboard's mic."); };
+  r.onend=()=>{ finish(); if(!failed && last.trim()) done(last.trim()); else if(!failed && inp) inp.focus(); };
+  try{ r.start(); _rec=r; haptic(8); }catch(e){ finish(); toast("Voice didn't start. Try again, or use the keyboard's mic."); }
 }
 function runCommand(q){ const c=parseCommand(q); if(!c) return false; c.run(); return true; }
 function openAnswer(title, html){ openSheet(title, ()=>`<div class="answer">${html}</div>`, `<button class="btn primary" data-act="closesheet">Done</button>`); }
@@ -3306,7 +3342,7 @@ function viewAccounts(){
   const F = [["all","All"],["new","Not visited"],["returning","Returning"],["researched","Briefed"],["enrolled","Enrolled"],["closed","Closed out"]];
   if(counts.mimo && counts.mimo<ids.length) F.push(["mimo","MIMO"]);
   const shownF = F.filter(([k])=>k==="all"||counts[k]>0||UI.filter===k);
-  let html = `<div class="today-h"><div><h1>Stops</h1><p>${ids.length} stop${ids.length===1?"":"s"}</p></div>${UI.q||UI.filter!=="all"?`<button class="round-btn" data-act="stopsreset" aria-label="Back to all stops">${fmIcon("close",20)}</button>`:""}</div><div class="searchbar ios-search">${fmIcon("search",18)}<input class="search" id="q" type="search" placeholder="Search, or an area code like 252" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
+  let html = `<div class="today-h"><div><h1>Stops</h1><p>${ids.length} stop${ids.length===1?"":"s"}</p></div>${UI.q||UI.filter!=="all"?`<button class="round-btn" data-act="stopsreset" aria-label="Back to all stops">${fmIcon("close",20)}</button>`:""}</div><div class="searchbar ios-search">${fmIcon("search",18)}<input class="search" id="q" type="search" placeholder="Search your stops" value="${esc(UI.q)}" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
   const qq=(UI.q||"").trim();
   const meant=qq?askedMeaning(qq):null; if(meant?.length) html += meaningHtml(meant);
   const cmd=qq&&!meant?.length?parseCommand(qq):null; if(cmd) html+=`<button class="map-search-row cmd" data-act="runcmd">${fmIcon("insight",20)}<span><b>${esc(cmd.label)}</b><small>Tap or press Search</small></span></button>`;
@@ -3418,6 +3454,7 @@ function viewInsightsBase(quality=""){
   <div class="igroup">
     ${irow("import","doc","Import a list",nStops?`${nStops} stop${nStops===1?"":"s"}`:"")}
     ${irow("dirpaste","copy","Paste a directory")}
+    ${irow("yourlists","layers","Your lists",(n=>n?`${n}`:"")(savedLists().length))}
     ${nStops?irow("cleanup","close","Clean up",unk?`${unk} unknocked`:""):""}
     ${(n=>n?irow("fixsource","info","Missing source",`${n} stop${n===1?"":"s"}`):"")(unsourcedStops().length)}
   </div>
@@ -5312,22 +5349,136 @@ function workdaysCSV(month){
   return lines.join("\n");
 }
 // The list you filtered (type, ZIPs, local only, more AC units, hours) as a spreadsheet. Public listing data only.
-function bizListCsv(list){
-  const head=["Name","Address","City","ZIP","Phone","Website","Email","Type","Locally run","More AC units","Posted hours","On my list","Latitude","Longitude"];
-  const rows=list.map(i=>[i.name,i.addr,i.city,i.zip,i.phone,i.website,i.email,i.cat?.label||i.type,isLocallyRun(i)?"Yes":"",energyHeavy(i.tags)?"Yes":"",i.hours?.value||"",i.onList?"Yes":"",i.ll?.[0]?.toFixed?.(5),i.ll?.[1]?.toFixed?.(5)]);
-  return [head,...rows].map(r=>r.map(csvCell).join(",")).join("\n");
+// ---- Your lists: save them and take them with you (CSV, Excel, PDF) ----
+// Only what you built leaves FieldMind: lists from public business searches, and stops you added yourself.
+// An imported approved or MIMO list never exports, and no export says whether a business is on one.
+// Every cell passes one last guard: a long run of digits (the shape of an account, premise or meter number)
+// is blanked anywhere but the phone column, and a cell naming a utility identifier is dropped.
+const LIST_COLS=[["name","Name"],["addr","Address"],["city","City"],["zip","ZIP"],["phone","Phone"],["website","Website"],["email","Email"],["type","Type"],["local","Locally run"],["ac","More AC units"],["hours","Posted hours"],["lat","Latitude"],["lon","Longitude"]];
+const STOP_COLS=[["name","Name"],["addr","Address"],["city","City"],["zip","ZIP"],["phone","Public phone"],["website","Website"],["type","Type"],["status","Status"],["last","Last visit"],["outcome","Outcome"],["back","Come back"]];
+function ownStop(id){ const a=S.accounts[id]; return !!a && (a.origin==="rep"||a.list==="rep") && a.origin!=="list" && a.list!=="approved" && a.list!=="mimo"; }
+function ownStopIds(ids=Object.keys(S.accounts)){ return ids.filter(ownStop); }
+const EXPORT_BLOCK=/\b(premise|account\s*(no|num|number|#)|meter|esiid|itron|mimo|kwh|tariff)\b/i;
+function exportCell(v,k){
+  const s=String(v??"").replace(/\s+/g," ").trim(); if(!s) return "";
+  if(k!=="phone" && k!=="lat" && k!=="lon" && k!=="website" && /\d{8,}/.test(s.replace(/[\s().-]/g,""))) return "";
+  if(EXPORT_BLOCK.test(s)) return "";
+  return s;
 }
+function exportTable(cols, rows){ return [cols.map(c=>c[1]), ...rows.map(r=>cols.map(([k])=>exportCell(r[k],k)))]; }
+// A public business from a search, as a list row. Only public listing fields are kept.
+const yesIf=f=>{ try{ return f()?"Yes":""; }catch(e){ return ""; } };
+function bizExportRow(i){ return {name:i.name, addr:i.addr, city:i.city, zip:i.zip, phone:i.phone, website:i.website, email:i.email, type:i.cat?.label||i.type,
+  local:i.local!=null?i.local:(yesIf(()=>isLocallyRun(i))), ac:i.ac!=null?i.ac:(yesIf(()=>energyHeavy(i.tags||{}))), hours:typeof i.hours==="string"?i.hours:(i.hours?.value||""),
+  lat:i.ll?.[0]?.toFixed?.(5)||i.lat||"", lon:i.ll?.[1]?.toFixed?.(5)||i.lon||""}; }
+function stopExportRow(id){ const a=S.accounts[id], n=S.notes[id]||{}, v=lastVisit(id);
+  return {name:a.name, addr:a.addr, city:a.city, zip:a.zip, phone:a.publicContact!==false?a.phone:"", website:a.website||"", type:a.bizType||"",
+    status:accountStatus(id).t, last:v?todayStr(new Date(v.at)):"", outcome:v?OUTCOMES[v.result]?.label||"":"", back:n.ret?.date||""}; }
+function bizListCsv(list){ return tableCsv(exportTable(LIST_COLS, list.map(bizExportRow))); }
+function stopsCsv(ids){ return tableCsv(exportTable(STOP_COLS, ownStopIds(ids).map(stopExportRow))); }
+function tableCsv(t){ return t.map(r=>r.map(csvCell).join(",")).join("\n"); }
+
+// Excel: a real .xlsx (a zip of a few XML files), built here so it works with no signal.
+const _crcT=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=_crcT[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){
+  const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+  const u16=n=>[n&255,(n>>>8)&255], u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  for(const f of files){ const name=enc.encode(f.name), data=typeof f.data==="string"?enc.encode(f.data):f.data, crc=crc32(data);
+    const common=[...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(33),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)];
+    const loc=new Uint8Array([...u32(0x04034b50),...common]); parts.push(loc,name,data);
+    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...common,...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),name);
+    off+=loc.length+name.length+data.length; }
+  const cenLen=cen.reduce((s,b)=>s+b.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cenLen),...u32(off),...u16(0)]);
+  const all=[...parts,...cen,end], out=new Uint8Array(all.reduce((s,b)=>s+b.length,0)); let p=0; for(const b of all){ out.set(b,p); p+=b.length; } return out;
+}
+function xlsxBytes(sheet, t){
+  const x=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', R='xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', PR="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const rows=t.map((r,i)=>`<row r="${i+1}">${r.map(v=>`<c t="inlineStr"${i?"":' s="1"'}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join("")}</row>`).join("");
+  const widths=t[0].map((_,c)=>Math.min(48,Math.max(8,...t.slice(0,300).map(r=>String(r[c]||"").length+2))));
+  return zipStore([
+    {name:"[Content_Types].xml", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+    {name:"_rels/.rels", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${PR}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:"xl/workbook.xml", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${NS} ${R}><sheets><sheet name="${x(String(sheet).replace(/[\\/?*[\]:]/g," ").slice(0,31)||"List")}" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name:"xl/_rels/workbook.xml.rels", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${PR}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${PR}/styles" Target="styles.xml"/></Relationships>`},
+    {name:"xl/styles.xml", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ${NS}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`},
+    {name:"xl/worksheets/sheet1.xml", data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData></worksheet>`}
+  ]);
+}
+
+// PDF: a real file, letter landscape, one table across as many pages as it takes. Built here, no print dialog.
+function pdfBytes(title, t){
+  const W=792, H=612, M=36, FS=8, LH=12, CW=FS*0.5;
+  const asc=s=>String(s).normalize("NFKD").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—·]/g,"-").replace(/[^\x20-\x7E]/g,"");
+  const lit=s=>"("+asc(s).replace(/[\\()]/g,"\\$&")+")";
+  const keep=t[0].map((_,c)=>t.slice(1).some(r=>r[c]));            // drop columns nobody filled
+  const cols=t[0].map((_,c)=>c).filter(c=>keep[c] || c===0);
+  const want=cols.map(c=>Math.min(c===0?34:28, Math.max(String(t[0][c]).length, ...t.slice(1,400).map(r=>String(r[c]||"").length))));
+  const scale=(W-2*M)/(want.reduce((s,w)=>s+w,0)*CW+cols.length*8), widths=want.map(w=>(w*CW+8)*Math.min(1,scale));
+  const fit=(s,w)=>{ s=asc(s); const n=Math.floor((w-6)/CW); return s.length>n?s.slice(0,Math.max(1,n-1))+"~":s; };
+  const per=Math.floor((H-2*M-40)/LH), body=t.slice(1), pages=[];
+  for(let p=0;p===0||p*per<body.length;p++) pages.push(body.slice(p*per,(p+1)*per));
+  const streams=pages.map((rows,p)=>{ let s=`BT /F2 13 Tf 1 0 0 1 ${M} ${H-M-6} Tm ${lit(title)} Tj ET\n`;
+    s+=`BT /F1 8 Tf 0.4 g 1 0 0 1 ${M} ${H-M-20} Tm ${lit(`FieldMind · ${todayStr()} · ${body.length} row${body.length===1?"":"s"} · page ${p+1} of ${pages.length}`)} Tj ET 0 g\n`;
+    const line=(r,y,f)=>{ let x=M; cols.forEach((c,i)=>{ s+=`BT /${f} ${FS} Tf 1 0 0 1 ${x.toFixed(1)} ${y} Tm ${lit(fit(r[c]||"",widths[i]))} Tj ET\n`; x+=widths[i]; }); };
+    let y=H-M-40; line(t[0],y,"F2"); s+=`0.75 G 0.5 w ${M} ${y-4} m ${W-M} ${y-4} l S\n`;
+    rows.forEach(r=>{ y-=LH; line(r,y,"F1"); }); return s; });
+  const objs=[]; const add=o=>{ objs.push(o); return objs.length; };
+  add("<< /Type /Catalog /Pages 2 0 R >>"); add(""); add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"); add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const kids=streams.map(s=>{ const c=add(`<< /Length ${s.length} >>\nstream\n${s}endstream`); return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${c} 0 R >>`); });
+  objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`;
+  let out="%PDF-1.4\n"; const offs=[];
+  objs.forEach((o,i)=>{ offs.push(out.length); out+=`${i+1} 0 obj\n${o}\nendobj\n`; });
+  const x=out.length; out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+  return new TextEncoder().encode(out);
+}
+
+// Hand a file over: on a phone, the share sheet (Save to Files, Mail, AirDrop); elsewhere, a download.
+function saveFile(name, data, type){
+  const blob=new Blob([data],{type});
+  try{ const f=new File([blob],name,{type}); if(window.matchMedia?.("(pointer:coarse)")?.matches && navigator.canShare?.({files:[f]})){ navigator.share({files:[f], title:name}).catch(()=>{}); return; } }catch(e){}
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Saved "+name); }catch(e){ toast("Couldn't save the file on this device"); }
+}
+const EXPORT_FMT={csv:["CSV","text/csv"], xlsx:["Excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], pdf:["PDF","application/pdf"]};
+function exportAs(fmt, title, t){
+  if(t.length<2){ toast("Nothing to export yet"); return; }
+  const slug=String(title).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"list", name=`fieldmind-${slug}-${todayStr()}.${fmt}`;
+  saveFile(name, fmt==="csv"?tableCsv(t):fmt==="xlsx"?xlsxBytes(title,t):pdfBytes(title,t), EXPORT_FMT[fmt][1]);
+}
+const fmtBtns=(attrs)=>`<div class="exp-fmts">${Object.entries(EXPORT_FMT).map(([k,[l]])=>`<button class="btn" data-act="expfmt" data-fmt="${k}" ${attrs}>${l}</button>`).join("")}</div>`;
+
+// Saved lists keep public listing fields only, the same columns an export carries.
+function savedLists(){ return S.meta.lists||[]; }
+async function saveBizList(name, items){
+  const l={id:"l"+Date.now().toString(36), name:String(name||"My list").slice(0,60), at:new Date().toISOString(), items:items.slice(0,2000).map(bizExportRow)};
+  S.meta.lists=[l, ...savedLists()].slice(0,50); try{ await Store.saveMeta(); }catch(e){} return l;
+}
+function listTable(l){ return exportTable(LIST_COLS, l.items); }
 function exportBizList(){
   const B=UI.biz; if(!B?.items) return; const list=bizFiltered(); if(!list.length) return;
-  const slug=String(UI.mapArea?.name||B.pq?.whatRaw||"list").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"list";
-  downloadText(`fieldmind-${slug}-${todayStr()}.csv`, bizListCsv(list), `Copied ${list.length} rows. Paste into a spreadsheet.`);
+  const def=String(UI.mapArea?.name&&B.pq?.whatRaw?`${B.pq.whatRaw} in ${UI.mapArea.name}`:UI.mapArea?.name||B.pq?.whatRaw||"My list").replace(/^[a-z]/,c=>c.toUpperCase()).slice(0,60);
+  UI.expList={items:list, name:def, saved:null};
+  openSheet("Save or export", ()=>{ const E=UI.expList; return `<div class="stack">
+    <div class="field"><label for="expName">List name</label><input id="expName" type="text" value="${esc(E.name)}" maxlength="60" autocomplete="off"></div>
+    <p class="small muted" style="margin:0">${E.items.length} business${E.items.length===1?"":"es"} with the filters you set. Public listing details only.</p>
+    ${E.saved?`<p class="small" style="margin:0">${fmIcon("check",14)} Saved to Your lists</p>`:`<button class="btn block" data-act="explsave">${fmIcon("layers",16)} Save list</button>`}
+    <div class="lab">Export</div>${fmtBtns('data-src="biz"')}</div>`; }, "");
 }
-// Your own stops (whatever Stops is showing) as a spreadsheet: names, addresses, public phone, where each stands.
-function stopsCsv(ids){
-  const head=["Name","Address","City","ZIP","Public phone","Status","Last visit","Outcome","Come back"];
-  const rows=ids.map(id=>{ const a=S.accounts[id], n=S.notes[id]||{}, v=lastVisit(id);
-    return [a.name,a.addr,a.city,a.zip,a.publicContact!==false?a.phone:"",accountStatus(id).t,v?todayStr(new Date(v.at)):"",v?OUTCOMES[v.result]?.label||v.result:"",n.ret?.date||""]; });
-  return [head,...rows].map(r=>r.map(csvCell).join(",")).join("\n");
+function openYourLists(){
+  openSheet("Your lists", ()=>{ const own=ownStopIds(), ls=savedLists();
+    return `<div class="stack">
+    <div class="exp-card"><div class="exp-h"><b>Stops you added</b><span>${own.length}</span></div>${own.length?fmtBtns('data-src="stops"'):`<p class="small muted" style="margin:0">Stops you add from the map or a search show up here.</p>`}</div>
+    ${ls.map(l=>`<div class="exp-card"><div class="exp-h"><b>${esc(l.name)}</b><span>${l.items.length} · ${esc(new Date(l.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</span><button class="iconbtn" data-act="expldel" data-l="${esc(l.id)}" aria-label="Delete ${esc(l.name)}">${fmIcon("close",16)}</button></div>${fmtBtns(`data-src="list" data-l="${esc(l.id)}"`)}</div>`).join("")}
+    ${ls.length?"":`<p class="small muted" style="margin:0">Search businesses on the map, set your filters, then Save list.</p>`}
+    <p class="small muted" style="margin:0">Imported approved and MIMO lists stay in FieldMind and never export. Nothing you export says which businesses are on them.</p></div>`; }, "");
+}
+function expFmt(b){
+  const fmt=b.dataset.fmt, src=b.dataset.src;
+  if(src==="biz"){ const E=UI.expList; if(!E) return; const n=document.getElementById("expName")?.value.trim()||E.name; E.name=n; return exportAs(fmt, n, exportTable(LIST_COLS, E.items.map(bizExportRow))); }
+  if(src==="stops") return exportAs(fmt, "My stops", exportTable(STOP_COLS, ownStopIds().map(stopExportRow)));
+  const l=savedLists().find(x=>x.id===b.dataset.l); if(l) exportAs(fmt, l.name, listTable(l));
 }
 function shownStopIds(){ const now=new Date(); return availabilityIds(Object.keys(S.accounts).filter(id=>!UI.areaCode||areaCodeOf(id)===UI.areaCode), UI.availabilityFilter||"all", now); }
 async function downloadText(name, text, fallbackMsg){
@@ -5406,8 +5557,11 @@ document.addEventListener("click", async e => {
   else if(act==="cleanup") openCleanup();
   else if(act==="cleanupzip") cleanupZip(b.dataset.v);
   else if(act==="stopsmore") openSheet("More", ()=>{ const now=new Date(), today=todayStr(now), need=routeHoursResearch(availabilityIds(activeRouteIds(today),UI.availabilityFilter||"all",now),today,now).length;
-      return `<div class="choice-list"><button class="choice" data-mode="list">${fmIcon("calendar",22)}<b>Plan a day by hours</b><span>Pick a date; stops ranked by when they're open</span></button><button class="choice" data-act="prep">${fmIcon("layers",22)}<b>Prepare territory</b><span>Set stops aside before a route</span></button><button class="choice" data-act="centers">${fmIcon("building",22)}<b>Shopping centers</b><span>Find the centers on your list</span></button><button class="choice" data-act="pockets">${fmIcon("layers",22)}<b>Pockets and areas</b><span>${(S.meta.territories||[]).length?`${(S.meta.territories||[]).filter(t=>areaKindOf(t)!=="work").length} pockets · ${(S.meta.territories||[]).length} areas`:"Draw an area on the map, then mark it"}</span></button><button class="choice" data-act="exportstops">${fmIcon("doc",22)}<b>Export these stops</b><span>${shownStopIds().length} as a spreadsheet (CSV)</span></button>${need?`<button class="choice" data-act="reqhours">${fmIcon("clock",22)}<b>Copy hours research request</b><span>${need} stop${need===1?"":"s"} without known hours</span></button>`:""}</div>`; }, "");
-  else if(act==="exportstops"){ const ids=shownStopIds(); downloadText(`fieldmind-stops-${todayStr()}.csv`, stopsCsv(ids), `Copied ${ids.length} rows.`); }
+      return `<div class="choice-list"><button class="choice" data-mode="list">${fmIcon("calendar",22)}<b>Plan a day by hours</b><span>Pick a date; stops ranked by when they're open</span></button><button class="choice" data-act="prep">${fmIcon("layers",22)}<b>Prepare territory</b><span>Set stops aside before a route</span></button><button class="choice" data-act="centers">${fmIcon("building",22)}<b>Shopping centers</b><span>Find the centers on your list</span></button><button class="choice" data-act="pockets">${fmIcon("layers",22)}<b>Pockets and areas</b><span>${(S.meta.territories||[]).length?`${(S.meta.territories||[]).filter(t=>areaKindOf(t)!=="work").length} pockets · ${(S.meta.territories||[]).length} areas`:"Draw an area on the map, then mark it"}</span></button><button class="choice" data-act="yourlists">${fmIcon("doc",22)}<b>Your lists and exports</b><span>CSV, Excel or PDF · only lists you built</span></button>${need?`<button class="choice" data-act="reqhours">${fmIcon("clock",22)}<b>Copy hours research request</b><span>${need} stop${need===1?"":"s"} without known hours</span></button>`:""}</div>`; }, "");
+  else if(act==="yourlists"||act==="exportstops"){ dismissSheet(); setTimeout(openYourLists,60); }
+  else if(act==="expfmt") expFmt(b);
+  else if(act==="explsave"){ const E=UI.expList; if(E){ E.name=document.getElementById("expName")?.value.trim()||E.name; saveBizList(E.name,E.items).then(l=>{ E.saved=l.id; UI.sheet?.refresh?.(); toast(`Saved “${l.name}” to Your lists`); }); } }
+  else if(act==="expldel"){ const l=savedLists().find(x=>x.id===b.dataset.l); if(l){ S.meta.lists=savedLists().filter(x=>x!==l); Store.saveMeta().catch(()=>{}); UI.sheet?.refresh?.(); toast(`Deleted “${l.name}”`, {label:"Undo", fn:()=>{ S.meta.lists=[l,...savedLists()]; Store.saveMeta().catch(()=>{}); UI.sheet?.refresh?.(); }}); } }
   else if(act==="areakind") saveAreaKind(id, b.dataset.v);
   else if(act==="areasave") saveAreaKind(id);
   else if(act==="pockets"){ dismissSheet(); setTab("route"); UI.mapPanel="areas"; setTimeout(()=>{ try{ buildOverlays(); }catch(e){} },300); }
@@ -6759,7 +6913,7 @@ function buildOverlays(){
   const sf=UI.mapStatusFilter||"all", open=UI.availabilityFilter==="open";
   const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const qf=(attr,on,label,dot)=>`<button class="fm-chip${on?" on":""}" ${attr} aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
-  const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="Search a business or address">${ic(FMI.search,18)}<span>Search a business or address</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic(FMI.add,22)}</button></div>
+  const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="${SEARCH_PH}">${ic(FMI.search,18)}<span>${SEARCH_PH}</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic(FMI.add,22)}</button></div>
     <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${UI.areaCode?qf('data-acx="1"',true,UI.areaCode+" ✕"):""}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}</div>
     ${UI.knockMenu?`<div class="fm-qf fm-ka" role="group" aria-label="Last knock">${KNOCK_AGES.map(([k,t])=>qf(`data-ka="${k}"`,(UI.knockAge||"")===k,t)).join("")}</div>`:""}`, "fm-head");
   head.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
@@ -7011,7 +7165,7 @@ function localMatches(q, max=5){
 }
 function buildSearch(host){
   const box=document.createElement("div"); box.className="fm-search"; box.hidden=!UI.mapSearchOpen;
-  box.innerHTML=`<form role="search"><input type="search" enterkeyhint="search" placeholder="Search, or ask: “my stats today”" aria-label="Search an address, business or ZIPs, or ask FieldMind" autocomplete="off"><button type="button" class="x" hidden aria-label="Clear search">✕</button>${speechOK()?`<button type="button" class="mic" aria-label="Talk instead of typing">${fmIcon("mic",18)}</button>`:""}</form><button type="button" class="fm-cancel">Cancel</button><div class="fm-sr" hidden></div>`;
+  box.innerHTML=`<form role="search"><span class="fm-s-ic" aria-hidden="true">${fmIcon("search",18)}</span><input type="search" enterkeyhint="search" placeholder="${SEARCH_PH}" aria-label="Search an address, business or ZIPs, or ask FieldMind" autocomplete="off"><button type="button" class="x" hidden aria-label="Clear search">✕</button>${speechOK()?`<button type="button" class="mic" aria-label="Talk instead of typing">${fmIcon("mic",18)}</button>`:""}</form><button type="button" class="fm-cancel">Cancel</button><div class="fm-sr" hidden></div>`;
   L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
   host.appendChild(box);
   const inp=box.querySelector("input"), sr=box.querySelector(".fm-sr"), x=box.querySelector(".x");
@@ -7019,7 +7173,7 @@ function buildSearch(host){
   const stopRow=id=>{ const a=S.accounts[id]; return `<button type="button" data-stop="${esc(id)}"><b>${esc(a.name||"(no name)")}</b><span>${esc([a.addr,a.city].filter(Boolean).join(", "))}${geoOf(id)?"":" · no map location yet"}</span></button>`; };
   const zipChips=()=>{ const zs=knownZips(), cur=parseZips(inp.value).length?parseZips(inp.value):(/^\d{5}$/.test(inp.value.trim())?[inp.value.trim()]:[]); if(!zs.length) return "";
     return `<div class="h">Your ZIPs <small>tap to add, then search</small></div><div class="fm-cats">${zs.map(z=>`<button type="button" data-zipadd="${z.zip}" aria-pressed="${cur.includes(z.zip)}" class="${cur.includes(z.zip)?"on":""}">${z.zip}${z.stops?` <small>${z.stops}</small>`:""}</button>`).join("")}</div>`; };
-  const chips=()=>zipChips()+`<div class="h">Find businesses here</div><div class="fm-cats">${["Local businesses",...BIZ_CATS.slice(0,8).map(c=>c.label)].map(l=>`<button type="button" data-cat="${esc(l)}">${esc(l)}</button>`).join("")}</div><div class="fm-tip">Try “small business in Raleigh”, “restaurants open now”, “27601” or “Wake County”.</div>`;
+  const chips=()=>zipChips()+`<div class="h">Find businesses here</div><div class="fm-cats">${["Local businesses",...BIZ_CATS.slice(0,8).map(c=>c.label)].map(l=>`<button type="button" data-cat="${esc(l)}">${esc(l)}</button>`).join("")}</div>`;
   const suggest=()=>{
     const q=inp.value.trim(); x.hidden=!q; if(!q){ show(chips()); return; }
     const m=localMatches(q), pq=parseMapQuery(q);
