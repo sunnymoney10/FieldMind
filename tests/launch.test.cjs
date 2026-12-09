@@ -5,6 +5,6 @@ test('the opening screen shows the brain and beacon, then leaves once stops load
   assert.match(html,/the brains of the operation/);
   assert.match(html,/Store\.init\(\)\.catch\(\(\)=>\{\}\)\.finally\(\(\)=>window\.fmLaunchDone\?\.\(\)\)/);
   assert.match(html,/setTimeout\(window\.fmLaunchDone,3500\)/);
-  assert.match(html,/prefers-reduced-motion:reduce\)\{ #fmLaunch/);
+  assert.match(html,/prefers-reduced-motion:reduce\)\{ #fmLaunch .fl-glow/);
   assert.doesNotMatch(html.match(/<div id="fmLaunch"[\s\S]*?<\/script>/)[0],/meta|instagram|threads/i);
 });
