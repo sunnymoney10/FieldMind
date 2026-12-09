@@ -21,7 +21,7 @@ First real day: it tracked mileage, dispositions and stats, and held the stops. 
 ### Voice: good / better / best / out of reach
 - **Good (zero cost):** the phone's own dictation into Ask, which already parses commands. Works today if the rep taps the mic on the keyboard.
 - **Better (zero cost):** a mic button on Ask using the browser's speech recognition where the phone supports it, with outcome phrases ("nobody's here", "usually here at 3") mapped to the card.
-- **Best:** "Hey Siri, tell FieldMind…" through an iOS Shortcut that opens the app with the phrase (free; the rep sets it up once).
+- **Best:** "Hey Siri, tell FieldMind…" through an iOS Shortcut that opens the app with the phrase (free; the rep sets it up once). **Built December 9:** `?say=` link, setup steps in Settings → Hey Siri. Limit: Shortcuts opens Safari, whose data is separate from the Home Screen icon on iPhone until sync is on.
 - **Out of reach at zero cost:** always-listening wake word, and a true Home Screen widget. Both need a native app (App Store developer account, $99/yr) or a paid voice service.
 
 ## Paid by the hour: value without micromanaging
