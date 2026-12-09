@@ -16,7 +16,7 @@ test('list updates survive reload and a failed local save can be retried',async(
     await page.waitForFunction(()=>Store.mode==='local');
     async function choose(rows,name){
       await page.locator('[data-tab="more"]').click();
-      await page.getByRole('button',{name:'Import A list file',exact:true}).click();
+      await page.getByRole('button',{name:/^Import a list/}).click();
       await page.locator('#file').setInputFiles({
         name,mimeType:'text/csv',buffer:Buffer.from(rows.map(r=>r.join(',')).join('\n'))
       });
@@ -40,7 +40,7 @@ test('list updates survive reload and a failed local save can be retried',async(
     await page.waitForFunction(()=>Store.mode==='local' && !S.demo);
     // Stops are keyed by name + address: the former and the new tenant are separate stops at one address,
     // and the do-not-contact hold at that address carries to the new tenant.
-    await page.locator('[data-mode="list"]').click();
+    await page.locator('nav [data-tab="stops"]').click(); await page.locator('[data-act="stopsmore"]').click(); await page.locator('[data-mode="list"]').click(); // Plan a day lives under Stops → More
     const rows=page.locator('#view [data-open]');
     assert.equal(await rows.count(),2);
     for(const t of await rows.allTextContents()) assert.match(t,/Don't contact/); // textContent: off-screen rows skip layout (content-visibility)

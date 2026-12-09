@@ -51,7 +51,7 @@ test('tap a stop: card, one question, a smart return time, then the next stop',a
     assert.equal(n.visits.length,1); assert.equal(n.visits[0].result,'dm_absent'); assert.equal(n.visits[0].sub,'nobody');
     assert.equal(n.ret?.date,tomorrow,'explicit follow-up is planned'); assert.equal(n.ret?.time,'10:30');
     assert.ok(!('lat' in n.visits[0]) && !('lng' in n.visits[0]),'no location is stored on the visit');
-    assert.match(await p.locator('.kc-next').textContent(),/Sample Deli/,'next stop offered');
+    assert.match(await p.locator('.kc-nexts').textContent(),/Next door.*Sample Deli/,'next door offered');
     // Undo puts everything back.
     await p.getByRole('button',{name:'Undo'}).click();
     await p.waitForFunction(()=>S.notes.a.visits.length===0 && !S.notes.a.ret);

@@ -68,7 +68,7 @@ test('center membership requires evidence, survives retry, and can be corrected 
       for(const id of ['a','b','c']) S.accounts[id]={id,name:'Synthetic '+id,addr:'12 Example Plaza',list:'rep',pin:{lat:35,lon:-78}};
       S.accounts.b.suppressed=true;openAccount('a');
     });
-    await button('Record shopping-center membership').click();
+    await button('In a shopping center?').click();
     await p.locator('#centerPick').selectOption('new');
     await p.getByLabel('Center name').fill('Synthetic Plaza');
     await p.getByLabel('Center location').fill('12 Example Plaza, Sampleville');
@@ -84,7 +84,7 @@ test('center membership requires evidence, survives retry, and can be corrected 
     await p.waitForFunction(()=>currentCenter('a'));
     const key=await p.evaluate(()=>currentCenter('a').centerId);
     await p.evaluate(()=>openAccount('b'));
-    await button('Record shopping-center membership').click();
+    await button('In a shopping center?').click();
     await p.locator('#centerPick').selectOption(key);
     await p.locator('#basisPick').selectOption('sign');
     await p.getByLabel('Evidence or reason for correction').fill('Synthetic tenant sign');
@@ -92,8 +92,8 @@ test('center membership requires evidence, survives retry, and can be corrected 
     await p.waitForFunction(()=>currentCenter('b'));
     await p.reload();await p.waitForFunction(()=>currentCenter('b'));
     assert.deepEqual(await p.evaluate(()=>[...centerDirectory().values()][0].tenants),['a','b']);
-    await p.evaluate(()=>{UI.sheet=null;document.querySelector('#sheet').hidden=true;UI.routeMode='list';setTab('route');});
-    await button('Shopping centers').click();
+    await p.evaluate(()=>{UI.sheet=null;document.querySelector('#sheet').hidden=true;setTab('stops');});
+    await p.locator('[data-act="stopsmore"]').click(); await p.locator('#sheet [data-act="centers"]').click(); // under Stops → More
     await p.locator('[data-act="showcenter"]').click();
     assert.equal(await p.locator('#sheetBody [data-open]').count(),2);
     await p.locator('#sheetBody [data-open="b"]').click();
