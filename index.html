@@ -1933,9 +1933,31 @@ const HOWTO=[
 ];
 function howTo(q){ const t=norm(q); if(!/\bhow\b|\bwhere\b|\bcan i\b|\bhelp\b|\bshow me how\b/.test(t)) return null; return HOWTO.filter(h=>h.k.test(t)).slice(0,2); }
 // Recognize a command. Returns {label, run} without doing anything, so Search can preview it.
+// The stop you're at: the open card, else the stop within about 200 ft of you.
+function hereStop(){ if(KC.mode==="stop" && KC.id && S.accounts[KC.id]) return KC.id; return _gpsLast ? nearestStop(_gpsLast) : null; }
+// Spoken at the door: "nobody's here", "no decision maker, the manager says they're usually here at 3", "not interested".
+function doorPhrase(raw, t){
+  const absent=/\b(nobody|no one|noone)( s| is)? (here|there|around|in)\b|\bno (dm|decision ?maker|owner)\b|\b(dm|decision ?maker|owner)( is| s)? (not|isn t|isnt) (here|in|there)\b|\bdm unavailable\b/.test(t);
+  const notInt=/^(they re |they are |theyre |he s |she s )?not interested\b/.test(t);
+  if(!absent && !notInt) return null;
+  const m=raw.match(/(?:usually|normally|typically|always)?\s*(?:here|in|there|back|comes? in|gets? in)\s+(?:at|around|by|after)\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?|noon)/i) || raw.match(/(?:try|come back|stop back)\s+(?:at|around|after)\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?)/i);
+  const best=m?parseBestTime(m[1]):"";
+  const sub=notInt?"no_reason":/manager/.test(t)?"manager":/employee|staff|cashier|clerk/.test(t)?"employee":/closed/.test(t)?"closed_hours":/nobody|no one|noone/.test(t)?"nobody":"unknown";
+  return {result:notInt?"not_interested":"dm_absent", sub, best, note:best||/manager|employee|staff|said|says/.test(t)?raw.trim():""};
+}
+async function logDoorPhrase(id, dp){
+  KC.mode="stop"; KC.id=id; KC.step=dp.result; KC.d={when:"none", again:"none", sub:SUBS[dp.result]?.opts?.[dp.sub]?dp.sub:"", notes:dp.note};
+  const before=(S.notes[id]?.visits||[]).length;
+  await kcSave();
+  if((S.notes[id]?.visits||[]).length===before) return; // not saved: keep nothing from it
+  if(dp.best){ const n=note(id); n.dm={...(n.dm||{}), best:"Usually here "+displayClock(dp.best)}; try{ await Store.saveNote(id); }catch(e){} if(KC.id===id) kcRender(); }
+}
 function parseCommand(q){
   const raw=String(q||"").trim(), t=norm(raw).replace(/^(hey|ok|okay|please|fieldmind|can you|could you|i want to|i wanna|i need to|let me)\s+/g,"").trim(); if(!t) return null;
   const zips=raw.match(/\b\d{5}\b/g)||[];
+  { const dp=doorPhrase(raw, t); if(dp){ const id=hereStop();
+      if(id) return {label:`${nice(S.accounts[id].name)}: ${dp.result==="not_interested"?"Not interested":"DM unavailable"}${dp.best?` · usually here ${displayClock(dp.best)}, no follow-up`:""}`, run:()=>logDoorPhrase(id, dp)};
+      return {label:"Open the stop first, or get within 200 ft, then say it again", run:()=>toast("Tap the stop's pin, then say it again.")}; } }
   if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the road)$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
   if(/^(i m |im |i am |start |switch to )?(here|in the field|field|knocking|at the door)$/.test(t)) return {label:"Switch the tracker to Field", run:()=>switchActivity("field").then(()=>toast("In the field"))};
   if(/^(i m |im |i am |start |taking |on )?(a )?(break|lunch)$/.test(t)) return {label:"Start a Break", run:()=>switchActivity("break").then(()=>toast("On break"))};
