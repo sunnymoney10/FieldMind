@@ -456,6 +456,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .today-seg{margin:0 0 14px;overflow-x:auto;white-space:nowrap}.today-seg button{flex:1 0 auto}
 .re-skip{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface-2)}.re-skip span{font-size:15px}
 @media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
+.kc-mic{float:right;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-transform:none;letter-spacing:0;margin-top:-6px}
 .kc-q2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 .kc-out{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .kc-o{min-height:82px;border:0;border-radius:18px;background:var(--ob);color:var(--oc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font:700 14px/1.15 var(--body);cursor:pointer;padding:8px 4px;text-align:center;transition:transform .12s ease}
@@ -1945,6 +1946,13 @@ function doorPhrase(raw, t){
   const sub=notInt?"no_reason":/manager/.test(t)?"manager":/employee|staff|cashier|clerk/.test(t)?"employee":/closed/.test(t)?"closed_hours":/nobody|no one|noone/.test(t)?"nobody":"unknown";
   return {result:notInt?"not_interested":"dm_absent", sub, best, note:best||/manager|employee|staff|said|says/.test(t)?raw.trim():""};
 }
+// Said on the card: a door phrase logs it; "call one in" or "they enrolled" opens the enrollment step; anything else is shown back.
+function cardHeard(said){
+  const c=parseCommand(said);
+  if(c && (doorPhrase(said, norm(said)) || enrollPhrase(norm(said)))) return c.run();
+  toast(`Heard “${said}”. Tap the outcome instead.`);
+}
+function enrollPhrase(t){ return /\b(call (one|it|this one|them) in|they (enrolled|signed|re in|are in)|sign(ed)? (them|it) up|enroll(ed)? (them|it)|it s an enrollment)\b/.test(t); }
 async function logDoorPhrase(id, dp){
   KC.mode="stop"; KC.id=id; KC.step=dp.result; KC.d={when:"none", again:"none", sub:SUBS[dp.result]?.opts?.[dp.sub]?dp.sub:"", notes:dp.note};
   const before=(S.notes[id]?.visits||[]).length;
@@ -1958,6 +1966,7 @@ function parseCommand(q){
   { const dp=doorPhrase(raw, t); if(dp){ const id=hereStop();
       if(id) return {label:`${nice(S.accounts[id].name)}: ${dp.result==="not_interested"?"Not interested":"DM unavailable"}${dp.best?` · usually here ${displayClock(dp.best)}, no follow-up`:""}`, run:()=>logDoorPhrase(id, dp)};
       return {label:"Open the stop first, or get within 200 ft, then say it again", run:()=>toast("Tap the stop's pin, then say it again.")}; } }
+  if(enrollPhrase(t)){ const id=hereStop(); if(id) return {label:`Enroll ${nice(S.accounts[id].name)}`, run:()=>kcStart(id,"optin")}; }
   if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the road)$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
   if(/^(i m |im |i am |start |switch to )?(here|in the field|field|knocking|at the door)$/.test(t)) return {label:"Switch the tracker to Field", run:()=>switchActivity("field").then(()=>toast("In the field"))};
   if(/^(i m |im |i am |start |taking |on )?(a )?(break|lunch)$/.test(t)) return {label:"Start a Break", run:()=>switchActivity("break").then(()=>toast("On break"))};
@@ -1993,9 +2002,11 @@ function speechOK(){ return typeof window!=="undefined" && !!(window.SpeechRecog
 function listen(inp, done){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return;
   const r=new SR(); r.lang="en-US"; r.interimResults=true; r.maxAlternatives=1; let last="";
-  inp.placeholder="Listening…"; r.onresult=e=>{ last=[...e.results].map(x=>x[0].transcript).join(" "); inp.value=last; };
-  r.onerror=()=>{ inp.placeholder="Search, or ask: “my stats today”"; toast("Didn't catch that. You can also use the keyboard's mic."); };
-  r.onend=()=>{ inp.placeholder="Search, or ask: “my stats today”"; if(last.trim()) done(last.trim()); };
+  const ph=v=>{ if(inp) inp.placeholder=v; };
+  ph("Listening…"); if(!inp) toast("Listening… say what happened");
+  r.onresult=e=>{ last=[...e.results].map(x=>x[0].transcript).join(" "); if(inp) inp.value=last; };
+  r.onerror=()=>{ ph("Search, or ask: “my stats today”"); toast("Didn't catch that. You can also use the keyboard's mic."); };
+  r.onend=()=>{ ph("Search, or ask: “my stats today”"); if(last.trim()) done(last.trim()); };
   try{ r.start(); haptic(8); }catch(e){}
 }
 function runCommand(q){ const c=parseCommand(q); if(!c) return false; c.run(); return true; }
@@ -7621,7 +7632,7 @@ function kcRenderStop(){
       ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(tip)}</span></div>`:""}
       ${isInstalled(id)?equipHtml(id,true):""}
       ${locked?`<div class="kc-tip warn"><span>Not eligible for contact. Check the record before knocking.</span></div>`:`
-      ${loggedToday(id)?loggedTodayHtml(id, loggedToday(id), true):`<div class="kc-q2">How did it go?</div>
+      ${loggedToday(id)?loggedTodayHtml(id, loggedToday(id), true):`<div class="kc-q2">How did it go?${speechOK()?`<button class="kc-mic" data-kc="mic" aria-label="Say what happened">${kcSvg(FMI.mic,18)}<span>Say it</span></button>`:""}</div>
       <div class="kc-out">${Object.entries(KC_OUT).map(([k,o])=>`<button class="kc-o" data-kc="out" data-v="${k}" style="--oc:${o.c};--ob:${o.bg}">${kcSvg(o.i,28)}<span>${o.t}</span></button>`).join("")}</div>
       <div class="kc-more">${Object.entries(KC_MORE).map(([k,t])=>`<button class="kc-m" data-kc="out" data-v="${k}">${kcSvg(FMI[k==="location_issue"?"closed":"not_eligible"],18)}<span>${t}</span></button>`).join("")}</div>`}`}
       ${locked?"":planned&&!pos?`<div class="kc-onroute">${ROUTE_ICON}On ${esc(dayWord(Math.round((new Date(planned[0]+"T12:00:00")-new Date(todayStr()+"T12:00:00"))/864e5),planned[0]))}'s route</div>`:kcDayButtons(hs?.next||null, "stopday", pos)}
@@ -7899,6 +7910,7 @@ function kcClick(e){
   if(k==="logagain"){ UI.logAnother=KC.id; return kcRender(); }
   if(k==="allwin"){ KC.d.allwin=true; return kcRender(); }
   if(k==="moresub"){ KC.d.moreSub=true; return kcRender(); }
+  if(k==="mic") return listen(null, said=>cardHeard(said));
   if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg","iwin"].includes(k)){ haptic(5); KC.d[k]= (k==="ask"&&KC.d.ask===v) || (k==="iwin"&&KC.d.iwin===v&&!KC.d.miss) ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
     if(k==="sub" && KC.step==="dm_absent" && !KC.d.askSet) KC.d.ask={owner_offsite:"owner",manager:"account holder",employee:"owner",left_info:"owner"}[v]||KC.d.ask; // who to ask for follows who you reached
     if(k==="ask") KC.d.askSet=true;

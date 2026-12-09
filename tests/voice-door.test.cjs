@@ -27,3 +27,10 @@ test('a failed save keeps nothing, not even the best time',async()=>{
   await a.run('logDoorPhrase("s", doorPhrase("nobody here, usually in at 10", norm("nobody here, usually in at 10")))');
   assert.equal(a.run('(S.notes.s?.visits||[]).length'),0); assert.equal(a.run('S.notes.s?.dm?.best||""'),'');
 });
+test('on the card: "call one in" opens the enrollment step; other speech is shown back, not guessed',()=>{
+  const a=app(); a.run(`startReal(); S.accounts.s={id:'s',name:'Synthetic Salon',addr:'1 Fiction Ln',city:'Raleigh',list:'approved'}; S.notes={}; KC.mode='stop'; KC.id='s'; kcRender=()=>{}; var _t=[]; toast=m=>_t.push(m);`);
+  assert.match(a.run('parseCommand("I need to call one in").label'),/Enroll Synthetic Salon/);
+  a.run('cardHeard("I need to call one in")'); assert.equal(a.run('KC.step'),'optin');
+  a.run('KC.step="main"; cardHeard("the weather is nice")'); assert.equal(a.run('KC.step'),'main'); assert.match(a.run('_t.at(-1)'),/Heard “the weather is nice”/);
+  assert.equal(a.run('enrollPhrase(norm("show my enrollment stats"))'),false);
+});
