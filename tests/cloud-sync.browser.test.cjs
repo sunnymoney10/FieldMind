@@ -61,7 +61,7 @@ async function device(browser, server){
 }
 async function signIn(page){
   await page.locator('nav [data-tab="more"]').click();
-  await page.getByRole('button',{name:/Sign in to sync/}).click();
+  await page.getByRole('button',{name:/Sync your devices/}).click();
   await page.locator('#si_email').fill('rep@example.test');
   await page.getByRole('button',{name:'Email me a code'}).click(); // not yet: the Terms box isn't checked
   await page.getByRole('alert').filter({hasText:'18 or older'}).waitFor();
