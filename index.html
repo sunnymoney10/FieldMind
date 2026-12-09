@@ -1014,7 +1014,7 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .hs-steps li>span{flex:none;width:28px;height:28px;border-radius:50%;background:#1C2022;color:#DCEF55;display:grid;place-items:center;font-weight:800}
 .hs-steps b{display:block}.hs-steps small{color:var(--muted);font-size:14px}
 /* Stops: stacked cards */
-.next-up{margin:4px 0 18px}.nu-k{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:700;color:var(--accent-text);margin:0 4px 8px;text-transform:uppercase;letter-spacing:.04em}
+.stops-next{background:#1C2022;border-radius:20px;padding:12px 10px 2px;margin:4px 0 18px;box-shadow:0 6px 20px rgba(0,0,0,.14)}.sn-k{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:700;color:#DCEF55;margin:0 6px 10px}
 .sg{margin:0 0 18px}.sg-h{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:6px 4px 10px;font:inherit;font-weight:700;font-size:var(--fs-lg);color:var(--ink);cursor:pointer;min-height:44px}
 .sg-n{font-weight:600;color:var(--muted);font-size:var(--fs-base)}.sg-x{margin-left:auto;font-size:var(--fs-sm);font-weight:600;color:var(--accent-text)}
 .sg-cards{position:relative}
@@ -2632,7 +2632,7 @@ function viewToday(){
   const todayVisits=allVisits().filter(v=>todayStr(new Date(v.at))===todayStr(now));
   const customers=Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll);
   const dateLine=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
-  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div><button class="round-btn" data-tab="stops" aria-label="Find a stop">${fmIcon("search",20)}</button></div>`;
+  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div></div>`;
   if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
   // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
   const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length;
@@ -2643,15 +2643,15 @@ function viewToday(){
   if(pg==="saved"){
     if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
     const unb=saved.filter(id=>!S.notes[id]?.brief).length;
-    for(const c of clusters(saved)) h+=`<div class="group-h"><span>${esc(c.street)}${c.range?" · "+esc(c.range):""}</span><span>${c.ids.length}</span></div><div class="list">${c.ids.map(id=>accountRow(id)).join("")}</div>`;
+    h+=`<div class="sg fan"><div class="sg-cards">${clusters(saved).flatMap(c=>c.ids).map(id=>stopCard(id, UI.cardOpen===id)).join("")}</div></div>`;
     if(unb) h+=`<button class="btn ghost block" data-act="reqtoday">Copy research request for ${unb} saved stop${unb===1?"":"s"}</button>`;
     return h;
   }
   if(pg==="customers"){
     if(!customers.length) return h+`<p class="muted small sec-empty">Businesses you enroll show up here with their next step.</p>`;
-    const stagePill=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return `<span class="pill ${x?"warn":""}">${esc(x?x.t:STAGE_LABEL[e.stage])}${e.install&&e.stage==="install_scheduled"?" · "+esc(fmtDate(e.install)):""}</span>`; };
     const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
-    return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="list">${[...needs,...rest].map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
+    const stage=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return (x?x.t:STAGE_LABEL[e.stage])+(e.install&&e.stage==="install_scheduled"?" · "+fmtDate(e.install):""); };
+    return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="sg fan"><div class="sg-cards">${[...needs,...rest].map(id=>stopCard(id, UI.cardOpen===id, stage(id))).join("")}</div></div>`;
   }
   if(!isOff()) h+=`<button class="linkbtn off-link" data-act="dayoff" data-v="1">Taking today off?</button>`;
   if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
@@ -2750,16 +2750,16 @@ function nextStop(){
   const fresh=g.new.filter(ok); if(fresh.length) return {id:pick(fresh), why:here?"Closest to knock":"Next to knock"};
   return null;
 }
-function stopCard(id, open){
+function stopCard(id, open, label){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id), rd=readiness(id);
   const tone = rd.k==="suppressed"||rd.k==="locked_out" ? "bad" : st.k==="returning" ? "info" : st.tone||"";
-  const what = rd.k==="suppressed" ? "Don't contact" : rd.k==="locked_out" ? "Not eligible yet" : st.k==="new" ? (nice(a.city)||"Not visited") : st.t;
+  const what = label ? label : rd.k==="suppressed" ? "Don't contact" : rd.k==="locked_out" ? "Not eligible yet" : st.k==="new" ? (nice(a.city)||"Not visited") : st.t;
   const addr=[nice(a.addr),nice(a.city)].filter(Boolean).join(", ");
   let h=`<div class="sc ${open?"open":""} ${tone}" data-sc="${esc(id)}"><button class="sc-h" data-sct="${esc(id)}" aria-expanded="${open}"><span class="sc-dot"></span><span class="sc-t">${esc(nice(a.name)||"(no name)")}</span><span class="sc-w">${esc(what)}</span><span class="sc-chev">${fmIcon("chev",16)}</span></button>`;
   if(open){
     const ll=geoOf(id), dest=[a.addr,a.city,a.state,a.zip].filter(Boolean).join(", ");
     const dir= ll ? navUrl(ll) : "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(dest);
-    h+=`<div class="sc-b">${addr?`<div class="sc-a">${esc(addr)}</div>`:""}${stopHoursLine(id)}${quickLogRow(id)}<div class="sc-acts"><button class="btn" data-open="${esc(id)}">${fmIcon("doc",18)} Open</button><a class="btn" href="${esc(dir)}" target="_blank" rel="noopener">${fmIcon("directions",18)} Go</a><button class="btn ${n?.today?"on":""}" data-star="${esc(id)}">${fmIcon("save",18)} ${n?.today?"Saved":"Save"}</button></div></div>`;
+    h+=`<div class="sc-b">${addr?`<div class="sc-a">${esc(addr)}</div>`:""}${stopHoursLine(id)}${st.k==="enrolled"?"":quickLogRow(id)}<div class="sc-acts"><button class="btn" data-open="${esc(id)}">${fmIcon("doc",18)} Open</button><a class="btn" href="${esc(dir)}" target="_blank" rel="noopener">${fmIcon("directions",18)} Go</a><button class="btn ${n?.today?"on":""}" data-star="${esc(id)}">${fmIcon("save",18)} ${n?.today?"Saved":"Save"}</button></div></div>`;
   }
   return h+`</div>`;
 }
@@ -2773,9 +2773,9 @@ function viewStops(){
   html+=`<div class="searchbar ios-search">${fmIcon("search",18)}<input class="search" id="q" type="search" placeholder="Search, or an area code like 252" value="" aria-label="Search your stops" enterkeyhint="search" autocomplete="off"></div>`;
   if(UI.areaCode) html+=`<div class="chips"><button class="chip" data-act="acclear" aria-pressed="true">${esc(UI.areaCode)} numbers ✕</button></div>`;
   if(!total) return html+`<div class="search-empty"><p>Your stops land here once you add them.</p><button class="btn primary" data-act="import">Import a list</button></div>`;
-  const nx=nextStop();
+  const t=nextUpToday(), nx=t ? {id:t.id, why:t.why} : nextStop();
   const shownNext = nx && !UI.areaCode ? nx.id : null;
-  if(shownNext){ html+=`<div class="next-up"><div class="nu-k">${fmIcon("bolt",16)} Next · ${esc(nx.why)}</div>${stopCard(nx.id, UI.cardOpen===nx.id)}</div>`; }
+  if(shownNext){ html+=`<div class="stops-next"><div class="sn-k">${fmIcon("bolt",16)} Next · ${esc(nx.why)}</div>${stopCard(nx.id, UI.cardOpen===nx.id)}</div>`; }
   UI.stackOpen=UI.stackOpen||{};
   STOP_GROUPS.forEach(([k,label])=>{
     const list=g[k].filter(id=>id!==shownNext); if(!list.length) return;

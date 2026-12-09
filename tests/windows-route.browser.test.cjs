@@ -70,7 +70,7 @@ test('Today is pages: Day, Come back, Saved, Customers',async()=>{
     await p.getByRole('button',{name:/installs by window/}).waitFor();
     assert.match(await p.locator('main, #app, body').first().textContent(),/2–5 PM/);
     await p.locator('.today-seg button',{hasText:'Saved'}).click();
-    assert.match(await p.locator('.list').first().textContent(),/Synthetic Salon/);
+    assert.match(await p.locator('.sg-cards').first().textContent(),/Synthetic Salon/);
     if(SHOTS) await p.screenshot({path:SHOTS+'/today-pages.png'});
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
