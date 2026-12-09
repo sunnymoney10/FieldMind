@@ -1139,8 +1139,8 @@ nav.tabs .badge{left:calc(50% + 8px)}
     --ink:#F3F1EC; --muted:#8D9297; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.2);
     --tint:#F3F1EC; --tint-soft:rgba(255,255,255,.07); --accent-text:#FF7AB0; --sel:#F3F1EC; --sel-ink:#0B0C0D;
     --act:#F3F1EC; --act-ink:#0B0C0D; --pink-soft:rgba(255,61,140,.18);
-    --lift:0 1px 0 rgba(255,255,255,.05) inset, 0 18px 36px -20px rgba(0,0,0,.8);
-    --lift-sm:0 1px 0 rgba(255,255,255,.05) inset, 0 8px 18px -10px rgba(0,0,0,.7);
+    --lift:0 1px 0 rgba(255,255,255,.1) inset, 0 18px 36px -20px rgba(0,0,0,.8);
+    --lift-sm:0 1px 0 rgba(255,255,255,.1) inset, 0 8px 18px -10px rgba(0,0,0,.7);
   }
 }
 html body{font:500 16px/1.4 var(--body);letter-spacing:-.005em;background:var(--bg)}
@@ -6821,7 +6821,7 @@ async function geocodeAccount(id){
   const a=S.accounts[id], street=String(a.addr||"").replace(/\s*,?\s*(?:\b(?:ste|suite|unit|bldg|building|apt)\b\.?|#).*$/i,"").trim();
   const q=[street, a.city, a.state||"NC", a.zip].filter(Boolean).join(", ");
   if(!a.addr) return;
-  const resp=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`);
+  const resp=await nominatimFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`);
   if(!resp.ok) return;
   const data=await resp.json(), n=note(id);
   if(!data.length){ n.geoMiss=todayStr(); Store.saveNote(id).catch(()=>{}); return; }
@@ -6839,7 +6839,7 @@ async function addressPoint(a){
   const q=[street, a.city, a.state||"NC", a.zip].filter(Boolean).join(", ");
   if(!street || typeof fetch!=="function") return null;
   const ctl=typeof AbortController!=="undefined"?new AbortController():null, t=ctl&&setTimeout(()=>ctl.abort(),8000);
-  try{ const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`,{signal:ctl?.signal});
+  try{ const r=await nominatimFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`,{signal:ctl?.signal});
     if(!r.ok) return null; const d=(await r.json())[0], pin={lat:+(+d?.lat).toFixed(6), lon:+(+d?.lon).toFixed(6)};
     return validPin(pin)?pin:null; }
   finally{ if(t) clearTimeout(t); }
@@ -6848,7 +6848,7 @@ async function addressPoint(a){
 async function geocodeQuery(q, limit=5, outline=false){
   let vb="";
   if(_fmMap){ const b=_fmMap.getBounds().pad(2); vb=`&viewbox=${b.getWest().toFixed(4)},${b.getNorth().toFixed(4)},${b.getEast().toFixed(4)},${b.getSouth().toFixed(4)}`; }
-  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${limit}&countrycodes=us${vb}${outline?"&polygon_geojson=1&polygon_threshold=0.0005":""}&q=${encodeURIComponent(q)}`);
+  const r=await nominatimFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${limit}&countrycodes=us${vb}${outline?"&polygon_geojson=1&polygon_threshold=0.0005":""}&q=${encodeURIComponent(q)}`);
   if(!r.ok) throw Error("lookup "+r.status);
   return parsePlaces(await r.json());
 }
@@ -7408,6 +7408,15 @@ function routeZips(){
   clearArea(); mapRefresh();
   _fmMap.fitBounds(L.latLngBounds(r.ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
   toast(`Route through ${r.parts.length} ZIPs · ${r.parts.map(([z,n])=>`${z}: ${n}`).join(", ")}${r.more?` · first ${ROUTE_MAX}`:""}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+}
+// OpenStreetMap's Nominatim allows at most one request a second and no search-as-you-type, so every call waits its turn
+// in one queue, and a repeat lookup this session is answered from memory. (Usage policy: operations.osmfoundation.org/policies/nominatim)
+const _nomCache=new Map(); let _nomNext=0, _nomChain=Promise.resolve();
+function nominatimFetch(url, opts={}){
+  const hit=_nomCache.get(url); if(hit) return Promise.resolve(new Response(hit,{status:200,headers:{"Content-Type":"application/json"}}));
+  const run=_nomChain.then(async()=>{ const wait=_nomNext-Date.now(); if(wait>0) await new Promise(r=>setTimeout(r,wait)); _nomNext=Date.now()+1100;
+    const r=await fetch(url, opts); if(r.ok){ try{ const t=await r.clone().text(); if(_nomCache.size>300) _nomCache.delete(_nomCache.keys().next().value); _nomCache.set(url,t); }catch(e){} } return r; });
+  _nomChain=run.catch(()=>{}); return run;
 }
 async function lookupZipArea(zip){
   const url="https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84/query?where="+encodeURIComponent(`ZCTA5='${zip}'`)+"&outFields=ZCTA5&returnGeometry=true&outSR=4326&maxAllowableOffset=0.0003&f=geojson";
@@ -8130,7 +8139,7 @@ async function lookupPin(id){
   try{
     if(!await ask("Look up this address?", "Send this stop’s street address, city and ZIP to OpenStreetMap Nominatim?")) return;
     const query=[a.addr,a.city,a.zip].filter(Boolean).join(", ");
-    const response=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(query));
+    const response=await nominatimFetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(query));
     if(!response.ok) throw Error("Lookup failed");
     const [match]=await response.json();
     const pin={lat:parseFloat(match?.lat),lon:parseFloat(match?.lon)};
@@ -8817,7 +8826,7 @@ function openSpotCard(ll){
   reverseAddress(ll).then(s=>{ if(KC.mode==="spot" && KC.ll===ll){ KC.d.spot=s||{}; kcRender(); } }).catch(()=>{ if(KC.mode==="spot"&&KC.ll===ll){ KC.d.spot={}; kcRender(); } });
 }
 async function reverseAddress(ll){ // sends only the coordinates of the spot the rep pressed
-  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${(+ll[0]).toFixed(6)}&lon=${(+ll[1]).toFixed(6)}`);
+  const r=await nominatimFetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${(+ll[0]).toFixed(6)}&lon=${(+ll[1]).toFixed(6)}`);
   if(!r.ok) return null; const p=parsePlaces([await r.json()])[0]; return p||null;
 }
 function kcRenderSpot(){
@@ -8891,7 +8900,7 @@ function captchaToken(siteKey=CLOUD.captcha){
     box.dataset.wid=wid;
   }));
 }
-const LEGAL = {terms:"2026-12-05", privacy:"2026-12-05"};
+const LEGAL = {terms:"2026-12-09", privacy:"2026-12-09"};
 const SYNC_ARRAYS = ["visits","evidence","commitmentHistory","participation","centerHistory","prepDecisions"];
 function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); } return (h>>>0).toString(36)+":"+str.length; }
 function syncMeta(meta){ const out={}; for(const [k,v] of Object.entries(meta||{})) if(!k.startsWith("_") && k!=="chunks") out[k]=v; return out; }
