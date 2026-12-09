@@ -1295,6 +1295,35 @@ html body .fm-q{border-radius:999px!important;background:var(--glass)!important;
 html body .kc{border-radius:30px!important;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)!important}
 /* record cards breathe */
 html body .sheet .fof{margin-top:12px}
+/* ---- loop 4: two-line stop cards, tighter pills ---- */
+html body .sc-h{display:grid!important;grid-template-columns:auto 1fr auto;grid-template-areas:"ic t ch" "ic w ch";column-gap:12px;row-gap:3px;align-items:center;text-align:left}
+html body .sc-ic{grid-area:ic}
+html body .sc-t{grid-area:t;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:end}
+html body .sc-w{grid-area:w;justify-self:start;align-self:start;padding:2px 9px!important;font-size:12px!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .sc-chev{grid-area:ch}
+html body .today-seg{gap:5px!important}
+html body .today-seg button{padding:0 11px!important;font-size:14px!important;gap:6px!important}
+@media (max-width:400px){ html body .today-seg button{padding:0 9px!important;font-size:13px!important} }
+/* ---- loop 5: sheets, inputs, toasts, choices ---- */
+html body .sheet header .iconbtn{width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--line);color:var(--ink);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+html body .sheet header h2{font:600 18px var(--display)!important}
+html body input[type=text],html body input[type=email],html body input[type=tel],html body input[type=number],html body input[type=search],html body input[type=time],html body input[type=date],html body select,html body textarea{border-radius:16px!important;border:1px solid var(--line)!important;background:var(--surface)!important;font:500 16px var(--body)!important;min-height:50px}
+html body input:focus,html body select:focus,html body textarea:focus{outline:none;border-color:var(--ink)!important;box-shadow:0 0 0 4px rgba(220,239,85,.55)!important}
+html body .toast{border-radius:999px!important;background:rgba(18,20,22,.92)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);bottom:calc(88px + env(safe-area-inset-bottom))!important;box-shadow:0 18px 40px -16px rgba(0,0,0,.5)}
+html body .toast button{color:var(--citron)!important;font-weight:700}
+html body .choice{border:0!important;background:var(--surface)!important;box-shadow:var(--lift)!important;border-radius:24px!important;padding:18px!important;display:grid!important;grid-template-columns:auto 1fr;column-gap:14px;row-gap:2px;align-items:center}
+html body .choice > .fmi{grid-row:span 2;width:48px!important;height:48px!important;padding:13px;box-sizing:border-box;border-radius:50%;background:var(--act);color:var(--citron)!important}
+@media (prefers-color-scheme: dark){ html body .choice > .fmi{background:var(--citron);color:#0B0C0D!important} }
+html body .choice b{font:600 17px var(--body)}
+html body .choice span{color:var(--muted);font-size:14px}
+html body .set-ic{border-radius:50%!important}
+html body .kc-rd{border-radius:16px!important}
+html body .kc-rd.on{background:rgba(220,239,85,.35)!important;border-color:transparent!important}
+html body details.choice{display:block!important}
+html body details.choice > summary{display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:2px;align-items:center;list-style:none;cursor:pointer}
+html body details.choice > summary::-webkit-details-marker{display:none}
+html body details.choice > summary > .fmi{grid-row:span 2;width:48px!important;height:48px!important;padding:13px;box-sizing:border-box;border-radius:50%;background:var(--act);color:var(--citron)!important}
+@media (prefers-color-scheme: dark){ html body details.choice > summary > .fmi{background:var(--citron);color:#0B0C0D!important} }
 /* RDL-LAYER-END */
 </style>
 <body>
