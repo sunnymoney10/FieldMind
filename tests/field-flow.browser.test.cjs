@@ -79,9 +79,9 @@ test('enroll from the card, call it in, and delete a stop added by mistake witho
     await p.getByText('Submitted to Duke ✓').waitFor();
     // The rep's own tracker (Itron) is its own step, and Today nags until it's done.
     assert.ok(await p.evaluate(()=>glanceCard([],[]).includes('to log in your tracker')));
-    await p.getByRole('button',{name:'In my tracker'}).click();
+    await p.getByRole('button',{name:'In Itron'}).click();
     await p.waitForFunction(()=>!!S.notes.d.enroll.tracked);
-    await p.getByText('In my tracker ✓').waitFor();
+    await p.getByText('In Itron ✓').waitFor();
     assert.ok(!(await p.evaluate(()=>glanceCard([],[]).includes('to log in your tracker'))));
     // Hit Enrolled by accident on a pin you just dropped: delete the stop right here.
     await p.getByRole('button',{name:'Delete stop'}).click();

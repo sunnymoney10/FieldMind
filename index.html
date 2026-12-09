@@ -2416,7 +2416,7 @@ function glanceCard(due, planned, now=new Date()){
   if(instToday.length) rows.push({t:`${instToday.length} install${instToday.length===1?"":"s"} today`, s:instToday.map(id=>{ const w=installWhen(S.notes[id].enroll); return nice(S.accounts[id].name)+(w?" "+w:""); }).slice(0,2).join(", ")+" · route them?", act:"installday", date:t, tone:"warn"});
   if(instTomorrow.length) rows.push({t:`${instTomorrow.length} install${instTomorrow.length===1?"":"s"} tomorrow`, s:"Confirm the time with the customer", open:instTomorrow[0]});
   const track=Object.keys(S.accounts).filter(needsTracker);
-  if(track.length) rows.push({t:`${track.length} enrollment${track.length===1?"":"s"} to log in your tracker`, s:track.map(id=>nice(S.accounts[id].name)).slice(0,2).join(", ")+" · Itron", open:track[0], tone:"warn"});
+  if(track.length) rows.push({t:`${track.length} enrollment${track.length===1?"":"s"} to log in your tracker`, s:track.map(id=>nice(S.accounts[id].name)).slice(0,2).join(", ")+" · "+trackerName(), open:track[0], tone:"warn"});
   if(submit.length) rows.push({t:`${submit.length} enrollment${submit.length===1?"":"s"} to submit`, s:"Agreed but not yet submitted to Duke", jump:"sec-cust", tone:"warn"});
   if(needs.length) rows.push({t:`${needs.length} customer${needs.length===1?"":"s"} need a next step`, s:"Install confirmation or bill credit", jump:"sec-cust"});
   for(const [d,ids] of Object.entries(S.meta.planned||{}).filter(([d,ids])=>d>t && ids.length).sort()) rows.push({t:`${d===tomorrow?"Tomorrow's":new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"})+"'s"} route · ${ids.length} stop${ids.length===1?"":"s"}`, s:ids.map(id=>nice(S.accounts[id]?.name||"")).filter(Boolean).slice(0,3).join(", ")+" · on your map that morning", quiet:true});
@@ -2715,6 +2715,8 @@ function settingsHtml(){
   <section id="set-enroll"><h3>Enrollment</h3>
     <label>BYOK when you enroll thermostats</label>${seg("byokDefault",S.meta.byokDefault||"all",[["all","All units"],["some","Some"],["none","None"]])}
     <p class="hint">The enrollment card starts with this, so your usual answer costs no taps.</p>
+    <label>Your own tracker <small class="muted">where you log an enrollment yourself</small><input id="set_tracker" type="text" autocomplete="off" placeholder="Leave blank if you don't keep one" value="${esc(trackerName())}"></label>
+    <p class="hint">FieldMind reminds you until each enrollment is in it. Blank turns the reminder off.</p>
   </section>
   <section id="set-help"><h3>Help and training</h3>
     <p class="small">Type or say what you want in the map search or Search: “my stats today”, “route 28328 then 28382”, “I'm driving”, “pull stops not knocked in 90 days”, “what does unrecorded mean”.</p>
@@ -4767,6 +4769,7 @@ document.addEventListener("change", async e => {
   if(e.target.id==="siteWeekday") UI.changeSiteDay(e.target.value);
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
+  if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
@@ -5239,8 +5242,10 @@ function startEnrollment(n, v){
 const BYOK_UPGRADES=[["30-50","30 → 50%"],["30-75","30 → 75%"],["50-75","50 → 75%"],["new","New, refused Duke's thermostat"]];
 function byokLabel(e){ if(!e) return ""; if(e.upgrade) return e.upgrade==="new"?"BYOK only":`BYOK only · ${e.upgrade.replace("-"," → ")}%`;
   return e.byok==="all"?"BYOK all units":e.byok>0?`BYOK ${e.byok} unit${e.byok==1?"":"s"}`:""; }
-// The rep's own tracker (Itron) is a separate step from Duke's: an install date skips "Submitted", never this.
-function needsTracker(id){ const e=S.notes[id]?.enroll; return !!e && !e.tracked; }
+// The rep's own tracker is a separate step from the program's: an install date skips "Submitted", never this.
+// Its name is part of the job profile (this rep's preset: Itron). Blank in Settings = no tracker step at all.
+function trackerName(){ const t=S.meta?.trackerName; return t===undefined||t===null ? "Itron" : String(t).trim(); }
+function needsTracker(id){ const e=S.notes[id]?.enroll; return !!e && !e.tracked && !!trackerName(); }
 async function markTracked(id){
   const n=note(id), e=n.enroll; if(!e || e.tracked) return;
   e.tracked=new Date().toISOString();
@@ -5533,7 +5538,7 @@ function enrollCard(id){
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     ${byokLabel(e)?`<p class="small" style="margin:4px 0 0">${esc(byokLabel(e))}</p>`:""}
     ${S.accounts[id]?.otherOf&&S.accounts[S.accounts[id].otherOf]?`<p class="small muted" style="margin:4px 0 0">Same owner as <button class="linkbtn" data-open="${esc(S.accounts[id].otherOf)}">${esc(nice(S.accounts[S.accounts[id].otherOf].name))}</button></p>`:""}
-    <div class="tracker-row ${e.tracked?"done":"attn"}">${e.tracked?`In my tracker (Itron) · ${esc(fmtDate(e.tracked))}`:`<span>Not in my tracker (Itron) yet</span><button class="btn primary" data-act="enrolltracked" data-id="${esc(id)}">In my tracker</button>`}</div>
+    ${trackerName()||e.tracked?`<div class="tracker-row ${e.tracked?"done":"attn"}">${e.tracked?`In ${esc(trackerName()||"my tracker")} · ${esc(fmtDate(e.tracked))}`:`<span>Not in ${esc(trackerName())} yet</span><button class="btn primary" data-act="enrolltracked" data-id="${esc(id)}">In my tracker</button>`}</div>`:""}
     <ol class="steps">${steps}</ol>
     ${nx?`<button class="btn primary" data-act="enrollnext" data-id="${esc(id)}">${nx[0]==="credit_verified"?"Check the bill credit":`Mark ${esc(nx[1].toLowerCase())}`}</button>`:""}
     <div class="row enroll-share">${S.accounts[id]?.phone?`<a class="btn" href="sms:${esc(S.accounts[id].phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">Text recap</a>`:""}<a class="btn" href="mailto:${esc(S.accounts[id]?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">Email recap</a>${e.install&&["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)?`<button class="btn" data-act="installics" data-id="${esc(id)}">Add install to calendar</button><button class="btn" data-act="printlabel" data-kind="install" data-id="${esc(id)}">Print label</button>`:""}</div>
@@ -7642,7 +7647,7 @@ function kcDoneHtml(id){
   const row=(x,i)=>`<button class="kc-nx${i===0?" first":""}" data-kc="${x.kind==="biz"?"nextbiz":"next"}" data-v="${x.kind==="biz"?i:esc(x.id)}"><span class="kc-nxt"><b>${esc(x.name)}</b><span>${esc(far(x.mi))}${x.sub?" · "+esc(x.sub):""}</span></span>${kcSvg(FMI.chev,18)}</button>`;
   const e=v?.result==="optin"?S.notes[id]?.enroll:null;
   const called=(e?.history||[]).some(h=>h.stage==="submitted"||h.stage==="install_scheduled");
-  const enroll=e?`<div class="kc-enr"><div class="kc-two">${!called?`<button class="kc-save" data-kc="calledin">Called it in</button>`:`<div class="kc-ds">${e.stage==="install_scheduled"&&!(e.history||[]).some(h=>h.stage==="submitted")?"Install set ✓":"Submitted to Duke ✓"}</div>`}${!e.tracked?`<button class="kc-save${called?"":" ghost"}" data-kc="tracked">In my tracker</button>`:`<div class="kc-ds">In my tracker ✓</div>`}</div>
+  const enroll=e?`<div class="kc-enr"><div class="kc-two">${!called?`<button class="kc-save" data-kc="calledin">Called it in</button>`:`<div class="kc-ds">${e.stage==="install_scheduled"&&!(e.history||[]).some(h=>h.stage==="submitted")?"Install set ✓":"Submitted to Duke ✓"}</div>`}${!trackerName()&&!e.tracked?"":!e.tracked?`<button class="kc-save${called?"":" ghost"}" data-kc="tracked">In ${esc(trackerName())}</button>`:`<div class="kc-ds">In ${esc(trackerName()||"my tracker")} ✓</div>`}</div>
       ${KC.d.before?.others?.length?`<div class="kc-ds">${KC.d.before.others.length} other location${KC.d.before.others.length===1?"":"s"} pinned and counted. Log ${KC.d.before.others.length===1?"it":"them"} in your tracker too.</div>`:""}
       <div class="kc-row3">${a?.phone?`<a class="kc-a" href="sms:${esc(a.phone.replace(/[^\d+]/g,""))}?&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg(KC_ICON.call,18)}<span>Text recap</span></a>`:""}<a class="kc-a" href="mailto:${esc(a?.email||"")}?subject=${encodeURIComponent("EnergyWise Business enrollment")}&body=${encodeURIComponent(enrollRecap(id))}">${kcSvg(FMI.mail,18)}<span>Email recap</span></a>${e.install?`<button class="kc-a" data-kc="installcal">${kcSvg(FMI.calendar,18)}<span>Install to calendar</span></button>`:""}</div></div>`:"";
   const needsPlan=!KC.d.plan && v && ["dm_absent","followup"].includes(v.result);

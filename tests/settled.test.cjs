@@ -43,3 +43,10 @@ test('the record logs through the same one-tap outcomes as the map card, includi
   for(const k of ['dm_absent','followup','not_interested','optin','location_issue','not_eligible']) assert.ok(h.includes(`data-qlog="${k}"`),k);
   assert.ok(!/>Log visit</.test(a.run('String(openAccount)')),'no second Log visit button');
 });
+test('job profile: the tracker is named in Settings, and blank means no tracker step anywhere',()=>{
+  const a=app(); a.run(`startReal(); S.accounts.a={id:'a',name:'Synthetic Salon',addr:'1 Fiction Ln',city:'Raleigh',list:'approved'}; S.notes={a:{enroll:{stage:'agreed',history:[]}}};`);
+  assert.equal(a.run('trackerName()'),'Itron','this rep\'s preset');
+  assert.equal(a.run('needsTracker("a")'),true);
+  a.run('S.meta.trackerName="Salesforce"'); assert.equal(a.run('trackerName()'),'Salesforce');
+  a.run('S.meta.trackerName=""'); assert.equal(a.run('needsTracker("a")'),false,'no tracker, no nag');
+});
