@@ -1327,6 +1327,7 @@ html body .fn-s small{margin-top:6px;font:700 11px var(--body);background:var(--
 html body .fn i{color:var(--line-strong);padding-top:12px}
 html body .igroup{border-radius:var(--r-lg)!important;box-shadow:var(--lift)!important;background:var(--surface)!important}
 html body .irow{min-height:60px!important;font:600 16px var(--body)}
+html body .irow .ii{width:auto!important;height:auto!important;background:none!important;border-radius:50%!important}
 html body .irow .fmi{width:38px!important;height:38px!important;padding:10px;box-sizing:border-box;border-radius:50%;background:var(--surface-2);color:var(--ink)}
 html body .you-month{border-radius:999px!important;background:var(--glass)!important;border:1px solid var(--line)!important}
 html body .goal-bar{margin:10px 6px 4px!important}
@@ -1427,22 +1428,12 @@ html body .fm-stats b,html body .wd-foot b,html body .sc-w b{font-family:var(--d
 
 html body .irow em{font-variant-numeric:tabular-nums}
 
-/* ---- Route progress on the map (ceiling, Dec 2026) ----
-   Worked stops stay as small checked pins on a solid walked line; the next stop sends out the logo's beacon pulse. */
-html body .fm-rdone{width:18px;height:18px;border-radius:50%;background:#DCEF55;color:#1C2022;display:grid;place-items:center;border:2px solid #1C2022;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-html body .fm-rdone svg{stroke-width:3.4}
+/* ---- Route: the next stop sends out one slow, faint beacon ring (Dec 2026) ---- */
 html body .fm-rnum.next{position:relative;overflow:visible}
-html body .fm-beacon{position:absolute;inset:-2px;border-radius:50%;border:2px solid #DCEF55;opacity:0;pointer-events:none}
-@media (prefers-reduced-motion:no-preference){
-  html body .fm-beacon{animation:fm-beacon 2.4s cubic-bezier(.2,.6,.3,1) infinite}
-  html body .fm-beacon.b2{animation-delay:1.2s}
-}
-@media (prefers-reduced-motion:reduce){ html body .fm-beacon{opacity:.7;transform:scale(1.6)} html body .fm-beacon.b2{display:none} }
-@keyframes fm-beacon{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.8);opacity:0}}
-html body .fm-rprog{display:flex;gap:3px;margin:8px 0 10px}
-html body .fm-rprog i{flex:1;height:5px;border-radius:3px;background:var(--line-strong,rgba(28,32,34,.18))}
-html body .fm-rprog i.on{background:var(--ink)}
-html body .fm-rprog i.now{background:#DCEF55;box-shadow:inset 0 0 0 1px rgba(28,32,34,.35)}
+html body .fm-beacon{position:absolute;inset:-2px;border-radius:50%;border:1.5px solid #DCEF55;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){ html body .fm-beacon{animation:fm-beacon 3.2s cubic-bezier(.2,.6,.3,1) infinite} }
+@media (prefers-reduced-motion:reduce){ html body .fm-beacon{display:none} }
+@keyframes fm-beacon{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.4);opacity:0}}
 
 /* ---- You: trend range and the goal as a card (ceiling, Dec 2026) ---- */
 html body .trend-h{align-items:flex-start!important}
@@ -5684,7 +5675,7 @@ document.addEventListener("click", async e => {
     const ids=Object.keys(S.notes); S.accounts={};
     try{ await Store.saveAccounts(); if(Store.mode==="cloud") for(const k of ids) await Store.deleteNote(k); }catch(err){}
     S.notes={}; Store.saveLocal && Store.mode!=="cloud" && Store.saveLocal();
-    try{ if(typeof caches!=="undefined"){ await caches.delete(BIZ_KEEP); await caches.delete("fieldmind-map-v1"); } }catch(err){} // where you looked goes too
+    try{ if(typeof caches!=="undefined"){ await caches.delete(BIZ_KEEP); for(const k of await caches.keys()) if(k.startsWith("fieldmind-map-")) await caches.delete(k); } }catch(err){} // where you looked goes too
     _bizCache.clear();
     startEmpty(); render(); toast("All data deleted");
   }
@@ -6729,28 +6720,15 @@ function drawRoute(){
     }
   }
   const ids=UI.mapRoute?.ids||[]; if(!ids.length) return;
-  const done=(UI.mapRoute.done||[]).filter(id=>S.accounts[id]), dl=done.map(geoOf).filter(Boolean), lls=ids.map(geoOf).filter(Boolean);
-  // Progress: the walked part is a solid line through the stops you've worked; what's left stays dashed from where you are.
-  if(dl.length) L.polyline(dl, {color:"#1C2022", weight:4, opacity:.8, lineCap:"round", interactive:false, className:"fm-walked"}).addTo(_routeLayer);
-  const from=_gpsLast?[_gpsLast]:(dl.length?[dl[dl.length-1]]:[]);
-  L.polyline(from.concat(lls), {color:"#1C2022", weight:3, opacity:.65, dashArray:"6 8", interactive:false}).addTo(_routeLayer);
-  done.forEach(id=>{ const ll=geoOf(id); if(!ll) return;
-    const mk=L.marker(ll,{icon:L.divIcon({className:"", iconSize:[18,18], iconAnchor:[9,22], html:`<div class="fm-rdone" aria-label="Done">${fmIcon("check",11)}</div>`}), zIndexOffset:450, keyboard:false});
-    mk.on("click",()=>_pinLayers[id]?.openPopup()); _routeLayer.addLayer(mk); });
+  // Worked stops leave the line (their own pin already shows how it went); the count carries on: "3 of 6".
+  const done=(UI.mapRoute.done||[]).filter(id=>S.accounts[id]), lls=ids.map(geoOf).filter(Boolean);
+  L.polyline((_gpsLast?[_gpsLast]:[]).concat(lls), {color:"#1C2022", weight:3, opacity:.65, dashArray:"6 8", interactive:false}).addTo(_routeLayer);
   ids.forEach((id,i)=>{
     const ll=geoOf(id); if(!ll) return;
-    const mk=L.marker(ll,{icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,26], html:i===0?`<div class="fm-rnum next"><i class="fm-beacon" aria-hidden="true"></i><i class="fm-beacon b2" aria-hidden="true"></i>${done.length+1}</div>`:`<div class="fm-rnum">${done.length+i+1}</div>`}), zIndexOffset:i===0?600:500});
+    const mk=L.marker(ll,{icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,26], html:i===0?`<div class="fm-rnum next"><i class="fm-beacon" aria-hidden="true"></i>${done.length+1}</div>`:`<div class="fm-rnum">${done.length+i+1}</div>`}), zIndexOffset:i===0?600:500});
     mk.on("click",()=>_pinLayers[id]?.openPopup());
     _routeLayer.addLayer(mk);
   });
-}
-
-// One segment per stop: worked ones filled, the next one lit, the rest empty. Hidden until the first stop is worked.
-function routeProgress(r){
-  const d=(r?.done||[]).filter(id=>S.accounts[id]).length, n=d+(r?.ids?.length||0);
-  if(!d || n<2) return "";
-  const segs=Array.from({length:Math.min(n,24)},(_,i)=>{ const k=Math.floor(i*n/Math.min(n,24)); return `<i class="${k<d?"on":k===d?"now":""}"></i>`; }).join("");
-  return `<div class="fm-rprog" role="img" aria-label="${d} of ${n} stops done">${segs}</div>`;
 }
 
 // ---- Territories and pockets ----
@@ -6958,7 +6936,7 @@ function buildOverlays(){
     const dist=_gpsLast&&ll ? geoDist(_gpsLast,ll) : null, left=pathMiles(_gpsLast, r.ids.map(geoOf).filter(Boolean));
     const beacon=routeMode()==="beacon", around=beacon?stripAround(id).length:0;
     const c=_overlay(`<div class="fm-card-k">${beacon?"Beacon":"Next"} · ${(r.done?.length||0)+1} of ${(r.done?.length||0)+r.ids.length}${r.of>r.ids.length?` (nearest of ${r.of})`:""}${dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:""} · ${left<10?left.toFixed(1):Math.round(left)} mi route</div>
-      ${routeProgress(r)}<div class="fm-card-t">${esc(a?.name||"")}</div><div class="fm-card-s">${esc([a?.addr,a?.city].filter(Boolean).join(", "))} · ${esc(stopHours(id).label)}</div>
+      <div class="fm-card-t">${esc(a?.name||"")}</div><div class="fm-card-s">${esc([a?.addr,a?.city].filter(Boolean).join(", "))} · ${esc(stopHours(id).label)}</div>
       ${beacon&&around?`<div class="fm-card-s">${around} more door${around===1?"":"s"} on this strip</div>`:""}
       <div class="fm-card-b"><a class="pri" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">Navigate</a><button data-r="here">${beacon?"Work the strip":"I'm here"}</button><button data-r="skip">Skip</button><button data-r="edit">Edit</button></div>`, "fm-card");
     c.querySelector('[data-r="edit"]').addEventListener("click",()=>openRouteEdit());
@@ -7216,10 +7194,10 @@ async function vectorLayer(labelsOnly){
 }
 function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
 function satImageryLayers(){ return [
-  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true}),
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true, keepBuffer:4}),
   // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
   // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
-  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
+  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
 ]; }
 async function setBaseLayer(kind){
   if(!_fmMap) return;
