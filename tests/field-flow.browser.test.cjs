@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path');const {chromium}=require('playwright
 const SHOTS=process.env.FIELDMIND_SHOTS||'';
 async function setup(b){
   const p=await b.newPage({viewport:{width:390,height:844}}), errors=[];
-  p.on('pageerror',e=>errors.push(e.message));
+  p.on('pageerror',e=>{ errors.push(e.message); console.error('[pageerror] '+e.stack); }); // the stack goes to the log so a failure in CI says where
   await p.route('**/*',r=>{const u=new URL(r.request().url());
     if(u.href==='https://fieldmind.test/')return r.fulfill({contentType:'text/html',body:fs.readFileSync(R+'index.html','utf8')});
     const v=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);if(v&&fs.existsSync(R+v[1]))return r.fulfill({contentType:v[1].endsWith('.js')?'text/javascript':'text/css',body:fs.readFileSync(R+v[1])});
@@ -120,6 +120,18 @@ test('BYOK-only upgrade with the owner\'s other location in the same log: two en
     // Undo takes back both.
     await p.getByRole('button',{name:'Undo'}).click();
     await p.waitForFunction(()=>!S.notes.a.enroll && !Object.values(S.accounts).some(x=>x.otherOf==='a'));
+    assert.deepEqual(errors,[]);
+  } finally { await b.close(); }
+});
+test('saving right after "+ Another location" (before its field takes focus) throws nothing',async()=>{
+  const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const {p,errors}=await setup(b);
+    await p.evaluate(()=>openKnockCard('a'));
+    await p.getByRole('button',{name:'Enrolled'}).click();
+    // Same tick: add the location, then replace the card state the way a finished save does.
+    await p.evaluate(()=>{ document.querySelector('[data-kc="addother"]').click(); KC.d={logged:null}; });
+    await p.waitForTimeout(150);
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 });
