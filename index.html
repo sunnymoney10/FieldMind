@@ -458,6 +458,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 @media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
 .fn{display:flex;align-items:flex-start;justify-content:space-between;gap:2px;padding:14px 10px}.fn i{font-style:normal;color:var(--muted);padding-top:6px}.fn-s{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}.fn-s b{font-size:24px;line-height:1.1}.fn-s span{font-size:12px;color:var(--muted)}.fn-s small{font-size:11px;font-weight:700;color:var(--accent);margin-top:2px}
 .drow-fix{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}.drow-fix b{color:var(--accent)}.fix-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.fix-row .seg{display:flex;gap:6px}.fix-row .seg button{border:1.5px solid var(--line);background:none;border-radius:999px;padding:8px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer}
+.off-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:22px;border-radius:20px;background:var(--surface,#fff);margin-top:12px}.off-card b{font-size:24px}.off-card span{color:var(--muted)}.off-card .btn{margin-top:8px}
 .choice-list{display:flex;flex-direction:column;gap:10px}.choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface,#fff);color:var(--ink);font:inherit;cursor:pointer}.choice b{font-size:17px}.choice span{font-size:14px;color:var(--muted)}.choice:active{transform:scale(.98)}
 .kc-mic{float:right;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-transform:none;letter-spacing:0;margin-top:-6px}
 .kc-q2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
@@ -1980,6 +1981,8 @@ function parseCommand(q){
     if(sp && !/route|stop/.test(sp[2]||"")){ const note=(sp[2]||"").trim(), cat=guessMoneyCat(raw); return {label:`Log ${money$(Number(sp[1]))} spent${note?" on "+note:""} · ${MONEY_CATS[cat]}`, run:()=>addMoney({kind:"spend", amount:Number(sp[1]), note, cat}).then(x=>{ render(); toast(`Saved · ${MONEY_CATS[cat]}`, {label:"Undo", fn:()=>dropMoney(x.id).then(render)}); })}; }
     if(/\b(take ?home|how much (did|do) i (make|earn)|my pay|real hourly|per hour)\b/.test(t)) return {label:"Your money: paid, spent, take-home per hour", run:()=>openMoneyList()}; }
   { const m=t.match(/^(?:stops |leads |show |find )?(?:with |that have )?(?:a )?(\d{3}) (?:number|numbers|area code|phone|phones)$/)||t.match(/^area code (\d{3})$/); if(m) return {label:`Stops with a ${m[1]} number`, run:()=>setAreaCode(m[1])}; }
+  if(/^(i m |im |i am |taking |take )?(off|the day off|a day off|day off)( today)?$|^(not working|no work) today$/.test(t)) return {label:"Take today off: no nudges or work prompts", run:()=>setOff(true)};
+  if(/^(i m |im |i am )?(working|back on|back at work)( today| after all)?$/.test(t)) return {label:"Back on today", run:()=>setOff(false)};
   if(/\b(clear|cancel|delete) (my |the |today s )?route\b/.test(t)) return {label:"Clear today's route", run:()=>clearRoute()};
   if(/\b(clean ?up|remove|delete|clear) (my |the )?(list|stops|unknocked|test stops|pins)\b/.test(t)) return {label:"Clean up stops you added and never knocked", run:()=>openCleanup()};
   if(/\bedit (my |the )?route\b/.test(t)) return {label:"Edit today's route", run:()=>{ setTab("route"); setTimeout(openRouteEdit,300); }};
@@ -2017,7 +2020,10 @@ function listen(inp, done){
 function runCommand(q){ const c=parseCommand(q); if(!c) return false; c.run(); return true; }
 function openAnswer(title, html){ openSheet(title, ()=>`<div class="answer">${html}</div>`, `<button class="btn primary" data-act="closesheet">Done</button>`); }
 // Ambient help: when you hit the same wall twice, say what usually works. Each tip once.
-function nudge(key, msg, action){ const seen=S.meta.nudged||{}; if(seen[key]) return; S.meta.nudged={...seen, [key]:new Date().toISOString()}; Store.saveMeta().catch(()=>{}); setTimeout(()=>toast(msg, action),600); }
+// A day off: no nudges, no install asks, no work prompts. Ends on its own tomorrow.
+function isOff(date=todayStr()){ return (S.meta.offDays||[]).includes(date); }
+async function setOff(on, date=todayStr()){ const d=new Set((S.meta.offDays||[]).filter(x=>x>=todayStr())); on?d.add(date):d.delete(date); S.meta.offDays=[...d]; try{ await Store.saveMeta(); }catch(e){} render(); toast(on?"Day off. FieldMind stays quiet today.":"Back on. Have a good one."); }
+function nudge(key, msg, action){ if(isOff()) return; const seen=S.meta.nudged||{}; if(seen[key]) return; S.meta.nudged={...seen, [key]:new Date().toISOString()}; Store.saveMeta().catch(()=>{}); setTimeout(()=>toast(msg, action),600); }
 const _misses={search:0};
 function askedMeaning(q){
   const t=norm(q); if(!/^(what|whats|what s|define|meaning|explain|what is|what does)\b|\bmean(s|ing)?\b/.test(t) && !/\?\s*$/.test(q)) return null;
@@ -2602,6 +2608,7 @@ function viewToday(){
     const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="list">${[...needs,...rest].map(id=>accountRow(id,stagePill(id))).join("")}</div>`;
   }
+  if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
   h+=`<div class="t3s">${tile(todayVisits.length,todayVisits.length===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog)}${tile(due.length,"due back",'data-act="todaypage" data-v="back"')}${(n=>tile(n,"enrolled today",'data-act="todaypage" data-v="customers"'))(todayVisits.filter(v=>v.result==="optin").length)}</div>`;
@@ -4734,6 +4741,7 @@ document.addEventListener("click", async e => {
   else if(act==="homedone"){ S.meta.homeHintDone=true; Store.saveMeta().catch(()=>{}); dismissSheet(); }
   else if(act==="todaylog"){ UI.todayLog=!UI.todayLog; if(!UI.todayLog){ UI.logOut=""; UI.logSub=""; UI.logDay=""; } render(); }
   else if(act==="todayjump"){ UI.todayPage={"sec-back":"back","sec-cust":"customers"}[b.dataset.to]||"day"; render(); window.scrollTo?.(0,0); }
+  else if(act==="dayoff") setOff(b.dataset.v!=="0");
   else if(act==="todaypage"){ UI.todayPage=b.dataset.v; render(); window.scrollTo?.(0,0); }
   else if(act==="showonmap") showOnMap(id);
   else if(act==="existing") openExisting(id);
@@ -5900,7 +5908,7 @@ function planMapRoute(quiet){
   const c=UI.mapRoute.commits, extra=[c?`${c} go-back${c===1?"":"s"} or install${c===1?"":"s"} kept`:"", pruned.skipped.length?`left off ${pruned.skipped.length} not worth the drive`:""].filter(Boolean).join(" · ");
   const inst=installRouteMode()==="ask" && UI.addInstalls!==today ? installsOn(today).filter(id=>!ids.includes(id)) : [];
   if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
-  else if(inst.length) toast(`Route of ${ids.length} · ${fuelText(UI.mapRoute.miles)}. You have ${inst.length} install${inst.length===1?"":"s"} today.`, {label:"Add to route", fn:()=>{ UI.addInstalls=today; planMapRoute(); }});
+  else if(inst.length && !isOff()) toast(`Route of ${ids.length} · ${fuelText(UI.mapRoute.miles)}. You have ${inst.length} install${inst.length===1?"":"s"} today.`, {label:"Add to route", fn:()=>{ UI.addInstalls=today; planMapRoute(); }});
   else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
   if(ids.length) _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
