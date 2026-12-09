@@ -1281,6 +1281,9 @@ html body .gl-row.bad{box-shadow:var(--lift),inset 4px 0 0 var(--pink)!important
 /* ---- loop 3: map ---- */
 html body .app:has(#fm-map.kc-open) nav.tabs,html body .app:has(.kc.floating) nav.tabs{opacity:0;pointer-events:none;transform:translate(-50%,24px)}
 html body nav.tabs{transition:opacity .2s,transform .25s}
+/* Rows fade out as they pass under the floating dock instead of sliding into it. A mask fades the list itself,
+   so the daylight bloom behind it shows through in light and dark. The map keeps its full bottom edge. */
+html body main:not(:has(#fm-map)){-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 118px - env(safe-area-inset-bottom)),transparent calc(100% - 30px - env(safe-area-inset-bottom)));mask-image:linear-gradient(to bottom,#000 calc(100% - 118px - env(safe-area-inset-bottom)),transparent calc(100% - 30px - env(safe-area-inset-bottom)))}
 html body .fm-card{bottom:calc(92px + env(safe-area-inset-bottom))!important;border-radius:26px!important;box-shadow:0 20px 44px -18px rgba(0,0,0,.45)!important;left:14px!important;right:14px!important}
 html body .fm-stats{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 html body #fm-map .leaflet-bottom{bottom:calc(80px + env(safe-area-inset-bottom))}
@@ -1420,10 +1423,11 @@ html body .trend-drop{stroke:var(--ink);stroke-opacity:.35;stroke-dasharray:3 3;
 html body .trend-f{display:flex;align-items:baseline;justify-content:space-between;font:500 12px var(--body);color:var(--muted);margin-top:6px}
 html body .trend-f b{font:600 26px/1 var(--dot);color:var(--ink)}
 @media (prefers-reduced-motion: reduce){ html body nav.tabs button,html body .btn,html body .round-btn{transition:none!important} html body nav.tabs button:active,html body .btn:active{transform:none} }
-/* numerical style: every count, value and time in FieldMind Dots, sized so the dots stay legible */
-html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted{font-family:var(--dot)!important;font-weight:600!important;font-size:17px!important;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+/* numerical style: FieldMind Dots for numbers that stand on their own (stat tiles, timers, goal, money).
+   Small counts inside chips, row values, group headers and badges stay in Urbanist: at that size the dots blur. */
+html body .sg-n,html body .chip .muted,html body .num,html body .kc-q small,html body .lt-t,html body .ff-zip .muted{font-family:var(--body)!important;font-weight:600!important;font-size:inherit!important;letter-spacing:0;font-variant-numeric:tabular-nums}
 html body .goal-bar b{font:600 20px/1 var(--dot)!important}
-html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--dot)!important;font-weight:600!important;font-size:13px!important;line-height:1!important}
+html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--body)!important;font-weight:600!important;font-size:13px!important;line-height:1!important}
 html body .kc-c[data-kc="devices"],html body .kc-num{font-family:var(--dot)!important;font-weight:600!important;font-size:20px!important}
 html body .kc-num::placeholder{font-family:var(--body);font-weight:600;font-size:15px}
 html body .fm-stats b,html body .wd-foot b,html body .sc-w b{font-family:var(--dot)!important;font-weight:600!important}

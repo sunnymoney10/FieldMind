@@ -46,3 +46,9 @@ test('a visit result the app no longer knows reads as Other instead of breaking 
   const a=app(); a.run(`startReal(); S.accounts.q={id:'q',name:'Synthetic Q',addr:'1 Fiction Ln'}; S.notes.q={visits:[{id:'vq',at:new Date().toISOString(),result:'callback'}]};`);
   assert.equal(a.run(`accountStatus('q').k`),'visited'); assert.match(a.run(`accountStatus('q').t`),/Other/);
 });
+test('small counts in chips, rows, group headers and badges stay in the interface face; the dock fade skips the map',()=>{
+  const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+  assert.match(src,/html body \.sg-n,html body \.chip \.muted,html body \.num,[^{]*\{font-family:var\(--body\)!important/,'inline counts use Urbanist');
+  assert.match(src,/html body \.tbadge,html body \.badge,html body nav\.tabs \.badge\{font-family:var\(--body\)!important/,'badges use Urbanist');
+  assert.match(src,/html body main:not\(:has\(#fm-map\)\)\{-webkit-mask-image:linear-gradient/,'lists fade under the dock, the map does not');
+});
