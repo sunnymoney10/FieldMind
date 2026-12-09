@@ -619,7 +619,7 @@ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.quick-actions{
 .fm-card{--muted:#5D6266;--ink:#1C2022;--surface-2:#E5E5EA;left:62px;right:72px;bottom:16px;background:#fff;border-radius:var(--r-md);padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.28);color:#1C2022}
 .fm-card-k{font-size:var(--fs-xs);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#B3195C;margin-bottom:2px}
 .fm-card-t{font-weight:700;font-size:var(--fs-md);line-height:1.2}
-.fm-card-s{font-size:var(--fs-sm);color:#5d6574;margin:2px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm-card-s{font-size:var(--fs-sm);color:#5d6574;margin:2px 0 10px;line-height:1.35}
 .fm-card-b{display:flex;gap:6px}
 .fm-card-b button,.fm-card-b a{flex:1;min-height:44px;border-radius:var(--r-sm);border:1px solid #D6D1C6;background:#fff;font:600 var(--fs-sm) var(--body);color:#1C2022;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .fm-card-b .pri{background:#1C2022;color:#DCEF55;border-color:#1C2022}
@@ -2635,7 +2635,7 @@ function viewInsightsBase(quality=""){
   const cloud=Store.mode==="cloud", sync=Cloud.on?`<button class="you-sync ok" data-act="syncnow" data-cloud-status>${esc(Cloud.status())}</button>`:cloud?`<span class="you-sync ok">● Synced across your devices</span>`:Store.mode==="local"?`<button class="you-sync warn" data-act="backup">● On this phone · Back up</button>`:`<span class="you-sync">Loading…</span>`;
   let html = `<div class="today-h"><div><h1>${esc(S.meta.repName?S.meta.repName.split(" ")[0]:"You")}</h1><p>${sync}</p></div><select id="monthSel" aria-label="Month" class="you-month">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
   <div class="t3s">
-    <div class="t3"><b>${st.optins}</b><span>opt-in${st.optins===1?"":"s"}${st.perHour!=null?` · ${st.perHour.toFixed(2)}/field h`:""}</span></div>
+    <div class="t3"><b>${st.optins}</b><span>enrolled${st.perHour!=null?` · ${st.perHour.toFixed(2)}/field h`:""}</span></div>
     <div class="t3"><b>${Math.round(st.kw*10)/10}<small>/${tgt}</small></b><span>kW recorded</span><div class="meter"><i style="width:${Math.min(100,st.kw/tgt*100).toFixed(1)}%"></i></div></div>
     <div class="t3"><b>${st.visits}</b><span>visit${st.visits===1?"":"s"}${st.fieldMinutes>=6?` · ${(st.fieldMinutes/60).toFixed(1)} tracked field h`:""}</span></div>
   </div>`;
@@ -5907,7 +5907,7 @@ function buildOverlays(){
   }
   // Empty map: say why, and offer the next step
   if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length && !(bizPinsOn() && _fmMap.getZoom()>=BIZ_PIN_ZOOM)){
-    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">Zoom in to see the businesses around you, or import your list.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button>${Cloud.available()&&!Cloud.on?`<button data-e="signin">Sign in</button>`:""}</div>`, "fm-card");
+    const c=_overlay(`<div class="fm-card-t">No stops yet</div><div class="fm-card-s">FieldMind puts your list on the map, shows what's public about each business, and logs each door in one tap. Start with your list, or zoom in to see businesses around you.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button>${Cloud.available()&&!Cloud.on?`<button data-e="signin">Sign in</button>`:""}</div>`, "fm-card");
     c.querySelector('[data-e="signin"]')?.addEventListener("click",()=>openSignIn());
     c.querySelector('[data-e="import"]').addEventListener("click",()=>openImport());
     c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
@@ -5965,6 +5965,7 @@ function buildOverlays(){
     let rem=0, vt=0, en=0;
     ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled" && !S.accounts[id]?.otherOf) en++; const v=lastVisit(id); if(v && todayStr(new Date(v.at))===today) vt++; });
     // One line, three numbers. Tap it for the list.
+    if(!ids.length){ const st=_overlay(`<button data-e="import"><span><b>Import your list</b></span><span>or tap + to add a business</span></button>`, "fm-stats"); st.querySelector("button").addEventListener("click",()=>openImport()); return; }
     const pill=_overlay(`<button data-mode="list" aria-label="${rem} to knock, ${vt} visited today, ${en} enrolled. Show as a list."><span><b>${rem}</b> to knock</span><span><b>${vt}</b> today</span><span><b>${en}</b> enrolled</span>${fmIcon("record",16)}</button>`, "fm-stats");
     pill.querySelector("button").addEventListener("click",()=>{ UI.routeMode="list"; render(); });
   }
@@ -7671,7 +7672,7 @@ function kcDoneHtml(id){
   const needsPlan=!KC.d.plan && v && ["dm_absent","followup"].includes(v.result);
   return `<div class="kc-done"><div class="kc-check">${kcSvg(FMI.check,34)}</div><div class="kc-dt">${esc(KC_OUT[v?.result]?.t||OUTCOMES[v?.result]?.label||"Logged")}</div>${KC.d.plan?`<div class="kc-ds">Back ${esc(KC.d.plan)}</div>`:""}${KC.d.extra?`<div class="kc-ds">${esc(KC.d.extra)}</div>`:""}</div>
     ${enroll}
-    ${needsPlan?`<div class="kc-q">No return set. Come back</div><div class="kc-chips">${[["1","Tomorrow"],["3","In 3 days"],["7","Next week"]].map(([k,t])=>`<button class="kc-c" data-kc="quickplan" data-v="${k}">${t}</button>`).join("")}</div>`:""}
+    ${needsPlan?`<div class="kc-q">Come back?</div><div class="kc-chips">${[["1","Tomorrow"],["3","In 3 days"],["7","Next week"]].map(([k,t])=>`<button class="kc-c" data-kc="quickplan" data-v="${k}">${t}</button>`).join("")}</div>`:""}
     ${doors.length||rt?(()=>{ const exact=routeMode()==="exact", rtb=rt?`<button class="kc-nx route" data-kc="next" data-v="${esc(rt.id)}"><span class="kc-nxt"><b>${ROUTE_ICON} ${esc(rt.name)}</b><span>${exact?"Next on your route":doors.some(x=>x.mi<=0.25)?"Next beacon, when this strip is done":"Next beacon"} · ${esc(far(rt.mi))}</span></span>${kcSvg(FMI.chev,18)}</button>`:"";
       return exact&&rt?`<div class="kc-nexts"><div class="kc-nk">Next on your route</div>${rtb}${doors.length?`<div class="kc-nk">Also here</div>${doors.map(row).join("")}`:""}</div>`:`<div class="kc-nexts"><div class="kc-nk">Next door</div>${doors.map(row).join("")}${rtb}</div>`; })():`<div class="kc-tip"><span>Nothing else open nearby. Search the map for the next block.</span></div>`}
     <div class="kc-row">${a?.origin==="rep"?`<button class="kc-back" data-kc="delstop">Delete stop</button>`:""}<button class="kc-back" data-kc="undo">Undo</button><button class="kc-save ghost" data-kc="close">Done</button></div>`;
