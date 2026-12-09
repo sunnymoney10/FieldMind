@@ -6840,7 +6840,7 @@ function parseOsmHours(s){
     let o=null,c=null;
     if(/^(off|closed)$/i.test(time)){ o=c=null; }
     else { const t=time.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/); if(!t) { days.forEach(d=>{ seen.add(d); delete open[WEEKDAYS[d]]; delete close[WEEKDAYS[d]]; }); continue; }
-      o=t[1].padStart(2,"0")+":"+t[2]; c=t[3].padStart(2,"0")+":"+t[4]; if(c==="24:00") c="23:59"; if(c<=o) { days.forEach(d=>seen.add(d)); continue; } }
+      o=t[1].padStart(2,"0")+":"+t[2]; c=t[3].padStart(2,"0")+":"+t[4]; if(c==="24:00") c="23:59"; if(!isClockTime(o)||!isClockTime(c)) return null; if(c<=o) { days.forEach(d=>seen.add(d)); continue; } }
     days.forEach(d=>{ seen.add(d); const k=WEEKDAYS[d]; if(o===null){ close[k]=null; } else { open[k]=o; close[k]=c; } any=true; });
   }
   if(!any) return null;
