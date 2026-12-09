@@ -9,7 +9,17 @@ test('funnel: doors → decision-makers → yes → enrollments, extra locations
   const f=JSON.parse(JSON.stringify(a.run('funnel(todayStr().slice(0,7))')));
   assert.equal(f.doors,8); assert.equal(f.dm,1); assert.equal(f.yes,1); assert.equal(f.enrolled,2);
   assert.equal(f.close,100); assert.equal(f.perYes,2);
-  assert.match(a.run('funnelHtml(todayStr().slice(0,7))'),/2\.0 per yes/);
+  const h=a.run('funnelHtml(todayStr().slice(0,7))');
+  assert.match(h,/<b>2<\/b><span>enrolled<\/span><small>100% of talks · \+1 other location<\/small>/,'one yes, two enrollments: the extra location is named');
+  assert.doesNotMatch(h,/said yes/,'"said yes" and "enrolled" are not shown as two steps');
+});
+test('funnel: when every yes is one enrollment, the number appears once',()=>{
+  const a=app(); const now=new Date().toISOString();
+  a.run(`startReal(); S.accounts.y={id:'y',name:'Y',addr:'9 A St'}; S.notes.y={visits:[{id:'v1',at:${JSON.stringify(now)},result:'optin'}]};
+    S.accounts.n={id:'n',name:'N',addr:'8 A St'}; S.notes.n={visits:[{id:'v2',at:${JSON.stringify(now)},result:'not_interested'}]};`);
+  const h=a.run('funnelHtml(todayStr().slice(0,7))');
+  assert.equal((h.match(/class="fn-s"/g)||[]).length,3,'doors, DMs, enrolled');
+  assert.match(h,/<b>1<\/b><span>enrolled<\/span><small>50% of talks<\/small>/);
 });
 test('visits without a source: stops you added count as yours; a list stop is fixed by one tap, never guessed',async()=>{
   const a=app(); const now=new Date().toISOString();

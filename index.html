@@ -2583,7 +2583,9 @@ function funnel(month){
 function funnelHtml(month){
   const f=funnel(month); if(!f.doors) return "";
   const step=(n,l,sub)=>`<div class="fn-s"><b>${n}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
-  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.yes,"said yes",f.close!=null?f.close+"% of talks":"")}<i>›</i>${step(f.enrolled,"enrolled",f.perYes&&f.perYes>1?f.perYes.toFixed(1)+" per yes":"")}</div>`;
+  // "Said yes" and "enrolled" are the same number unless a yes also enrolled the owner's other locations: show it once.
+  const extra=f.enrolled-f.yes, sub=[f.close!=null?f.close+"% of talks":"", extra>0?`+${extra} other location${extra===1?"":"s"}`:""].filter(Boolean).join(" · ");
+  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.enrolled,"enrolled",sub)}</div>`;
 }
 // Stops whose visits have no source: one tap each says where it came from.
 // Only a source you set (or a stop you added yourself) fills in an old visit; a list stop's old visits aren't relabeled by guess.
@@ -9283,7 +9285,17 @@ $("#view").innerHTML=firstRun();
 Store.init();
 setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since]").forEach(el=>{ el.textContent=fmtDur((Date.now()-new Date(el.dataset.since))/60000); }); }, 30000);
 $("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from You.":"Loading…"));
-if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude) navigator.serviceWorker.register("sw.js").catch(()=>{});
+// Updates arrive without reinstalling: a Home Screen app resumes rather than relaunching, so check for a new version
+// whenever FieldMind comes back on screen, and offer a reload once the new version has taken over.
+if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude){
+  const hadController=!!navigator.serviceWorker.controller; let offered=false;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    reg.update().catch(()=>{});
+    document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") reg.update().catch(()=>{}); });
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(!hadController || offered) return; offered=true;
+    toast("FieldMind has an update.",{label:"Reload", fn:()=>location.reload()}); });
+}
 </script>
 </body>
 </html>
