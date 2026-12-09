@@ -1,0 +1,20 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const start=src.indexOf('function wireMapZoomGestures');
+const end=src.indexOf('// ---- Wire the gestures',start);
+assert.ok(start>=0&&end>start);
+const wire=new Function(src.slice(start,end)+';return wireMapZoomGestures')();
+function fixture(z=12,max=19){let t=0,editing=false;const handlers={},calls=[];const map={on:(k,f)=>handlers[k]=f,getZoom:()=>z,getMaxZoom:()=>max,setZoomAround:(p,v)=>{z=v;calls.push(['zoom',p,v])},wrapLatLng:ll=>ll,setView:(ll,v)=>{z=v;calls.push(['view',ll,v])}};wire(map,{isEditing:()=>editing,onSingle:()=>calls.push(['single']),onZoom:()=>calls.push(['manual']),onSpot:ll=>calls.push(['spot',ll]),now:()=>t});return {calls,emit:(k,ms=0,x=5,y=5)=>{t=ms;handlers[k]({containerPoint:{x,y},latlng:{lat:35,lng:-78},originalEvent:{preventDefault(){}}})},edit:()=>editing=true,z:()=>z}}
+test('double tap zooms once despite native duplicate',()=>{let f=fixture();f.emit('click',0);f.emit('click',200);f.emit('dblclick',201);assert.equal(f.z(),13);assert.equal(f.calls.filter(x=>x[0]==='zoom').length,1)});
+test('native double click alone',()=>{let f=fixture();f.emit('dblclick');assert.equal(f.z(),13)});
+test('distant taps do not zoom',()=>{let f=fixture();f.emit('click');f.emit('click',100,100);assert.equal(f.z(),12)});
+test('slow taps do not zoom',()=>{let f=fixture();f.emit('click');f.emit('click',500);assert.equal(f.z(),12)});
+test('long press focuses location and synthetic click preserves spot',()=>{let f=fixture();f.emit('contextmenu');f.emit('click',100);assert.equal(f.z(),17);assert.deepEqual(f.calls.find(x=>x[0]==='spot'),['spot',[35,-78]]);assert.ok(!f.calls.some(x=>x[0]==='single'))});
+test('long press does not zoom out',()=>{let f=fixture(18);f.emit('contextmenu');assert.equal(f.z(),18)});
+test('respects zoom cap',()=>{let f=fixture(15,15);f.emit('contextmenu');f.emit('dblclick',600);assert.equal(f.z(),15)});
+test('drawing and placing pin retain own gestures',()=>{let f=fixture();f.edit();f.emit('contextmenu');f.emit('click',100);f.emit('dblclick',200);assert.equal(f.calls.length,0)});
+test('drag interrupts tap pair',()=>{let f=fixture();f.emit('click');f.emit('dragstart',50);f.emit('click',100);assert.equal(f.z(),12)});
+test('successive double taps work',()=>{let f=fixture();f.emit('click',0);f.emit('click',100);f.emit('dblclick',101);f.emit('click',250);f.emit('click',350);f.emit('dblclick',351);assert.equal(f.z(),14)});

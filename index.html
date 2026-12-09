@@ -1055,6 +1055,338 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .kind-dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:2px}.choice.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .kc-ready{display:flex;flex-direction:column;gap:6px}.kc-rd{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--body);text-align:left;cursor:pointer}
 .kc-rd svg{flex:none;width:22px;height:22px;padding:3px;border-radius:50%;border:1.5px solid var(--line);color:transparent}.kc-rd.on{border-color:#30A46C}.kc-rd.on svg{background:#30A46C;border-color:#30A46C;color:#fff}
+
+/* ===== Design pass: direction, earned color, gestures, wide screens ===== */
+.dir{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:999px;background:rgba(0,0,0,.10);flex:none;transition:transform .15s ease}
+.btn.cta{justify-content:space-between;gap:10px;padding-inline:18px 8px!important;border-radius:999px!important}
+.btn.cta:active .dir{transform:translateX(3px)}
+.btn.cta.quiet{background:transparent!important;color:inherit!important;border:1.5px solid currentColor!important;opacity:.85}
+.btn.cta.quiet .dir{background:transparent}
+.next-up .nu-b .btn{flex:1}
+.today-seg{overflow:visible!important;white-space:nowrap}
+.today-seg button{flex:1 1 auto!important;min-width:0;display:inline-flex!important;align-items:center;justify-content:center;gap:5px;font-size:14px!important;padding:0 4px!important}
+.tbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:rgba(127,127,127,.18);color:var(--muted);font:700 11px/1 var(--body);font-variant-numeric:tabular-nums}
+.tbadge.hot{background:var(--accent);color:#fff}
+@media (max-width:370px){.today-seg button{font-size:13px!important;gap:3px}}
+/* Workday */
+.wd-sub{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.wd-head > div{flex:1;min-width:0}.wd-dot[class*="wk-"]{background:var(--wk)}.wd-link{white-space:nowrap}.sync-card .btn,.btn.primary{white-space:nowrap}
+.wd.live .wd-sub{color:var(--ink);font-weight:600}
+.wd-btn{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px!important;font-size:13px!important}
+.wd-btn .fmi{opacity:.75}
+.wd-btn.on{background:var(--ink)!important;color:var(--bg)!important;box-shadow:0 4px 12px -4px rgba(0,0,0,.35)!important}
+.wd-btn.on .fmi{opacity:1;color:var(--citron,#DCEF55)}
+.wd-bar{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;margin:4px 0 10px;background:var(--bg)}
+.wd-bar span{min-width:4px}
+.wk-field{--wk:#FF3D8C}.wk-drive{--wk:#9DB021}.wk-meeting{--wk:#3A86FF}.wk-break{--wk:#A3A3A3}.wk-admin{--wk:#7C6F64}
+.wd-bar span,.wk-dot{background:var(--wk)}
+.wk-dot{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:5px;vertical-align:1px}
+.wd-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.wd-foot .wd-end{width:auto;margin:0;padding:0 4px}
+.wd-off{margin-left:auto;background:none;border:0;min-height:44px;padding:0 4px;color:var(--muted);font:500 14px var(--body);cursor:pointer}
+/* Stop card gestures */
+.sc{position:relative}
+.sc::before,.sc::after{position:absolute;top:0;height:56px;display:flex;align-items:center;padding:0 18px;font:700 14px var(--body);opacity:0;transition:opacity .12s}
+.sc::before{content:attr(data-swr);left:0;color:#1C2022}
+.sc::after{content:attr(data-swl);right:0;color:#fff}
+.sc.sw-r{background:linear-gradient(90deg,#DCEF55 0 50%,var(--surface) 50%)}
+.sc.sw-l{background:linear-gradient(270deg,#FF3D8C 0 50%,var(--surface) 50%)}
+.sc.sw-r::before,.sc.sw-l::after{opacity:.55}.sc.sw-go::before,.sc.sw-go::after{opacity:1}
+.sc-h{position:relative;z-index:1;background:var(--surface);touch-action:pan-y;transition:transform .2s ease}
+.sc.open .sc-h{border-radius:16px 16px 0 0}
+@media (prefers-reduced-motion:reduce){.sc-h,.dir{transition:none}}
+@media (prefers-color-scheme: dark){
+ .dir{background:rgba(255,255,255,.14)}
+ .btn.primary.cta .dir{background:rgba(0,0,0,.14)}
+ .tbadge{background:rgba(255,255,255,.14);color:#C9CDD0}
+ .wd-btn.on{background:#F1EBDF!important;color:#1C2022!important}
+ .wd-btn.on .fmi{color:#FF3D8C}
+ .wd-bar{background:#2A2F32}
+}
+/* Wide screens: the folding iPhone open, iPad, desktop. Two columns, nothing stretched. */
+@media (min-width:740px){
+ .app,.sheet{max-width:1080px}
+ #view{padding-left:28px;padding-right:28px}
+ .sg:not(.stacked) .sg-cards:has(.sc:nth-child(2)){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+ .sg.fan .sc,.sg:not(.stacked) .sc{margin-bottom:0}
+ .today-pages{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:18px;align-items:start;grid-auto-flow:row dense}
+ .today-pages > *{grid-column:1}
+ .today-pages > .today-h,.today-pages > .today-seg,.today-pages > .t3s,.today-pages > .sg,.today-pages > .sec-empty,.today-pages > .off-card,.today-pages > .btn,.today-pages > .visit-log{grid-column:1 / -1}
+ .today-pages > .wd,.today-pages > #wx{grid-column:2}
+ .today-pages > .wd{grid-row:4 / span 12}
+ .sheet .body{padding-left:28px;padding-right:28px}
+}
+/* RDL-LAYER-START */
+/* ===== RDL layer (Dec 2026): FieldMind as a design-studio case study =====
+   Two voices: Urbanist for the interface, Doto (dot-matrix) for live numbers and timestamps.
+   Signal system: ink = act, citron = the one thing that matters, pink = urgent. Everything else is quiet. */
+@font-face{font-family:"Urbanist";src:url("vendor/fonts/urbanist-latin-var.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Doto";src:url("vendor/fonts/doto-latin-var.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+:root, .paper{
+  --display:"Urbanist", -apple-system, system-ui, sans-serif;
+  --body:"Urbanist", -apple-system, system-ui, sans-serif;
+  --dot:"Doto", ui-monospace, monospace;
+  --bg:#ECEAE5; --surface:#FFFFFF; --surface-2:#F4F2EE; --glass:rgba(255,255,255,.66);
+  --ink:#121416; --muted:#7B8086; --line:rgba(18,20,22,.09); --line-strong:rgba(18,20,22,.22);
+  --citron:#DCEF55; --citron-ink:#121416; --pink:#FF3D8C; --pink-soft:rgba(255,61,140,.12);
+  --tint:#121416; --tint-soft:rgba(18,20,22,.06); --accent-text:#D61F6B; --sel:#121416; --sel-ink:#FFFFFF;
+  --act:#121416; --act-ink:#FFFFFF;
+  --r:18px; --r-md:22px; --r-lg:28px; --r-pill:999px;
+  --lift:0 1px 0 rgba(255,255,255,.7) inset, 0 18px 36px -22px rgba(18,20,22,.28), 0 2px 6px -2px rgba(18,20,22,.06);
+  --lift-sm:0 1px 0 rgba(255,255,255,.7) inset, 0 8px 18px -12px rgba(18,20,22,.28);
+}
+@media (prefers-color-scheme: dark){
+  :root, .paper{
+    --bg:#0B0C0D; --surface:#17191B; --surface-2:#202326; --glass:rgba(32,35,38,.72);
+    --ink:#F3F1EC; --muted:#8D9297; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.2);
+    --tint:#F3F1EC; --tint-soft:rgba(255,255,255,.07); --accent-text:#FF7AB0; --sel:#F3F1EC; --sel-ink:#0B0C0D;
+    --act:#F3F1EC; --act-ink:#0B0C0D; --pink-soft:rgba(255,61,140,.18);
+    --lift:0 1px 0 rgba(255,255,255,.05) inset, 0 18px 36px -20px rgba(0,0,0,.8);
+    --lift-sm:0 1px 0 rgba(255,255,255,.05) inset, 0 8px 18px -10px rgba(0,0,0,.7);
+  }
+}
+html body{font:500 16px/1.4 var(--body);letter-spacing:-.005em;background:var(--bg)}
+/* Atmosphere: a soft daylight bloom behind everything, like light through a window. */
+html body .app{background:
+  radial-gradient(120% 60% at 100% 0%, rgba(220,239,85,.28), transparent 55%),
+  radial-gradient(90% 50% at 0% 100%, rgba(255,61,140,.10), transparent 60%),
+  radial-gradient(70% 40% at 0% 30%, rgba(147,220,223,.18), transparent 60%), var(--bg)}
+@media (prefers-color-scheme: dark){ html body .app{background:
+  radial-gradient(120% 60% at 100% 0%, rgba(220,239,85,.10), transparent 55%),
+  radial-gradient(90% 50% at 0% 100%, rgba(255,61,140,.08), transparent 60%), var(--bg)} }
+html body main{background:transparent!important;padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.025em}
+html body h2{font-weight:600}
+.dotnum{font-family:var(--dot);font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+
+/* Page heads: big, light, tight */
+html body .today-h{padding:18px 2px 18px}
+html body .today-h h1{font:500 44px/1 var(--display);letter-spacing:-.045em}
+html body .today-h p{font:500 15px var(--body);color:var(--muted);margin-top:6px}
+html body .round-btn{width:48px;height:48px;border-radius:50%;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:var(--lift-sm);color:var(--ink)}
+
+/* Floating dock */
+html body nav.tabs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:auto;max-width:calc(100% - 28px);display:flex!important;gap:4px;padding:6px!important;border-radius:999px;border:1px solid var(--line)!important;background:var(--glass)!important;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 20px 40px -18px rgba(18,20,22,.45);z-index:15}
+html body nav.tabs button{flex:none;flex-direction:row!important;gap:8px!important;min-height:52px!important;height:52px;min-width:52px;padding:0 15px!important;border-radius:999px;color:var(--ink)!important;font:600 15px var(--body)!important;letter-spacing:-.01em;transition:background .2s,color .2s,padding .2s}
+html body nav.tabs button svg{width:23px!important;height:23px!important}
+html body nav.tabs button .tl{display:none}
+html body nav.tabs button[aria-current="page"]{background:var(--act)!important;color:var(--act-ink)!important;padding:0 20px 0 16px!important}
+html body nav.tabs button[aria-current="page"] svg{color:var(--citron)!important}
+html body nav.tabs button[aria-current="page"] .tl{display:inline}
+html body nav.tabs .badge{top:6px!important;left:auto!important;right:6px;background:var(--pink);color:#fff;border-radius:999px;min-width:18px;line-height:18px;font:700 11px var(--body);border:2px solid var(--surface)}
+html body nav.tabs button[aria-current="page"] .badge{display:none}
+
+/* Surfaces */
+html body .card, html body .sc, html body .t3, html body .wd.card, html body .sync-card, html body .next-up, html body .stops-next, html body .gl, html body .off-card{border-radius:var(--r-lg)!important;border:0!important;box-shadow:var(--lift)!important}
+html body .card{background:var(--surface)}
+
+/* Buttons: ink pills that act, quiet pills that don't */
+html body .btn{border-radius:999px!important;min-height:48px;padding:0 20px;font:600 15px var(--body);border:0!important;background:var(--surface-2)!important;color:var(--ink)!important;box-shadow:none}
+html body .btn.primary{background:var(--act)!important;color:var(--act-ink)!important}
+html body .btn.ghost{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line-strong)!important}
+html body .btn.danger{background:var(--pink-soft)!important;color:var(--accent-text)!important}
+html body .linkbtn,html body .wd-link{color:var(--ink)!important;font-weight:600;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px}
+/* Direction chip: the round ↗ / → that says "this opens" */
+html body .dir{width:34px;height:34px;border-radius:50%;background:var(--act);color:var(--act-ink)}
+html body .btn.primary .dir{background:var(--citron);color:var(--citron-ink)}
+html body .btn.cta{padding:0 7px 0 22px!important;min-height:52px}
+html body .btn.cta.quiet{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)!important;border:0!important;opacity:1}
+html body .btn.cta.quiet .dir{background:rgba(255,255,255,.14);color:#fff}
+
+/* Pills: the active one is ink, the rest are outlined */
+html body .seg{background:transparent!important;padding:0!important;gap:6px!important;display:flex!important;border-radius:0!important}
+html body .seg button{flex:1 1 auto;min-height:44px!important;border-radius:999px!important;background:transparent!important;box-shadow:inset 0 0 0 1px var(--line-strong)!important;color:var(--ink)!important;font:600 14px var(--body)!important}
+html body .seg button[aria-pressed="true"]{background:var(--act)!important;color:var(--act-ink)!important;box-shadow:none!important}
+html body .tbadge{background:var(--tint-soft);color:inherit;font:700 11px var(--body);height:20px;min-width:20px}
+html body .seg button[aria-pressed="true"] .tbadge{background:rgba(255,255,255,.18)}
+@media (prefers-color-scheme: dark){ html body .seg button[aria-pressed="true"] .tbadge{background:rgba(0,0,0,.12)} }
+html body .tbadge.hot{background:var(--citron)!important;color:var(--citron-ink)!important}
+
+/* Three numbers: dot-matrix figures, ↗ chip says they open */
+html body .t3s{gap:10px}
+html body .t3{position:relative;padding:14px 14px 12px!important;background:var(--surface)!important;min-height:112px;justify-content:space-between}
+html body .t3 b{font:700 40px/1 var(--dot)!important;letter-spacing:0!important}
+html body .t3 span{font:600 13px/1.2 var(--body);color:var(--muted)}
+html body .t3::after{content:"";position:absolute;top:12px;right:12px;width:26px;height:26px;border-radius:50%;background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121416' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M9 7h8v8'/%3E%3C/svg%3E") center/13px no-repeat}
+@media (prefers-color-scheme: dark){ html body .t3::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3F1EC' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M9 7h8v8'/%3E%3C/svg%3E")} }
+html body .t3[aria-pressed="true"]{background:var(--act)!important;color:var(--act-ink)!important}
+html body .t3[aria-pressed="true"] span{color:inherit;opacity:.7}
+
+/* Next up: the hero card. Ink in daylight, lifted glass at night. */
+html body .next-up:not(.quiet){background:#121416!important;color:#F3F1EC;padding:20px!important;overflow:hidden;position:relative}
+html body .next-up:not(.quiet)::before{content:"";position:absolute;inset:auto -30% -60% auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(220,239,85,.35),transparent 65%);pointer-events:none}
+@media (prefers-color-scheme: dark){ html body .next-up:not(.quiet){background:linear-gradient(160deg,#25292C,#17191B)!important;box-shadow:var(--lift),inset 0 0 0 1px rgba(255,255,255,.06)!important} }
+html body .next-up .nu-k{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--citron)}
+html body .next-up .nu-t{font:500 30px/1.05 var(--display)!important;letter-spacing:-.035em;margin:8px 0 6px}
+html body .next-up .nu-s{font:500 14px/1.4 var(--body);color:rgba(243,241,236,.62)}
+html body .next-up .nu-b{margin-top:18px;gap:8px}
+html body .next-up .btn.primary.cta{background:var(--citron)!important;color:#121416!important}
+html body .next-up .btn.primary.cta .dir{background:#121416;color:var(--citron)}
+html body .next-up.quiet{background:var(--surface)!important;padding:20px!important}
+
+/* Stop cards */
+html body .sc{background:var(--surface)!important;margin-bottom:10px;border-radius:24px!important}
+html body .sc-h{min-height:64px;padding:12px 14px 12px 12px;gap:12px}
+html body .sc-t{font:600 16px var(--body);letter-spacing:-.015em}
+html body .sc-w{font:600 12px var(--body);color:var(--muted);padding:5px 10px;border-radius:999px;background:var(--surface-2)}
+html body .sc.info .sc-w{background:var(--pink-soft);color:var(--accent-text)}
+html body .sc.good .sc-w{background:rgba(220,239,85,.45);color:#3F4A00}
+@media (prefers-color-scheme: dark){ html body .sc.good .sc-w{background:rgba(220,239,85,.16);color:var(--citron)} }
+html body .sc-chev{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2)}
+html body .sc-ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line-strong);color:var(--ink);position:relative}
+html body .sc-ic::after{content:"";position:absolute;right:-1px;top:-1px;width:11px;height:11px;border-radius:50%;background:var(--sc-c,transparent);border:2px solid var(--surface)}
+html body .sc.info{--sc-c:var(--pink)}html body .sc.good{--sc-c:var(--citron)}html body .sc.bad{--sc-c:#E5484D}html body .sc.warn{--sc-c:#F39444}
+html body .sc .sc-dot{display:none}
+html body .sc-acts .btn{border-radius:20px!important;min-height:64px;background:var(--surface-2)!important}
+html body .sg-h,html body .sg > h3{font:600 15px var(--body)}
+
+/* Workday: round controls, dot-matrix clock */
+html body .wd.card{padding:18px!important;background:var(--surface)!important}
+html body .wd-head h2{font:600 20px var(--display)!important}
+html body .wd-grid{background:transparent!important;padding:0!important;gap:8px!important}
+html body .wd-btn{background:transparent!important;flex-direction:column;gap:6px!important;min-height:auto!important;padding:0!important;font:600 12px var(--body)!important;color:var(--muted)!important}
+html body .wd-btn .fmi{width:56px!important;height:56px!important;padding:16px;border-radius:50%;box-sizing:border-box;background:var(--surface-2);color:var(--ink);opacity:1!important;transition:background .2s,transform .15s}
+html body .wd-btn.on{background:transparent!important;box-shadow:none!important;color:var(--ink)!important}
+html body .wd-btn.on .fmi{background:var(--act);color:var(--citron)!important;box-shadow:0 10px 20px -10px rgba(18,20,22,.6)}
+html body .wd-timer{font:700 22px var(--dot)!important}
+html body .wd-bar{height:10px;margin:6px 0 14px}
+
+/* Glance + sync */
+html body .sync-card{background:var(--surface)!important}
+html body .sync-card .btn.primary{background:var(--act)!important;color:var(--act-ink)!important}
+
+/* Record sheet */
+html body .sheet{background:var(--bg)!important}
+html body .hero h1{font:500 34px/1.05 var(--display)!important;letter-spacing:-.04em}
+html body .hero-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px!important}
+html body .hero-actions .btn{flex-direction:column;background:transparent!important;min-height:auto!important;padding:0!important;gap:6px;font:600 12px var(--body)!important;color:var(--ink)!important;border-radius:0!important}
+html body .hero-actions .btn .fmi,html body .hero-actions .btn svg{width:56px!important;height:56px!important;padding:17px;box-sizing:border-box;border-radius:50%;background:var(--surface);box-shadow:var(--lift-sm);color:var(--ink)}
+html body .kc-o{border-radius:22px!important;background:var(--surface)!important;box-shadow:var(--lift-sm)!important;border:0!important}
+html body .sheet header{background:transparent!important;border:0!important}
+html body .sheet .foot{background:var(--glass)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line)!important}
+/* ---- loop 2 ---- */
+html body .t3 b{font-size:54px!important;font-weight:900!important;margin-top:4px}
+@media (prefers-color-scheme: dark){ html body nav.tabs button[aria-current="page"] svg{color:#0B0C0D!important} html body .wd-btn.on .fmi{background:var(--citron)!important;color:#0B0C0D!important} }
+/* Record: round action chips like a contact card */
+html body .act-row{gap:4px!important;margin-top:18px!important}
+html body .act-row .act{background:transparent!important;box-shadow:none!important;min-height:auto!important;padding:0!important;gap:7px!important;font:600 12px var(--body)!important;color:var(--ink)!important}
+html body .act-row .act svg{width:58px!important;height:58px!important;padding:18px;box-sizing:border-box;border-radius:50%;background:var(--surface);box-shadow:var(--lift-sm);color:var(--ink)!important;stroke:currentColor}
+html body .act-row .act:first-child svg{background:var(--act);color:var(--citron)!important}
+@media (prefers-color-scheme: dark){ html body .act-row .act:first-child svg{color:#0B0C0D!important;background:var(--citron)} }
+html body .fof{border:0!important;box-shadow:var(--lift)!important;border-radius:var(--r-lg)!important;background:var(--surface)!important;padding:18px 20px!important}
+html body .fof .k{font:600 12px var(--body)!important;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+html body .kc-o{min-height:96px!important;gap:8px!important;font:600 14px var(--body)!important}
+html body .kc-o svg{width:44px!important;height:44px!important;padding:10px;border-radius:50%;background:var(--ob,var(--surface-2));box-sizing:border-box}
+/* Today glance rows become signal cards */
+html body .glance{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+html body .gl-row{border-radius:24px!important;background:var(--surface)!important;box-shadow:var(--lift)!important;border:0!important;padding:16px 16px 16px 18px!important;min-height:68px}
+html body .gl-row b{font:600 16px var(--body)!important;color:var(--ink)!important}
+html body .gl-row.warn{box-shadow:var(--lift),inset 4px 0 0 var(--citron)!important}
+html body .gl-row.bad{box-shadow:var(--lift),inset 4px 0 0 var(--pink)!important}
+/* ---- loop 3: map ---- */
+html body .app:has(#fm-map.kc-open) nav.tabs,html body .app:has(.kc.floating) nav.tabs{opacity:0;pointer-events:none;transform:translate(-50%,24px)}
+html body nav.tabs{transition:opacity .2s,transform .25s}
+html body .fm-card{bottom:calc(92px + env(safe-area-inset-bottom))!important;border-radius:26px!important;box-shadow:0 20px 44px -18px rgba(0,0,0,.45)!important;left:14px!important;right:14px!important}
+html body .fm-stats{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+html body #fm-map .leaflet-bottom{bottom:calc(80px + env(safe-area-inset-bottom))}
+html body .fm-toolbar{gap:10px!important;top:126px!important;background:none!important;box-shadow:none!important}
+html body .fm-toolbar button{width:52px!important;height:52px!important;border-radius:50%!important;background:var(--glass)!important;color:var(--ink)!important;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--lift-sm)!important;border:1px solid var(--line)!important}
+html body .fm-toolbar button[aria-pressed="true"]{background:var(--act)!important;color:var(--citron)!important}
+@media (prefers-color-scheme: dark){ html body .fm-toolbar button[aria-pressed="true"]{color:#0B0C0D!important;background:var(--citron)!important} }
+html body .fm-q{border-radius:999px!important;background:var(--glass)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--lift-sm)!important;border:1px solid var(--line)!important;min-height:52px}
+html body .kc{border-radius:30px!important;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)!important}
+/* record cards breathe */
+html body .sheet .fof{margin-top:12px}
+/* ---- loop 4: two-line stop cards, tighter pills ---- */
+html body .sc-h{display:grid!important;grid-template-columns:auto 1fr auto;grid-template-areas:"ic t ch" "ic w ch";column-gap:12px;row-gap:3px;align-items:center;text-align:left}
+html body .sc-ic{grid-area:ic}
+html body .sc-t{grid-area:t;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:end}
+html body .sc-w{grid-area:w;justify-self:start;align-self:start;padding:2px 9px!important;font-size:12px!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .sc-chev{grid-area:ch}
+html body .today-seg{gap:5px!important}
+html body .today-seg button{padding:0 11px!important;font-size:14px!important;gap:6px!important}
+@media (max-width:400px){ html body .today-seg button{padding:0 9px!important;font-size:13px!important} }
+/* ---- loop 5: sheets, inputs, toasts, choices ---- */
+html body .sheet header .iconbtn{width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--line);color:var(--ink);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+html body .sheet header h2{font:600 18px var(--display)!important}
+html body input[type=text],html body input[type=email],html body input[type=tel],html body input[type=number],html body input[type=search],html body input[type=time],html body input[type=date],html body select,html body textarea{border-radius:16px!important;border:1px solid var(--line)!important;background:var(--surface)!important;font:500 16px var(--body)!important;min-height:50px}
+html body input:focus,html body select:focus,html body textarea:focus{outline:none;border-color:var(--ink)!important;box-shadow:0 0 0 4px rgba(220,239,85,.55)!important}
+html body .toast{border-radius:999px!important;background:rgba(18,20,22,.92)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);bottom:calc(88px + env(safe-area-inset-bottom))!important;box-shadow:0 18px 40px -16px rgba(0,0,0,.5)}
+html body .toast button{color:var(--citron)!important;font-weight:700}
+html body .choice{border:0!important;background:var(--surface)!important;box-shadow:var(--lift)!important;border-radius:24px!important;padding:18px!important;display:grid!important;grid-template-columns:auto 1fr;column-gap:14px;row-gap:2px;align-items:center}
+html body .choice > .fmi{grid-row:span 2;width:48px!important;height:48px!important;padding:13px;box-sizing:border-box;border-radius:50%;background:var(--act);color:var(--citron)!important}
+@media (prefers-color-scheme: dark){ html body .choice > .fmi{background:var(--citron);color:#0B0C0D!important} }
+html body .choice b{font:600 17px var(--body)}
+html body .choice span{color:var(--muted);font-size:14px}
+html body .set-ic{border-radius:50%!important}
+html body .kc-rd{border-radius:16px!important}
+html body .kc-rd.on{background:rgba(220,239,85,.35)!important;border-color:transparent!important}
+html body details.choice{display:block!important}
+html body details.choice > summary{display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:2px;align-items:center;list-style:none;cursor:pointer}
+html body details.choice > summary::-webkit-details-marker{display:none}
+html body details.choice > summary > .fmi{grid-row:span 2;width:48px!important;height:48px!important;padding:13px;box-sizing:border-box;border-radius:50%;background:var(--act);color:var(--citron)!important}
+@media (prefers-color-scheme: dark){ html body details.choice > summary > .fmi{background:var(--citron);color:#0B0C0D!important} }
+/* ---- loop 6: You, knock card head, timers ---- */
+html body .fn{padding:20px 12px!important;background:var(--surface)!important}
+html body .fn-s b{font:900 40px/1 var(--dot)!important;letter-spacing:0}
+html body .fn-s span{font:600 13px var(--body);color:var(--muted);margin-top:6px}
+html body .fn-s small{margin-top:6px;font:700 11px var(--body);background:var(--citron);color:#121416;padding:2px 8px;border-radius:999px}
+html body .fn i{color:var(--line-strong);padding-top:12px}
+html body .igroup{border-radius:var(--r-lg)!important;box-shadow:var(--lift)!important;background:var(--surface)!important}
+html body .irow{min-height:60px!important;font:600 16px var(--body)}
+html body .irow .fmi{width:38px!important;height:38px!important;padding:10px;box-sizing:border-box;border-radius:50%;background:var(--surface-2);color:var(--ink)}
+html body .you-month{border-radius:999px!important;background:var(--glass)!important;border:1px solid var(--line)!important}
+html body .goal-bar{margin:10px 6px 4px!important}
+html body .goal-bar .meter{height:10px!important;border-radius:999px!important;background:var(--surface-2)!important;overflow:hidden}
+html body .kc-ic{border-radius:50%!important;flex-basis:48px!important;height:48px!important;background:var(--act)!important;color:var(--citron)!important}
+@media (prefers-color-scheme: dark){ html body .kc-ic{background:var(--citron)!important;color:#0B0C0D!important} }
+html body .kc-t{font:600 22px/1.1 var(--display)!important;letter-spacing:-.03em}
+html body .kc-pill{font:700 12px var(--body)!important;background:var(--surface-2)!important;color:var(--ink)!important}
+html body .kc-x{width:40px;height:40px;border-radius:50%!important;background:var(--surface-2)!important}
+html body .kc-q{font:600 16px var(--body)!important}
+html body .wd-now b{font:600 16px var(--body)}
+html body .wd-timer{font:900 26px/1 var(--dot)!important;color:var(--ink)}
+
+html body .goal-bar span{font:600 14px var(--body)}html body .goal-bar b{font:900 18px var(--dot)}
+html body .meter i{background:var(--citron)!important;border-radius:999px}
+/* loop 7: settings as cards */
+html body .set section{background:var(--surface)!important;border:0!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;padding:18px 16px!important;margin:0 0 12px!important}
+html body .set h3{font:600 19px var(--display)!important;letter-spacing:-.02em;margin:0 0 12px!important}
+html body .set-ic{width:38px!important;height:38px!important;border-radius:50%!important;background:var(--act)!important;color:var(--citron)!important}
+@media (prefers-color-scheme: dark){ html body .set-ic{background:var(--citron)!important;color:#0B0C0D!important} }
+html body .set input:not([type=checkbox]):not([type=radio]),html body .set select{background:var(--surface-2)!important;border-color:transparent!important}
+/* loop 7: list rows, stripe -> status dot */
+html body .list{background:var(--surface)!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;border:0!important;overflow:hidden}
+html body .list .item{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;min-height:64px;padding:12px 16px!important;gap:12px!important;align-items:center!important}
+html body .list .item:last-child{border-bottom:0!important}
+html body .list .item .t{font:600 16px var(--body)!important}
+html body .stripe{width:10px!important;height:10px!important;flex:0 0 10px!important;align-self:center!important;border-radius:50%!important;background:var(--line-strong)!important}
+html body .stripe.good{background:#2BB673!important}html body .stripe.bad{background:var(--pink)!important}html body .stripe.info,html body .stripe.accent{background:var(--citron)!important;box-shadow:0 0 0 1px rgba(0,0,0,.18)}html body .stripe.warn{background:#F2A93B!important}
+/* loop 8: first run, empty states, map card, sign-in */
+html body .first-run{margin:14px 0 14px!important;padding:26px 22px 22px!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift)!important;background:radial-gradient(120% 70% at 100% 0%,rgba(220,239,85,.35),transparent 60%),var(--surface)!important;position:relative;overflow:hidden}
+html body .fr-mark{display:flex;width:64px;height:64px;border-radius:50%;background:var(--act);color:var(--pink);align-items:center;justify-content:center;margin-bottom:18px}
+html body .fr-mark svg{width:40px;height:40px}
+html body .first-run h2{font:600 30px/1.05 var(--display)!important;letter-spacing:-.035em;margin:0 0 10px!important}
+html body .first-run p{font:500 15px/1.45 var(--body)!important}
+html body .first-run-b .btn{min-height:54px!important}
+html body .empty{margin:14px 0!important;padding:34px 22px 26px!important;background:var(--surface)!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;font:500 15px/1.45 var(--body)!important;color:var(--muted)!important;display:flex;flex-direction:column;align-items:center;gap:14px}
+html body .empty::before{content:"";width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,var(--citron) 0 7px,transparent 8px),var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+html body .empty.small{padding:14px!important;box-shadow:none!important;background:transparent!important}
+html body .empty.small::before{display:none}
+html body .fm-card{border-radius:var(--r-lg)!important;padding:20px 18px 18px!important;box-shadow:var(--lift)!important;background:var(--surface)!important;color:var(--ink)!important}
+html body .fm-card-t{font:600 22px/1.1 var(--display)!important;letter-spacing:-.03em;margin-bottom:6px}
+html body .fm-card-s{font:500 14px/1.45 var(--body)!important;color:var(--muted)!important}
+html body .fm-card-b{gap:8px!important;flex-wrap:wrap}
+html body .fm-card-b button,html body .fm-card-b a{min-height:48px!important;border-radius:999px!important;background:var(--surface-2)!important;border:0!important;color:var(--ink)!important;font:600 14px var(--body)!important}
+html body .fm-card-b .pri{flex-basis:100%!important;background:var(--act)!important;color:var(--act-ink)!important}
+html body .sync-card{border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;padding:18px 16px!important}
+html body .sync-card input[type=email],html body .sync-card .si-code{padding:0 16px!important;background:var(--surface-2)!important;border-radius:16px!important}
+html body .search-empty,html body .sec-empty{margin:14px 0!important;padding:34px 22px 26px!important;background:var(--surface)!important;border-radius:var(--r-lg)!important;box-shadow:var(--lift-sm)!important;font:500 15px/1.45 var(--body)!important;color:var(--muted)!important;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+html body .search-empty p{margin:0!important}
+html body .search-empty::before,html body .sec-empty::before{content:"";width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,var(--citron) 0 7px,transparent 8px),var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+html body .fm-card{--ink:inherit;--muted:inherit;--surface-2:inherit}
+@media (prefers-color-scheme: dark){ html body .first-run{background:radial-gradient(120% 70% at 100% 0%,rgba(220,239,85,.12),transparent 60%),var(--surface)!important} }
+/* RDL-LAYER-END */
 </style>
 <body>
 <!-- Brain mark symbol — referenced by <use href="#brain-mark"> throughout -->
@@ -1067,10 +1399,10 @@ nav.tabs .badge{left:calc(50% + 8px)}
   </header>
   <main id="view"></main>
   <nav class="tabs" aria-label="Sections">
-    <button data-tab="route" aria-current="page"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.6 9 4.2l6 2.4 5.5-2.4v13.2L15 19.8l-6-2.4-5.5 2.4z"/><circle cx="12" cy="11.6" r="2.1" fill="currentColor" stroke="none"/></svg>Map</button>
-    <button data-tab="today"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v3.6M16 3v3.6M3.5 10h17"/><circle cx="15.6" cy="15.4" r="2" fill="currentColor" stroke="none"/></svg>Today<span class="badge" id="retBadge" hidden></span></button>
-    <button data-tab="stops"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M6.5 5.8h11M9 2.8h6"/></svg>Stops</button>
-    <button data-tab="more"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 20.4c.9-3.7 3.6-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/></svg>You</button>
+    <button data-tab="route" aria-current="page"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.6 9 4.2l6 2.4 5.5-2.4v13.2L15 19.8l-6-2.4-5.5 2.4z"/><circle cx="12" cy="11.6" r="2.1" fill="currentColor" stroke="none"/></svg><span class="tl">Map</span></button>
+    <button data-tab="today"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v3.6M16 3v3.6M3.5 10h17"/><circle cx="15.6" cy="15.4" r="2" fill="currentColor" stroke="none"/></svg><span class="tl">Today</span><span class="badge" id="retBadge" hidden></span></button>
+    <button data-tab="stops"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M6.5 5.8h11M9 2.8h6"/></svg><span class="tl">Stops</span></button>
+    <button data-tab="more"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 20.4c.9-3.7 3.6-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/></svg><span class="tl">You</span></button>
   </nav>
 </div>
 
@@ -2076,9 +2408,28 @@ function isOff(date=todayStr()){ return (S.meta.offDays||[]).includes(date); }
 async function setOff(on, date=todayStr()){ const d=new Set((S.meta.offDays||[]).filter(x=>x>=todayStr())); on?d.add(date):d.delete(date); S.meta.offDays=[...d]; try{ await Store.saveMeta(); }catch(e){} render(); toast(on?"Day off. FieldMind stays quiet today.":"Back on. Have a good one."); }
 // Swipe between Today's pages. Horizontal swipes only (a vertical scroll never flips the page).
 const TODAY_PAGES=["day","back","saved","customers"];
+// Stop cards: swipe right to save for today, swipe left to log a knock, double-tap to open the record.
+// The card follows your finger and shows what will happen; let go early and nothing happens.
+function cardSwipeAct(id, dir){
+  const a=S.accounts[id]; if(!a) return;
+  if(dir>0){ const n=note(id); n.today=!n.today; haptic(10); toast(n.today?"Saved for today":"Removed from saves",{label:"Undo",fn:()=>{ n.today=!n.today; Store.saveNote(id).catch(()=>{}); render(); }}); Store.saveNote(id).catch(()=>{}); render(); return; }
+  haptic(10); if(S.notes[id]?.enroll) openAccount(id); else kcStart(id);
+}
+if(typeof document!=="undefined" && document.addEventListener){ let g=null;
+  const reset=el=>{ if(!el) return; el.style.transform=""; el.closest(".sc")?.classList.remove("sw-r","sw-l","sw-go"); };
+  document.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") return; const h=e.target.closest?.(".sc-h"); if(!h || h.closest(".sg.stacked") || UI.sheet && !h.closest(".sheet")) return; g={h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null}; },{passive:true});
+  document.addEventListener("pointermove",e=>{ if(!g) return; const dx=e.clientX-g.x, dy=e.clientY-g.y;
+    if(!g.lock){ if(Math.abs(dx)<10 && Math.abs(dy)<10) return; g.lock=Math.abs(dx)>Math.abs(dy)*1.4?"x":"y"; if(g.lock==="x") g.h.style.transition="none"; }
+    if(g.lock!=="x") return; g.dx=dx; const sc=g.h.closest(".sc"), lim=Math.max(-140,Math.min(140,dx));
+    g.h.style.transform=`translateX(${lim}px)`; sc.classList.toggle("sw-r",dx>0); sc.classList.toggle("sw-l",dx<0); sc.classList.toggle("sw-go",Math.abs(dx)>80); },{passive:true});
+  const end=()=>{ if(!g) return; const {h,id,dx,lock}=g; g=null; h.style.transition=""; reset(h);
+    if(lock==="x"){ UI.swiped=Date.now(); if(Math.abs(dx)>80) cardSwipeAct(id, dx>0?1:-1); } };
+  document.addEventListener("pointerup",end,{passive:true}); document.addEventListener("pointercancel",()=>{ if(g){ g.h.style.transition=""; reset(g.h); g=null; } },{passive:true});
+  document.addEventListener("dblclick",e=>{ const h=e.target.closest?.(".sc-h"); if(!h) return; e.preventDefault(); UI.cardOpen=null; openAccount(h.dataset.sct); });
+}
 function todaySwipe(dir){ const i=TODAY_PAGES.indexOf(UI.todayPage||"day"), j=Math.max(0,Math.min(TODAY_PAGES.length-1,i+dir)); if(j===i) return; UI.todayPage=TODAY_PAGES[j]; UI.todaySlide=dir; haptic(6); render(); window.scrollTo?.(0,0); }
 if(typeof document!=="undefined" && document.addEventListener){ let sx=0, sy=0, on=false;
-  document.addEventListener("touchstart",e=>{ on=UI.tab==="today" && !UI.sheet && !KC.mode && !e.target.closest?.("input,textarea,select,.leaflet-container,[data-noswipe]"); if(on){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; } },{passive:true});
+  document.addEventListener("touchstart",e=>{ on=UI.tab==="today" && !UI.sheet && !KC.mode && !e.target.closest?.("input,textarea,select,.leaflet-container,[data-noswipe],.sc"); if(on){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; } },{passive:true});
   document.addEventListener("touchend",e=>{ if(!on) return; on=false; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.6) todaySwipe(dx<0?1:-1); },{passive:true}); }
 // A thin bar while FieldMind is fetching (research, places, routes, sync): small, but you know it's working.
 const Busy={n:0, el:null, t:null, start(){ this.n++; clearTimeout(this.t); this.t=setTimeout(()=>{ if(this.n>0){ (this.el||=document.getElementById("busy"))?.classList.add("on"); } },250); }, stop(){ this.n=Math.max(0,this.n-1); if(!this.n){ clearTimeout(this.t); (this.el||=document.getElementById("busy"))?.classList.remove("on"); } }};
@@ -2404,7 +2755,7 @@ function siriLink(){ return typeof location!=="undefined" ? location.origin+loca
 /* ============ Example workspace (not saved) ============ */
 function firstRun(){
   if(!Store.ready) return `<div class="empty" role="status">Loading your list…</div>`;
-  return `<div class="first-run"><h2>Add your first stops</h2><p>Import your approved or MIMO list, or add a business you're standing in front of. Only names, addresses and contact holds are kept.</p><div class="first-run-b"><button class="btn primary" data-act="import">Import a list</button><button class="btn" data-act="add">Add a business</button></div></div>`;
+  return `<div class="first-run"><span class="fr-mark" aria-hidden="true"><svg viewBox="0 0 120 120"><path d="M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 60 79 74 74 76 66 C 78 57 68 52 61 57 C 55 61 46 58 47 50" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="48" r="9" fill="#DCEF55"/></svg></span><h2>Add your first stops</h2><p>Import your approved or MIMO list, or add a business you're standing in front of. Only names, addresses and contact holds are kept.</p><div class="first-run-b"><button class="btn primary" data-act="import">Import a list</button><button class="btn" data-act="add">Add a business</button></div></div>`;
 }
 // The app starts empty. Real stops come from an imported list or "Add business"; there is no built-in sample data.
 function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false}; }
@@ -2662,9 +3013,11 @@ function viewToday(){
   if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
   // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
   const pg=["day","back","saved","customers"].includes(UI.todayPage)?UI.todayPage:"day", backN=returnsList().length;
-  const seg=(k,t,n)=>`<button data-act="todaypage" data-v="${k}" aria-pressed="${pg===k}">${t}${n?` <span class="muted">${n}</span>`:""}</button>`;
+  // A badge is a count; it turns pink only when something there needs you today.
+  const custNeeds=customers.filter(id=>enrollAction(id)).length, backHot=returnsList().filter(r=>r.overdue||r.due).length;
+  const seg=(k,t,n,hot,lab)=>`<button data-act="todaypage" data-v="${k}" aria-pressed="${pg===k}" aria-label="${esc(lab||t)}">${t}${n?`<span class="tbadge${hot?" hot":""}">${n}</span>`:""}</button>`;
   h=`<div class="today-pages${UI.todaySlide?(UI.todaySlide>0?" slide-l":" slide-r"):""}">`+h; UI.todaySlide=0;
-  h+=`<div class="seg today-seg" role="tablist" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backN)}${seg("saved","Saved",saved.length)}${seg("customers","Customers",customers.length)}</div>`;
+  h+=`<div class="seg today-seg" role="tablist" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backHot||backN,backHot,`Come back: ${backN}${backHot?`, ${backHot} due today`:""}`)}${seg("saved","Saved",saved.length,false,`Saved: ${saved.length}`)}${seg("customers","Customers",custNeeds||customers.length,custNeeds,`Customers: ${customers.length}${custNeeds?`, ${custNeeds} need a step`:""}`)}</div>`;
   if(pg==="back") return h+`<div id="sec-back"></div>`+(followUps()||`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
   if(pg==="saved"){
     if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
@@ -2679,7 +3032,6 @@ function viewToday(){
     const stage=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return (x?x.t:STAGE_LABEL[e.stage])+(e.install&&e.stage==="install_scheduled"?" · "+fmtDate(e.install):""); };
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="sg fan"><div class="sg-cards">${[...needs,...rest].map(id=>stopCard(id, UI.cardOpen===id, stage(id))).join("")}</div></div>`;
   }
-  if(!isOff()) h+=`<button class="linkbtn off-link" data-act="dayoff" data-v="1">Taking today off?</button>`;
   if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
@@ -2688,8 +3040,8 @@ function viewToday(){
   // Next up
   const nx=nextUpToday(now);
   if(nx){ const a=S.accounts[nx.id];
-    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary" data-open="${esc(nx.id)}">${nx.action==="call"?"Call details":"Text details"}</button>`:`<button class="btn primary" data-act="showonmap" data-id="${esc(nx.id)}">Go</button>`}<button class="btn" data-open="${esc(nx.id)}">Open</button></div></section>`;
-  } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary" data-act="glroute">Open the map</button></div></section>`;
+    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
+  } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
   if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
   else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
   h+=goalNudgeHtml(now);
@@ -2779,12 +3131,17 @@ function nextStop(){
   const fresh=g.new.filter(ok); if(fresh.length) return {id:pick(fresh), why:here?"Closest to knock":"Next to knock"};
   return null;
 }
+// Buttons say where they take you: → goes deeper in FieldMind, ↗ leaves for another app (Maps, phone).
+function dirMark(k="in"){ const d=k==="out"?"M7 17 17 7M9 7h8v8":"M5 12h14M13 6l6 6-6 6"; return `<span class="dir" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`; }
+// The kind of business, guessed from its public name or listing type; drives the card's icon chip.
+const KIND_RX=[["food",/restaurant|diner|cafe|café|grill|pizza|bakery|bbq|kitchen|taco|burger|deli|coffee|bar\b|pub\b|food/],["beauty",/salon|nail|barber|spa\b|beauty|hair|lash|brow|tattoo/],["auto",/auto|tire|car\b|cars\b|motor|garage|collision|transmission|lube|detail/],["fitness",/gym|fitness|yoga|crossfit|martial|dance|pilates/],["health",/dental|dentist|clinic|medical|pharmacy|chiro|vet\b|veterinar|therapy|urgent|optom|eye care/],["faith",/church|ministr|temple|chapel|mosque|synagog/],["lodging",/hotel|inn\b|motel|suites|lodge/],["care",/daycare|day care|child|preschool|learning center|senior|assisted/],["office",/law\b|attorney|insurance|realty|real estate|cpa|account|office|bank|credit union|tax|agency|consult/],["retail",/hardware|store|shop|mart\b|market|boutique|supply|outlet|thrift|pawn|florist|ace\b|piggly|iga\b|dollar/]];
+function stopKind(a){ const t=String((a?.name||"")+" "+(a?.bizType||"")+" "+(a?.type||"")).toLowerCase(); for(const [k,rx] of KIND_RX) if(rx.test(t)) return k; return "other"; }
 function stopCard(id, open, label, toneIn){
   const a=S.accounts[id], n=S.notes[id], st=accountStatus(id), rd=readiness(id);
   const tone = toneIn ? toneIn : rd.k==="suppressed"||rd.k==="locked_out" ? "bad" : st.k==="returning" ? "info" : st.tone||"";
   const what = label ? label : rd.k==="suppressed" ? "Don't contact" : rd.k==="locked_out" ? "Not eligible yet" : st.k==="new" ? (nice(a.city)||"Not visited") : st.t;
   const addr=[nice(a.addr),nice(a.city)].filter(Boolean).join(", ");
-  let h=`<div class="sc ${open?"open":""} ${tone}" data-sc="${esc(id)}"><button class="sc-h" data-sct="${esc(id)}" aria-expanded="${open}"><span class="sc-dot"></span><span class="sc-t">${esc(nice(a.name)||"(no name)")}</span><span class="sc-w">${esc(what)}</span><span class="sc-chev">${fmIcon("chev",16)}</span></button>`;
+  let h=`<div class="sc ${open?"open":""} ${tone}" data-sc="${esc(id)}" data-swr="${n?.today?"Unsave":"Save"}" data-swl="${n?.enroll?"Open":"Log"}"><button class="sc-h" data-sct="${esc(id)}" aria-expanded="${open}"><span class="sc-dot"></span><span class="sc-ic" aria-hidden="true">${fmIcon(`b_${stopKind(a)}`,18)}</span><span class="sc-t">${esc(nice(a.name)||"(no name)")}</span><span class="sc-w">${esc(what)}</span><span class="sc-chev">${fmIcon("chev",16)}</span></button>`;
   if(open){
     const ll=geoOf(id), dest=[a.addr,a.city,a.state,a.zip].filter(Boolean).join(", "), tel=String(a.myPhone||(a.publicContact!==false?a.phone:"")||"").replace(/[^+\d]/g,"");
     const dir= ll ? navUrl(ll) : "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(dest);
@@ -4733,20 +5090,24 @@ function implausibleDrive(start, end, miles){
 function workdayCard(now=new Date()){
   const date=todayStr(now), es=dayEntries(date), cur=runningEntry(date), t=dayTotals(date,now);
   if(cur?.kind==="drive" && _drive.watch===null && typeof window!=="undefined") setTimeout(()=>startDriveMiles(cur),0);
-  const btn=(k,label)=>`<button class="wd-btn${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}">${label}</button>`;
-  let h=`<section class="wd card"><div class="wd-head"><h2>Workday</h2><button class="wd-link" data-act="wd-add">Add earlier time</button></div>`;
-  if(cur) h+=`<div class="wd-now"><span class="wd-dot"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  const WD_IC={meeting:"person",drive:"route",field:"tap",break:"clock"};
+  const btn=(k,label)=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${label}</span></button>`;
+  const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)} · ${fmtDur(t.work)} worked` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
+  let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div><button class="wd-link" data-act="wd-add">Add time</button></div>`;
+  if(es.length){ const span=es.reduce((m,e)=>m+entryMinutes(e,now),0)||1;
+    h+=`<div class="wd-bar" role="img" aria-label="Today's time by activity">${es.map(e=>`<span class="wk-${esc(e.kind)}" style="flex:${Math.max(entryMinutes(e,now),span/30,1).toFixed(1)}" title="${esc(WORK_KINDS[e.kind]?.t||e.kind)}"></span>`).join("")}</div>`; }
+  if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
   const past=openPastEntry(date);
   if(past) h+=`<div class="wd-warn"><span>${esc(WORK_KINDS[past.e.kind]?.t||past.e.kind)} from ${esc(fmtDate(past.date))} at ${esc(fmtClock(past.e.start))} was never ended.</span><button class="btn primary" data-act="wd-edit" data-date="${esc(past.date)}" data-id="${esc(past.e.id)}">Set its end time</button></div>`;
   const stuck=stillDriving(cur, now);
   if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}">Switch to Field from ${esc(fmtClock(stuck.at))}</button></div>`;
   if(cur?.kind==="drive" && driveMilesSupported() && UI.locState==="denied") h+=`<div class="wd-warn"><span>Miles need your location. Time still counts.</span><button class="btn" data-act="lochelp">Turn on location</button></div>`;
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
-  if(cur) h+=`<button class="wd-end" data-act="wd-end">End day</button>`;
+  h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}${isOff()?"":`<button class="wd-off" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
   if(es.length){
     h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.edited||e.added?`<span class="wd-ed">${e.edited?"edited":"added"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
-    const part=(v,l)=>v?`<span><b>${fmtDur(v)}</b> ${l}</span>`:"";
-    h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving")}${part(t.field,"field")}${part(t.meeting,"meetings")}${part(t.break,"break")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
+    const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
+    h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving","drive")}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
   }
   return h+`</section>`;
 }
@@ -4950,7 +5311,7 @@ document.addEventListener("click", async e => {
   const f = e.target.closest("[data-filter]"); if(f){ UI.filter=f.dataset.filter; render(); return; }
   const sgt = e.target.closest("[data-sgt]"); if(sgt){ const k=sgt.dataset.sgt; UI.stackOpen={...(UI.stackOpen||{}), [k]:!UI.stackOpen?.[k]}; UI.fanJust=UI.stackOpen[k]?k:null; render(); return; }
   const sgm = e.target.closest("[data-sgmore]"); if(sgm){ const k=sgm.dataset.sgmore; UI.stackLimit={...(UI.stackLimit||{}), [k]:(UI.stackLimit?.[k]||60)+60}; render(); return; }
-  const sct = e.target.closest("[data-sct]"); if(sct){ const id=sct.dataset.sct, sec=sct.closest("[data-sg]"); if(sec && sec.classList.contains("stacked")){ UI.stackOpen={...(UI.stackOpen||{}), [sec.dataset.sg]:true}; UI.fanJust=sec.dataset.sg; } UI.cardOpen = UI.cardOpen===id ? null : id; render(); return; }
+  const sct = e.target.closest("[data-sct]"); if(sct && UI.swiped && Date.now()-UI.swiped<400){ UI.swiped=0; return; } if(sct){ const id=sct.dataset.sct, sec=sct.closest("[data-sg]"); if(sec && sec.classList.contains("stacked")){ UI.stackOpen={...(UI.stackOpen||{}), [sec.dataset.sg]:true}; UI.fanJust=sec.dataset.sg; } UI.cardOpen = UI.cardOpen===id ? null : id; render(); return; }
   const tabBtn = e.target.closest("#view [data-tab], #sheet [data-tab]"); if(tabBtn){ if(UI.sheet) dismissSheet?.(); setTab(tabBtn.dataset.tab); return; }
   const b = e.target.closest("[data-act]"); if(!b) return;
   const id=b.dataset.id, act=b.dataset.act;
@@ -7906,7 +8267,7 @@ function initMap(ids){
     _fmIds=ids.slice();
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
     if(!_fmView){ try{ const v=JSON.parse(sessionStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
-    _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
+    _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true, doubleClickZoom:false}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     // Credits: one small line in the corner ("ⓘ © OpenStreetMap"); tap it for every source.
     _fmMap.attributionControl.setPrefix(false);
     { const ac=_fmMap.attributionControl.getContainer(); ac.title="Map credits: tap to show every source";
@@ -7930,7 +8291,6 @@ function initMap(ids){
     if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
-    _fmMap.on("contextmenu", e=>{ if(UI.drawing||UI.placingPin) return; e.originalEvent?.preventDefault?.(); openSpotCard([e.latlng.lat,e.latlng.lng]); });
     knockMapGestures();
     _fmMap.on("click", e=>{ if(UI.placingPin){ const w=_fmMap.wrapLatLng(e.latlng), pin={lat:w.lat, lon:w.lng}; UI.placingPin=false; mapRefresh(); if(validPin(pin)) openAccountForm(null,null,pin); return; } if(UI.drawing){ UI.drawing.pts.push([e.latlng.lat,e.latlng.lng]); mapRefresh(); } });
     _fmMap.on("popupclose", ()=>mapEl.classList.remove("popup-open"));
@@ -8512,10 +8872,59 @@ async function quickRingLog(id,k){
   await kcSave();
 }
 
+// Leaflet's native dblclick is not reliable in every touch browser. Handle both
+// the map click pair and dblclick, but allow only one zoom per gesture.
+function wireMapZoomGestures(map, {isEditing, onSingle, onZoom, onSpot, now=Date.now}){
+  const pairMs=350, radius=25, dedupMs=450;
+  let tap=null, lastZoom=null, hold=null;
+  const point=e=>e.containerPoint;
+  const near=(a,b)=>a && b && Math.hypot(a.x-b.x,a.y-b.y)<=radius;
+  const fresh=(record,p,t,ms)=>record && t-record.t>=0 && t-record.t<=ms && near(record.p,p);
+  function zoom(e,t){
+    const p=point(e);
+    if(!p) return;
+    tap=null; lastZoom={p,t};
+    const z=Math.min(map.getMaxZoom(),map.getZoom()+1);
+    if(z>map.getZoom()){ onZoom(); map.setZoomAround(p,z,{animate:false}); }
+  }
+  map.on("click", e=>{
+    if(isEditing()){ tap=null; return; }
+    const p=point(e), t=now();
+    // Some mobile browsers synthesize a click after a long press.
+    if(fresh(hold,p,t,dedupMs)){ tap=null; return; }
+    if(fresh(tap,p,t,pairMs)){ zoom(e,t); return; }
+    tap=p?{p,t}:null;
+    onSingle();
+  });
+  map.on("dblclick",e=>{
+    if(isEditing()) return;
+    const p=point(e), t=now();
+    if(fresh(hold,p,t,dedupMs) || fresh(lastZoom,p,t,dedupMs)) return;
+    zoom(e,t);
+  });
+  map.on("contextmenu",e=>{
+    if(isEditing()) return;
+    e.originalEvent?.preventDefault?.();
+    if(!e.latlng) return;
+    tap=null; hold={p:point(e),t:now()};
+    const ll=map.wrapLatLng(e.latlng);
+    const z=Math.min(map.getMaxZoom(),Math.max(map.getZoom(),17));
+    onZoom();
+    map.setView(ll,z,{animate:false});
+    onSpot([ll.lat,ll.lng]);
+  });
+  map.on("dragstart",()=>{ tap=null; });
+}
+
 // ---- Wire the gestures into the map (called once per map) ----
 function knockMapGestures(){
   if(!_fmMap || _fmMap._kcWired) return; _fmMap._kcWired=true;
-  _fmMap.on("click", ()=>{ if(KC.mode && !UI.drawing && !UI.placingPin) closeKnockCard(); });
+  wireMapZoomGestures(_fmMap,{
+    isEditing:()=>!!(UI.drawing||UI.placingPin),
+    onSingle:()=>{ if(KC.mode) closeKnockCard(); },
+    onZoom:()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } },
+    onSpot:openSpotCard
+  });
   _fmMap.on("movestart", closeQuickRing);
 }
 

@@ -19,7 +19,7 @@ const SHELL = [
   "./vendor/maplibre/maplibre-gl.js", "./vendor/maplibre/maplibre-gl.css", "./vendor/maplibre/leaflet-maplibre-gl.js",
   "./vendor/leaflet/images/marker-icon.png", "./vendor/leaflet/images/marker-icon-2x.png",
   "./vendor/leaflet/images/marker-shadow.png", "./vendor/leaflet/images/layers.png", "./vendor/leaflet/images/layers-2x.png",
-  "./vendor/fonts/inter-latin.woff", "./vendor/fonts/ibm-plex-mono-500-latin1.woff2", "./vendor/fonts/caveat-600-latin.woff"
+  "./vendor/fonts/inter-latin.woff", "./vendor/fonts/ibm-plex-mono-500-latin1.woff2", "./vendor/fonts/caveat-600-latin.woff", "./vendor/fonts/urbanist-latin-var.woff2", "./vendor/fonts/doto-latin-var.woff2"
 ];
 
 self.addEventListener("install", e => {
