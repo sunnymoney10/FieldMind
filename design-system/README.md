@@ -41,7 +41,7 @@ FieldMind talks like a sharp colleague in the passenger seat.
 - **The source** speaks in IBM Plex Mono (`mono`): only a site name and date, at 14px.
 - **The rep** writes in Caveat (`hand`), in `pink-text`: their own notes and marketing annotations only.
 
-Fonts are Google-hosted: load `Inter:opsz,wght@14..32,400..800` (the optical-size axis gives the display cut at large sizes), `IBM Plex Mono:wght@500` and `Caveat:wght@600`. If reps still misread characters in sun, test Atkinson Hyperlegible Next for body text.
+Fonts: Inter (Rasmus Andersson), IBM Plex Mono (IBM) and Caveat (Impallari Type), all under the SIL Open Font License, so they can be bundled and shipped freely. **The app serves its own copies** from `vendor/fonts/` (see `vendor/fonts/SOURCE.md`): no request to Google, and the type works offline. Keep it that way; loading fonts from Google's servers sends every visitor's IP address to Google. Only `components/bundle.css`, which design tools load to render the component previews, pulls the same families from Google Fonts: `Inter:opsz,wght@14..32,400..800` (the optical-size axis gives the display cut at large sizes), `IBM Plex Mono:wght@500` and `Caveat:wght@600`. If reps still misread characters in sun, test Atkinson Hyperlegible Next for body text.
 
 ## Color jobs
 
