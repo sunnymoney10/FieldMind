@@ -4,8 +4,8 @@
    fonts, icons) and the public-domain USGS and NC OneMap aerial photos are kept in a separate, capped cache.
    Everything else cross-origin (geocoding, research, account sync, and tile.openstreetmap.org, whose policy
    doesn't allow offline use) passes straight through and is never stored. */
-const CACHE = "fieldmind-shell-v30";
-const MAP_CACHE = "fieldmind-map-v1";
+const CACHE = "fieldmind-shell-v32";
+const MAP_CACHE = "fieldmind-map-v2"; // v2: v1 could grow slow; start it fresh
 // Which cross-origin map requests may be kept, and how many of each (oldest go first).
 const MAP_RULES = [
   {test: u => u.host === "tiles.openfreemap.org", max: 4000},
@@ -27,7 +27,7 @@ self.addEventListener("install", e => {
 });
 
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("fieldmind-shell-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith("fieldmind-shell-") && k !== CACHE) || (k.startsWith("fieldmind-map-") && k !== MAP_CACHE)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", e => {
@@ -36,7 +36,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) {
     const rule = MAP_RULES.find(r => r.test(url));
-    if (rule) e.respondWith(mapTile(req, rule));
+    if (rule) e.respondWith(mapPiece(e, req, url));
     return; // geocoder, research, account sync, OpenStreetMap tiles: network only
   }
   // Network first so a deploy shows up right away; fall back to the cached copy offline.
@@ -49,20 +49,26 @@ self.addEventListener("fetch", e => {
   );
 });
 
-// Map pieces: show the kept copy at once and refresh it in the background; with no signal, the kept copy is it.
-async function mapTile(req, rule) {
+// Map pieces. A tile at a given address never changes (OpenFreeMap puts its build date in the tile address, and the
+// aerials are years-old photos), so a kept tile is shown at once with no second download. Only the style and sprite
+// files, which can change under the same address, are refreshed in the background.
+// The tile goes to the map first and is kept afterwards, so keeping never slows the map down; trimming the cache to
+// its caps walks every kept entry, so it runs once every 200 new tiles, not on every tile.
+const STABLE = /\/tile\/|\.(pbf|png|jpe?g|webp)$/;
+let added = 0, trimming = false;
+async function mapPiece(e, req, url) {
   const cache = await caches.open(MAP_CACHE), hit = await cache.match(req);
-  const fresh = fetch(req).then(async res => {
-    if (res.ok || res.type === "opaque") { try { await cache.put(req, res.clone()); trim(cache, rule); } catch (e) {} }
-    return res;
-  });
-  if (hit) { fresh.catch(() => null); return hit; }
-  return fresh.catch(() => Response.error());
+  const keep = res => { if (res.ok || res.type === "opaque") e.waitUntil(cache.put(req, res.clone()).then(() => { if (++added % 200 === 0) return trim(cache); }).catch(() => null)); return res; };
+  if (hit) { if (!STABLE.test(url.pathname)) e.waitUntil(fetch(req).then(keep).catch(() => null)); return hit; }
+  return fetch(req).then(keep).catch(() => Response.error());
 }
-let trimming = false;
-async function trim(cache, rule) {
+async function trim(cache) {
   if (trimming) return; trimming = true;
-  try { const keys = (await cache.keys()).filter(r => rule.test(new URL(r.url)));
-    for (const k of keys.slice(0, Math.max(0, keys.length - rule.max))) await cache.delete(k); }
-  finally { trimming = false; }
+  try {
+    const keys = await cache.keys();
+    for (const rule of MAP_RULES) {
+      const mine = keys.filter(r => rule.test(new URL(r.url)));
+      for (const k of mine.slice(0, Math.max(0, mine.length - rule.max))) await cache.delete(k);
+    }
+  } finally { trimming = false; }
 }
