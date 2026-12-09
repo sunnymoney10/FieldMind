@@ -723,7 +723,9 @@ header.top .sync .dot{width:9px;height:9px}
 .wd-list{margin-top:12px;border-top:.5px solid var(--line)}
 .wd-row{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:.5px solid var(--line);background:none;text-align:left;font:var(--fs-sm)/1.3 var(--body);color:var(--ink);cursor:pointer}
 .wd-k{font-weight:700;font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.wd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.wd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-ed{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:600}
+.goal-hit{border-left:4px solid var(--citron)}.goal-hit h2{margin:0 0 4px;font-size:17px}.goal-hit .list{margin:8px 0}.goal-hit .row{gap:8px}
+.wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wd-tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-sm);color:var(--ink)}
 .wd-tot b{font-variant-numeric:tabular-nums}
 .first-run{margin:24px 16px;padding:22px 20px;background:var(--surface);border-radius:var(--r);box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
@@ -2676,6 +2678,7 @@ function viewToday(){
   } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary" data-act="glroute">Open the map</button></div></section>`;
   if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
   else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
+  h+=goalNudgeHtml(now);
   h+=glanceCard(due, saved, now);
   h+=`<div id="wx">${wxCardHtml()}</div>`;
   h+=workdayCard(now);
@@ -2936,6 +2939,7 @@ function settingsHtml(){
     <table class="set-goals"><thead><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>
       <tr><th>Enrollments</th><td>${num("g_dayEnroll",g.dayEnroll)}</td><td>${num("g_weekEnroll",g.weekEnroll)}</td><td>${num("g_monthEnroll",g.monthEnroll)}</td></tr>
       <tr><th>Visits</th><td>${num("g_dayVisits",g.dayVisits)}</td><td>${num("g_weekVisits",g.weekVisits)}</td><td>${num("g_monthVisits",g.monthVisits)}</td></tr></tbody></table>
+    <div class="field"><label for="set_dayhours">Workday length, hours <small class="muted">for “Goal hit, N left”</small></label><input id="set_dayhours" class="set-num" type="number" inputmode="decimal" step="0.25" min="1" max="16" placeholder="8" value="${esc(S.meta.dayHours??"")}"></div>
     <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
     <p class="hint">Ask “my goals” anytime.</p>
   </section>
@@ -4713,7 +4717,7 @@ function workdayCard(now=new Date()){
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   if(cur) h+=`<button class="wd-end" data-act="wd-end">End day</button>`;
   if(es.length){
-    h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
+    h+=`<div class="wd-list">${es.map(e=>`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.edited||e.added?`<span class="wd-ed">${e.edited?"edited":"added"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`).join("")}</div>`;
     const part=(v,l)=>v?`<span><b>${fmtDur(v)}</b> ${l}</span>`:"";
     h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving")}${part(t.field,"field")}${part(t.meeting,"meetings")}${part(t.break,"break")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
   }
@@ -4749,20 +4753,93 @@ function openEntryForm(date, entryId, opts={}){
     if(odd && await ask("Forgot to switch to Field?", `That's ${fmtDur(odd.mins)} of driving for ${miles} mi, about ${Math.round(odd.mph)} mph. Tap OK to count driving until about ${fmtClock(odd.arrive)} and the rest as Field. You can change it after.`)){
       const realEnd=rec.end; rec.end=odd.arrive;
       const next=w.entries.find(x=>x!==e && x.start===realEnd && x.kind==="field");
-      if(next) next.start=odd.arrive; else w.entries.push({id:uid(), kind:"field", start:odd.arrive, end:realEnd, miles:null, note:"Split from a long drive"});
+      if(next) markEdited(next, {start:odd.arrive}); else w.entries.push({id:uid(), kind:"field", start:odd.arrive, end:realEnd, miles:null, note:"Split from a long drive", added:new Date().toISOString()});
     }
-    if(e) Object.assign(e, rec); else w.entries.push({id:uid(), ...rec});
+    if(e) markEdited(e, rec); else w.entries.push({id:uid(), ...rec, added:new Date().toISOString()});
     w.entries.sort((a,b)=>a.start<b.start?-1:1);
     await saveWork(); closeSheet();
   };
   UI.delWorkEntry = async () => { if(!(await ask("Delete this time entry?",""))) return; dropWorkEntry(w, e); await saveWork(); closeSheet(); };
 }
+// ---- Edited marker: taps are real time; a time entry changed or added afterwards says so in the export ----
+// Only the times and the activity count as an edit. Miles and notes are filled in after a drive by design.
+// The first version is kept (orig), so the export can say what it was. Each later edit moves the "edited" time.
+const sameMinute=(a,b)=>(a?Math.floor(Date.parse(a)/60000):null)===(b?Math.floor(Date.parse(b)/60000):null);
+function markEdited(e, rec, at=new Date()){
+  const was={kind:e.kind, start:e.start, end:e.end||null}, next={...was, ...rec};
+  const changed=next.kind!==was.kind || !sameMinute(next.start, was.start) || !sameMinute(next.end||null, was.end);
+  Object.assign(e, rec);
+  if(changed){ e.edited=at.toISOString(); if(!e.orig) e.orig=was; }
+  return changed;
+}
+function editedNote(e){
+  const when=iso=>`${fmtDate(todayStr(new Date(iso)))} ${fmtClock(iso)}`;
+  if(e.edited){ const o=e.orig||{}, span=o.start?`${fmtClock(o.start)}–${o.end?fmtClock(o.end):"running"}`:"";
+    return `edited ${when(e.edited)}`+(span?` · was ${span}${o.kind&&o.kind!==e.kind?" "+(WORK_KINDS[o.kind]?.t||o.kind):""}`:""); }
+  if(e.added) return `added later ${when(e.added)}`;
+  return "";
+}
+
+// ---- Goal hit with hours left: "Goal hit, nice. 2h 40m left: here are the 6 nearest stops worth it." ----
+// Next stops, never a scold. Shows only while the day is running, the day's goals are all met, and 30+ min are left.
+function dayLengthMin(){ const h=Number(S.meta.dayHours); return (h>0&&h<=16?h:8)*60; }
+function dailyGoalsHit(date=todayStr()){
+  const g=S.meta.goals||{}, set=[["enrolled",g.dayEnroll],["visits",g.dayVisits]].filter(x=>Number(x[1])>0);
+  if(!set.length) return false;
+  const st=periodStats(date,date); return set.every(([k,v])=>st[k]>=Number(v));
+}
+// Where the rep is: the phone's location, else the last stop they logged today.
+function goalNudgeFrom(date){
+  if(_gpsLast) return _gpsLast;
+  const v=allVisits().filter(x=>todayStr(new Date(x.at))===date && geoOf(x.accountId)).sort((a,b)=>a.at<b.at?1:-1)[0];
+  return v ? geoOf(v.accountId) : null;
+}
+function goalNudge(now=new Date()){
+  const date=todayStr(now); if(isOff(date) || UI.goalNudgeOff===date || !runningEntry(date)) return null;
+  if(!dailyGoalsHit(date)) return null;
+  const left=dayLengthMin()-dayTotals(date,now).work; if(left<30) return null;
+  const from=goalNudgeFrom(date); if(!from) return {left, ids:[], from:null};
+  const day=WEEKDAYS[now.getDay()], hm=pad(now.getHours())+":"+pad(now.getMinutes()), want=Math.min(6, Math.max(1, Math.floor(left/20)));
+  const near=[];
+  for(const id of Object.keys(S.accounts)){ const ll=geoOf(id); if(!ll) continue; const mi=geoDist(from,ll); if(mi<=15) near.push({id, ll, mi}); }
+  near.sort((a,b)=>a.mi-b.mi);
+  const ok=[];
+  for(const s of near){ if(ok.length>=want) break;
+    const id=s.id, n=S.notes[id]||{};
+    if(n.enroll || n.existing || settledOf(id)) continue;
+    if(["suppressed","locked_out"].includes(readiness(id).k) || accountStatus(id).k==="closed") continue;
+    if(n.ret?.date && n.ret.status!=="done" && n.ret.date>date) continue;          // a comeback set for another day waits for it
+    const lv=lastVisit(id); if(lv && todayStr(new Date(lv.at))===date) continue;     // already knocked today
+    if(scheduledAvailability(id,day,hm)==="closed" || stopHours(id,date,now).rank>=4) continue;
+    ok.push(s);
+  }
+  const order=ok.length>1 ? planRoute(from, ok.map(s=>({id:s.id, ll:s.ll}))) : ok.map(s=>s.id);
+  const pruned=pruneDetours(from, order);                                             // the same "worth the drive" rule as routes
+  const mi=Object.fromEntries(ok.map(s=>[s.id, Math.round(s.mi*ROAD*10)/10]));
+  return {left, from, ids:pruned.ids, skipped:pruned.skipped.length, mi};
+}
+function goalNudgeHtml(now=new Date()){
+  const g=goalNudge(now); if(!g) return "";
+  const n=g.ids.length, head=`Goal hit, nice. ${fmtDur(g.left)} left`;
+  if(!g.from) return `<section class="card goal-hit"><h2>${esc(head)}.</h2><p class="small muted" style="margin:0">Turn on location, or log your last stop, to see the nearest stops worth it.</p><div class="row"><button class="btn primary" data-act="glroute">Open the map</button><button class="btn" data-act="goalnudgeoff">Not today</button></div></section>`;
+  if(!n) return `<section class="card goal-hit"><h2>${esc(head)}.</h2><p class="small muted" style="margin:0">Nothing open and worth the drive close by. The map may show more.</p><div class="row"><button class="btn primary" data-act="glroute">Open the map</button><button class="btn" data-act="goalnudgeoff">Not today</button></div></section>`;
+  return `<section class="card goal-hit"><h2>${esc(head)}: here ${n===1?"is the nearest stop":`are the ${n} nearest stops`} worth it.</h2>
+    <div class="list">${g.ids.map(id=>accountRow(id, `<span class="pill">${esc(g.mi[id])} mi</span>`)).join("")}</div>
+    <div class="row"><button class="btn primary" data-act="goalroute">Route ${n===1?"it":"these"}</button><button class="btn" data-act="goalnudgeoff">Not today</button></div></section>`;
+}
+function routeGoalStops(){
+  const g=goalNudge(); if(!g?.ids.length){ toast("No stops to route right now."); return; }
+  const snap=routeSnapshot();
+  UI.mapRoute={ids:g.ids.slice(), miles:routeMiles(g.from, g.ids)}; saveRoute(); UI.routeMode="map"; if(UI.tab!=="route") setTab("route");
+  setTimeout(()=>{ try{ mapRefresh(); }catch(e){} }, 300);
+  toast(`${g.ids.length} stop${g.ids.length===1?"":"s"} · ${fuelText(UI.mapRoute.miles)}`, snap?{label:"Undo", fn:()=>restoreRoute(snap)}:undefined);
+}
 function workdaysCSV(month){
   const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
-  const lines=[["date","activity","start","end","minutes","miles","note"].join(",")];
+  const lines=[["date","activity","start","end","minutes","miles","note","edited"].join(",")];
   for(const date of Object.keys(S.meta.workdays||{}).sort()) if(!month || date.startsWith(month)){
-    for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", e.note].map(q).join(","));
-    const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`].map(q).join(","));
+    for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", e.note, editedNote(e)].map(q).join(","));
+    const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`,""].map(q).join(","));
   }
   return lines.join("\n");
 }
@@ -4867,6 +4944,8 @@ document.addEventListener("click", async e => {
   else if(act==="equip") openEquip(id);
   else if(act==="saveequip") saveEquip(id);
   else if(act==="printlabel") printLabel(id, b.dataset.kind);
+  else if(act==="goalroute") routeGoalStops();
+  else if(act==="goalnudgeoff"){ UI.goalNudgeOff=todayStr(); render(); }
   else if(act==="glroute"){ UI.routeMode="map"; setTab("route"); }
   else if(act==="signin"){ UI.signInWhere = UI.tab==="today" && b.closest("#syncCard") ? "today" : null; if(UI.signInWhere){ UI.signIn={step:"email",email:"",busy:false,msg:"",agree:false}; render(); setTimeout(()=>$("#si_email")?.focus(),50); } else openSignIn(); }
   else if(act==="syncnotnow"){ S.meta.syncAskOff=true; Store.saveMeta().catch(()=>{}); render(); toast("It's under You whenever you want it."); }
@@ -5048,6 +5127,7 @@ document.addEventListener("change", async e => {
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_rate"){ const v=Number(e.target.value); if(v>0){ S.meta.payRate=v; await Store.saveMeta().catch(()=>{}); render(); } }
+  if(e.target.id==="set_dayhours"){ const v=Number(e.target.value); if(v>0 && v<=16) S.meta.dayHours=v; else delete S.meta.dayHours; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
