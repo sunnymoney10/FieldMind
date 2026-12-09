@@ -75,10 +75,34 @@ test('every outside host the app knows about is disclosed in the privacy policy'
     'www.google.com':'Google Maps','maps.apple.com':'Apple Maps',
     'challenges.cloudflare.com':'Cloudflare Turnstile','claude.ai':'Anthropic','unpkg.com':'unpkg.com',
     'eyvwbxfudthqaahclxrj.supabase.co':'Supabase','www.w3.org':null,
+    'example.com':null, // placeholder links inside the research guide's example output; never contacted
   };
   const hosts=new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)].map(m=>m[1].toLowerCase()));
   for(const h of hosts){
     assert.ok(Object.hasOwn(DISCLOSED,h),`new outside host ${h}: add it to privacy.html and to this list`);
     if(DISCLOSED[h]) assert.ok(policy.includes(DISCLOSED[h]),`privacy.html must name ${DISCLOSED[h]} (for ${h})`);
   }
+});
+
+test('a copied research request carries a guide whose example output the app imports without errors',async()=>{
+  const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  try{
+    const p=await b.newPage();
+    await p.route('**/*',r=>new URL(r.request().url()).href==='https://fieldmind.test/'?r.fulfill({contentType:'text/html',body:html}):r.abort());
+    await p.goto('https://fieldmind.test/'); await p.waitForFunction(()=>typeof Store!=='undefined' && Store.mode==='local');
+    const out=await p.evaluate(()=>{ startReal();
+      S.accounts.a={id:'a',name:'Synthetic Salon',addr:'1 Fiction Ln',city:'Clinton',zip:'28328',list:'approved'};
+      const req=researchRequest(['a']), hours=researchRequest(['a'],true);
+      const json=req.split('\n').find(l=>l.startsWith('{"schema":"fieldmind.research"'));
+      const v=validateResearch(JSON.parse(json));
+      return {req, hours, ok:v.ok, errors:v.errors, premises:v.premises.length, claims:v.premises[0]?.claims.length};
+    });
+    assert.equal(out.ok,true); assert.deepEqual(out.errors,[],'the example in the guide passes the importer');
+    assert.equal(out.premises,1); assert.equal(out.claims,1,'its example claim is kept, not dropped');
+    for(const must of ['Shared buildings','never invent','Not found is not absent','close_by_day','Allowed values','fieldmind-research-YYYY-MM-DD.json'])
+      assert.ok(out.req.includes(must),'guide covers: '+must);
+    assert.match(out.req,/\nBusinesses:\n- Synthetic Salon \| 1 Fiction Ln, Clinton, 28328 \| ref r[0-9a-z]{6}$/,'only names, addresses and the ref go out');
+    assert.match(out.hours,/Hours only this time/);
+    assert.ok(out.req.length<7000,'the guide stays compact: '+out.req.length);
+  } finally { await b.close(); }
 });

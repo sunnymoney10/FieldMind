@@ -1646,10 +1646,39 @@ function askAiConsent(btn){
   if(typeof d.showModal==="function") d.showModal(); else d.setAttribute("open","");
   d.querySelector('[data-ai="yes"]').focus();
 }
+// The request carries its own research guide and output format, so it works in any Claude chat, with or without
+// the fieldmind-research skill installed. tests/compliance.browser.test.cjs imports the example below through
+// validateResearch, so the guide can't drift from what the app accepts.
+const RESEARCH_EXAMPLE={schema:"fieldmind.research",version:2,generated:"2026-12-09T15:00:00Z",premises:[{
+  match:{ref:"r1d77s0",name:"Example Salon",addr:"412 Main St, Ste 3",city:"Clinton",zip:"28328"},
+  researched_at:"2026-12-09T15:00:00Z",occupant:{name:"Example Salon",status:"found"},
+  summary:"2-3 sentences on what is going on with this business, specific to it.",
+  find_out_first:"The one question to ask at the door.",can_infer:["..."],cannot_conclude:["That the equipment is compatible."],
+  decision_route:{route:"owner_operator",who:"Owner, per website",when:"Mornings",basis:"Owner answers reviews and is pictured in the shop",status:"inferred"},
+  salience:"some",thermostat_estimate:{low:1,high:2,basis:"1,200 sq ft single suite",status:"inferred"},watchouts:["Landlord may control HVAC."],
+  profile:{hours:{status:"found",value:"Tue-Sat 9am-6pm",source:"Business website",link:"https://example.com/hours",date:"2026-12-01"},
+    owner:{status:"not_found",value:""},structure:{status:"found",value:"Independent",source:"Business website",link:"https://example.com"},
+    property:{status:"not_checked",value:""},occupancy:{status:"found",value:"Same tenant since 2019",source:"County records",link:"https://example.com/parcel"},
+    hvac:{status:"not_checked",value:"Trade permits not online"},electrical:{status:"not_checked",value:""}},
+  coverage:[{dimension:"infrastructure",checked:"County permit search",result:"not_found"}],
+  claims:[{id:"c1",claim:"Open Tuesday to Saturday, 9am to 6pm",claim_type:"hours",about:"occupant",status:"found",basis:"observed",
+    source:{name:"Business website",type:"Business website",url:"https://example.com/hours"},observed_at:"2026-12-09",effective_date:null,excerpt:"",dimension:"business"}]}]};
+
+const HOURS_RULE="Research operating hours first: return posted weekly hours in profile.hours.value with a source link, and use profile.hours.close_by_day with sun, mon, tue, wed, thu, fri, sat keys and 24-hour HH:MM closing times. For a single continuous same-day interval, also include the opening time in profile.hours.open_by_day from the same source. Use null for confirmed closed days. Omit unclear, split, overnight or variable intervals from the structured times; retain their posted text in profile.hours.value. Check for published after-hours events, summer camps and seasonal hours. When supported by current public evidence, set profile.hours.extended_use to events, camps, both, or variable, with profile.hours.extended_use_link pointing to the source. Include details in watchouts and flag them as questions to confirm with the operator.";
+const RESEARCH_GUIDE=`Research each business below for a FieldMind field rep, who reads each brief in seconds before walking in. Keep only what would change what the rep does there today.
+- Per business: is it operating here now, and its hours; who runs it and who can approve enrollment (owner-operator, manager, corporate, landlord) and when they're on site; building size, layout, HVAC permits, rooftop units (to estimate thermostats); programs or upgrades it has actually done; signs energy is on its radar (heat or AC complaints, outages). About 4-8 searches or page reads each; stop early when sources run dry.
+- Shared buildings: group businesses by street address and plaza. Look up building facts (parcel, size, landlord, leasing listings, permits) once per group and reuse them; never copy one tenant's business facts to another.
+- Evidence: never invent. Every observed claim needs a source name and https link, with a date where possible. Keep observed apart from inferred, current from historical, and say whether a fact is about the business, the premises or the equipment. Not found is not absent: record it in coverage. A previous occupant's device or enrollment is not the current business's. People: professional roles and documented decisions only. No scores or enrollment odds. If almost nothing is found, say so in the summary.
+- Watch for: two names at one address (explain, don't merge); an account in a landlord's name (likely vacant suite); listings that disagree on the street or suite number (flag it); an older tenant at the suite (occupancy changed); a property fact that belongs to the building, not the business.
+- ${HOURS_RULE}
+- Output: one JSON object in exactly this shape, one entry in premises per business, ref copied exactly. Allowed values: occupant.status found|verified|inferred|conflicting|unknown; decision_route.route owner_operator|manager_needs_approval|corporate|landlord|unknown; salience high|some|none_found; profile field status found|not_found|not_checked|conflict; claim_type operating_status|occupant_identity|hours|ownership|decision_route|structure|property|occupancy_change|hvac|electrical|energy_experience|participation|other; about premises|occupant|equipment|landlord|other; claim status found|verified|inferred|historical|conflicting; basis observed|inferred (an inferred claim names its source or lists derived_from claim ids). thermostat_estimate and decision_route are always status inferred. Give the JSON as a downloadable file named fieldmind-research-YYYY-MM-DD.json, or in one code block, so the rep can import it in FieldMind.
+${JSON.stringify(RESEARCH_EXAMPLE)}`;
 function researchRequest(ids, hoursOnly = false){
   ids = ids.filter(id=>S.accounts[id] && !S.accounts[id].suppressed);
   const lines = ids.map(id=>{ const a=S.accounts[id]; return "- "+[a.name, [a.addr,a.city,a.zip].filter(Boolean).join(", "), "ref "+refOf(id), a.bizType||""].filter(Boolean).join(" | "); });
-  return "Run FieldMind research (schema v2) on these premises and give me the import file. Copy each ref into match.ref exactly. Research operating hours first: return posted weekly hours in profile.hours.value with a source link, and use profile.hours.close_by_day with sun, mon, tue, wed, thu, fri, sat keys and 24-hour HH:MM closing times. For a single continuous same-day interval, also include the opening time in profile.hours.open_by_day from the same source. Use null for confirmed closed days. Omit unclear, split, overnight or variable intervals from the structured times; retain their posted text in profile.hours.value. Check for published after-hours events, summer camps and seasonal hours. When supported by current public evidence, set profile.hours.extended_use to events, camps, both, or variable, with profile.hours.extended_use_link pointing to the source. Include details in watchouts and flag them as questions to confirm with the operator." + (hoursOnly ? ' Return each premise with update:"hours", researched_at, match, profile.hours, and supporting claims so existing research is preserved.' : "") + "\n\n" + lines.join("\n");
+  return "Run FieldMind research on these businesses and give me the import file.\n\n" + RESEARCH_GUIDE
+    + (hoursOnly ? '\n\nHours only this time: return each business with update:"hours", researched_at, match, profile.hours, and supporting claims so existing research is preserved.' : "")
+    + "\n\nBusinesses:\n" + lines.join("\n");
 }
 
 /* ============ State ============ */
