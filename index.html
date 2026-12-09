@@ -2949,6 +2949,8 @@ const Store = {
     await this.write("n:"+id, ()=>this.ws().collection("notes").doc(id).set(body));
     this.setSync("ok","Synced");
   },
+  // Many notes at once (a background fill): one write of the workspace on this phone, not one per stop.
+  async saveNotes(ids){ fieldSearchIndex=null; if(S.demo || !ids.length) return; if(this.mode!=="cloud") return this.saveLocal(); for(const id of ids){ try{ await this.saveNote(id); }catch(e){} } },
   async deleteNote(id){ fieldSearchIndex=null; if(this.mode==="cloud") await this.write("n:"+id, ()=>this.ws().collection("notes").doc(id).delete()); else this.saveLocal(); },
   async saveMeta(){
     if(S.demo) return;
@@ -7244,7 +7246,9 @@ document.addEventListener("click",e=>{
   if(!b&&(!h||e.target.closest("button:not([data-min])"))) return;
   const k=b?b.dataset.min:(h.classList.contains("ff-h")?"finder":"welcome"), app=document.querySelector(".app"), on=app.classList.toggle("min-"+k);
   document.querySelectorAll(`[data-min="${k}"]`).forEach(x=>{ x.setAttribute("aria-expanded",String(!on)); x.setAttribute("aria-label",(on?"Show":"Hide")+" panel"); });
+  try{ localStorage.setItem("fieldmind.min."+k, on?"1":""); }catch(e){} // folded stays folded next time FieldMind opens
 });
+try{ ["welcome","finder"].forEach(k=>{ if(localStorage.getItem("fieldmind.min."+k)) document.querySelector(".app")?.classList.add("min-"+k); }); }catch(e){}
 function _overlay(html, cls){
   const el=document.createElement("div"); el.className="fm-ov "+cls; el.innerHTML=html;
   L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
@@ -7334,7 +7338,8 @@ function buildOverlays(){
     _overlay(`<span>Placing ${_geoQueue.length} stop${_geoQueue.length===1?"":"s"} on the map…</span>`, "fm-loc");
   }
   // Empty map: say why, and offer the next step
-  if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length && !(bizPinsOn() && _fmMap.getZoom()>=BIZ_PIN_ZOOM)){
+  // It stays put whatever the zoom: hiding it once the first location fix zoomed in made it flash open and vanish on launch.
+  if(!UI.drawing && !UI.placingPin && !Object.keys(S.accounts).length){
     const c=_overlay(`<div class="fm-card-h"><div class="fm-card-t">No stops yet</div>${minBtn("welcome")}</div><div class="fm-card-s">FieldMind puts your list on the map, shows what's public about each business, and logs each door in one tap. Start with your list, or zoom in to see businesses around you.</div><div class="fm-card-b"><button class="pri" data-e="import">Import a list</button><button data-e="add">Add business</button>${Cloud.available()&&!Cloud.on?`<button data-e="signin">Sign in</button>`:""}</div>`, "fm-card");
     c.querySelector('[data-e="signin"]')?.addEventListener("click",()=>openSignIn());
     c.querySelector('[data-e="import"]').addEventListener("click",()=>openImport());
@@ -7421,7 +7426,8 @@ function _startGPS(){
       _gpsMarker=L.circleMarker(_gpsLast,{radius:7, color:"#fff", weight:3, fillColor:"#1C2022", fillOpacity:1, interactive:false, className:"fm-gps"}).addTo(_fmMap);
     } else { _gpsMarker.setLatLng(_gpsLast); _gpsAccCircle.setLatLng(_gpsLast).setRadius(accuracy); }
     UI.locState="granted";
-    if(first){ if(!UI.mapRoute) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),15)); mapRefresh(); }
+    // First fix: jump straight there. Animating a big zoom stretched the map's names and photos for a moment.
+    if(first){ if(!UI.mapRoute) _fmMap.setView(_gpsLast, Math.max(_fmMap.getZoom(),15), {animate:false}); mapRefresh(); }
     else if(_gpsFollow) _fmMap.panTo(_gpsLast, {animate:true});
   }, err=>{
     if(_gpsWatch!=null) navigator.geolocation.clearWatch(_gpsWatch); _gpsWatch=null; _gpsWanted=false; _gpsFollow=false;
@@ -7443,6 +7449,7 @@ function placeAllStops(){
   if(S.demo || typeof navigator==="undefined" || navigator.onLine===false) return;
   for(const id of Object.keys(S.accounts)) if(S.accounts[id]?.addr) enqueueGeocode(id);
 }
+if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ if(typeof Store!=="undefined" && Store.ready) placeAllStops(); });
 function enqueueGeocode(id){
   if(!S.accounts[id] || geoOf(id) || S.notes[id]?.geoMiss || _geoQueue.includes(id)) return;
   _geoQueue.push(id);
@@ -7451,6 +7458,7 @@ function enqueueGeocode(id){
 async function drainGeocodeQueue(){
   _geoDraining=true;
   while(_geoQueue.length){
+    if(typeof navigator!=="undefined" && navigator.onLine===false) break; // no signal: stop, and pick up again when it's back
     const id=_geoQueue.shift();
     if(!S.accounts[id] || geoOf(id)) continue;
     try{ await geocodeAccount(id); }catch(e){ /* offline or refused: try again next visit */ }
@@ -7458,6 +7466,7 @@ async function drainGeocodeQueue(){
     await new Promise(r=>setTimeout(r,1100));
   }
   _geoDraining=false;
+  if(typeof navigator!=="undefined" && navigator.onLine===false){ _geoQueue=[]; if(_fmMap) buildOverlays(); return; }
   if(_fmMap) buildOverlays();
   // A route planned while stops were still being placed: plan it again now that they're all on the map.
   if(_fmMap && UI.mapRoute?.grow){ UI.mapRoute.grow=false; planMapRoute(true); }
@@ -7622,6 +7631,7 @@ function buildSearch(host){
 const VECTOR_STYLE="https://tiles.openfreemap.org/styles/liberty";
 const VECTOR_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 let _mlReady=null, _styleJson=null, _vectorBroken=false, _baseTok=0;
+const MAP_KEEP="fieldmind-map-v2"; // the offline helper's map cache (sw.js MAP_CACHE)
 function glSupported(){ try{ const c=document.createElement("canvas"); return !!(c.getContext("webgl2")||c.getContext("webgl")); }catch(e){ return false; } }
 function loadScript(src){ return new Promise((ok,no)=>{ const js=document.createElement("script"); js.src=src; js.onload=ok; js.onerror=no; document.head.appendChild(js); }); }
 function loadMaplibre(){
@@ -7641,12 +7651,18 @@ function vectorStyle(json, labelsOnly){
   return st;
 }
 async function vectorLayer(labelsOnly){
-  if(_vectorBroken || !(await loadMaplibre())) return null;
+  if((_vectorBroken && Date.now()-_vectorBroken<60000) || !(await loadMaplibre())) return null; // a failed try waits a minute, not the whole day
   if(!_styleJson){ const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),6000);
-    try{ const r=await fetch(VECTOR_STYLE,{signal:ctl.signal}); if(!r.ok) throw Error(r.status); _styleJson=await r.json(); }
-    catch(e){ _vectorBroken=true; return null; } finally{ clearTimeout(t); } }
+    // The style is kept with the saved map pieces, so the sharp map opens with no signal even when the very first
+    // visit fetched it before the offline helper was running. No answer in 6 s: use the kept copy.
+    try{ const r=await fetch(VECTOR_STYLE,{signal:ctl.signal}); if(!r.ok) throw Error(r.status); const copy=r.clone(); _styleJson=await r.json();
+      try{ caches.open(MAP_KEEP).then(c=>c.put(VECTOR_STYLE, copy)).catch(()=>{}); }catch(e){} }
+    catch(e){ try{ const kept=await (await caches.open(MAP_KEEP)).match(VECTOR_STYLE); if(kept) _styleJson=await kept.json(); }catch(e2){}
+      if(!_styleJson){ _vectorBroken=Date.now(); return null; } } finally{ clearTimeout(t); } }
   return L.maplibreGL({style:vectorStyle(_styleJson, labelsOnly), attribution:VECTOR_ATTR, pane:labelsOnly?"fmLabels":"tilePane", interactive:false, fadeDuration:0});
 }
+// Started on a weak signal and fell back to picture tiles: switch to the sharp map once the signal is back.
+if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ if(_vectorBroken && !_styleJson && _fmMap){ _vectorBroken=0; setBaseLayer(S.meta.mapBase||"map"); } });
 function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
 function satImageryLayers(){ return [
   L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true, keepBuffer:4}),
@@ -8064,9 +8080,20 @@ function nominatimFetch(url, opts={}){
     const r=await fetch(url, opts); if(r.ok){ try{ const t=await r.clone().text(); if(_nomCache.size>300) _nomCache.delete(_nomCache.keys().next().value); _nomCache.set(url,t); }catch(e){} } return r; });
   _nomChain=run.catch(()=>{}); return run;
 }
+// ZIP outlines don't change: keep each one on the phone, so a ZIP opens at once and with no signal.
+async function zipKept(zip){ try{ const r=await (await caches.open(BIZ_KEEP)).match("/__zip/"+zip); return r?await r.json():null; }catch(e){ return null; } }
+function zipKeep(zip, area){ try{ caches.open(BIZ_KEEP).then(c=>c.put("/__zip/"+zip, new Response(JSON.stringify(area),{headers:{"Content-Type":"application/json"}}))).catch(()=>{}); }catch(e){} }
+// fetch that gives up after ms, so one stalled answer on a weak signal doesn't hang the search.
+async function fetchWithin(url, ms, opts={}){ const ctl=typeof AbortController!=="undefined"?new AbortController():null, t=setTimeout(()=>ctl?.abort(),ms);
+  try{ return await fetch(url,{...opts, signal:ctl?.signal}); } finally{ clearTimeout(t); } }
 async function lookupZipArea(zip){
+  const kept=await zipKept(zip); if(kept?.name) return kept;
+  const area=await lookupZipAreaLive(zip); if(area?.ring) zipKeep(zip, area);
+  return area;
+}
+async function lookupZipAreaLive(zip){
   const url="https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84/query?where="+encodeURIComponent(`ZCTA5='${zip}'`)+"&outFields=ZCTA5&returnGeometry=true&outSR=4326&maxAllowableOffset=0.0003&f=geojson";
-  try{ const r=await fetch(url); if(r.ok){ const ring=ringFromGeoJSON(await r.json()); if(ring) return {name:"ZIP "+zip, ring, source:"U.S. Census ZIP area"}; } }catch(e){}
+  try{ const r=await fetchWithin(url, 12000); if(r.ok){ const ring=ringFromGeoJSON(await r.json()); if(ring) return {name:"ZIP "+zip, ring, source:"U.S. Census ZIP area"}; } }catch(e){}
   const places=await geocodeQuery(zip+", USA", 1, true);
   const p=places[0]; if(!p) return null;
   return p.ring ? {name:"ZIP "+zip, ring:p.ring, source:"OpenStreetMap"} : {name:"ZIP "+zip, center:p.ll, source:"OpenStreetMap"};
@@ -8097,17 +8124,25 @@ const BIZ_KEEP="fieldmind-biz-v1";
 async function bizKept(key){ try{ if(typeof caches==="undefined") return null; const r=await (await caches.open(BIZ_KEEP)).match("/__biz/"+key); return r?await r.json():null; }catch(e){ return null; } }
 async function bizKeep(key, items){ try{ if(typeof caches==="undefined") return; const c=await caches.open(BIZ_KEEP);
   await c.put("/__biz/"+key, new Response(JSON.stringify({at:Date.now(), items}),{headers:{"Content-Type":"application/json"}}));
-  const keys=await c.keys(); for(const k of keys.slice(0,Math.max(0,keys.length-60))) await c.delete(k); }catch(e){} }
+  const keys=(await c.keys()).filter(k=>k.url.includes("/__biz/")); for(const k of keys.slice(0,Math.max(0,keys.length-150))) await c.delete(k); }catch(e){} }
+// No signal and nothing saved for exactly this area: gather what earlier searches and map views saved that overlaps it.
+async function bizKeptCovering(bounds){ try{ if(typeof caches==="undefined") return null; const c=await caches.open(BIZ_KEEP), out=new Map();
+  for(const k of await c.keys()){ const m=decodeURIComponent(k.url).match(/\/__biz\/(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$/); if(!m) continue;
+    const [s,w,n,e]=m.slice(1).map(Number); if(n<bounds.getSouth()||s>bounds.getNorth()||e<bounds.getWest()||w>bounds.getEast()) continue;
+    const r=await c.match(k), j=r&&await r.json(); for(const i of j?.items||[]) if(bounds.contains(i.ll)) out.set(i.osm||i.name+i.ll, i); }
+  return out.size?[...out.values()]:null; }catch(e){ return null; } }
 async function fetchBusinesses(bounds){
   const key=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(v=>v.toFixed(3)).join(",");
   if(_bizCache.has(key)) return _bizCache.get(key).map(i=>({...i}));
   // Kept on the phone for a week, so businesses show again at once, and with no signal.
   const kept=await bizKept(key);
-  if(kept && Date.now()-kept.at<7*864e5){ _bizCache.set(key,kept.items); return kept.items.map(i=>({...i})); }
+  const offline=typeof navigator!=="undefined" && navigator.onLine===false;
+  if(kept && (offline || Date.now()-kept.at<7*864e5)){ _bizCache.set(key,kept.items); return kept.items.map(i=>({...i})); }
   let out=null; const t0=Date.now();
-  for(let attempt=0; attempt<2 && !out; attempt++){ // one quick retry when every server refused at once; never after a slow failure
-    try{ out=await fetchBusinessesOnce(bounds); }catch(e){ if(attempt===0 && Date.now()-t0<8000) await new Promise(r=>setTimeout(r,2500)); else if(kept){ out=kept.items; } else throw e; }
+  if(!offline) for(let attempt=0; attempt<2 && !out; attempt++){ // one quick retry when every server refused at once; never after a slow failure
+    try{ out=await fetchBusinessesOnce(bounds); }catch(e){ if(attempt===0 && Date.now()-t0<8000) await new Promise(r=>setTimeout(r,2500)); else break; }
   }
+  if(!out){ const near=kept?.items||await bizKeptCovering(bounds); if(!near) throw Error("no signal"); near._kept=true; return near.map(i=>({...i, kept:true})); }
   if(out!==kept?.items) bizKeep(key,out);
   _bizCache.set(key,out); if(_bizCache.size>20) _bizCache.delete(_bizCache.keys().next().value);
   return out.map(i=>({...i}));
@@ -8125,14 +8160,21 @@ nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
 );out center meta 600;`;
   // Ask the main server first and bring in a mirror every 1.5 s until one answers; the first answer wins and the
   // rest are cancelled. The whole search gives up after 20 s instead of waiting on each busy server in turn.
-  const ctl=typeof AbortController!=="undefined"?new AbortController():null, t=setTimeout(()=>ctl?.abort(),20000);
-  const ask=async(host,wait)=>{
+  // On a weak signal the answer itself is slow to arrive: once a server starts answering, the others are cancelled so
+  // they stop splitting the signal, and that answer gets up to a minute to come down instead of being cut off at 20 s.
+  const ctl=typeof AbortController!=="undefined"?new AbortController():null, own=OVERPASS_HOSTS.map(()=>typeof AbortController!=="undefined"?new AbortController():null);
+  let t=setTimeout(()=>ctl?.abort(),20000), winner=-1;
+  ctl?.signal.addEventListener("abort",()=>own.forEach(c=>c?.abort()));
+  const ask=async(host,wait,i)=>{
     if(wait) await new Promise((ok,no)=>{ const w=setTimeout(ok,wait); ctl?.signal.addEventListener("abort",()=>{ clearTimeout(w); no(Error("cancelled")); }); });
-    const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:ctl?.signal});
-    if(!r.ok) throw Error("busy "+r.status); const x=await r.json(); if(!Array.isArray(x?.elements)) throw Error("bad answer"); return x;
+    if(winner>=0) throw Error("answered elsewhere");
+    const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:own[i]?.signal});
+    if(!r.ok) throw Error("busy "+r.status);
+    if(winner<0){ winner=i; own.forEach((c,k)=>{ if(k!==i) c?.abort(); }); clearTimeout(t); t=setTimeout(()=>ctl?.abort(),60000); }
+    const x=await r.json(); if(!Array.isArray(x?.elements)) throw Error("bad answer"); return x;
   };
   let j=null;
-  try{ j=await Promise.any(OVERPASS_HOSTS.map((h,i)=>ask(h,i*1500))); }catch(e){}
+  try{ j=await Promise.any(OVERPASS_HOSTS.map((h,i)=>ask(h,i*1500,i))); }catch(e){}
   finally{ clearTimeout(t); ctl?.abort(); }
   if(!j) throw Error("overpass unavailable");
   return (j.elements||[]).map(e=>{
@@ -8175,11 +8217,13 @@ async function runBizSearch(pq){
     try{ await loadLmi(bounds); }catch(e){}
     items.forEach(i=>{ i.lmi=lmiAt(i.ll); });
     if(UI.biz?.pq!==pq) return;
-    UI.biz.items=items; UI.biz.loading=false; UI.biz.nearMiss=nearMiss;
+    UI.biz.items=items; UI.biz.loading=false; UI.biz.nearMiss=nearMiss; UI.biz.kept=items.some(i=>i.kept);
     if(!ring && items.length && pq.where) _fmMap.fitBounds(L.latLngBounds(items.map(i=>i.ll)),{padding:[40,40], maxZoom:16});
-  }catch(e){ if(UI.biz) { UI.biz.loading=false; UI.biz.error=true; } }
+  }catch(e){ if(UI.biz) { UI.biz.loading=false; UI.biz.error=true; UI.biz.offline=typeof navigator!=="undefined" && navigator.onLine===false; } }
   renderFinder();
 }
+// Signal back: a search that failed, or that showed only what was saved on the phone, runs again by itself.
+if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ const B=UI.biz; if(B && !B.loading && (B.error || B.kept)){ _bizCache.clear(); runBizSearch(B.pq); } });
 function nearestNamed(item){
   const n=item.name.toLowerCase().replace(/[^a-z0-9]/g,"");
   for(const id of Object.keys(S.accounts)){ const g=geoOf(id); const an=(S.accounts[id].name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -8360,15 +8404,15 @@ async function fillStopsFromOsm(){
       const at=new Date().toISOString();
       for(const id of group){
         const n=note(id), a=S.accounts[id], it=osmMatchFor(id, items); n.osmAt=at;
-        if(!it){ try{ await Store.saveNote(id); }catch(e){} continue; }
+        if(!it) continue;
         let got=false;
         if(it.hours && !publishedHours(n)){ n.postedHours=bizHoursNote(it); got=true; }
         if(it.phone && !(a.publicContact&&a.phone)){ a.phone=it.phone; a.publicContact=true; acctChanged=got=true; }
         if(it.website && !a.website){ a.website=it.website; acctChanged=got=true; }
         if(it.email && !a.email){ a.email=it.email; a.publicContact=true; acctChanged=got=true; }
         if(got){ n.osmMatch={name:String(it.name).slice(0,120), link:it.osm, at}; filled++; }
-        try{ await Store.saveNote(id); }catch(e){}
       }
+      try{ await Store.saveNotes(group); }catch(e){} // one save per area: saving the whole list once per stop froze the map
     }
     if(acctChanged){ try{ await Store.saveAccounts(); }catch(e){} }
   } finally { _osmFilling=false; }
@@ -8516,13 +8560,14 @@ function renderFinder(){
   let body;
   if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p><div class="ff-acts"><button data-fr="close">Cancel</button></div>`;
   else if(B.error){ const named=B.pq.named||(!B.pq.cat&&!B.pq.generic&&B.pq.what);
-    body=`<p class="ff-msg" role="status">OpenStreetMap's business search is busy. Try again in a minute.</p><div class="ff-acts"><button data-fr="retry">Try again</button>${named?`<button class="pri" data-fr="addnamed">Add “${esc(clip(B.pq.whatRaw||B.pq.what,20))}”</button>`:""}<a class="ffa-link" href="${esc(googleSearchUrl(B.pq.raw))}" target="_blank" rel="noopener">Google Maps</a></div>`; }
+    body=`<p class="ff-msg" role="status">${B.offline?"No signal, and nothing saved for this area yet. It searches again by itself when you have signal.":"No answer from OpenStreetMap's business search. That's usually a weak signal or a busy server. Try again in a minute."}</p><div class="ff-acts"><button data-fr="retry">Try again</button>${named?`<button class="pri" data-fr="addnamed">Add “${esc(clip(B.pq.whatRaw||B.pq.what,20))}”</button>`:""}<a class="ffa-link" href="${esc(googleSearchUrl(B.pq.raw))}" target="_blank" rel="noopener">Google Maps</a></div>`; }
   else if(!list.length){
     const named=B.pq.named||(!B.pq.cat&&!B.pq.generic&&B.pq.what);
     body=`<p class="ff-msg">${B.items.length?(named?`OpenStreetMap doesn't list “${esc(B.pq.what)}” here.`:"Nothing matches these filters."):"OpenStreetMap has no matching businesses here."}</p>
       <div class="ff-acts">${named?`<button class="pri" data-fr="addnamed">Add “${esc(clip(B.pq.whatRaw||B.pq.what,24))}”</button>`:""}<a class="ffa-link" href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)&&!B.pq.raw.toLowerCase().includes(String(scope).toLowerCase())?" "+scope:"")))}" target="_blank" rel="noopener">Google Maps</a></div>`;
   }
   else body=`<div class="ff-acts ff-bulk"><button class="pri" data-fr="routeall">${ROUTE_ICON} Route ${list.length>ROUTE_MAX?"nearest "+ROUTE_MAX:list.length===1?"it":"these "+list.length}${f.day?" "+esc(dayWord(f.day, addDays(todayStr(),f.day))):""}</button><button data-fr="addall">Add ${list.length>ROUTE_MAX?ROUTE_MAX:"all"} to my list</button><button data-fr="export">${fmIcon("doc",16)} Export ${list.length}</button></div><ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
+  if(B.kept && list.length) body=`<p class="ff-msg small" role="status">No signal. Showing businesses saved on this phone from earlier.</p>`+body;
   if(B.nearMiss && list.length) body=`<div class="ff-near"><span>No “${esc(B.pq.whatRaw||B.pq.what)}” in OpenStreetMap. Showing other ${esc(B.pq.cat.label.toLowerCase())} here.</span><button data-fr="addnamed">Add it</button></div>`+body;
   const unk=bizUnknownCount(), when=bizWhenLabel(f);
   const sel=(k,label,opts,v)=>`<label class="ff-sel${v!==""&&v!=null?" on":""}"><span>${label}</span><select data-fs="${k}" aria-label="${label}">${opts.map(([ov,ot])=>`<option value="${ov}"${String(v??"")===String(ov)?" selected":""}>${ot}</option>`).join("")}</select></label>`;
@@ -9000,7 +9045,7 @@ function initMap(ids){
     }
     _fmIds=ids.slice();
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
-    if(!_fmView){ try{ const v=JSON.parse(sessionStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
+    if(!_fmView){ try{ const v=JSON.parse(localStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
     _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true, doubleClickZoom:false}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     // Credits: one small line in the corner ("ⓘ © OpenStreetMap"); tap it for every source.
     _fmMap.attributionControl.setPrefix(false);
@@ -9014,7 +9059,7 @@ function initMap(ids){
     const placed=Object.keys(_pinLayers);
     if(!_fmView && placed.length) _fmMap.fitBounds(L.latLngBounds(placed.map(geoOf)), {padding:[40,40], maxZoom:15});
     _fmMap.on("zoomend", ()=>mapRefresh());
-    _fmMap.on("moveend", ()=>{ const c=_fmMap.getCenter(); _fmView={c:[c.lat,c.lng], z:_fmMap.getZoom(), scope:UI.prepBatch||""}; try{ sessionStorage.setItem("fieldmind.mapView", JSON.stringify(_fmView)); }catch(e){} });
+    _fmMap.on("moveend", ()=>{ const c=_fmMap.getCenter(); _fmView={c:[c.lat,c.lng], z:_fmMap.getZoom(), scope:UI.prepBatch||""}; try{ localStorage.setItem("fieldmind.mapView", JSON.stringify(_fmView)); }catch(e){} });
     buildSearch(mapEl);
     if(S.meta.showUtility) drawUtilityLayer();
     if(S.meta.showLmi) drawLmiLayer();
@@ -9973,6 +10018,8 @@ $("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced acros
 // whenever FieldMind comes back on screen, and offer a reload once the new version has taken over.
 if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude){
   const hadController=!!navigator.serviceWorker.controller; let offered=false;
+  // A Home Screen app asks to keep its storage, so the phone never clears the rep's stops or saved map to free space.
+  try{ if(window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone) navigator.storage?.persist?.().catch(()=>{}); }catch(e){}
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
     reg.update().catch(()=>{});
     document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") reg.update().catch(()=>{}); });
