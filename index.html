@@ -150,6 +150,7 @@ nav.tabs .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--
 .sheet header{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
 .sheet header h2{font-size:var(--fs-lg);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet .body{flex:1;overflow-y:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.fm-card-over{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#FBE3EE;color:#1C2022;font-size:14px}.fm-card-over span{flex:1}.fm-card-over button{min-height:40px;border:0;border-radius:10px;padding:0 12px;background:#C8175F;color:#fff;font:600 14px var(--body)}
 .sheet .foot .btn.danger{flex:0 0 auto;margin-right:auto;padding-left:4px;padding-right:18px;background:transparent;box-shadow:none} /* Delete sits apart from Save */
 .sheet .foot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);display:flex;gap:8px}
 .sheet .foot .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding-inline:8px;min-width:0}.sheet .foot .btn .fmi{flex:none}
@@ -6256,13 +6257,34 @@ function legMinutes(a, b){
   return d<=DAY.walkMi ? d/DAY.walkMph*60 : d/DAY.driveMph*60 + DAY.park;
 }
 // Keep stops in route order while the day has room; come-backs due today always stay.
-function fitDay(start, ordered, mustKeep=new Set()){
-  const out=[]; let t=0, cur=start;
+function fitDay(start, ordered, mustKeep=new Set(), o={}){
+  const budget=o.minutes??DAY.minutes, door=o.door??DAY.door, out=[]; let t=0, cur=start;
   for(const s of ordered){
-    const cost=legMinutes(cur, s.ll)+DAY.door;
-    if(mustKeep.has(s.id) || (t+cost<=DAY.minutes && out.length<DAY.max)){ out.push(s.id); t+=cost; cur=s.ll; }
+    const cost=legMinutes(cur, s.ll)+door;
+    if(mustKeep.has(s.id) || (t+cost<=budget && out.length<DAY.max)){ out.push(s.id); t+=cost; cur=s.ll; }
   }
   return {ids:out, minutes:Math.round(t)};
+}
+// Your pace, learned from your own days: time between logging one door and the next, minus the trip between them.
+// Enrollments and quick doors are measured apart, then blended by how often you enroll. Defaults until there's history.
+function doorPace(now=new Date()){
+  const since=now-60*864e5, byDay={};
+  for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]){ const t=new Date(v.at); if(!(t>=since) || t>now) continue; (byDay[todayStr(t)]=byDay[todayStr(t)]||[]).push({id,t,optin:v.result==="optin"}); }
+  const quick=[], enroll=[]; let doors=0, optins=0;
+  for(const vs of Object.values(byDay)){ vs.sort((a,b)=>a.t-b.t);
+    vs.forEach(v=>{ doors++; if(v.optin) optins++; });
+    for(let i=1;i<vs.length;i++){ const gap=(vs[i].t-vs[i-1].t)/6e4; if(gap<=0 || gap>120) continue; // a break or lunch, not a door
+      const m=Math.max(2, gap-legMinutes(geoOf(vs[i-1].id), geoOf(vs[i].id))); (vs[i].optin?enroll:quick).push(m); } }
+  const med=a=>{ const s=a.slice().sort((x,y)=>x-y); return s.length ? s[Math.floor(s.length/2)] : null; };
+  const q=quick.length>=5?med(quick):DAY.door, e=enroll.length>=3?med(enroll):35, rate=doors>=10?optins/doors:0.2;
+  return {quick:Math.round(q), enroll:Math.round(e), rate, door:Math.round(rate*e+(1-rate)*q), learned:quick.length>=5};
+}
+// Minutes of knocking left: until the end of the day (5 PM unless set) while the day is on; before 9 or after the
+// day is over you're planning a whole day ahead. An hour is the least a route plans for.
+function dayMinutesLeft(now=new Date()){
+  const [h,m]=String(S.meta.dayEnd||"17:00").split(":").map(Number), end=new Date(now); end.setHours(h,m||0,0,0);
+  if(now.getHours()<9 || now>=end) return DAY.minutes;
+  return Math.min(DAY.minutes, Math.max(60, Math.round((end-now)/6e4)));
 }
 // ---- Fuel: what the route costs to drive, and which stops aren't worth the drive where they fall on it ----
 const ROAD=1.3; // roads aren't straight lines
@@ -6952,7 +6974,7 @@ function planMapRoute(quiet){
   const timed=commit.some(c=>c.open!=null || c.close!=null);
   const order=timed ? planTimedRoute(_gpsLast||null, stops.map(c=>({...c})), now.getHours()*60+now.getMinutes(), {mph:DAY.driveMph, dwell:DAY.door}) : planRoute(_gpsLast, stops.map(c=>({...c})));
   const pruned=pruneDetours(_gpsLast||null, order, keep);
-  const day=fitDay(_gpsLast||null, pruned.ids.map(id=>byId[id]), keep), ids=day.ids;
+  const pace=doorPace(), day=fitDay(_gpsLast||null, pruned.ids.map(id=>byId[id]), keep, {minutes:dayMinutesLeft(now), door:pace.door}), ids=day.ids;
   UI.mapRoute={ids, of:cands.length+commit.length, minutes:day.minutes, grow:_geoQueue.length>0, miles:routeMiles(_gpsLast||null, ids),
     skipped:pruned.skipped.map(x=>x.id), skipMi:Math.round(pruned.skipped.reduce((t,x)=>t+x.mi,0)), commits:commit.filter(c=>ids.includes(c.id)).length}; saveRoute();
   mapRefresh();
@@ -6961,7 +6983,7 @@ function planMapRoute(quiet){
   const inst=installRouteMode()==="ask" && UI.addInstalls!==today ? installsOn(today).filter(id=>!ids.includes(id)) : [];
   if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
   else if(inst.length && !isOff()) toast(`Route of ${ids.length} · ${fuelText(UI.mapRoute.miles)}. You have ${inst.length} install${inst.length===1?"":"s"} today.`, {label:"Add to route", fn:()=>{ UI.addInstalls=today; planMapRoute(); }});
-  else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
+  else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${pace.door} min a door${pace.learned?" (your pace)":""} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
   if(ids.length) _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
 function routeAddBack(){
@@ -7200,11 +7222,19 @@ function buildOverlays(){
   } else if(routing){
     const r=UI.mapRoute, id=r.ids[0], a=S.accounts[id], ll=geoOf(id);
     const dist=_gpsLast&&ll ? geoDist(_gpsLast,ll) : null, left=pathMiles(_gpsLast, r.ids.map(geoOf).filter(Boolean));
+    // Running long (enrollments take time): how many of the remaining stops still fit before the end of the day.
+    const held=new Set(routeCommitments().map(x=>x.id)), fits=fitDay(_gpsLast||null, r.ids.map(x=>({id:x, ll:geoOf(x)})).filter(x=>x.ll), held, {minutes:dayMinutesLeft(), door:doorPace().door}).ids.length;
+    const movable=r.ids.filter(x=>!held.has(x)), over=r.installDay?0:Math.min(movable.length, Math.max(0, r.ids.length-Math.max(1,fits)));
     const beacon=routeMode()==="beacon", around=beacon?stripAround(id).length:0;
     const c=_overlay(`<div class="fm-card-k">${beacon?"Beacon":"Next"} · ${(r.done?.length||0)+1} of ${(r.done?.length||0)+r.ids.length}${r.of>r.ids.length?` (nearest of ${r.of})`:""}${dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:""} · ${left<10?left.toFixed(1):Math.round(left)} mi route</div>
       <div class="fm-card-t">${esc(a?.name||"")}</div><div class="fm-card-s">${esc([a?.addr,a?.city].filter(Boolean).join(", "))} · ${esc(stopHours(id).label)}</div>
+      ${over?`<div class="fm-card-over"><span>Running long: about ${over} won't fit today</span><button data-r="tomorrow">Move ${over} to tomorrow</button></div>`:""}
       ${beacon&&around?`<div class="fm-card-s">${around} more door${around===1?"":"s"} on this strip</div>`:""}
       <div class="fm-card-b"><a class="pri" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">Navigate</a><button data-r="here">${beacon?"Work the strip":"I'm here"}</button><button data-r="skip">Skip</button><button data-r="edit">Edit</button></div>`, "fm-card");
+    c.querySelector('[data-r="tomorrow"]')?.addEventListener("click",async()=>{
+      const moved=movable.slice(-over), t=new Date(); r.ids=r.ids.filter(x=>!moved.includes(x)); t.setDate(t.getDate()+1); const tm=todayStr(t);
+      await setPlanned(tm, [...new Set([...plannedFor(tm), ...moved])]); saveRoute(); mapRefresh();
+      toast(`${moved.length} stop${moved.length===1?"":"s"} moved to tomorrow's route`); });
     c.querySelector('[data-r="edit"]').addEventListener("click",()=>openRouteEdit());
     c.querySelector('[data-r="here"]').addEventListener("click",()=>{ _fmMap.setView(ll, Math.max(_fmMap.getZoom(),17)); if(beacon && !bizPinsOn()){ S.meta.showBizPins=true; Store.saveMeta().catch(()=>{}); drawBizPins(); } setTimeout(()=>openKnockCard(id),250); });
     c.querySelector('[data-r="skip"]').addEventListener("click",()=>{ r.ids.push(r.ids.shift()); saveRoute(); mapRefresh(); });
