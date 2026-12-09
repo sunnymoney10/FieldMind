@@ -1333,6 +1333,7 @@ html body .fn-s small{margin-top:6px;font:700 11px var(--body);background:var(--
 html body .fn i{color:var(--line-strong);padding-top:12px}
 html body .igroup{border-radius:var(--r-lg)!important;box-shadow:var(--lift)!important;background:var(--surface)!important}
 html body .irow{min-height:60px!important;font:600 16px var(--body)}
+html body .irow .ii{width:auto!important;height:auto!important;background:none!important;border-radius:50%!important}
 html body .irow .fmi{width:38px!important;height:38px!important;padding:10px;box-sizing:border-box;border-radius:50%;background:var(--surface-2);color:var(--ink)}
 html body .you-month{border-radius:999px!important;background:var(--glass)!important;border:1px solid var(--line)!important}
 html body .goal-bar{margin:10px 6px 4px!important}
@@ -5598,7 +5599,7 @@ document.addEventListener("click", async e => {
     const ids=Object.keys(S.notes); S.accounts={};
     try{ await Store.saveAccounts(); if(Store.mode==="cloud") for(const k of ids) await Store.deleteNote(k); }catch(err){}
     S.notes={}; Store.saveLocal && Store.mode!=="cloud" && Store.saveLocal();
-    try{ if(typeof caches!=="undefined"){ await caches.delete(BIZ_KEEP); await caches.delete("fieldmind-map-v1"); } }catch(err){} // where you looked goes too
+    try{ if(typeof caches!=="undefined"){ await caches.delete(BIZ_KEEP); for(const k of await caches.keys()) if(k.startsWith("fieldmind-map-")) await caches.delete(k); } }catch(err){} // where you looked goes too
     _bizCache.clear();
     startEmpty(); render(); toast("All data deleted");
   }
@@ -7139,10 +7140,10 @@ async function vectorLayer(labelsOnly){
 }
 function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
 function satImageryLayers(){ return [
-  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true}),
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true, keepBuffer:4}),
   // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
   // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
-  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
+  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
 ]; }
 async function setBaseLayer(kind){
   if(!_fmMap) return;
