@@ -52,3 +52,18 @@ test('a stop logged Not interested says Not interested, not Not eligible',()=>{
     S.accounts.y={id:'y',name:'Synthetic Auto',addr:'2 Fiction Ln'}; S.notes.y={visits:[{id:'w',at:new Date().toISOString(),result:'not_eligible'}]};`);
   assert.equal(a.run(`pinLabel('x')`),'Not interested'); assert.equal(a.run(`pinLabel('y')`),'Not eligible');
 });
+test('small counts in chips, rows, group headers and badges stay in the interface face; the dock fade skips the map',()=>{
+  const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+  assert.match(src,/html body \.sg-n,html body \.chip \.muted,html body \.num,[^{]*\{font-family:var\(--body\)!important/,'inline counts use Urbanist');
+  assert.match(src,/html body \.tbadge,html body \.badge,html body nav\.tabs \.badge\{font-family:var\(--body\)!important/,'badges use Urbanist');
+  assert.match(src,/html body \.goal-bar b\{font:700 17px\/1 var\(--body\)!important/,'the goal line reads as one sentence');
+  assert.match(src,/html body main:not\(:has\(#fm-map\)\)\{-webkit-mask-image:linear-gradient/,'lists fade under the dock, the map does not');
+});
+test('quiet pass: one decoration per idea (no bolt on Next, no arrow on the secondary button, You offers sync as a row)',()=>{
+  const a=app(); a.run(`startReal(); S.accounts.a={id:'a',name:'Synthetic Salon',addr:'1 Fiction Ln'}; S.notes.a={today:true};`);
+  const src=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
+  assert.doesNotMatch(src,/<div class="sn-k">\$\{fmIcon\("bolt"/,'Next on Stops is a plain section label');
+  assert.match(src,/\.next-up \.btn\.cta\.quiet \.dir\{display:none\}/,'only the primary button carries the arrow');
+  assert.match(src,/\.t3::after\{display:none!important\}/,'number tiles carry no arrow chip');
+  assert.doesNotMatch(src,/RDL/,'no studio initials in the code');
+});

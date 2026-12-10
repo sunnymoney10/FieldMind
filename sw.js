@@ -4,7 +4,7 @@
    fonts, icons) and the public-domain USGS and NC OneMap aerial photos are kept in a separate, capped cache.
    Everything else cross-origin (geocoding, research, account sync, and tile.openstreetmap.org, whose policy
    doesn't allow offline use) passes straight through and is never stored. */
-const CACHE = "fieldmind-shell-v35";
+const CACHE = "fieldmind-shell-v39";
 const MAP_CACHE = "fieldmind-map-v2"; // v2: v1 could grow slow; start it fresh
 // Which cross-origin map requests may be kept, and how many of each (oldest go first).
 const MAP_RULES = [
@@ -58,9 +58,18 @@ const STABLE = /\/tile\/|\.(pbf|png|jpe?g|webp)$/;
 let added = 0, trimming = false;
 async function mapPiece(e, req, url) {
   const cache = await caches.open(MAP_CACHE), hit = await cache.match(req);
-  const keep = res => { if (res.ok || res.type === "opaque") e.waitUntil(cache.put(req, res.clone()).then(() => { if (++added % 200 === 0) return trim(cache); }).catch(() => null)); return res; };
-  if (hit) { if (!STABLE.test(url.pathname)) e.waitUntil(fetch(req).then(keep).catch(() => null)); return hit; }
-  return fetch(req).then(keep).catch(() => Response.error());
+  // Trim on the first new tile of each worker start too: the phone stops this worker often, so a count of 200
+  // alone could be reset before it was ever reached and the cache would grow without limit.
+  const keep = res => { if (res.ok || res.type === "opaque") e.waitUntil(cache.put(req, res.clone()).then(() => { if (++added % 200 === 1) return trim(cache); }).catch(() => null)); return res; };
+  if (hit) { if (!STABLE.test(url.pathname)) e.waitUntil(get(req).then(keep).catch(() => null)); return hit; }
+  return get(req).then(keep).catch(() => Response.error());
+}
+// The aerial photos come from plain <img> requests, which the browser stores as "opaque" answers and counts as
+// megabytes each against the phone's storage, enough to crowd out FieldMind itself. Ask for a readable copy first;
+// only a server that won't give one gets the plain request.
+function get(req) {
+  if (req.mode !== "no-cors") return fetch(req);
+  return fetch(req.url, {mode: "cors", credentials: "omit"}).then(r => r.ok ? r : fetch(req)).catch(() => fetch(req));
 }
 async function trim(cache) {
   if (trimming) return; trimming = true;

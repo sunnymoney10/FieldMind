@@ -22,6 +22,7 @@ test('the Route button plans a day by time: a tight cluster fills up, come-backs
   const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
   try{
     const page=await b.newPage({viewport:{width:390,height:844}});
+    const morning=new Date(); morning.setHours(8,0,0,0); await page.clock.install({time:morning}); // a whole day ahead, whatever time the tests run
     await page.route('**/*',r=>{const u=new URL(r.request().url());
       if(u.href==='https://fieldmind.test/')return r.fulfill({contentType:'text/html',body:fs.readFileSync(R+'index.html','utf8')});
       const v=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);if(v&&fs.existsSync(R+v[1]))return r.fulfill({contentType:v[1].endsWith('.js')?'text/javascript':'text/css',body:fs.readFileSync(R+v[1])});

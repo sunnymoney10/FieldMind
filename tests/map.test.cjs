@@ -254,7 +254,7 @@ test('workday: one tap per change of activity, totals exclude breaks, miles add 
   assert.equal(t.between,0.9, 'between-stop estimate uses visits in order x 1.25: '+t.between);
   assert.equal(a.run('fmtDur(444)'),'7h 24m'); assert.equal(a.run('fmtDur(45)'),'45m'); assert.equal(a.run('fmtDur(120)'),'2h');
   const csv=a.run(`workdaysCSV('2030-01')`);
-  assert.equal(csv.split('\n')[0],'date,activity,start,end,minutes,miles,note');
+  assert.equal(csv.split('\n')[0],'date,activity,start,end,minutes,miles,note,edited');
   assert.match(csv,/2030-01-07,Driving,.*,72,68,Drive to territory/);
   assert.match(csv,/Driving between stops \(estimate\)/);
   const m=JSON.parse(a.run(`JSON.stringify(monthTotals('2030-01'))`)); assert.equal(m.days,1); assert.equal(m.work,444);
@@ -292,6 +292,8 @@ test('OpenStreetMap hours become FieldMind hours; split or overnight days stay u
   assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Su 11:00-14:00,17:00-21:00");return h===null||h.close_by_day.mon===undefined})()`),true);
   assert.equal(a.run(`(()=>{const h=parseOsmHours("Fr 18:00-02:00");return !h||h.close_by_day.fri===undefined})()`),true);
   assert.equal(a.run(`parseOsmHours("sunrise-sunset")`),null);
+  assert.equal(a.run(`parseOsmHours("Mo-Fr 99:00-99:30")`),null,'impossible hours are rejected, not stored');
+  assert.equal(a.run(`parseOsmHours("Mo-Fr 09:75-17:00")`),null);
   assert.equal(a.run(`hoursStatusAt(parseOsmHours("Mo-Fr 08:00-17:00"), new Date(2026,11,7,16,30))`),'soon'); // Monday
   assert.equal(a.run(`hoursStatusAt(parseOsmHours("Mo-Fr 08:00-17:00"), new Date(2026,11,6,10,0))`),'closed'); // Sunday
   assert.equal(a.run(`likelyRush({amenity:"restaurant"}, new Date(2026,11,7,12,0))`),'Meal rush likely');
@@ -504,4 +506,22 @@ test('a day by time: walking a strip fits many doors, driving between far-apart 
   const spread=n(0.07); // about 5 miles apart
   assert.ok(spread>=12 && spread<=20, 'spread out: '+spread);
   assert.equal(a.run(`fitDay(null, Array.from({length:40},(_,i)=>({id:'r'+i, ll:[35+i*0.07,-78]})), new Set(['r39'])).ids.includes('r39')`),true,'a due come-back always stays');
+});
+
+test('the day learns your pace: slow enrollments shrink the route, a short afternoon fits fewer',()=>{
+  const a=app();
+  assert.equal(a.run(`doorPace(new Date('2026-12-08T17:00:00')).door`),13,'defaults before there is history: 8 a door, 35 an enrollment, 1 in 5 enrolls');
+  // A day of history (synthetic): quick doors 6 minutes apart, then three 50-minute enrollments.
+  a.run(`(()=>{ S.notes={}; let t=new Date('2026-12-07T09:00:00').getTime(); const step=(id,m,r)=>{ t+=m*6e4; (S.notes[id]=S.notes[id]||{visits:[]}).visits.push({at:new Date(t).toISOString(), result:r}); };
+    for(let i=0;i<10;i++) step('q'+i,6,'dm_absent'); for(let i=0;i<3;i++) step('e'+i,50,'optin'); })()`);
+  const p=a.run(`doorPace(new Date('2026-12-08T17:00:00'))`);
+  assert.equal(p.quick,6); assert.equal(p.enroll,50); assert.equal(p.learned,true);
+  assert.ok(p.door>6 && p.door<50,'blended by how often you enroll: '+p.door);
+  const fit=(min,door)=>a.run(`fitDay(null, Array.from({length:40},(_,i)=>({id:'r'+i, ll:[35+i*0.0003,-78]})), new Set(), {minutes:${min}, door:${door}}).ids.length`);
+  assert.ok(fit(420,35)<=12,'a day of enrollments: about 10-12 stops');
+  assert.ok(fit(120,8)<fit(420,8),'two hours left fits fewer than a full day');
+  assert.equal(a.run(`(S.meta.dayEnd="17:00", dayMinutesLeft(new Date('2026-12-08T15:00:00')))`),120);
+  assert.equal(a.run(`dayMinutesLeft(new Date('2026-12-08T07:30:00'))`),420,'before 9: a full day');
+  assert.equal(a.run(`dayMinutesLeft(new Date('2026-12-08T21:00:00'))`),420,'after hours: planning tomorrow, a full day');
+  assert.equal(a.run(`dayMinutesLeft(new Date('2026-12-08T16:45:00'))`),60,'late in the day: at least an hour');
 });
