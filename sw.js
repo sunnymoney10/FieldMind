@@ -39,15 +39,26 @@ self.addEventListener("fetch", e => {
     if (rule) e.respondWith(mapPiece(e, req, url));
     return; // geocoder, research, account sync, OpenStreetMap tiles: network only
   }
-  // Network first so a deploy shows up right away; fall back to the cached copy offline.
-  // "no-cache" asks the server every time instead of trusting the browser's 10-minute copy (GitHub Pages sends max-age=600).
-  e.respondWith(
-    fetch(req, {cache: "no-cache"}).then(res => {
-      if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req).then(hit => hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error())))
-  );
+  e.respondWith(shellFile(e, req));
 });
+
+// Network first so a deploy shows up right away; fall back to the cached copy offline.
+// "no-cache" asks the server every time instead of trusting the browser's 10-minute copy (GitHub Pages sends max-age=600).
+// One bar of signal is worse than none: the request neither answers nor fails. So when a kept copy exists, wait at most
+// WEAK_SIGNAL_MS for the network, then open the kept copy; the download carries on and the next launch gets it.
+const WEAK_SIGNAL_MS = 3000;
+async function shellFile(e, req) {
+  const net = fetch(req, {cache: "no-cache"}).then(res => {
+    if (res.ok && res.type === "basic") { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy))); }
+    return res;
+  });
+  e.waitUntil(net.catch(() => null));
+  const kept = await caches.match(req) || (req.mode === "navigate" ? await caches.match("./index.html") : undefined);
+  if (!kept) return net.catch(() => Response.error());
+  let timer;
+  const slow = new Promise(resolve => { timer = setTimeout(() => resolve(kept), WEAK_SIGNAL_MS); });
+  return Promise.race([net.catch(() => kept), slow]).finally(() => clearTimeout(timer));
+}
 
 // Map pieces. A tile at a given address never changes (OpenFreeMap puts its build date in the tile address, and the
 // aerials are years-old photos), so a kept tile is shown at once with no second download. Only the style and sprite
