@@ -1534,6 +1534,8 @@ html body .wd-gas.on .btn.primary{flex:none;min-height:40px;padding:0 14px;font-
   html body .wd-gas-ic{background:var(--citron);color:#0B0C0D}
 }
 @media (prefers-reduced-motion: reduce){ html body .wd-gas.on .wd-gas-ic::after{animation:none;opacity:.5} }
+/* a link that opens another site (Duke's provider lookup) reads like the other quiet rows on the card */
+html body a.kc-link.kc-linkbtn{color:var(--ink)!important;text-decoration:none!important;display:block;text-align:center}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -9572,6 +9574,10 @@ function kcHead(icon, color, title, sub, pill){
   return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}${pill?`<div class="kc-pills">${pill}</div>`:""}</div><button class="kc-x" data-kc="close" aria-label="Close">${kcSvg(FMI.close,20)}</button></div>`;
 }
 function kcHoursHtml(label, cls){ return `<div class="kc-hours ${cls||""}">${esc(label)}</div>`; }
+// Is Duke the provider? Duke's own public lookup, as a link: FieldMind sends nothing, the address is copied
+// for the rep to paste there. Only on businesses the rep found or added; a stop from an imported list is already Duke's.
+const DUKE_PROVIDER_URL="https://www.duke-energy.com/home/start-stop-move/is-duke-my-provider";
+function dukeCheckHtml(addr){ return `<a class="kc-link kc-linkbtn" data-kc="duke" data-addr="${esc(addr||"")}" href="${DUKE_PROVIDER_URL}" target="_blank" rel="noopener">Is Duke the provider here?</a>`; }
 function kcActs(ll, phone, extra=""){
   return `<div class="kc-acts">${extra}<a class="kc-a" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">${kcSvg(KC_ICON.dir,20)}<span>Directions</span></a>${phone?`<a class="kc-a" href="tel:${esc(String(phone).replace(/[^\d+]/g,""))}">${kcSvg(KC_ICON.call,20)}<span>Call</span></a>`:""}<a class="kc-a" href="${esc(streetViewUrl(ll))}" target="_blank" rel="noopener">${kcSvg(KC_ICON.street,20)}<span>Street View</span></a></div>`;
 }
@@ -9605,6 +9611,7 @@ function kcRenderStop(){
       ${a.publicContact||a.myPhone?kcContacts({mine:a.myPhone, mineFrom:a.myPhoneFrom, listed:a.publicContact?a.phone:"", email:a.publicContact?a.email:"", website:a.website, addMine:"addphone"}):kcContacts({website:a.website, addMine:"addphone"})}
       ${kcActs(ll, a.myPhone||(a.publicContact?a.phone:""), `<button class="kc-a" data-kc="record">${kcSvg(KC_ICON.open,20)}<span>Full record</span></button>`)}
       ${ll?`<button class="kc-link kc-linkbtn" data-kc="whoowns">Who owns the business and the building</button>`:""}
+      ${ownStop(id)?dukeCheckHtml([a.addr,a.city,a.zip].filter(Boolean).join(", ")):""}
       ${a.origin==="rep"?`<button class="kc-link kc-linkbtn kc-del" data-kc="delstop">Delete this stop</button>`:""}`;
   } else body=kcStepHtml(id);
   kcShow(kcHead(KC_ICON.pin, ps.fill, nice(a.name)||"(no name)", sub, pill)+body);
@@ -9865,6 +9872,7 @@ function kcClick(e){
   const k=b.dataset.kc, v=b.dataset.v;
   if(k==="close") return closeKnockCard();
   if(k==="record"){ const id=KC.id; closeKnockCard(); return openAccount(id); }
+  if(k==="duke"){ const t=b.dataset.addr; if(t && navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Address copied. Paste it on Duke's page.")).catch(()=>{}); return; } // the link itself opens Duke's page
   if(k==="equip"){ const id=KC.id; closeKnockCard(); return openEquip(id); }
   if(k==="out") return kcStart(KC.id, v);
   if(k==="logagain"){ UI.logAnother=KC.id; return kcRender(); }
@@ -9929,6 +9937,7 @@ function kcRenderBiz(){
     ${kcContacts({listed:i.phone, email:i.email, website:i.website, addMine:"bizphone"})}
     ${kcActs(i.ll, i.phone)}
     <button class="kc-link kc-linkbtn" data-kc="whoowns">Who owns the business and the building</button>
+    ${dukeCheckHtml([i.addr,i.city,i.zip].filter(Boolean).join(", "))}
     <a class="kc-link" href="${esc(googleSearchUrl([i.name,i.addr,i.city].filter(Boolean).join(" ")))}" target="_blank" rel="noopener">Reviews, photos and Google's hours</a>
     <p class="kc-src">Hours and contacts from OpenStreetMap</p>`);
 }
