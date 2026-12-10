@@ -29,10 +29,11 @@ test('Stops tab stacks cards, fans a stack out and opens a card in place',async(
     await p.locator('#q').fill('252');
     await p.locator('[data-act="acset"]').click();
     assert.equal(await p.locator('.sg .sc').count(),2);
-    // Come back uses the same cards, labelled with when and how.
+    // Come back uses the same cards under a heading per day, labelled with the time and how.
     await p.evaluate(()=>{ S.notes.s3={visits:[{id:'vx',at:'2026-12-01T15:00:00Z',result:'followup'}],ret:{date:todayStr(),time:'14:00',method:'call'}}; setAreaCode(null); UI.todayPage='back'; setTab('today'); });
     await p.locator('.sc[data-sc="s3"]').waitFor();
-    assert.match(await p.locator('.sc[data-sc="s3"] .sc-w').textContent(),/Today · 2:00 PM · Call/);
+    assert.match(await p.locator('.sc[data-sc="s3"] .sc-w').textContent(),/^2:00 PM · Call$/,'the Today heading says the day once');
+    assert.ok((await p.locator('.fu-day h2').allTextContents()).includes('Today'));
     await p.locator('[data-sct="s3"]').click();
     await p.locator('.sc.open[data-sc="s3"] a[href^="tel:"]').waitFor();
     assert.deepEqual(errors,[]);

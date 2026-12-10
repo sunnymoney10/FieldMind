@@ -3073,6 +3073,7 @@ const Store = {
   // Many notes at once (a background fill): one write of the workspace on this phone, not one per stop.
   async saveNotes(ids){ fieldSearchIndex=null; if(S.demo || !ids.length) return; if(this.mode!=="cloud") return this.saveLocal(); for(const id of ids){ try{ await this.saveNote(id); }catch(e){} } },
   async deleteNote(id){ fieldSearchIndex=null; if(this.mode==="cloud") await this.write("n:"+id, ()=>this.ws().collection("notes").doc(id).delete()); else this.saveLocal(); },
+  async deleteNotes(ids){ fieldSearchIndex=null; if(this.mode!=="cloud"){ if(ids.length) this.saveLocal(); return; } for(const id of ids){ try{ await this.deleteNote(id); }catch(e){} } }, // one local write for many, not one per stop
   async saveMeta(){
     if(S.demo) return;
     if(this.mode!=="cloud") return this.saveLocal();
@@ -3343,13 +3344,34 @@ function nextUpToday(now=new Date()){
   if(next) return {id:next, why:scheduledAvailability(next,day,hm)==="unknown"?"Saved · verify hours":"Saved for today"};
   return null;
 }
+// Nothing booked: lead with a first stop anyway. Today's planned route first, then the closest list stop not yet
+// knocked that is open now (nearest to where the phone last was, else in walking order). Never a closed or held stop.
+function firstStopToday(now=new Date()){
+  const date=todayStr(now), day=WEEKDAYS[now.getDay()], hm=pad(now.getHours())+":"+pad(now.getMinutes());
+  const avail=id=>scheduledAvailability(id,day,hm);
+  const ok=id=>S.accounts[id] && !["suppressed","locked_out"].includes(readiness(id).k) && accountStatus(id).k!=="closed" && !loggedToday(id) && avail(id)!=="closed";
+  const plan=(S.meta.planned?.[date]||[]).filter(ok);
+  if(plan.length) return {id:plan[0], why:"On today's plan"};
+  const fresh=stopGroups().new.filter(ok); if(!fresh.length) return null;
+  const open=fresh.filter(id=>["open","soon"].includes(avail(id))), pool=open.length?open:fresh, here=_gpsLast||null;
+  let best=pool[0];
+  if(here){ let bd=Infinity; for(const id of pool){ const ll=geoOf(id); if(!ll) continue; const d=geoDist(ll,here); if(d<bd){ bd=d; best=id; } } }
+  return {id:best, why:(here?"Closest to knock":"Next to knock")+(avail(best)==="unknown"?" · verify hours":"")};
+}
 // Comebacks, soonest first. "firm" = confirmed appointments, "calls" = flexible callbacks.
 function followUps(filter="all"){
   const list=returnsList().filter(r=>filter==="all" || (filter==="firm" ? r.kind==="confirmed" : r.method==="call" && r.kind!=="confirmed"));
   // Same cards as Stops: the card says when (and how) to come back; tap it to log, call, or go.
   const clock=t=>isClockTime(t)?displayClock(t):t;
-  const when=r=>(r.overdue?"Overdue · "+fmtDate(r.date):r.due?"Today":fmtDate(r.date))+(r.time?" · "+clock(r.time):"")+(r.endTime?"–"+clock(r.endTime):"")+(r.method==="call"?" · Call":r.method==="text"?" · Text":"")+(r.kind==="confirmed"?" · Confirmed":"");
-  return list.length ? `<div class="sg fan"><div class="sg-cards">${list.map(r=>stopCard(r.id, UI.cardOpen===r.id, when(r), r.overdue?"bad":r.due?"warn":"info")).join("")}</div></div>` : "";
+  // The day heading says when, so a card under Today or Tomorrow leads with its time instead.
+  const near=r=>r.due || r.date===addDays(todayStr(),1);
+  const when=r=>[near(r)?"":fmtDate(r.date), r.time?clock(r.time)+(r.endTime?"–"+clock(r.endTime):""):"", r.method==="call"?"Call":r.method==="text"?"Text":"", r.kind==="confirmed"?"Confirmed":""].filter(Boolean).join(" · ")||(r.due?"Today":"Tomorrow");
+  // The week at a glance: overdue, today, tomorrow, each day this week by name, then later.
+  const t=todayStr(), wk=addDays(t,7);
+  const dayOf=r=>r.overdue?"Overdue":r.due?"Today":r.date===addDays(t,1)?"Tomorrow":r.date<wk?new Date(r.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"}):"Later";
+  const groups=[]; for(const r of list){ const k=dayOf(r), g=groups.at(-1); if(g?.k===k) g.rows.push(r); else groups.push({k,rows:[r]}); }
+  const card=r=>stopCard(r.id, UI.cardOpen===r.id, when(r), r.overdue?"bad":r.due?"warn":"info");
+  return groups.map(g=>`<div class="section-h fu-day"><h2>${esc(g.k)}</h2><span class="muted">${g.rows.length}</span></div><div class="sg fan"><div class="sg-cards">${g.rows.map(card).join("")}</div></div>`).join("");
 }
 function showOnMap(id){
   UI.routeMode="map"; if(UI.sheet){ UI.sheet=null; $("#sheet").hidden=true; }
@@ -3422,7 +3444,7 @@ function viewToday(){
   if(UI.todayLog) h+=visitLogHtml();
   h+=paceLineHtml(now);
   // Next up
-  const nx=nextUpToday(now);
+  const nx=nextUpToday(now)||firstStopToday(now);
   if(nx){ const a=S.accounts[nx.id];
     h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label && !/verify hours/.test(nx.why)?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
   } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
@@ -7285,7 +7307,7 @@ async function removeStops(ids){
   if(UI.mapRoute){ UI.mapRoute.ids=UI.mapRoute.ids.filter(id=>S.accounts[id]); if(!UI.mapRoute.ids.length) UI.mapRoute=null; saveRoute(); }
   for(const d of Object.keys(S.meta.planned||{})) S.meta.planned[d]=S.meta.planned[d].filter(id=>S.accounts[id]);
   try{ await Store.saveMeta(); }catch(e){}
-  return async()=>{ S={...S, accounts:{...S.accounts, ...snap.accounts}}; for(const [id,n] of Object.entries(snap.notes)){ S.notes[id]=n; try{ await Store.saveNote(id); }catch(e){} } try{ await Store.saveAccounts(); }catch(e){} render(); mapRefresh(); };
+  return async()=>{ S={...S, accounts:{...S.accounts, ...snap.accounts}}; Object.assign(S.notes, snap.notes); try{ await Store.saveNotes(Object.keys(snap.notes)); }catch(e){} try{ await Store.saveAccounts(); }catch(e){} render(); mapRefresh(); };
 }
 // Clear route asks what you mean: just the route, or also the stops it brought in that you never knocked.
 function clearRoute(){
@@ -7327,7 +7349,7 @@ async function routeUnadd(){
   const snap=routeSnapshot(), accts=Object.fromEntries(ids.map(id=>[id,S.accounts[id]])), notes=Object.fromEntries(ids.filter(id=>S.notes[id]).map(id=>[id,S.notes[id]]));
   await removeAdded(ids); if(UI.mapRoute){ UI.mapRoute.ids=UI.mapRoute.ids.filter(id=>!ids.includes(id)); UI.mapRoute.added=[]; if(!UI.mapRoute.ids.length) UI.mapRoute=null; }
   saveRoute(); placeAllStops(); mapRefresh(); drawBizPins(); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet();
-  toast(`${ids.length} taken off your list`, {label:"Undo", fn:async()=>{ S={...S, accounts:{...S.accounts, ...accts}}; Object.assign(S.notes, notes); try{ await Store.saveAccounts(); for(const id of Object.keys(notes)) await Store.saveNote(id); }catch(e){} for(const id of ids) if(!_fmIds.includes(id)) _fmIds.push(id); restoreRoute(snap); placeAllStops(); }});
+  toast(`${ids.length} taken off your list`, {label:"Undo", fn:async()=>{ S={...S, accounts:{...S.accounts, ...accts}}; Object.assign(S.notes, notes); try{ await Store.saveAccounts(); await Store.saveNotes(Object.keys(notes)); }catch(e){} for(const id of ids) if(!_fmIds.includes(id)) _fmIds.push(id); restoreRoute(snap); placeAllStops(); }});
 }
 // Why a stop is pinned to the day: a go-back time or an install window.
 function routeTag(id){
@@ -8746,14 +8768,14 @@ async function addBizBatch(items){
   }
   const before=S; S={...S, accounts};
   try{ if(await Store.saveAccounts()===false) throw Error("Not saved"); }catch(e){ S=before; toast("Not saved. Try again."); return null; }
-  for(const {id,item} of added) if(item.hours){ note(id).postedHours=bizHoursNote(item); try{ await Store.saveNote(id); }catch(e){} }
+  { const hrs=added.filter(x=>x.item.hours); for(const {id,item} of hrs) note(id).postedHours=bizHoursNote(item); try{ await Store.saveNotes(hrs.map(x=>x.id)); }catch(e){} }
   items.forEach((item,n)=>item.onList=ids[n]);
   for(const {id} of added) if(!_fmIds.includes(id)) _fmIds.push(id);
   return {ids:[...new Set(ids)], added:added.map(x=>x.id)};
 }
 async function removeAdded(ids){
   const s2={...S, accounts:{...S.accounts}}; ids.forEach(id=>{ delete s2.accounts[id]; }); S=s2;
-  for(const id of ids){ delete S.notes[id]; try{ await Store.deleteNote(id); }catch(e){} }
+  for(const id of ids) delete S.notes[id]; await Store.deleteNotes(ids);
   try{ await Store.saveAccounts(); }catch(e){}
   _fmIds=_fmIds.filter(x=>!ids.includes(x)); (UI.biz?.items||[]).forEach(i=>{ if(ids.includes(i.onList)) i.onList=null; });
 }
