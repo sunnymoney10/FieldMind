@@ -1,8 +1,9 @@
 # FieldMind handoff for Claude Code (Dec 5, 2026)
 
 ## Repo and deploy
-- GitHub `sunnymoney10/FieldMind` (public). One-file vanilla JS app: `index.html`. Tests: `tests/*.cjs` (harness `tests/harness.cjs`), run `npm test`. 217 passing.
+- GitHub `sunnymoney10/FieldMind` (public). One-file vanilla JS app: `index.html`. Tests: `tests/*.cjs` (harness `tests/harness.cjs`), run `npm test` (489 passing on Dec 9).
 - Push to `main` → CI "Validate FieldMind" (npm test) → GitHub Pages: https://sunnymoney10.github.io/FieldMind/
+- **Several Claude sessions push to this repo in parallel.** Before any change: `git fetch origin && git checkout -B work origin/main`. Before pushing: fetch again, rebase or merge onto `origin/main`, run `npm test`, and keep everything other sessions shipped. Never force-push, never reset `main`.
 - Working style: "Do it, don't offer it." Ask only before deletions, irreversible steps, or when you need real data.
 
 ## Hard rules (public repo)

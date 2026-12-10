@@ -936,6 +936,9 @@ nav.tabs .badge{left:calc(50% + 8px)}
 .fm-chip:active{transform:scale(.95)}
 .fm-chip i{width:9px;height:9px;border-radius:50%;flex:none}
 .fm-chip.on{background:#1C2022;color:#F1EBDF}
+@media (prefers-color-scheme: dark){.fm-chip.on{background:#F1EBDF;color:#1C2022}}
+html body #fm-map.fm-menu .fm-toolbar{top:172px!important}
+.fm-chip .fm-n{font-weight:700;font-variant-numeric:tabular-nums;opacity:.6}.fm-chip.on .fm-n{opacity:.8}
 .fm-toolbar{top:calc(env(safe-area-inset-top) + 116px)!important;right:10px;gap:0!important;border-radius:14px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.2);background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 .fm-toolbar button{width:48px!important;height:48px!important;border-radius:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important;position:relative}
 .fm-toolbar button+button{border-top:.5px solid var(--line)!important}
@@ -5041,7 +5044,7 @@ function startReal(){ S = {accounts:{}, notes:{}, meta:{target:Number(S.meta.tar
 
 /* ---- Public business directory paste (chamber, town or downtown listings) ----
    Copy a directory page and paste it. Each business is a block: name on the first line, then any of street, city/ZIP, phone.
-   Public listings only: names, addresses and published phones. Nothing is sent anywhere until you choose to place pins. */
+   Public listings only: names, addresses and published phones. Pins are placed like every other stop (street address only). */
 const DIR_JUNK=/^(view (details|website|map)|website|directions|visit (site|website)|more info|learn more|map|get directions|share|email|call|show map|categories?:?|member since.*)$/i;
 function parseDirectoryText(text){
   const blocks=String(text||"").replace(/\r/g,"").split(/\n\s*\n+/).map(b=>b.split("\n").map(s=>s.replace(/\s+/g," ").trim()).filter(s=>s && !DIR_JUNK.test(s)));
@@ -6534,10 +6537,11 @@ function pinStyle(id){
 }
 
 // How long since a stop was knocked: re-work the old ones, skip the fresh ones. Teammates' knocks join this once teams exist.
-const KNOCK_AGES=[["","Any time"],["lt30","Last 30 days"],["gt30","30+ days ago"],["gt60","60+ days ago"],["gt90","90+ days ago"],["gt365","A year+ ago"],["never","Never knocked"]];
+const KNOCK_AGES=[["","Any time"],["today","Today"],["lt30","Last 30 days"],["gt30","30+ days ago"],["gt60","60+ days ago"],["gt90","90+ days ago"],["gt365","A year+ ago"],["never","Never knocked"]];
 function knockAgeOk(id, f=UI.knockAge, now=new Date()){
   if(!f) return true; const v=lastVisit(id);
   if(f==="never") return !v; if(!v) return false;
+  if(f==="today") return todayStr(new Date(v.at))===todayStr(now);
   const days=(now-new Date(v.at))/864e5;
   return f==="lt30" ? days<=30 : days>=+f.slice(2);
 }
@@ -6545,8 +6549,18 @@ function knockAgeOk(id, f=UI.knockAge, now=new Date()){
 function areaCodeOf(id){ const d=String(S.accounts[id]?.phone||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,""); return d.length>=10 ? d.slice(0,3) : ""; }
 function areaCodeStops(ac){ return Object.keys(S.accounts).filter(id=>areaCodeOf(id)===ac); }
 function setAreaCode(ac){ UI.areaCode=ac||null; mapRefresh(); if(ac){ const n=areaCodeStops(ac).length; toast(`${n} stop${n===1?"":"s"} with a ${ac} number`, {label:"Clear", fn:()=>setAreaCode(null)}); } }
-function pinVisible(id){
+// What happened at the last knock, in the map's outcome groups. Older "unqualified" visits split by their reason.
+const OUTCOME_FILTERS=[["","Any outcome"],["dm_absent","DM not in"],["followup","Revisit"],["not_interested","Declined"],["location_issue","Vacant / closed"],["not_eligible","Not eligible"],["optin","Enrolled"]];
+function lastOutcome(id){
+  const v=lastVisit(id); if(!v) return "";
+  if(v.result==="unqualified") return ["perm_closed","vacant","wrong_suite","temp_closed"].includes(v.sub) ? "location_issue" : "not_eligible";
+  return OUTCOME_FILTERS.some(([k])=>k && k===v.result) ? v.result : "";
+}
+function mapFiltered(){ return !!(UI.knockAge || UI.outcomeF || UI.areaCode || (UI.mapStatusFilter && UI.mapStatusFilter!=="all") || UI.availabilityFilter==="open"); }
+function clearMapFilters(){ UI.availabilityFilter="all"; UI.mapStatusFilter="all"; UI.knockAge=""; UI.outcomeF=""; UI.areaCode=null; UI.knockMenu=false; UI.outcomeMenu=false; }
+function pinVisible(id, skipOutcome=false){
   if(!knockAgeOk(id)) return false;
+  if(!skipOutcome && UI.outcomeF && lastOutcome(id)!==UI.outcomeF) return false;
   if(UI.areaCode && areaCodeOf(id)!==UI.areaCode) return false;
   const sf=UI.mapStatusFilter;
   if(sf==="return"){ if(!isVisitGoBack(id)) return false; }
@@ -7032,6 +7046,7 @@ function mapRefresh(){
     if(show.has(id) && !on) m.addTo(_fmMap); else if(!show.has(id) && on) _fmMap.removeLayer(m);
   }
   _fmMap.getContainer().classList.toggle("drawing", drawing);
+  _fmMap.getContainer().classList.toggle("fm-menu", !!(UI.knockMenu||UI.outcomeMenu)); // a second chip row: the round buttons step down
   drawTerritories(); drawRoute(); buildOverlays();
 }
 
@@ -7287,13 +7302,16 @@ function buildOverlays(){
   const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const qf=(attr,on,label,dot)=>`<button class="fm-chip${on?" on":""}" ${attr} aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
   const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="${SEARCH_PH}">${ic(FMI.search,18)}<span>${SEARCH_PH}</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic(FMI.add,22)}</button></div>
-    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${UI.areaCode?qf('data-acx="1"',true,UI.areaCode+" ✕"):""}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}</div>
+    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${UI.areaCode?qf('data-acx="1"',true,UI.areaCode+" ✕"):""}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}${qf('data-of="menu"',!!UI.outcomeF,UI.outcomeF?OUTCOME_FILTERS.find(k=>k[0]===UI.outcomeF)[1]:"Outcome")}</div>
+    ${UI.outcomeMenu?(()=>{ const n={}; ids.forEach(id=>{ if(pinVisible(id,true)){ const o=lastOutcome(id); n[o]=(n[o]||0)+1; } });
+      return `<div class="fm-qf fm-ka" role="group" aria-label="Outcome at the last knock">${OUTCOME_FILTERS.map(([k,t])=>qf(`data-of="${k}"`,(UI.outcomeF||"")===k,k?`${t} <b class="fm-n">${n[k]||0}</b>`:t)).join("")}</div>`; })():""}
     ${UI.knockMenu?`<div class="fm-qf fm-ka" role="group" aria-label="Last knock">${KNOCK_AGES.map(([k,t])=>qf(`data-ka="${k}"`,(UI.knockAge||"")===k,t)).join("")}</div>`:""}`, "fm-head");
   head.querySelector('[data-tool="search"]').addEventListener("click",()=>setMapSearch(true));
   head.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; UI.mapPanel=null; mapRefresh(); });
   head.querySelector('[data-af]').addEventListener("click",()=>{ UI.availabilityFilter=open?"all":"open"; haptic(6); render(); setTimeout(()=>drawBizPins(),0); });
   head.querySelector("[data-acx]")?.addEventListener("click",()=>setAreaCode(null));
-  head.querySelectorAll("[data-ka]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.ka; if(k==="menu"){ UI.knockMenu=!UI.knockMenu; } else { UI.knockAge=k; UI.knockMenu=false; } haptic(6); mapRefresh(); }));
+  head.querySelectorAll("[data-ka]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.ka; if(k==="menu"){ UI.knockMenu=!UI.knockMenu; UI.outcomeMenu=false; } else { UI.knockAge=k; UI.knockMenu=false; } haptic(6); mapRefresh(); }));
+  head.querySelectorAll("[data-of]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.of; if(k==="menu"){ UI.outcomeMenu=!UI.outcomeMenu; UI.knockMenu=false; } else { UI.outcomeF=k; UI.outcomeMenu=false; } haptic(6); mapRefresh(); }));
   head.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; haptic(6); mapRefresh(); }));
 
   // Right: three round buttons. Layers (map style, areas, installs) · Route · Me.
@@ -7368,10 +7386,10 @@ function buildOverlays(){
     c.querySelector('[data-e="add"]').addEventListener("click",()=>openAccountForm(null));
     return;
   }
-  if(!UI.drawing && !UI.placingPin && Object.keys(S.accounts).length && (!ids.length || (sf!=="all" && !ids.some(pinVisible)))){
-    const c=_overlay(`<div class="fm-card-t">${sf==="return"?"No stops to come back to":sf==="unvisited"?"You've visited every stop":UI.availabilityFilter==="open"?"None of your stops are open now":"No stops match this filter"}</div>${UI.availabilityFilter==="open"?`<div class="fm-card-s">Or their hours aren't known yet. Businesses that are open still show.</div>`:""}<div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button><button data-e="list">List</button></div>`, "fm-card");
+  if(!UI.drawing && !UI.placingPin && Object.keys(S.accounts).length && (!ids.length || (mapFiltered() && !ids.some(id=>pinVisible(id))))){
+    const c=_overlay(`<div class="fm-card-t">${sf==="return"?"No stops to come back to":sf==="unvisited"?"You've visited every stop":UI.availabilityFilter==="open"?"None of your stops are open now":UI.outcomeF?`No stops with ${OUTCOME_FILTERS.find(k=>k[0]===UI.outcomeF)[1].toLowerCase()} as the last outcome${UI.knockAge==="today"?" today":""}`:"No stops match this filter"}</div>${UI.availabilityFilter==="open"?`<div class="fm-card-s">Or their hours aren't known yet. Businesses that are open still show.</div>`:""}<div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button><button data-e="list">List</button></div>`, "fm-card");
     c.querySelector('[data-e="list"]').addEventListener("click",()=>setTab("stops"));
-    c.querySelector('[data-e="all"]').addEventListener("click",()=>{ UI.availabilityFilter="all"; UI.mapStatusFilter="all"; render(); });
+    c.querySelector('[data-e="all"]').addEventListener("click",()=>{ clearMapFilters(); render(); });
     return;
   }
 
@@ -7730,7 +7748,7 @@ function setMapSearch(open){
 function goToStop(id){
   const ll=geoOf(id);
   if(!ll){ toast("No map location for this stop yet. Looking it up now."); enqueueGeocode(id); openAccount(id); return; }
-  if(!pinVisible(id)){ UI.mapStatusFilter="all"; UI.mapTerritory=null; }
+  if(!pinVisible(id)){ clearMapFilters(); UI.mapTerritory=null; }
   _gpsFollow=false;
   _fmMap.setView(ll, Math.max(_fmMap.getZoom(), CLUSTER_MIN_ZOOM+2));
   mapRefresh(); setTimeout(()=>_pinLayers[id]?.openPopup(), 300);
