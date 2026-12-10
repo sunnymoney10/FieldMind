@@ -104,4 +104,6 @@ test('a stop closed by the time you would get there is left off and never counte
   assert.match(a.run(`skipReason(${JSON.stringify(r.skipWhy.shuts)})`),/^Closes 10:05 AM · you'd get there about 10:\d\d AM$/);
   assert.deepEqual(JSON.parse(a.run(`JSON.stringify(fitDay([35.779,-78.640], ${st}, new Set(["shuts"]), {startMin:600, door:10, date:"2026-12-10"}).ids)`)).slice(0,2),['open','shuts'],'a go-back stays whatever the hours');
   assert.equal(a.run('routeStartMin(new Date(2026,11,10,7))'),540); assert.equal(a.run('routeStartMin(new Date(2026,11,10,19))'),null);
+  assert.equal(a.run('(delete S.meta.dayEnd, routeStartMin(new Date(2026,11,10,18)))'),1080,'the day runs to the 7 PM field cutoff goals plan to, not 5 PM');
+  assert.equal(a.run('(delete S.meta.dayEnd, dayMinutesLeft(new Date(2026,11,10,17)))'),120,'5 PM leaves two hours of knocking');
 });
