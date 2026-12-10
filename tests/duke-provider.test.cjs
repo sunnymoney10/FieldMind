@@ -15,3 +15,16 @@ test('shown on stops the rep added, never on imported list stops',()=>{
   assert.match(card('_r'),/data-kc="duke"/);
   assert.doesNotMatch(card('_l'),/data-kc="duke"/);
 });
+test('the provider row is the place card\'s own line, with town-aware wording',()=>{
+  const a=app(); const h=a.run('kcPowerSlot([35.5,-78.3],"1 Fiction Ln, Smithfield")');
+  assert.match(h,/id="kcPower"/); assert.match(h,/data-ll="35.5,-78.3"/); assert.match(h,/data-kc="duke"/);
+});
+test('Paste from Google is gone: browsers only see the clipboard, never Google',()=>{
+  const fs=require('node:fs'); const src=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+  assert.doesNotMatch(src,/clipboard\.readText/); assert.doesNotMatch(src,/data-pf="paste"/); assert.doesNotMatch(src,/_pfPaste/);
+  assert.match(src,/paste a Google Maps share here/,'the hint still says a share can be pasted into the name');
+});
+test('a Google Maps share pasted into the name still fills the place',()=>{
+  const a=app(); const r=a.run('parseSharedPlace("Synthetic Diner\\n10 Fiction Ln, Wilson, NC 27893\\nhttps://maps.app.goo.gl/abc123")');
+  assert.equal(r.addr,"10 Fiction Ln"); assert.equal(r.city,"Wilson");
+});
