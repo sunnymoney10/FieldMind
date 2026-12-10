@@ -68,6 +68,23 @@ One bold line, one point: the brain mark's idea at button size. 24 grid, 2.2 rou
 - Primary actions sit at the bottom (footer buttons, the center Research button), within thumb reach.
 - Brief order: name, address, one tag → Find out first → Overview / Business / Energy / Notes → footer Research · Sources · **Log visit**.
 
+## Touch system
+
+A surface means you can touch it; bare text never moves. Every card, sheet foot and knock-card step has one obvious next action. `tests/button-hierarchy.browser.test.cjs` holds the line.
+
+| Kind | Looks like | Use for |
+|---|---|---|
+| **Next** | ink pill (`.btn.primary`, `.kc-save`) | the one thing to do next: Done, Save, Add a drive. One per card, sheet foot or step. |
+| **Choice** | soft pill (`.btn`) | the other real option: Change, Reschedule, Back |
+| **Quiet** | small tonal pill (`.linkbtn`, `.wd-link`, `.wd-off`, `.kc-link`) | sometimes-actions: Add to calendar, Edit hours, Something happened? A pill that leaves the app ends in ↗. |
+| **Harm** | quiet pill in red (`.linkbtn.danger`, `.kc-danger`, `.wd-end`), last in its group | Delete, Remove this number, End day |
+| **Opens** | a row with a trailing › | anything that opens an editor or another sheet |
+| **Status** | a dot and a word, no surface (`span.chip`) | Not visited, Decision-maker not yet established |
+
+- Every tappable has the same press: it shrinks a little and darkens.
+- Underlined text only for a name inside a sentence that opens that record. No pink text, and no grey text you can tap.
+- **Back** names where it goes: "‹ Settings" when it returns to the sheet you came from, X when it closes.
+
 ## Don'ts
 
 - No second pink element on a screen.
