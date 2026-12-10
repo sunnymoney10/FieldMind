@@ -75,3 +75,14 @@ One bold line, one point: the brain mark's idea at button size. 24 grid, 2.2 rou
 - Don't redraw, fill or break the brain line, add a second dot, or turn the mark into a glowing AI swirl. No literal buildings, doors or storefronts in the mark: it is about the operation, not the property.
 - No uppercase or mono labels in the app (print only).
 - No glowing AI swirls, gradients or sparkle icons.
+
+## Spacing: center on what it belongs to
+
+Most spacing mistakes in FieldMind were one mistake: something centered on the wrong reference. These rules come from a measured pass over every screen (December 2026).
+
+- **Center in the space that's left, not the screen.** The opening mark centers between the top of the screen and the tagline. A mark's box hugs its drawn line, so the box center is the visual center.
+- **Trailing controls center on the title line.** Page headers (the round buttons on Stops, the month picker on You) and card headers (Add time on Workday) align to the title, never to title plus subtitle.
+- **Labels sit with what they name.** A section label has more space above it than below. "How did it go?" opens a new section: 24px above, 10px to its tiles.
+- **Give the name the width.** On the knock card the status pill sits under the address, so a business name never wraps for a pill's sake.
+- **One gutter.** 18px from the screen edge on a phone, for tabs and sheets alike.
+- **Content clears the dock.** The last item on a scrolled page ends above the floating dock.
