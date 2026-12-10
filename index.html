@@ -1554,6 +1554,30 @@ html body .wd-gas.on .btn.primary{flex:none;min-height:40px;padding:0 14px;font-
   html body .wd-gas-ic{background:var(--citron);color:#0B0C0D}
 }
 @media (prefers-reduced-motion: reduce){ html body .wd-gas.on .wd-gas-ic::after{animation:none;opacity:.5} }
+/* a link that opens another site (Duke's provider lookup) reads like the other quiet rows on the card */
+html body a.kc-link.kc-linkbtn{color:var(--ink)!important;text-decoration:none!important;display:block;text-align:center}
+/* Who supplies power here: one quiet row, tinted by what the maps suggest; Duke's lookup on the right */
+html body .kc-power{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 10px 10px 12px;border-radius:16px;background:var(--surface-2);color:var(--ink)}
+html body .kc-power > svg{flex:none;width:32px;height:32px;padding:7px;border-radius:50%;background:var(--surface);color:var(--muted);box-sizing:border-box}
+html body .kc-pw-t{flex:1;min-width:0;line-height:1.25}
+html body .kc-pw-t b{display:block;font:600 15px var(--body)}
+html body .kc-pw-t small{display:block;margin-top:2px;font:500 12px var(--body);color:var(--muted)}
+html body .kc-pw-go{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)!important;font:600 13px var(--body);text-decoration:none!important;white-space:nowrap}
+html body .kc-power[data-tone="wait"] .kc-pw-t b{color:var(--muted)}
+html body .kc-power[data-tone="good"]{background:rgba(220,239,85,.26)}
+html body .kc-power[data-tone="good"] > svg{background:var(--ink);color:var(--citron)}
+html body .kc-power[data-tone="bad"]{background:rgba(229,72,77,.12)}
+html body .kc-power[data-tone="bad"] > svg{background:#E5484D;color:#fff}
+html body .kc-power[data-tone="bad"] .kc-pw-t b{color:#B3261E}
+html body .kc-power[data-tone="warn"]{background:rgba(243,148,68,.16)}
+html body .kc-power[data-tone="warn"] > svg{background:#F39444;color:#1C2022}
+html body .fp .kc-power{margin:8px 0}
+@media (prefers-color-scheme: dark){
+  html body .kc-power[data-tone="good"]{background:rgba(220,239,85,.1)}
+  html body .kc-power[data-tone="good"] > svg{background:var(--citron);color:#0B0C0D}
+  html body .kc-power[data-tone="bad"]{background:rgba(229,72,77,.16)}
+  html body .kc-power[data-tone="bad"] .kc-pw-t b{color:#FF8A8E}
+}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -1713,11 +1737,16 @@ const monthKey = s => s.slice(0,7);
 const fmtDate = s => { if(!s) return ""; const [y,m,d]=s.slice(0,10).split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString(undefined,{month:"short",day:"numeric"}); };
 const fmtWhen = iso => { const d=new Date(iso); return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}); };
 const uid = () => Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-const norm = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
+// Accents fold to their plain letter ("Café Olé" and "cafe ole" are one business); they used to be dropped ("caf ol").
+const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
   .replace(/\b(street)\b/g,"st").replace(/\b(avenue)\b/g,"ave").replace(/\b(road)\b/g,"rd").replace(/\b(drive)\b/g,"dr").replace(/\b(boulevard)\b/g,"blvd").replace(/\b(suite|ste|unit)\b/g,"ste");
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 // Stops are keyed by business name + address. Never by an account, premise or meter number.
 function accountId(a){ return "n-"+hash(norm(a.name)+"|"+norm(a.addr)+"|"+norm(a.zip)); }
+// The key a stop got before accents folded. A re-import finds a stop saved under it, so notes and visits stay with it.
+const _normV1 = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()
+  .replace(/\b(street)\b/g,"st").replace(/\b(avenue)\b/g,"ave").replace(/\b(road)\b/g,"rd").replace(/\b(drive)\b/g,"dr").replace(/\b(boulevard)\b/g,"blvd").replace(/\b(suite|ste|unit)\b/g,"ste");
+function legacyAccountId(a){ return "n-"+hash(_normV1(a.name)+"|"+_normV1(a.addr)+"|"+_normV1(a.zip)); }
 const addrKey = a => norm(a?.addr)+"|"+norm(a?.zip);
 
 function parseCSV(text){
@@ -1790,6 +1819,7 @@ function retainedRows(current, previous){
   return rows;
 }
 function mergeImport(existing, incoming){
+  for(const a of incoming) if(!existing[a.id]){ const old=legacyAccountId(a); if(old!==a.id && existing[old]) a.id=old; }
   const res = {added:0, updated:0, dupInFile:0, rows:incoming.length, premises:0, shared:0}, seen=new Set(), next={...existing};
   const namesById={}; incoming.forEach(a=>{ (namesById[a.id]=namesById[a.id]||[]); if(a.name && !namesById[a.id].includes(a.name)) namesById[a.id].push(a.name); });
   res.premises = Object.keys(namesById).length;
@@ -5030,6 +5060,7 @@ function placeChip(it,i){
 }
 function placeFill(cfg){ UI.placeFill={...cfg, sheet:UI.sheet, items:null, area:"", picks:[], picked:null, t:0}; }
 function _pfCfg(){ const c=UI.placeFill; return c && c.sheet===UI.sheet && UI.sheet && document.getElementById("aform") ? c : null; }
+const PF_HINT=`<span class="na-lab">Type the name to find it, or paste a Google Maps share here.</span>`;
 function _pfBox(html){ const b=document.getElementById("placeFill"); if(b) b.innerHTML=html; }
 function _pfSet(name, v){ const el=document.querySelector(`#aform [name="${name}"]`); if(el && v!=null && v!==""){ el.value=String(v); return true; } return false; }
 function _pfApply(p, how){
@@ -5061,15 +5092,8 @@ async function _pfLookup(q, quiet){
   const cur=document.querySelector('#aform [name="name"]')?.value||q;
   const hits=placesNamed(cur, c.items||[], ll); c.picks=hits;
   if(hits.length) _pfBox(`<span class="na-lab">Found nearby · tap to fill in</span>`+hits.map(placeChip).join(""));
-  else if(norm(cur).length>=3) _pfBox(`<span class="na-lab">Not in the public listings nearby.</span><button type="button" class="na-chip" data-pf="osm">Search OpenStreetMap for “${esc(clip(cur,28))}”</button><button type="button" class="na-chip" data-pf="paste">Paste from Google Maps</button>`);
+  else if(norm(cur).length>=3) _pfBox(`<span class="na-lab">Not in the public listings nearby.</span><button type="button" class="na-chip" data-pf="osm">Search OpenStreetMap for “${esc(clip(cur,28))}”</button>`);
   else _pfBox("");
-}
-async function _pfPaste(){
-  let t="";
-  try{ t=await navigator.clipboard.readText(); }catch(e){}
-  if(t && t.trim()) return _pfFromText(t);
-  _pfBox(`<label class="na-lab" for="pfText">Paste what Google Maps shared (Share → Copy)</label><textarea id="pfText" rows="3" style="width:100%"></textarea><button type="button" class="na-chip" data-pf="read">Fill in</button>`);
-  document.getElementById("pfText")?.focus();
 }
 async function _pfFromText(t){
   const c=_pfCfg(); if(!c) return;
@@ -5091,7 +5115,7 @@ async function _pfFromText(t){
 document.addEventListener("input", e=>{
   const c=_pfCfg(); if(!c || !e.isTrusted || e.target.name!=="name" || !e.target.closest("#aform")) return;
   clearTimeout(c.t); const q=e.target.value;
-  if(norm(q).replace(/[^a-z0-9]/g,"").length<3){ c.picks=[]; _pfBox(""); return; }
+  if(norm(q).replace(/[^a-z0-9]/g,"").length<3){ c.picks=[]; _pfBox(q?"":PF_HINT); return; }
   c.t=setTimeout(()=>_pfLookup(q, true), c.items?150:600);
 });
 document.addEventListener("paste", e=>{
@@ -5104,14 +5128,12 @@ document.addEventListener("click", async e=>{
   const pk=e.target.closest?.("[data-pick]"); if(pk){ const it=c.picks[+pk.dataset.pick]; if(it) _pfApply(it, "from its public listing"); return; }
   const b=e.target.closest?.("[data-pf]"); if(!b) return;
   const k=b.dataset.pf;
-  if(k==="paste") return _pfPaste();
-  if(k==="read") return _pfFromText(document.getElementById("pfText")?.value||"");
   if(k==="osm"){ const q=document.querySelector('#aform [name="name"]')?.value.trim(); if(!q) return;
     _pfBox(`<span class="na-lab" role="status">Searching OpenStreetMap…</span>`);
     let r=[]; try{ r=(await geocodeQuery(q,4)).filter(p=>p.street); }catch(e){}
     if(_pfCfg()!==c) return;
     c.picks=r.map(p=>({name:p.name||q, addr:p.street, city:p.city, zip:p.zip, ll:p.ll}));
-    _pfBox(c.picks.length?`<span class="na-lab">Tap to fill in</span>`+c.picks.map(placeChip).join(""):`<span class="na-lab">No match. Type the address, or paste it from Google Maps.</span><button type="button" class="na-chip" data-pf="paste">Paste from Google Maps</button>`); }
+    _pfBox(c.picks.length?`<span class="na-lab">Tap to fill in</span>`+c.picks.map(placeChip).join(""):`<span class="na-lab">No match nearby. Type the address, or paste a Google Maps share into the name.</span>`); }
 });
 
 /* ---- Account add/edit ---- */
@@ -5123,8 +5145,7 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
   if(!id && validPin(droppedPin)) a.pin=droppedPin;
   const anchors=droppedPin?activeRouteIds(routeDay()).filter(key=>S.accounts[key].list==="mimo"):[];
   const body = () => `<form id="aform" class="stack" onsubmit="return false">
-    ${!id?`<div class="row" style="align-items:center;gap:8px"><button type="button" class="btn" data-pf="paste">Paste from Google Maps</button><span class="hint" style="flex:1;min-width:150px">In Google Maps tap Share, then Copy. Or just start typing the name.</span></div>`:""}
-    ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" ${f.k==="name"?'autocomplete="off" ':""}value="${esc(a[f.k]||"")}">${f.k==="name"&&!id?`<div class="place-fill" id="placeFill" aria-live="polite"></div>`:""}</div>`).join("")}
+    ${FIELDS.slice(0,4).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" ${f.k==="name"?'autocomplete="off" ':""}value="${esc(a[f.k]||"")}">${f.k==="name"&&!id?`<div class="place-fill" id="placeFill" aria-live="polite">${PF_HINT}</div>`:""}</div>`).join("")}
     ${kindOwnFields(a)}
     <details class="fold" ${FIELDS.slice(5).some(f=>a[f.k])?"open":""}><summary>More details</summary><div class="inner stack">${FIELDS.slice(5).map(f=>`<div class="field"><label for="f_${f.k}">${f.t}</label><input id="f_${f.k}" name="${f.k}" type="text" ${f.k==="contact"?'autocomplete="off" autocapitalize="words" ':""}value="${esc(a[f.k]||"")}">${f.k==="contact"?`<div class="name-assist" aria-live="polite"></div>`:""}</div>`).join("")}</div></details>
     <details class="fold"><summary>Map location${a.pin?` · <span class="muted">${droppedPin&&!id?"where you tapped":"set"}</span>`:""}</summary><div class="inner stack">
@@ -5293,7 +5314,7 @@ function openImport(){
       toast("That file isn't a FieldMind research file or a CSV."); return;
     }
     const rows=parseCSV(text);
-    if(rows.length<2){ toast("That file needs a header row and at least one account."); return; }
+    if(rows.length<2){ toast("That file needs a header row and at least one business."); return; }
     I.batch=null; I.rows=rows; I.fileName=name||""; I.map=guessMap(rows[0]);
     if(/mimo|move/i.test(name||"")) I.list="mimo";
     $("#sheetBody").innerHTML=body(); bind();
@@ -8191,10 +8212,13 @@ function dropSearchPin(p){
   _searchPin.bindPopup(()=>`<div class="fp"><div class="fp-name">${esc(title)}</div><div class="fp-meta">${esc([p.name?p.street:"",p.city,p.zip].filter(Boolean).join(", "))}</div>
     ${_gpsLast?`<div class="fp-meta">${geoDist(_gpsLast,p.ll).toFixed(1)} mi from you</div>`:""}
     ${near?`<div class="fp-brief">Already on your list: <b>${esc(S.accounts[near].name||"")}</b></div>`:""}
+    ${near?"":kcPowerSlot(p.ll, [p.street,p.city,p.zip].filter(Boolean).join(", "))}
     <div class="fp-row">${near?`<button class="pin-quick fq-good" data-sp="open" data-id="${esc(near)}">Open stop</button>`:`<button class="pin-quick fq-good" data-sp="add">Add business here</button>`}<a class="fq-line" href="${esc(navUrl(p.ll))}" target="_blank" rel="noopener">Directions</a><a class="fq-line" href="${esc(streetViewUrl(p.ll))}" target="_blank" rel="noopener">Street View</a><button class="fq-line" data-sp="parcel">Property</button></div>
     <div class="fp-row" style="margin-top:6px">${near?`<button class="fq-line" data-sp="add">Add another here</button>`:""}<button class="fq-line" data-sp="clear">Remove pin</button></div></div>`,
     {maxWidth:290, minWidth:240, className:"fm-pin-popup", autoPanPaddingTopLeft:[12,64], autoPanPaddingBottomRight:[72,120]});
   _searchPin.on("popupopen",e=>{
+    if(!near) paintPower(p.ll);
+    e.popup.getElement()?.querySelectorAll('[data-kc="duke"]').forEach(b=>b.addEventListener("click",()=>{ const t=b.dataset.addr; if(t && navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Address copied. Paste it on Duke's page.")).catch(()=>{}); }));
     e.popup.getElement()?.querySelectorAll("[data-sp]").forEach(b=>b.addEventListener("click",ev=>{
       ev.stopPropagation(); const a=b.dataset.sp;
       if(a==="clear") clearSearchPin();
@@ -9221,7 +9245,9 @@ async function checkOutageFor(id){
 const NC_UTIL_SVC="https://services7.arcgis.com/l4SoFam7pHFLwURB/arcgis/rest/services/Electric_Utility_Service_Areas_V2/FeatureServer/";
 const _servedCache=new Map();
 function utilityIdentity(name){
-  const n=String(name||"").toLowerCase().trim().replace(/[^a-z0-9]+/g," ").trim().replace(/ (inc|llc|corp|corporation)$/,"");
+  // "DUKE ENERGY PROGRESS - (NC)" and "Duke Energy Progress, LLC" are the same company
+  let n=String(name||"").toLowerCase().trim().replace(/[^a-z0-9]+/g," ").trim(), was;
+  do{ was=n; n=n.replace(/ (inc|llc|corp|corporation|nc|sc)$/,""); }while(n!==was);
   if(["duke energy progress","progress energy carolinas"].includes(n)) return "dep";
   if(n==="duke energy carolinas") return "dec";
   return n;
@@ -9259,6 +9285,39 @@ function parseUtilityClaims(j,source){
     return {name,kind,sourceDate:a.sourcedate??source.sourceDate??null};
   });
 }
+// Town limits (U.S. Census incorporated places). The federal territory map works county by county, so every
+// point in a county lists each town utility in it. A town that runs its own power serves inside its limits:
+// a point inside them is most likely the town's, a point outside them is most likely not.
+const CENSUS_PLACES_SVC="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Current/MapServer/28/query";
+const townWords=n=>String(n||"").toLowerCase().replace(/\(.*?\)/g," ").replace(/\b(town|city|village|of|the|nc|north carolina|electric|electrical|energy|power|light|lights|utilities|utility|public|department|dept|services?|commission|and|&)\b/g," ").replace(/[^a-z0-9]+/g," ").trim();
+function townUtility(town, candidates){
+  const t=townWords(town); if(!t) return null;
+  return (candidates||[]).find(c=>c.kinds.includes("municipal") && (" "+townWords(c.name)+" ").includes(" "+t+" "))||null;
+}
+// Sharpen a county-level answer with the town limits. Never turns a co-op overlap into a Duke answer.
+function refineByTown(result, town){
+  if(!result || town==null) return result;
+  const hit=townUtility(town, result.candidates);
+  if(hit) return {...result, status:"town_power", town, candidates:[hit], duke:false};
+  const target=utilityIdentity(result.campaign), others=result.candidates.filter(c=>c.id!==target);
+  if(result.candidates.some(c=>c.id===target) && others.length && others.every(c=>c.kinds.includes("municipal") && !c.kinds.includes("cooperative")))
+    return {...result, status:"likely_campaign", outsideTowns:true, town:town||"", candidates:result.candidates.filter(c=>c.id===target), duke:null};
+  return result;
+}
+function parseTownName(j){
+  if(!j||j.error||!Array.isArray(j.features)) throw Error("Incomplete town response");
+  const a=j.features[0]?.attributes; return a ? String(a.BASENAME||a.NAME||"").trim() : "";
+}
+// A short line for a card: what the maps suggest, in the rep's words, and how sure.
+function powerLine(s){
+  if(!s) return null;
+  const names=s.candidates.map(c=>c.name.replace(/\s*-\s*\(?[A-Z]{2}\)?$/,"").replace(/\b([A-Z])([A-Z]+)\b/g,(m,a,b)=>a+b.toLowerCase()).replace(/(?!^)\b(Of|The|And)\b/g,w=>w.toLowerCase()).replace(/\bElec(tric)?\.? Member(ship)? Corp(oration)?\.?$/i,"EMC"));
+  if(s.status==="town_power") return {tone:"bad", t:`Likely ${names[0]} power, not Duke`, sub:`Inside ${s.town} town limits. Towns that run their own power serve most addresses inside them.`};
+  if(s.status==="likely_other") return {tone:"bad", t:`Likely ${names.join(" / ")}, not ${s.campaign}`, sub:"From public service-area maps."};
+  if(s.status==="likely_campaign") return {tone:"good", t:`Likely ${s.campaign}`, sub:s.outsideTowns?"Outside the town-run power areas on the map.":"From public service-area maps."};
+  if(s.status==="conflict") return {tone:"warn", t:`${names.join(" or ")} here`, sub:"The maps overlap. Check before you knock."};
+  return null;
+}
 function utilityPointKey(ll,campaign){ return JSON.stringify([utilityIdentity(campaign),ll[0],ll[1]]); }
 async function servedBy(ll){
   const campaign=utilityName();
@@ -9278,13 +9337,17 @@ async function servedBy(ll){
       return {id:spec.id,status:"ok",claims:parseUtilityClaims(await r.json(),spec)};
     }catch(e){ return {id:spec.id,status:"error"}; }
   }));
-  const result=reconcileUtilityClaims(sources,campaign);
+  let town=null;
+  try{ const p=new URLSearchParams({geometry:ll[1]+","+ll[0],geometryType:"esriGeometryPoint",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"NAME,BASENAME",returnGeometry:"false",f:"json"});
+    const r=await fetch(CENSUS_PLACES_SVC+"?"+p,{signal:AbortSignal.timeout(8000)}); if(r.ok) town=parseTownName(await r.json()); }catch(e){}
+  const result=refineByTown(reconcileUtilityClaims(sources,campaign), town);
   if(!result.failures.length){ if(_servedCache.size>=500) _servedCache.delete(_servedCache.keys().next().value); _servedCache.set(key,{at:Date.now(),result}); }
   return result;
 }
 function servedLine(s){
   if(!s) return "";
   const names=s.candidates.map(c=>c.name).join(" / "),suffix=" · map estimate only; verify retail account";
+  if(s.status==="town_power") return "Likely "+names+" · inside "+s.town+" town limits"+suffix;
   if(s.status==="conflict") return "Conflicting utility coverage: "+names+(s.failures.length?" · some sources unavailable":"")+suffix;
   if(s.status==="likely_campaign") return "Likely "+s.campaign+suffix;
   if(s.status==="likely_other") return "Likely "+names+" · outside "+s.campaign+" campaign"+suffix;
@@ -9697,6 +9760,27 @@ function kcHead(icon, color, title, sub, pill){
   return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}${pill?`<div class="kc-pills">${pill}</div>`:""}</div><button class="kc-x" data-kc="close" aria-label="Close">${kcSvg(FMI.close,20)}</button></div>`;
 }
 function kcHoursHtml(label, cls){ return `<div class="kc-hours ${cls||""}">${esc(label)}</div>`; }
+// Is Duke the provider? Duke's own public lookup, as a link: FieldMind sends nothing, the address is copied
+// for the rep to paste there. Only on businesses the rep found or added; a stop from an imported list is already Duke's.
+const DUKE_PROVIDER_URL="https://www.duke-energy.com/home/start-stop-move/is-duke-my-provider";
+function dukeCheckHtml(addr){ return `<a class="kc-pw-go" data-kc="duke" data-addr="${esc(addr||"")}" href="${DUKE_PROVIDER_URL}" target="_blank" rel="noopener">Check with Duke</a>`; }
+// Who supplies power here: the public maps' best guess, sharpened by town limits, with Duke's lookup as the final word.
+// Shown where the rep is deciding whether to go: a dropped pin, a searched address, a business found or added.
+function kcPowerSlot(ll, addr){
+  if(!ll) return "";
+  return `<div class="kc-power" id="kcPower" data-ll="${esc(ll.join(","))}" data-tone="wait" role="status">${kcSvg(FMI.bolt,18)}<span class="kc-pw-t"><b>Checking who supplies power…</b><small>Public service-area maps and town limits</small></span>${dukeCheckHtml(addr)}</div>`;
+}
+function paintPower(ll){
+  if(!ll) return; const key=ll.join(",");
+  const put=(tone,t,sub)=>{ try{
+    const el=document.getElementById("kcPower"); if(!el || el.dataset.ll!==key) return;
+    el.dataset.tone=tone; el.querySelector(".kc-pw-t").innerHTML=`<b>${esc(t)}</b><small>${esc(sub)}</small>`;
+  }catch(e){} };
+  servedBy(ll).then(s=>{
+    const l=powerLine(s)||{tone:"unknown", t:"Power company not clear here", sub:"Duke's lookup has the final word."};
+    put(l.tone,l.t,l.sub);
+  }).catch(()=>put("unknown","Couldn't check the maps","Duke's lookup still works."));
+}
 function kcActs(ll, phone, extra=""){
   return `<div class="kc-acts">${extra}<a class="kc-a" href="${esc(navUrl(ll))}" target="_blank" rel="noopener">${kcSvg(KC_ICON.dir,20)}<span>Directions</span></a>${phone?`<a class="kc-a" href="tel:${esc(String(phone).replace(/[^\d+]/g,""))}">${kcSvg(KC_ICON.call,20)}<span>Call</span></a>`:""}<a class="kc-a" href="${esc(streetViewUrl(ll))}" target="_blank" rel="noopener">${kcSvg(KC_ICON.street,20)}<span>Street View</span></a></div>`;
 }
@@ -9719,6 +9803,7 @@ function kcRenderStop(){
     const hl=String(hours.label).split(" · ")[0], unknownHrs=/unknown|conflict/i.test(hl), wk=stopWeek(id), hs=wk&&openStatusLine(wk);
     const pos=(UI.mapRoute?.ids||[]).indexOf(id)+1, planned=Object.entries(S.meta.planned||{}).find(([d,ids])=>ids.includes(id));
     body=`${hs&&hs.t!=="Hours not listed"?kcHoursHtml(hs.t, hs.tone)+weekHoursHtml(wk, id):kcHoursHtml(unknownHrs?"Hours not known yet":hl, unknownHrs?"muted":hours.rank>=4?"bad":hours.rank<=1?"good":"")}
+      ${ownStop(id)?kcPowerSlot(ll, [a.addr,a.city,a.zip].filter(Boolean).join(", ")):""}
       ${(o=>o&&o.k!=="local"&&!o.fromRep?`<div class="kc-tip own-${o.k}"><span><b>${esc(o.t)}.</b> ${esc(o.note)}</span></div>`:"")(ownershipOf(a))}
       ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(tip)}</span></div>`:""}
       ${isInstalled(id)?equipHtml(id,true):""}
@@ -9733,6 +9818,7 @@ function kcRenderStop(){
       ${a.origin==="rep"?`<button class="kc-link kc-linkbtn kc-del" data-kc="delstop">Delete this stop</button>`:""}`;
   } else body=kcStepHtml(id);
   kcShow(kcHead(KC_ICON.pin, ps.fill, nice(a.name)||"(no name)", sub, pill)+body);
+  if(KC.step==="main" && ownStop(id)) paintPower(ll);
   if(KC.step==="optin"){ if(UI.nameAssist?.kc!==id) nameAssist({kc:id, name:"#kcDmName", role:"#kcDmRole", people:()=>knownPeople(id)}); const i=document.getElementById("kcDmName"); if(i) _naPaint(i); primeParcelOwner(id).then(()=>{ const i=document.getElementById("kcDmName"); if(i&&_naCfg()) _naPaint(i); }); }
 }
 function kcStepHtml(id){
@@ -9992,6 +10078,7 @@ function kcClick(e){
   const k=b.dataset.kc, v=b.dataset.v;
   if(k==="close") return closeKnockCard();
   if(k==="record"){ const id=KC.id; closeKnockCard(); return openAccount(id); }
+  if(k==="duke"){ const t=b.dataset.addr; if(t && navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast("Address copied. Paste it on Duke's page.")).catch(()=>{}); return; } // the link itself opens Duke's page
   if(k==="equip"){ const id=KC.id; closeKnockCard(); return openEquip(id); }
   if(k==="out") return kcStart(KC.id, v);
   if(k==="logagain"){ UI.logAnother=KC.id; return kcRender(); }
@@ -10049,6 +10136,7 @@ function kcRenderBiz(){
   const heavy=energyHeavy(i.tags);
   kcShow(kcHead(glyph, color, i.name, sub, `<span class="kc-pill line">Not on list</span>`)+
     `${kcHoursHtml(hs.t, hs.tone)}${weekHoursHtml(i.hours)}
+    ${kcPowerSlot(i.ll, [i.addr,i.city,i.zip].filter(Boolean).join(", "))}
     ${own.k!=="local"?`<div class="kc-tip own-${own.k}"><span><b>${esc(own.t)}.</b> ${esc(own.note)}</span></div>`:""}
     ${heavy?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(heavy)}. ${likelyRush(i.tags,new Date())?esc(likelyRush(i.tags,new Date()))+".":""}</span></div>`:""}
     ${kcDayButtons(nx, "bizday")}
@@ -10058,6 +10146,7 @@ function kcRenderBiz(){
     <button class="kc-link kc-linkbtn" data-kc="whoowns">Who owns the business and the building</button>
     <a class="kc-link" href="${esc(googleSearchUrl([i.name,i.addr,i.city].filter(Boolean).join(" ")))}" target="_blank" rel="noopener">Reviews, photos and Google's hours</a>
     <p class="kc-src">Hours and contacts from OpenStreetMap</p>`);
+  paintPower(i.ll);
 }
 // "Add to today's route", or when it's closed today, "Plan for tomorrow" (the next day it opens).
 function kcDayButtons(nx, act, routePos){
@@ -10116,9 +10205,10 @@ function kcRenderSpot(){
   const ll=KC.ll, s=KC.d.spot;
   const addr=s===null?`<span class="kc-shim">Finding the address…</span>`:esc([s.street,s.city].filter(Boolean).join(", ")||"No street address here");
   kcShow(kcHead(KC_ICON.pin, "#1C2022", s?.street?s.street:"Dropped pin", addr, "")+
-    `${_spotNear.length?`<div class="kc-q2">Businesses here</div><div class="kc-list">${_spotNear.map((i,n)=>{ const [c,g]=bizIconOf(i); return `<button class="kc-li" data-kc="bizpick" data-v="${n}"><span class="kc-lic" style="background:${c}">${kcSvg(g,16)}</span><b>${esc(i.name)}</b><span>${esc(i.type||"")}</span></button>`; }).join("")}</div>`:""}
+    `${kcPowerSlot(ll, s?[s.street,s.city,s.zip].filter(Boolean).join(", "):"")}${_spotNear.length?`<div class="kc-q2">Businesses here</div><div class="kc-list">${_spotNear.map((i,n)=>{ const [c,g]=bizIconOf(i); return `<button class="kc-li" data-kc="bizpick" data-v="${n}"><span class="kc-lic" style="background:${c}">${kcSvg(g,16)}</span><b>${esc(i.name)}</b><span>${esc(i.type||"")}</span></button>`; }).join("")}</div>`:""}
     <button class="kc-save" data-kc="spotadd">${kcSvg(KC_ICON.add,22)} Add a business here</button>
     ${kcActs(ll, "", `<button class="kc-a" data-kc="owner">${kcSvg(KC_ICON.owner,20)}<span>Owner</span></button>`)}`);
+  paintPower(ll);
 }
 
 // ---- Press and hold a stop: the quick-log ring. Slide to an outcome and let go, or tap one. ----
