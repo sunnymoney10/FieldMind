@@ -10,7 +10,7 @@
   python3 pilot/pilot.py summary <out_dir>
       Time, failures and claim counts across runs (for Experiment 001).
 """
-import csv, json, os, re, sys, argparse, datetime as dt
+import csv, json, os, re, sys, argparse
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "worker"))
 import fmworker as W  # noqa: E402

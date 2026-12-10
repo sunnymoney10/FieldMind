@@ -2,7 +2,7 @@
 from pathlib import Path
 from datetime import datetime,timezone
 from urllib.parse import urlsplit
-import hashlib,json,re,subprocess,sys,time,os
+import json,re,subprocess,sys,time,os
 P=Path(__file__).resolve().parents[1];sys.path.insert(0,str(P))
 from adapters.oss_retriever import fetch
 from worker.evidence import extract
