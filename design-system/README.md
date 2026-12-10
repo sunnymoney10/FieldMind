@@ -56,6 +56,22 @@ Fonts: Inter (Rasmus Andersson), IBM Plex Mono (IBM) and Caveat (Impallari Type)
 | `carbon` / `raw-paper` | Fixed dark and light for icons and fills |
 | `paper`, `surface`, `ink`, `ink-muted`, `line` | The themed ground and text |
 
+### Activity colors (workday line and totals)
+
+Each activity on the workday tracker has its own color, so a day reads at a glance. The first two are brand colors, Break and Stopped reuse aluminum and iron oxide, and three new hues sit between them. Day / night values; tokens `--act-*` in `index.html`.
+
+| Activity | Day | Night | From |
+|---|---|---|---|
+| Field | #FF3D8C | #FF5C9F | signal pink |
+| Driving | #A9C21A | #DCEF55 | citron (deepened by day to read on paper) |
+| Gas stop | #F08A24 | #FFA94D | amber, between citron and iron oxide |
+| Meeting | #2EA8D8 | #5CC8EE | lagoon, the cool counterweight to pink |
+| Break | #9AA5A8 | #BAC3C5 | aluminum |
+| Admin | #8C7BEF | #A99BFF | violet |
+| Stopped (incident) | #B94F3D | #F29482 | iron oxide |
+
+The line is one thin frosted track. Each color holds through its stretch and fades into the next, it fades in at the start, a soft glow sits under it, and a bead marks what's running now. Colors label activities only; they're never a status, a button or text.
+
 `signal-pink-print` (#E72D7D) is for print only: carbon text on it is 3.96:1, below the 4.5:1 minimum.
 
 ## Icons

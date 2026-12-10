@@ -1012,7 +1012,7 @@ html body #fm-map.fm-menu .fm-toolbar{top:172px!important}
 .wd-btn.on .fmi{opacity:1;color:var(--citron,#DCEF55)}
 .wd-bar{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;margin:4px 0 10px;background:var(--bg)}
 .wd-bar span{min-width:4px}
-.wk-field{--wk:#FF3D8C}.wk-drive{--wk:#9DB021}.wk-meeting{--wk:#3A86FF}.wk-break{--wk:#A3A3A3}.wk-admin{--wk:#7C6F64}.wk-down{--wk:var(--bad,#D93A3A)}
+.wk-field{--wk:var(--act-field)}.wk-drive{--wk:var(--act-drive)}.wk-gas{--wk:var(--act-gas)}.wk-meeting{--wk:var(--act-meeting)}.wk-break{--wk:var(--act-break)}.wk-admin{--wk:var(--act-admin)}.wk-down{--wk:var(--act-down)}
 .wd-bar span,.wk-dot{background:var(--wk)}
 .wk-dot{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:5px;vertical-align:1px}
 .wd-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
@@ -1560,23 +1560,25 @@ html body .fp .kc-power{margin:8px 0}
 }
 /* A searching toast sits at the top; never also pinned to the bottom (that stretched it into a tall slab). */
 html body:has(#fm-map.finding) .toast{bottom:auto!important;top:calc(env(safe-area-inset-top) + 70px)!important}
-/* Workday meter: the day against its goal. One track, time grouped by kind, the running kind at the leading edge. */
+/* Workday line: one thin, frosted line. Each activity has its own color and they fade into each other. */
+:root{--act-field:#FF3D8C;--act-drive:#A9C21A;--act-gas:#F08A24;--act-meeting:#2EA8D8;--act-break:#9AA5A8;--act-admin:#8C7BEF;--act-down:#B94F3D}
+@media (prefers-color-scheme: dark){:root{--act-field:#FF5C9F;--act-drive:#DCEF55;--act-gas:#FFA94D;--act-meeting:#5CC8EE;--act-break:#BAC3C5;--act-admin:#A99BFF;--act-down:#F29482}}
 html body .wd-bar{display:none}
-.wdm{margin:12px 0 16px}
-.wdm-track{position:relative;display:flex;gap:3px;height:18px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
-.wdm-seg{position:relative;min-width:12px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--wk) 78%,#fff),var(--wk) 70%);transition:width .7s cubic-bezier(.2,.8,.2,1)}
-.wdm-seg.live{background-image:linear-gradient(180deg,color-mix(in srgb,var(--wk) 78%,#fff),var(--wk) 70%),linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:100% 100%,200% 100%;background-blend-mode:normal,soft-light}
-.wdm-seg.live::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%);background-size:220% 100%;animation:wdm-sheen 2.6s linear infinite}
-.wdm-seg.live::after{content:"";position:absolute;right:-1px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--wk),0 0 0 7px color-mix(in srgb,var(--wk) 30%,transparent);animation:wdm-beat 2s ease-out infinite}
-.wdm-goal{position:absolute;top:-4px;bottom:-4px;left:calc(3px + (100% - 6px) * var(--g));width:2px;margin-left:-1px;border-radius:2px;background:var(--ink);opacity:.55}
-.wdm-scale{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:13px;color:var(--muted,#6b6f72)}
+.wdm{margin:14px 0 16px}
+.wdm-track{position:relative;height:8px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.35));-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(28,32,34,.06),inset 0 1px 1px rgba(255,255,255,.9),0 1px 2px rgba(28,32,34,.05)}
+.wdm-track::before{content:"";position:absolute;left:0;top:-3px;bottom:-3px;width:var(--w);border-radius:999px;background:var(--grad);filter:blur(8px);opacity:.5;pointer-events:none}
+.wdm-fill{position:absolute;left:0;top:0;bottom:0;width:var(--w);min-width:10px;border-radius:999px;background:var(--grad);transition:width .8s cubic-bezier(.2,.8,.2,1);
+  -webkit-mask:linear-gradient(90deg,rgba(0,0,0,.35),#000 18px);mask:linear-gradient(90deg,rgba(0,0,0,.35),#000 18px)}
+.wdm-fill::after{content:"";position:absolute;inset:0;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%);mix-blend-mode:soft-light}
+.wdm-bead{position:absolute;left:calc(var(--w) - 8px);top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff 0 30%,var(--edge) 75%);box-shadow:0 0 10px 2px color-mix(in srgb,var(--edge) 70%,transparent),0 0 0 1px rgba(255,255,255,.7);animation:wdm-glow 2.4s ease-in-out infinite}
+.wdm-goal{position:absolute;top:-5px;bottom:-5px;left:var(--gp,calc(100% * var(--g)));width:2px;margin-left:-1px;border-radius:2px;background:var(--ink);opacity:.45}
+.wdm-scale{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:13px;color:var(--muted,#6b6f72)}
 .wdm-scale span:first-child{color:var(--ink)}
 .wdm-scale .dn{font:600 17px/1 var(--dot);color:var(--ink)}
 .wdm-scale .du{font-style:normal;font-weight:600;margin-left:1px;color:var(--ink)}
-@keyframes wdm-sheen{from{background-position:120% 0}to{background-position:-120% 0}}
-@keyframes wdm-beat{0%{box-shadow:0 0 0 3px var(--wk),0 0 0 3px color-mix(in srgb,var(--wk) 45%,transparent)}70%,100%{box-shadow:0 0 0 3px var(--wk),0 0 0 11px transparent}}
-@media (prefers-reduced-motion:reduce){.wdm-seg.live::before,.wdm-seg.live::after{animation:none}}
-@media (prefers-color-scheme: dark){.wdm-track{background:rgba(255,255,255,.08);box-shadow:none}.wdm-goal{background:#F1EBDF}}
+@keyframes wdm-glow{0%,100%{box-shadow:0 0 8px 1px color-mix(in srgb,var(--edge) 55%,transparent),0 0 0 1px rgba(255,255,255,.7)}50%{box-shadow:0 0 16px 4px color-mix(in srgb,var(--edge) 80%,transparent),0 0 0 1px rgba(255,255,255,.9)}}
+@media (prefers-reduced-motion:reduce){.wdm-bead{animation:none}}
+@media (prefers-color-scheme: dark){.wdm-track{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.08)}.wdm-track::before{opacity:.65}.wdm-goal{background:#F1EBDF}}
 /* Live timer: digits in Dots, units small, so "0m" never reads as a broken glyph. */
 html body .wd-timer{font:600 15px/1 var(--body)!important;color:var(--ink);display:inline-flex;align-items:baseline;gap:1px}
 html body .wd-timer .dn{font:600 26px/1 var(--dot)}
@@ -2321,6 +2323,37 @@ function researchRequest(ids, hoursOnly = false){
 let S = { accounts:{}, notes:{}, meta:{target:200}, demo:false };
 let UI = { tab:"route", routeMode:"map", mapStatusFilter:"all", openCluster:null, briefTab:"overview", srcFilter:"all", filter:"all", q:"", sheet:null };
 const note = id => S.notes[id] || (S.notes[id] = {today:false, evidence:[], visits:[], ret:null, dm:{}});
+// ---- A new business in the same unit: the rep renames the stop to what the sign says now. ----
+// A real rename (no shared words beyond "the", "inc", "shop"…) means the old tenant moved out: its visits and
+// follow-ups are kept under "Before", its listing details are cleared, and its map listing stays hidden here.
+// A spelling fix ("Janes Salon" → "Jane's Hair Salon") is just a rename.
+const TENANT_FILLER=/^(the|and|of|inc|llc|co|corp|company|ltd|store|shop|shoppe|services?|center|centre|nc|usa|a|an|by|at|on|&)$/;
+function tenantWords(n){ return norm(n).replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(w=>w.length>1 && !TENANT_FILLER.test(w)).map(w=>w.replace(/s$/,"")); }
+function isNewTenant(oldName, newName){
+  const a=tenantWords(oldName), b=tenantWords(newName); if(!a.length || !b.length) return false;
+  const A=a.join(""), B=b.join(""); if(A===B || A.includes(B) || B.includes(A)) return false;
+  return !a.some(w=>b.includes(w) || (w.length>3 && b.some(x=>x.length>3 && (x.startsWith(w)||w.startsWith(x)))));
+}
+const TENANT_FIELDS=["phone","email","website","contact","bizType","own"];
+// Called with the record before and after the edit; changes the note in place and returns what to save.
+function moveInTenant(id, was, next, when=new Date()){
+  const n=note(id), until=when.toISOString();
+  (n.prior=n.prior||[]).push({name:was.name, until, visits:n.visits||[], ...(n.ret?{ret:n.ret}:{}), ...(n.commitmentHistory?{hist:n.commitmentHistory}:{})});
+  n.visits=[]; for(const k of ["ret","commitmentHistory","today","postedHours","siteSchedule","osmMatch","osmAt","dm","brief","research","existing","ownerRes"]) delete n[k];
+  for(const k of TENANT_FIELDS) if(String(next[k]||"")===String(was[k]||"")) delete next[k]; // the old business's details, unless the rep typed new ones
+  if(!next.phone && !next.email && !next.contact) delete next.publicContact;
+  next.prior=[...(was.prior||[]), {name:was.name, until}];
+  return next;
+}
+// Map listings under an old name at this spot belong to a business that moved out.
+function priorNameHere(item){
+  const n=norm(item.name).replace(/[^a-z0-9]/g,"");
+  for(const id of Object.keys(S.accounts)){ const a=S.accounts[id]; if(!a.prior?.length) continue; const g=geoOf(id);
+    if(g && geoDist(g,item.ll)<0.06 && a.prior.some(p=>{ const pn=norm(p.name).replace(/[^a-z0-9]/g,""); return pn===n || pn.includes(n) || n.includes(pn); })) return id; }
+  return null;
+}
+// Every visit at this address, the earlier businesses' included: stats count real doors, even after a new tenant moved in.
+const allVisitsOf = n => [...(n?.prior||[]).flatMap(p=>p.visits||[]), ...(n?.visits||[])];
 const lastVisit = id => { const v = S.notes[id]?.visits; return v && v.length ? v[v.length-1] : null; };
 
 function accountStatus(id){
@@ -2522,7 +2555,7 @@ function returnsList(){
 // (via "other_location"): they count as enrollments, never as another door, visit or decision-maker talk.
 const isDoor=v=>v?.via!=="other_location";
 function allVisits(){
-  const out=[]; for(const [id,n] of Object.entries(S.notes)) for(const v of (n.visits||[])) if(S.accounts[id]) out.push({...v, accountId:id});
+  const out=[]; for(const [id,n] of Object.entries(S.notes)) for(const v of allVisitsOf(n)) if(S.accounts[id]) out.push({...v, accountId:id});
   return out.sort((a,b)=>a.at.localeCompare(b.at));
 }
 /* ---- Plain-English answers: tap a term where you see it, or ask "what does unrecorded mean?" in Search ----
@@ -2988,7 +3021,7 @@ function participationCSV(){
 // A rate over all doors hides that one decision-maker can be two enrollments.
 function funnel(month){
   let doors=0, dm=0, yes=0, enrolled=0;
-  for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]){
+  for(const [id,n] of Object.entries(S.notes||{})) for(const v of allVisitsOf(n)){
     if(monthKey(todayStr(new Date(v.at)))!==month) continue;
     if(v.result==="optin") enrolled++;
     if(!isDoor(v)) continue;
@@ -4650,6 +4683,7 @@ function tabNotes(id){
   if(n.commitmentHistory?.length) h+=`<details class="fold"><summary>Follow-up history · ${n.commitmentHistory.length}</summary><div class="inner">${n.commitmentHistory.slice().reverse().map(e=>`<div class="visit"><b>${esc(COMMITMENT_ACTIONS[e.action]||"Update")}</b> · ${esc(fmtWhen(e.at))}<div>${esc(commitmentLabel(e.plan))}${e.plan.method?" · "+esc(e.plan.method.replace("_"," ")):""}</div>${e.plan.reason?`<div>${esc(e.plan.reason)}</div>`:""}${e.plan.note?`<div>${esc(e.plan.note)}</div>`:""}<small>${esc(e.plan.attempts||0)} attempts</small></div>`).join("")}</div></details>`;
   if(n.dm && (n.dm.name||n.dm.best)) h += `<div class="card small"><b>Decision-maker:</b> ${esc(n.dm.name||"Unknown")}${n.dm.role?` (${esc(n.dm.role)})`:""}${n.dm.best?`<br><b>Best time:</b> ${esc(n.dm.best)}`:""}</div>`;
   h += `<section><h3 class="h-sub">Visits · ${n.visits.length}</h3>${n.visits.length?`<div class="timeline">${n.visits.slice().reverse().map(v=>visitCard(id,v)).join("")}</div>`:`<div class="card small muted">No visits yet.</div>`}</section>`;
+  if(n.prior?.length) h += `<section><h3 class="h-sub">Before at this address</h3>${n.prior.slice().reverse().map(p=>`<details class="card prior"><summary><b>${esc(nice(p.name))}</b><span class="muted small"> · moved out by ${esc(fmtDate(todayStr(new Date(p.until))))} · ${(p.visits||[]).length} visit${(p.visits||[]).length===1?"":"s"}</span></summary>${(p.visits||[]).length?`<div class="timeline">${p.visits.slice().reverse().map(v=>visitCard(id,v)).join("")}</div>`:""}</details>`).join("")}</section>`;
   const events=n.participation||[];
   h+=`<section><h3 class="h-sub">Participation outcomes · ${events.length}</h3><button class="btn" data-act="participation" data-id="${esc(id)}">Record outcome</button>
     ${events.slice().reverse().map(e=>`<div class="visit"><b>${esc(PARTICIPATION_TYPES[e.kind]||"Outcome")}</b> · ${esc(e.date)}${e.detail?`<p>${esc(e.detail)}</p>`:""}
@@ -4945,7 +4979,7 @@ function openVisit(id, opts={}){
     const inst=S.notes[id]?.enroll;
     if(V.result==="optin"){ // the moment worth marking: what it's worth to them, and where the month stands
       const d=Number(inst?.devices||V.devices)||0, per=SUMMER_CREDIT[inst?.level||V.level], mo=todayStr().slice(0,7);
-      const nMonth=Object.values(S.notes).filter(x=>(x.visits||[]).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;
+      const nMonth=Object.values(S.notes).filter(x=>allVisitsOf(x).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;
       const msg=`Enrolled ${nice(S.accounts[id]?.name||"")}${d&&per?` · about $${d*per} a year for them`:""} · ${nMonth<=1?"your first this month":`#${nMonth} this month`}`;
       toast(msg, inst?.install?{label:"Add install to calendar", fn:()=>addInstallToCalendar(id)}:{label:"Open", fn:()=>openAccount(id)});
     }
@@ -5252,21 +5286,26 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
     }
     const before=S;
     S={...S, accounts:{...S.accounts}};
-    let key = id;
+    let key = id, tenantUndo=null;
     if(id){
       const was=S.accounts[id], moved=["addr","city","zip"].some(k=>String(was[k]||"")!==String(b[k]??was[k]??""));
       if(moved && S.notes[id]){ // new address: drop the old lookup so the stop is placed again
         delete S.notes[id].geo; delete S.notes[id].geoMiss; Store.saveNote(id).catch(()=>{});
         if(_fmMap && _pinLayers[id]){ _fmMap.removeLayer(_pinLayers[id]); delete _pinLayers[id]; }
       }
-      S.accounts[id] = {...was, ...b};
+      const tenant=norm(was.name)!==norm(b.name) && !moved && isNewTenant(was.name, b.name);
+      if(tenant){ tenantUndo={id, acct:structuredClone(was), note:structuredClone(S.notes[id]||{})}; moveInTenant(id, was, b); }
+      S.accounts[id] = tenant ? {...Object.fromEntries(Object.entries(was).filter(([k])=>!TENANT_FIELDS.includes(k) && k!=="publicContact")), ...b} : {...was, ...b};
     }
     else { b.id=accountId(b); b.importedAt=new Date().toISOString(); b.manual=true; S.accounts[b.id]=b; key=b.id; }
     saving=true;
     try{ await requireSaved(Store.saveAccounts()); }
-    catch(e){ S=before; toast("Business could not be saved. Retry when ready."); return; }
+    catch(e){ S=before; if(tenantUndo) S.notes[id]=tenantUndo.note; toast("Business could not be saved. Retry when ready."); return; }
     finally{ saving=false; }
     if(!id) clearSearchPin();
+    if(tenantUndo){ try{ await Store.saveNote(id); }catch(e){}
+      const u=tenantUndo; setTimeout(()=>{ try{ drawBizPins(); }catch(e){} },0);
+      setTimeout(()=>toast(`New business here. ${clip(u.acct.name,22)} moved out; its visits are under Before.`, {label:"Undo", fn:async()=>{ S={...S, accounts:{...S.accounts, [u.id]:u.acct}}; S.notes[u.id]=u.note; try{ await Store.saveAccounts(); await Store.saveNote(u.id); }catch(e){} render(); try{ drawBizPins(); }catch(e){} toast("Back to "+clip(u.acct.name,24)); }}),60); }
     if(picked?.hoursText && picked.hours && norm(picked.name)===norm(b.name)){ // posted hours from the same listing
       const n=note(key); if(!publishedHours(n)){ n.postedHours=bizHoursNote({hoursText:picked.hoursText, hours:picked.hours, osm:picked.osm}); n.osmMatch={name:String(picked.name).slice(0,120), link:picked.osm, at:new Date().toISOString()}; n.osmAt=n.osmMatch.at; Store.saveNote(key).catch(()=>{}); }
     }
@@ -5499,7 +5538,7 @@ function fmtDur(min){ min=Math.round(min||0); const h=Math.floor(min/60), m=min%
 const fmtClock = iso => new Date(iso).toLocaleTimeString(undefined,{hour:"numeric", minute:"2-digit"});
 // Straight-line miles between the stops visited that day, in visit order, times a road factor. Labeled an estimate.
 function betweenStopsMiles(date=todayStr()){
-  const vs=[]; for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]) if(todayStr(new Date(v.at))===date && geoOf(id)) vs.push({at:v.at, ll:geoOf(id)});
+  const vs=[]; for(const [id,n] of Object.entries(S.notes||{})) for(const v of allVisitsOf(n)) if(todayStr(new Date(v.at))===date && geoOf(id)) vs.push({at:v.at, ll:geoOf(id)});
   vs.sort((a,b)=>a.at<b.at?-1:1);
   let d=0; for(let i=1;i<vs.length;i++) d+=geoDist(vs[i-1].ll, vs[i].ll);
   return Math.round(d*ROAD_FACTOR*10)/10;
@@ -5752,16 +5791,24 @@ function implausibleDrive(start, end, miles, pauseMin=0){
 function durHtml(min){ return esc(fmtDur(min)).replace(/(\d+)\s*([a-z]+)/g,'<b class="dn">$1</b><i class="du">$2</i>'); }
 // The day against its goal, one smooth track: time grouped by kind (never chopped by every switch), the running
 // kind breathing at the leading edge, a tick where the goal sits once the day runs past it.
-const WD_ORDER=["field","meeting","drive","admin","down"];
-function workdayMeter(t, cur, goalMin){
+const WD_ORDER=["field","meeting","drive","gas","admin","down"];
+function workdayMeter(t, cur, goalMin, gasMin=0){
   const work=t.work||0, goal=Math.max(0,goalMin||0), scale=Math.max(work, goal, 1);
-  const parts=WD_ORDER.filter(k=>t[k]>0).map(k=>({k, min:t[k]})).sort((a,b)=>(a.k===cur?.kind)-(b.k===cur?.kind)); // what's running now sits at the leading edge
-  const segs=parts.map(p=>`<span class="wdm-seg wk-${p.k}${cur?.kind===p.k?" live":""}" style="width:${(p.min/scale*100).toFixed(2)}%"></span>`).join("");
+  const mins={...t, drive:Math.max(0,(t.drive||0)-gasMin), gas:gasMin};
+  const live=cur?(cur.kind==="drive"&&openGasStop(cur)?"gas":cur.kind):"";
+  const parts=WD_ORDER.filter(k=>mins[k]>0).map(k=>({k, min:mins[k]})).sort((a,b)=>(a.k===live)-(b.k===live)); // what's running now sits at the leading edge
+  // One continuous line: each kind's color holds through its middle and fades into the next over a soft blend.
+  const fill=Math.min(100, work/scale*100), stops=[]; let at=0;
+  const raw=parts.map(p=>Math.max(p.min/work*100, 5)), sum=raw.reduce((x,y)=>x+y,0)||1; // a 10-minute meeting still shows
+  parts.forEach((p,ix)=>{ const w=raw[ix]/sum*100, blend=Math.min(7, w/3), c=`var(--act-${p.k})`;
+    stops.push(`${c} ${(ix?at+blend:0).toFixed(2)}%`, `${c} ${(ix<parts.length-1?at+w-blend:100).toFixed(2)}%`); at+=w; });
+  const grad=stops.length?`linear-gradient(90deg,${stops.join(",")})`:"none";
   const pct=goal?Math.round(work/goal*100):null, left=goal-work;
   const label=goal?(left>0?`${fmtDur(left)} to go`:left>-1?"Goal reached":`${fmtDur(-left)} over`):"";
-  const aria=`${fmtDur(work)} worked${goal?` of ${fmtDur(goal)}`:""}: `+parts.map(p=>`${fmtDur(p.min)} ${(WORK_KINDS[p.k]?.t||p.k).toLowerCase()}`).join(", ");
+  const name=k=>k==="gas"?"gas stops":(WORK_KINDS[k]?.t||k).toLowerCase();
+  const aria=`${fmtDur(work)} worked${goal?` of ${fmtDur(goal)}`:""}: `+parts.map(p=>`${fmtDur(p.min)} ${name(p.k)}`).join(", ");
   return `<div class="wdm${cur?" running":""}" role="img" aria-label="${esc(aria)}">
-    <div class="wdm-track">${segs}${goal&&work>goal?`<span class="wdm-goal" style="--g:${(goal/scale).toFixed(4)}"></span>`:""}</div>
+    <div class="wdm-track" style="--w:${fill.toFixed(2)}%;--grad:${grad};--edge:var(--act-${live||parts[parts.length-1]?.k||"field"})"><div class="wdm-fill"></div>${cur&&live!=="break"?`<i class="wdm-bead"></i>`:""}${goal&&work>goal?`<span class="wdm-goal" style="--g:${(goal/scale).toFixed(4)}"></span>`:""}</div>
     ${goal?`<div class="wdm-scale"><span><b class="dn">${pct}</b><i class="du">%</i> of ${esc(fmtDur(goal))}</span><span>${esc(label)}</span></div>`:""}</div>`;
 }
 function workdayCard(now=new Date()){
@@ -5771,7 +5818,7 @@ function workdayCard(now=new Date()){
   const btn=(k,label)=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${label}</span></button>`;
   const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)} · ${fmtDur(t.work)} worked` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
   let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div><button class="wd-link" data-act="wd-add">Add time</button></div>`;
-  if(es.length) h+=workdayMeter(t, cur, plannedDayMin(date));
+  if(es.length) h+=workdayMeter(t, cur, plannedDayMin(date), es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0));
   if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
   if(cur?.kind==="drive"){ const g=openGasStop(cur);
     h+= g ? `<div class="wd-gas on" role="status"><span class="wd-gas-ic">${fmIcon("fuel",18)}</span><span class="wd-gas-t"><span class="wd-gas-l"><b>At the pump</b><span class="wd-ticks" data-since="${esc(g.start)}">${fmtDur((now-new Date(g.start))/60000)}</span></span><small>Counts as driving</small></span><button class="btn primary" data-act="wd-gas">Back on the road</button></div>`
@@ -5794,7 +5841,7 @@ function workdayCard(now=new Date()){
       .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
     // Totals stay in view; the entries fold under them so the card stays short at the top of Today.
     const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
-    const tot=es.length?`<span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving","drive")}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
+    const tot=es.length?`<span><b>${fmtDur(t.work)}</b> worked</span>${(g=>part(t.drive-g,"driving","drive")+part(g,"gas","gas"))(es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0))}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
     h+=`<details class="wd-fold"${UI.wdLog?" open":""} ontoggle="UI.wdLog=this.open"><summary class="wd-tot">${tot}<span class="wd-more">${rows.length} entr${rows.length===1?"y":"ies"}</span></summary><div class="wd-list">${rows.map(r=>r.h).join("")}</div></details>`;
   }
   return h+`</section>`;
@@ -6799,7 +6846,7 @@ function stopWindow(id, date=todayStr()){
 // Enrollments and quick doors are measured apart, then blended by how often you enroll. Defaults until there's history.
 function doorPace(now=new Date()){
   const since=now-60*864e5, byDay={};
-  for(const [id,n] of Object.entries(S.notes||{})) for(const v of n.visits||[]){ const t=new Date(v.at); if(!(t>=since) || t>now) continue; (byDay[todayStr(t)]=byDay[todayStr(t)]||[]).push({id,t,optin:v.result==="optin"}); }
+  for(const [id,n] of Object.entries(S.notes||{})) for(const v of allVisitsOf(n)){ const t=new Date(v.at); if(!(t>=since) || t>now) continue; (byDay[todayStr(t)]=byDay[todayStr(t)]||[]).push({id,t,optin:v.result==="optin"}); }
   const quick=[], enroll=[]; let doors=0, optins=0;
   for(const vs of Object.values(byDay)){ vs.sort((a,b)=>a.t-b.t);
     vs.forEach(v=>{ doors++; if(v.optin) optins++; });
@@ -8698,6 +8745,7 @@ async function runBizSearch(pq){
 // Signal back: a search that failed, or that showed only what was saved on the phone, runs again by itself.
 if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ const B=UI.biz; if(B && !B.loading && (B.error || B.kept)){ _bizCache.clear(); runBizSearch(B.pq); } });
 function nearestNamed(item){
+  const moved=priorNameHere(item); if(moved) return moved; // the old tenant's listing: this spot is the rep's updated stop now
   const n=item.name.toLowerCase().replace(/[^a-z0-9]/g,"");
   for(const id of Object.keys(S.accounts)){ const g=geoOf(id); const an=(S.accounts[id].name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
     if(g && geoDist(g,item.ll)<0.06 && (an===n || an.includes(n) || n.includes(an))) return id; }
@@ -9862,7 +9910,7 @@ function kcRenderStop(){
   const st=accountStatus(id), ps=pinStyle(id), ll=geoOf(id), hours=stopHours(id, todayStr(), new Date());
   const locked=a.suppressed || readiness(id).k==="locked_out";
   const dist=_gpsLast&&ll?geoDist(_gpsLast,ll):null;
-  const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"")+(ownershipOf(a)?` · ${esc(ownershipOf(a).t)}`:"");
+  const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"")+(ownershipOf(a)?` · ${esc(ownershipOf(a).t)}`:"")+(a.prior?.length?` · was ${esc(nice(a.prior[a.prior.length-1].name))}`:"");
   const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${inkOn(ps.fill)}">${esc(inst?"Installed":pinLabel(id,st))}</span>`;
   let body="";
   if(KC.step==="main"){
@@ -10100,7 +10148,7 @@ async function kcSave(){
   haptic(18); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
   let extra="";
   if(s==="optin"){ const dv=Number(v.devices)||0, per=SUMMER_CREDIT[v.level], mo=todayStr().slice(0,7);
-    const nMonth=Object.values(S.notes).filter(x=>(x.visits||[]).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;
+    const nMonth=Object.values(S.notes).filter(x=>allVisitsOf(x).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;
     const others=await enrollOtherLocations(id, v, d.others);
     if(KC.id!==id) return;
     if(others.length) before.others=others;
