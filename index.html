@@ -2837,6 +2837,25 @@ function participationSummary(rows){
   }
   return {counts,capacity};
 }
+// Only editable facts are versioned. The parent event owns identity, attribution and visit linkage.
+function participationFacts(event){
+  return {kind:event.kind,date:event.date,detail:event.detail??"",capacity:event.capacity??{},sources:event.sources??{}};
+}
+function sameParticipationFacts(a,b){
+  if(a.kind!==b.kind || a.date!==b.date || a.detail!==b.detail) return false;
+  return ["capacity","sources"].every(key=>{
+    const left=a[key], right=b[key];
+    return Object.keys(left).length===Object.keys(right).length &&
+      Object.keys(left).every(field=>Object.hasOwn(right,field) && left[field]===right[field]);
+  });
+}
+function participationHistory(event){
+  if(!Array.isArray(event?.corrections) || !event.corrections.length) return "";
+  return `<details class="fold"><summary>Correction history (${event.corrections.length})</summary><div class="inner stack">${event.corrections.map(r=>{
+    const old=r.prior;
+    return `<div><b>${esc(PARTICIPATION_TYPES[old.kind]||old.kind)} · ${esc(old.date)}</b><p>Corrected ${esc(fmtWhen(r.correctedAt))}</p>${Object.entries(CAPACITY_FIELDS).map(([key,label])=>drow(label+" kW",Object.hasOwn(old.capacity,key)?esc(old.capacity[key])+" · "+esc(old.sources[key]||"Source unrecorded"):"Unrecorded")).join("")}${old.detail?`<p>${esc(old.detail)}</p>`:""}</div>`;
+  }).join("")}</div></details>`;
+}
 const participationSaves=new Set();
 function openParticipation(id,visitId,eventId){
   const n=note(id), previous=(n.participation||[]).find(e=>e.id===eventId);
@@ -2850,7 +2869,7 @@ function openParticipation(id,visitId,eventId){
     <details class="fold" ${previous?.capacity && Object.keys(previous.capacity).length?"open":""}><summary>Capacity and evidence</summary><div class="inner stack">
     <p class="small muted">Record kW attributable to this outcome. Count shared equipment once per measure. Leave unknown amounts blank.</p>
     ${Object.entries(CAPACITY_FIELDS).map(([k,t])=>`<label>${t} kW<input type="number" name="${k}" step="any" min="0" value="${esc(previous?.capacity?.[k]??"")}"></label>${k==="gross"?"":`<label>${t} kW source<input name="${k}Source" maxlength="160" value="${esc(previous?.sources?.[k]||"")}" placeholder="Record type and date"></label>`}`).join("")}
-    </div></details></form>`;
+    </div></details>${participationHistory(previous)}</form>`;
   openSheet(previous?"Edit participation outcome":"Record participation outcome",body,'<button class="btn primary" data-act="saveparticipation">Save outcome</button>',{back});
   UI.saveParticipation=async()=>{
     if(participationSaves.has(id)) return;
@@ -2868,9 +2887,18 @@ function openParticipation(id,visitId,eventId){
         if(!sources[k]){toast("Add the source for "+CAPACITY_FIELDS[k].toLowerCase()+" kW.");form.elements[k+"Source"].focus();return;}
       }
     }
-    const event={id:key,kind,date:fd.get("date"),detail:String(fd.get("detail")||"").trim(),capacity,sources,
-      discovery:previous?.discovery || (visit ? visit.discovery || {kind:"unknown"} : {...discoveryOf(S.accounts[id])}),
-      visitId:previous?.visitId || visitId || null,recordedAt:previous?.recordedAt||new Date().toISOString()};
+    if(S.notes[id]!==n || (previous && n.participation?.find(e=>e.id===key)!==previous)){
+      toast("This outcome changed. Reopen it before saving.");return;
+    }
+    const facts={kind,date:fd.get("date"),detail:String(fd.get("detail")||"").trim(),capacity,sources};
+    const event=previous?{...previous,...facts}:{id:key,...facts,
+      discovery:visit?visit.discovery||{kind:"unknown"}:{...discoveryOf(S.accounts[id])},
+      visitId:visitId||null,recordedAt:new Date().toISOString()};
+    if(previous){
+      const prior=participationFacts(previous);
+      if(sameParticipationFacts(prior,facts)){back();return;}
+      event.corrections=[...(previous.corrections||[]),{correctedAt:new Date().toISOString(),prior}];
+    }
     const before=n.participation;
     n.participation=previous ? before.map(e=>e.id===key?event:e) : [...(before||[]),event];
     participationSaves.add(id);
