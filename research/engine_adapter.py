@@ -9,7 +9,7 @@ The app's attach rule is kept as is: the draft never sets the occupant, decision
 claims are only "found" or "historical". What the engine concluded (candidate operator, disputes, suite
 mismatches, sources not merged) reaches the rep as the six answers and the first question to verify.
 """
-import json, os, re, sys, datetime as dt
+import json, re, sys, datetime as dt
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
