@@ -5277,7 +5277,7 @@ function openImport(){
       toast("That file isn't a FieldMind research file or a CSV."); return;
     }
     const rows=parseCSV(text);
-    if(rows.length<2){ toast("That file needs a header row and at least one account."); return; }
+    if(rows.length<2){ toast("That file needs a header row and at least one business."); return; }
     I.batch=null; I.rows=rows; I.fileName=name||""; I.map=guessMap(rows[0]);
     if(/mimo|move/i.test(name||"")) I.list="mimo";
     $("#sheetBody").innerHTML=body(); bind();
