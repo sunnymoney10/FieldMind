@@ -6172,7 +6172,10 @@ const PIN_STYLES = {
   mimo:      { fill:"#FF3D8C", border:"#fff",    rm:1.1,  op:1   },
   installed: { fill:"#1C2022", border:"#DCEF55", rm:1.25, op:1   },
 };
-const PIN_LABEL = { new:"Not visited", visited:"Visited", returning:"Return scheduled", enrolled:"Enrolled", closed:"Not eligible", mimo:"Priority", installed:"Installed" };
+const PIN_LABEL = { new:"Not visited", visited:"Visited", returning:"Return scheduled", enrolled:"Enrolled", closed:"Done", mimo:"Priority", installed:"Installed" };
+// A stop that's done says what actually happened: Not interested is not the same as Not eligible or Closed.
+const DONE_LABEL = { not_interested:"Not interested", not_eligible:"Not eligible", unqualified:"Not eligible", location_issue:"Closed" };
+function pinLabel(id, st=accountStatus(id)){ return st.k==="closed" ? (DONE_LABEL[lastVisit(id)?.result]||"Done") : (PIN_LABEL[st.k]||st.t); }
 const STATUS_GROUP = k => k==="new"||k==="mimo" ? "unvisited" : k==="returning" ? "return" : "done";
 
 // Installed: the thermostats are in (enrollment marked installed or later, or already in the program).
@@ -6216,7 +6219,7 @@ function pinPopupHtml(id){
   const hoursColor = hours.rank===0?"#1B6B5A":hours.rank<=1?"#5d6f80":hours.rank<=3?"#7A5410":"#9A3324";
   const ri = (UI.mapRoute?.ids||[]).indexOf(id);
   return `<div class="fp">
-    <div class="fp-top"><div class="fp-name">${ri>-1?`<span class="fp-num">${ri+1}</span>`:""}${esc(a.name||"(no name)")}</div><span class="fp-pill" style="background:${ps.fill};color:${pillFg}">${esc(PIN_LABEL[st.k]||st.t)}</span></div>
+    <div class="fp-top"><div class="fp-name">${ri>-1?`<span class="fp-num">${ri+1}</span>`:""}${esc(a.name||"(no name)")}</div><span class="fp-pill" style="background:${ps.fill};color:${pillFg}">${esc(pinLabel(id,st))}</span></div>
     <div class="fp-meta">${esc([a.addr,a.city].filter(Boolean).join(", "))}${bizType?" · "+esc(bizType):""}</div>
     ${lastLine}
     <div class="fp-hours" style="color:${hoursColor}">${esc(hours.label)}</div>
@@ -8789,7 +8792,7 @@ function kcRenderStop(){
   const locked=a.suppressed || readiness(id).k==="locked_out";
   const dist=_gpsLast&&ll?geoDist(_gpsLast,ll):null;
   const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"")+(ownershipOf(a)?` · ${esc(ownershipOf(a).t)}`:"");
-  const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"&&!inst?"#1C2022":"#fff"}">${esc(inst?"Installed":PIN_LABEL[st.k]||st.t)}</span>`;
+  const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"&&!inst?"#1C2022":"#fff"}">${esc(inst?"Installed":pinLabel(id,st))}</span>`;
   let body="";
   if(KC.step==="main"){
     const tip=stopInsight(id);

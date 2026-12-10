@@ -46,3 +46,9 @@ test('a visit result the app no longer knows reads as Other instead of breaking 
   const a=app(); a.run(`startReal(); S.accounts.q={id:'q',name:'Synthetic Q',addr:'1 Fiction Ln'}; S.notes.q={visits:[{id:'vq',at:new Date().toISOString(),result:'callback'}]};`);
   assert.equal(a.run(`accountStatus('q').k`),'visited'); assert.match(a.run(`accountStatus('q').t`),/Other/);
 });
+test('a stop logged Not interested says Not interested, not Not eligible',()=>{
+  const {app}=require('./harness.cjs'); const a=app();
+  a.run(`startReal(); S.accounts.x={id:'x',name:'Synthetic Bakery',addr:'1 Fiction Ln'}; S.notes.x={visits:[{id:'v',at:new Date().toISOString(),result:'not_interested'}]};
+    S.accounts.y={id:'y',name:'Synthetic Auto',addr:'2 Fiction Ln'}; S.notes.y={visits:[{id:'w',at:new Date().toISOString(),result:'not_eligible'}]};`);
+  assert.equal(a.run(`pinLabel('x')`),'Not interested'); assert.equal(a.run(`pinLabel('y')`),'Not eligible');
+});
