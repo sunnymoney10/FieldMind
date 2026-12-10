@@ -458,6 +458,7 @@ nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.quick-actions{
 .kc-tip svg{flex-shrink:0;color:#7A8A00;margin-top:1px}.kc-tip.warn{background:rgba(217,48,37,.12)}
 .kc-tip.warn{flex-wrap:wrap;align-items:center}.kc-hint{margin:6px 0 0;font-size:14px;color:var(--muted)}
 .today-seg{margin:0 0 14px;overflow-x:auto;white-space:nowrap}.today-seg button{flex:1 0 auto}
+.re-why{margin:6px 0 0}.re-why summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0}.re-why ul{list-style:none;margin:0;padding:0}.re-why li{padding:4px 0;border-bottom:1px solid var(--line)}.re-why li:last-child{border-bottom:0}.re-why p{margin:6px 0 0}
 .re-skip{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--surface-2)}.re-skip span{font-size:15px}
 @media (prefers-color-scheme: dark){.kc-tip{background:rgba(220,239,85,.12)}.kc-tip svg{color:#DCEF55}}
 .fn{display:flex;align-items:flex-start;justify-content:space-between;gap:2px;padding:14px 10px}.fn i{font-style:normal;color:var(--muted);padding-top:6px}.fn-s{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}.fn-s b{font-size:24px;line-height:1.1}.fn-s span{font-size:12px;color:var(--muted)}.fn-s small{font-size:11px;font-weight:700;color:var(--accent);margin-top:2px}
@@ -3638,7 +3639,8 @@ function settingsHtml(){
     <label class="check"><input type="checkbox" id="set_bizpins" ${bizPinsOn()?"checked":""}><span>Show businesses that aren't on your list when zoomed in</span></label>
     ${(S.meta.recentZips||[]).length?`<label>Recent ZIPs</label><p class="small">${esc(S.meta.recentZips.join(" · "))} <button class="linkbtn" data-act="setclearzips">Clear</button></p>`:""}
     <label>Fuel <small class="muted">so routes can weigh a drive against what a stop is worth</small></label>
-    <div class="row" style="gap:10px;flex-wrap:nowrap"><label style="flex:1">MPG<input id="set_mpg" type="number" inputmode="decimal" min="5" max="80" value="${esc(S.meta.mpg||25)}"></label><label style="flex:1">Gas $/gal<input id="set_gas" type="number" inputmode="decimal" step="0.01" min="1" max="10" value="${esc(S.meta.gas||3.2)}"></label><label style="flex:1">Skip stops adding over (mi)<input id="set_detour" type="number" inputmode="decimal" min="1" max="30" value="${esc(S.meta.maxDetour||4)}"></label></div>
+    <div class="row" style="gap:10px;flex-wrap:nowrap"><label style="flex:1">MPG<input id="set_mpg" type="number" inputmode="decimal" min="5" max="80" value="${esc(S.meta.mpg||25)}"></label><label style="flex:1">Gas $/gal<input id="set_gas" type="number" inputmode="decimal" step="0.01" min="1" max="10" value="${esc(S.meta.gas||3.2)}"></label><label style="flex:1">Skip stops adding over (mi)<input id="set_detour" type="number" inputmode="decimal" min="1" max="30" value="${esc(detourMiles())}"></label></div>
+    <p class="small muted" style="margin:0">Only stops under ${BIG_STOP} possible thermostats are skipped for distance. Anything closed when you'd get there is left off.</p>
     <label>Today's installs on a route</label>${seg("routeInstalls",installRouteMode(),[["ask","Ask me"],["always","Always add"],["never","Never"]])}
     <div class="row"><button class="btn" data-act="instedit">${S.meta.installer?"Installer: "+esc(S.meta.installer.name||"Installer"):"Add your installer"}</button></div>
   </section>
@@ -6402,13 +6404,31 @@ function legMinutes(a, b){
   return d<=DAY.walkMi ? d/DAY.walkMph*60 : d/DAY.driveMph*60 + DAY.park;
 }
 // Keep stops in route order while the day has room; come-backs due today always stay.
+// With o.startMin (minutes after midnight), a stop that would be closed when you got there is left off: it can't
+// count toward the day. A place opening within half an hour is waited for. Unknown hours fit anywhere.
 function fitDay(start, ordered, mustKeep=new Set(), o={}){
-  const budget=o.minutes??DAY.minutes, door=o.door??DAY.door, out=[]; let t=0, cur=start;
+  const budget=o.minutes??DAY.minutes, door=o.door??DAY.door, out=[], closed=[]; let t=0, cur=start;
   for(const s of ordered){
-    const cost=legMinutes(cur, s.ll)+door;
+    const leg=legMinutes(cur, s.ll);
+    let wait=0;
+    if(o.startMin!=null && !mustKeep.has(s.id)){
+      const w=stopWindow(s.id, o.date), arrive=o.startMin+t+leg;
+      if(w?.shut){ closed.push({id:s.id, arrive:Math.round(arrive), shut:true}); continue; }
+      if(w?.close!=null && arrive>w.close-door){ closed.push({id:s.id, arrive:Math.round(arrive), close:w.close}); continue; }
+      if(w?.open!=null && arrive<w.open){ if(w.open-arrive>30){ closed.push({id:s.id, arrive:Math.round(arrive), open:w.open}); continue; } wait=w.open-arrive; }
+    }
+    const cost=leg+wait+door;
     if(mustKeep.has(s.id) || (t+cost<=budget && out.length<DAY.max)){ out.push(s.id); t+=cost; cur=s.ll; }
   }
-  return {ids:out, minutes:Math.round(t)};
+  return {ids:out, minutes:Math.round(t), closed};
+}
+// A stop's hours on a date, in minutes after midnight: {open, close}, {shut:true} when closed all day, null when not known.
+function stopWindow(id, date=todayStr()){
+  const {open, close}=accountDaySchedule(id, WEEKDAYS[new Date(date+"T12:00:00").getDay()]);
+  if(close===null) return {shut:true};
+  const m=v=>isClockTime(v)?Number(v.slice(0,2))*60+Number(v.slice(3)):null, o=m(open), c=m(close);
+  if(o==null && c==null) return null;
+  return {open:o, close:c!=null && o!=null && c<o ? null : c}; // past midnight: no closing time today
 }
 // Your pace, learned from your own days: time between logging one door and the next, minus the trip between them.
 // Enrollments and quick doors are measured apart, then blended by how often you enroll. Defaults until there's history.
@@ -6436,16 +6456,39 @@ const ROAD=1.3; // roads aren't straight lines
 function fuelPerMile(){ const mpg=Number(S.meta.mpg)>0?Number(S.meta.mpg):25, gas=Number(S.meta.gas)>0?Number(S.meta.gas):3.2; return gas/mpg; }
 function routeMiles(start, ids){ return pathMiles(start, ids.map(geoOf).filter(Boolean))*ROAD; }
 function fuelText(mi){ return mi<1 ? "under a mile of driving" : `${Math.round(mi)} mi · about $${(mi*fuelPerMile()).toFixed(2)} in gas`; }
+// How many thermostats a stop might hold, from the best evidence there is: the rep's own count on site, then the
+// research estimate (inferred), then a rough guess by type. Public and field facts only: list device data is never used.
+// null = not known. A route never leaves off, for distance, a stop that may hold BIG_STOP or more.
+const BIG_STOP=3;
+const TYPE_POTENTIAL=[{re:/church|ministr|chapel|worship|temple|mosque|synagogue/i, low:2, high:15}, {re:/community cent|rec(reation)? cent/i, low:2, high:6}];
+function devicePotential(id){
+  const n=Number(equipOf(id)?.thermostats);
+  if(n>0) return {low:n, high:n, basis:"counted"};
+  const b=S.notes[id]?.brief, lo=Number(b?.thermostats?.low), hi=Number(b?.thermostats?.high);
+  if(lo>0) return {low:lo, high:Math.max(lo, hi||lo), basis:"estimate"};
+  const a=S.accounts[id], text=[a?.bizType,b?.bizType,b?.category,a?.name].filter(Boolean).join(" ");
+  const g=TYPE_POTENTIAL.find(x=>x.re.test(text));
+  return g ? {low:g.low, high:g.high, basis:"type"} : null;
+}
+function potentialText(d){
+  if(!d) return "thermostats not known";
+  const n=d.low===d.high?d.low:`${d.low}–${d.high}`, s=d.high===1?"":"s";
+  return `${n} thermostat${s} ${{counted:"counted", estimate:"estimated", type:"guessed by type"}[d.basis]}`;
+}
+function detourMiles(){ return Number(S.meta.maxDetour)>0 ? Number(S.meta.maxDetour) : 4; }
 // Drop the stop that adds the most driving, again and again, while it adds more than maxMi road miles to the route.
-// A cluster survives (its neighbors make each one cheap); a lone stop out of the way doesn't. Commitments always stay.
-function pruneDetours(start, ids, keep=new Set(), maxMi=Number(S.meta.maxDetour)>0?Number(S.meta.maxDetour):4){
-  const out=ids.slice(), skipped=[];
+// A cluster survives (its neighbors make each one cheap); a lone stop out of the way doesn't. Commitments always stay,
+// and so does any stop that may hold BIG_STOP+ thermostats (a church 5 miles out can be worth 15). Each skip says why.
+function pruneDetours(start, ids, keep=new Set(), maxMi=detourMiles()){
+  const out=ids.slice(), skipped=[], pot={};
+  const big=id=>{ if(!(id in pot)) pot[id]=devicePotential(id); return (pot[id]?.high||0)>=BIG_STOP; };
   for(;;){
     let worst=-1, wm=0;
     out.forEach((id,i)=>{ if(keep.has(id)) return; const p=i?geoOf(out[i-1]):start, c=geoOf(id), n=i+1<out.length?geoOf(out[i+1]):null; if(!c || (!p&&!n)) return;
-      const extra=((p?geoDist(p,c):0)+(n?geoDist(c,n):0)-(p&&n?geoDist(p,n):0))*ROAD; if(extra>wm){ wm=extra; worst=i; } });
+      const extra=((p?geoDist(p,c):0)+(n?geoDist(c,n):0)-(p&&n?geoDist(p,n):0))*ROAD; if(extra>wm && !(extra>maxMi && big(id))){ wm=extra; worst=i; } });
     if(worst<0 || wm<=maxMi) break;
-    skipped.push({id:out[worst], mi:Math.round(wm*10)/10}); out.splice(worst,1);
+    const id=out[worst]; big(id);
+    skipped.push({id, mi:Math.round(wm*10)/10, dev:pot[id]}); out.splice(worst,1);
   }
   return {ids:out, skipped};
 }
@@ -7040,7 +7083,7 @@ function routeDrop(id, done=true){
   r.ids.splice(i,1); if(done) r.done=[...(r.done||[]).filter(x=>x!==id), id]; saveRoute();
   if(!r.ids.length){ const n=(r.done||[]).length; UI.mapRoute=null; saveRoute(); toast(n>1?`Route complete · all ${n} stops worked`:"Route complete."); }
 }
-function saveRoute(){ S.meta.route = UI.mapRoute ? {date:todayStr(), ids:UI.mapRoute.ids.slice(), ...(UI.mapRoute.added?.length?{added:UI.mapRoute.added.filter(id=>S.accounts[id])}:{}), ...(UI.mapRoute.done?.length?{done:UI.mapRoute.done.filter(id=>S.accounts[id])}:{})} : null; Store.saveMeta().catch(()=>{}); }
+function saveRoute(){ S.meta.route = UI.mapRoute ? {date:todayStr(), ids:UI.mapRoute.ids.slice(), ...(UI.mapRoute.added?.length?{added:UI.mapRoute.added.filter(id=>S.accounts[id])}:{}), ...(UI.mapRoute.done?.length?{done:UI.mapRoute.done.filter(id=>S.accounts[id])}:{}), ...(Object.keys(UI.mapRoute.skipWhy||{}).length?{skipped:(UI.mapRoute.skipped||[]).slice(), skipMi:UI.mapRoute.skipMi||0, skipWhy:UI.mapRoute.skipWhy}:{})} : null; Store.saveMeta().catch(()=>{}); }
 // Route: hit exactly these stops. Beacons: each stop is a beacon; work the strip around it, then go on to the next.
 function routeMode(){ return S.meta.routeMode==="exact" ? "exact" : "beacon"; } // beacons by default: it's how a list gets worked
 async function setRouteMode(m){ S.meta.routeMode=m==="beacon"?"beacon":"exact"; try{ await Store.saveMeta(); }catch(e){} }
@@ -7122,12 +7165,21 @@ function routeTag(id){
   if(r && r.status!=="done" && r.date && r.date<=t) return r.date<t?"Go-back overdue":isClockTime(r.time)?"Go-back "+displayClock(r.time):"Go-back today";
   return "";
 }
+// Left off, and why: the distance skips (with Add back) and what they might have held, then the closed ones.
+function routeSkipHtml(r){
+  const why=Object.entries(r?.skipWhy||{}).filter(([id])=>S.accounts[id]); if(!why.length && !r?.skipped?.length) return "";
+  const far=r.skipped?.length||0, pot=skippedPotential(r), closed=why.filter(([,w])=>w.why==="closed").length;
+  const head=[far?`${far} for the drive${r.skipMi?` (+${r.skipMi} mi)`:""}`:"", closed?`${closed} closed when you'd get there`:""].filter(Boolean).join(", ");
+  const potTxt=far?(pot.high?`Skipped for the drive: up to ${pot.high} thermostat${pot.high===1?"":"s"}${pot.unknown?`, plus ${pot.unknown} stop${pot.unknown===1?"":"s"} not known`:""}. `:`Skipped for the drive: thermostats not known. `):"";
+  return `<div class="re-skip"><span>Left off ${head}</span>${far?`<button class="btn" data-act="routeaddback">Add back</button>`:""}</div>
+    ${why.length?`<details class="re-why"><summary>Why each was left off</summary><ul>${why.map(([id,w])=>`<li><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id].name||""))}</b><small>${esc(skipReason(w))}</small></button></li>`).join("")}</ul><p class="small muted">${potTxt}Stops that may hold ${BIG_STOP} or more thermostats stay on however far. Closed doors don't count.</p></details>`:""}`;
+}
 function openRouteEdit(){
   const body=()=>{ const ids=UI.mapRoute?.ids||[], m=routeMode();
     return `<div class="stack">
     <div class="seg route-mode" role="group" aria-label="How to work it"><button class="${m==="exact"?"on":""}" data-act="routemode" data-v="exact" aria-pressed="${m==="exact"}"><b>Route</b><span>Hit exactly these stops</span></button><button class="${m==="beacon"?"on":""}" data-act="routemode" data-v="beacon" aria-pressed="${m==="beacon"}"><b>Beacons</b><span>Work the strip around each, then the next</span></button></div>
     ${ids.length?`<p class="small muted" style="margin:0">${UI.mapRoute?.installDay?`Installs ${esc(fmtDate(UI.mapRoute.installDay))}, window by window · `:""}${esc(fuelText(routeMiles(_gpsLast||null, ids)))}</p>`:""}
-    ${(r=>r?.skipped?.length?`<div class="re-skip"><span>Left off ${r.skipped.length} stop${r.skipped.length===1?"":"s"} not worth the drive${r.skipMi?` (+${r.skipMi} mi)`:""}</span><button class="btn" data-act="routeaddback">Add back</button></div>`:"")(UI.mapRoute)}
+    ${routeSkipHtml(UI.mapRoute)}
     ${(n=>n?`<button class="btn" data-act="routeunadd">Also take the ${n} business${n===1?"":"es"} this route added off your list</button>`:"")(routeUntouchedAdds().length)}
     ${ids.length?`<ol class="re-list">${ids.map((id,i)=>`<li><span class="re-n">${i+1}</span><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id]?.name||""))}</b><small>${esc([routeTag(id),S.accounts[id]?.addr,S.accounts[id]?.city].filter(Boolean).join(" · "))}</small></button>${i?`<button class="re-b" data-act="routeup" data-id="${esc(id)}" aria-label="Move up">↑</button>`:"<span></span>"}<button class="re-b" data-act="routeoff" data-id="${esc(id)}" aria-label="Remove ${esc(nice(S.accounts[id]?.name||""))} from the route">✕</button></li>`).join("")}</ol>`:`<p class="muted">No stops on today's route.</p>`}
     </div>`; };
@@ -7136,7 +7188,7 @@ function openRouteEdit(){
 function loadRoute(){
   const r=S.meta.route, today=todayStr(), planned=(S.meta.planned||{})[today]||[];
   const ids=[...new Set([...(r && r.date===today ? r.ids : []), ...planned])];
-  UI.mapRoute = ids.length ? {ids:ids.filter(id=>S.accounts[id] && !visitedToday(id)), ...(r?.date===today && r.added?{added:r.added}:{}), ...(r?.date===today && r.done?.length?{done:r.done.filter(id=>S.accounts[id])}:{})} : null;
+  UI.mapRoute = ids.length ? {ids:ids.filter(id=>S.accounts[id] && !visitedToday(id)), ...(r?.date===today && r.added?{added:r.added}:{}), ...(r?.date===today && r.done?.length?{done:r.done.filter(id=>S.accounts[id])}:{}), ...(r?.date===today && r.skipWhy?{skipped:(r.skipped||[]).filter(id=>S.accounts[id]), skipMi:r.skipMi||0, skipWhy:Object.fromEntries(Object.entries(r.skipWhy).filter(([id])=>S.accounts[id]))}:{})} : null;
   if(planned.length || Object.keys(S.meta.planned||{}).some(d=>d<today)){ // a planned day has arrived: it becomes today's route
     S.meta.planned=Object.fromEntries(Object.entries(S.meta.planned||{}).filter(([d])=>d>today));
     if(UI.mapRoute?.ids.length) saveRoute(); else Store.saveMeta().catch(()=>{});
@@ -7154,22 +7206,50 @@ function planMapRoute(quiet){
   const timed=commit.some(c=>c.open!=null || c.close!=null);
   const order=timed ? planTimedRoute(_gpsLast||null, stops.map(c=>({...c})), now.getHours()*60+now.getMinutes(), {mph:DAY.driveMph, dwell:DAY.door}) : planRoute(_gpsLast, stops.map(c=>({...c})));
   const pruned=pruneDetours(_gpsLast||null, order, keep);
-  const pace=doorPace(), day=fitDay(_gpsLast||null, pruned.ids.map(id=>byId[id]), keep, {minutes:dayMinutesLeft(now), door:pace.door}), ids=day.ids;
-  UI.mapRoute={ids, of:cands.length+commit.length, minutes:day.minutes, grow:_geoQueue.length>0, miles:routeMiles(_gpsLast||null, ids),
-    skipped:pruned.skipped.map(x=>x.id), skipMi:Math.round(pruned.skipped.reduce((t,x)=>t+x.mi,0)), commits:commit.filter(c=>ids.includes(c.id)).length}; saveRoute();
+  const pace=doorPace(), day=fitDay(_gpsLast||null, pruned.ids.map(id=>byId[id]), keep, {minutes:dayMinutesLeft(now), door:pace.door, startMin:routeStartMin(now), date:today}), ids=day.ids;
+  UI.mapRoute={ids, of:cands.length+commit.length, minutes:day.minutes, grow:_geoQueue.length>0, miles:routeMiles(_gpsLast||null, ids), commits:commit.filter(c=>ids.includes(c.id)).length, ...routeSkips(pruned.skipped, day.closed)}; saveRoute();
   mapRefresh();
   if(quiet){ toast(`Route updated · ${ids.length} stop${ids.length===1?"":"s"}`); return; }
-  const c=UI.mapRoute.commits, extra=[c?`${c} go-back${c===1?"":"s"} or install${c===1?"":"s"} kept`:"", pruned.skipped.length?`left off ${pruned.skipped.length} not worth the drive`:""].filter(Boolean).join(" · ");
+  const c=UI.mapRoute.commits, nc=day.closed.length, extra=[c?`${c} go-back${c===1?"":"s"} or install${c===1?"":"s"} kept`:"", pruned.skipped.length?`left off ${pruned.skipped.length} not worth the drive`:"", nc?`${nc} closed by the time you'd get there`:""].filter(Boolean).join(" · ");
   const inst=installRouteMode()==="ask" && UI.addInstalls!==today ? installsOn(today).filter(id=>!ids.includes(id)) : [];
   if(_geoQueue.length) toast(`${_geoQueue.length} more stop${_geoQueue.length===1?" is":"s are"} still being placed. The route updates when they're on the map.`);
   else if(inst.length && !isOff()) toast(`Route of ${ids.length} · ${fuelText(UI.mapRoute.miles)}. You have ${inst.length} install${inst.length===1?"":"s"} today.`, {label:"Add to route", fn:()=>{ UI.addInstalls=today; planMapRoute(); }});
   else toast(`Route of ${ids.length} · about ${fmtDur(day.minutes)} · ${pace.door} min a door${pace.learned?" (your pace)":""} · ${fuelText(UI.mapRoute.miles)}${extra?" · "+extra:""}`);
   if(ids.length) _fmMap.fitBounds(L.latLngBounds(ids.map(geoOf).concat(_gpsLast?[_gpsLast]:[])), {paddingTopLeft:[24,130], paddingBottomRight:[76,190], maxZoom:16});
 }
+// The clock a route starts from: now, during the day; 9 AM when planning before the day starts. After the day ends
+// there's no arrival time to check today's hours against.
+function routeStartMin(now=new Date()){
+  const [h,m]=String(S.meta.dayEnd||"17:00").split(":").map(Number), mins=now.getHours()*60+now.getMinutes();
+  return mins<9*60 ? 9*60 : mins>=h*60+(m||0) ? null : mins;
+}
+// Why each stop was left off, kept with the route. Far: the miles it adds and what it might hold. Closed: when you'd
+// have got there. Closed stops never count toward what's left on the table: a closed door isn't potential.
+function routeSkips(far, closed=[]){
+  const skipWhy={};
+  far.forEach(x=>{ skipWhy[x.id]={why:"far", mi:x.mi, dev:x.dev||null}; });
+  closed.forEach(x=>{ skipWhy[x.id]={why:"closed", arrive:x.arrive, ...(x.shut?{shut:true}:{}), ...(x.close!=null?{close:x.close}:{}), ...(x.open!=null?{open:x.open}:{})}; });
+  return {skipped:far.map(x=>x.id), skipMi:Math.round(far.reduce((t,x)=>t+x.mi,0)), skipWhy};
+}
+const minClock=m=>displayClock(pad(Math.floor(m/60)%24)+":"+pad(Math.round(m)%60));
+function skipReason(w){
+  if(!w) return "";
+  if(w.why==="far") return `Adds ${w.mi} mi · ${potentialText(w.dev)}`;
+  if(w.shut) return "Closed today";
+  if(w.close!=null) return `Closes ${minClock(w.close)} · you'd get there about ${minClock(w.arrive)}`;
+  if(w.open!=null) return `Opens ${minClock(w.open)} · you'd get there about ${minClock(w.arrive)}`;
+  return "";
+}
+// What the skipped-for-distance stops might have held: counted low to high, and how many aren't known at all.
+function skippedPotential(r){
+  const far=Object.values(r?.skipWhy||{}).filter(w=>w.why==="far"), known=far.filter(w=>w.dev);
+  return {low:known.reduce((t,w)=>t+w.dev.low,0), high:known.reduce((t,w)=>t+w.dev.high,0), unknown:far.length-known.length};
+}
 function routeAddBack(){
   const r=UI.mapRoute; if(!r?.skipped?.length) return;
   const snap=routeSnapshot(), back=r.skipped.filter(id=>S.accounts[id] && geoOf(id) && !r.ids.includes(id));
   r.ids=planRoute(_gpsLast||null, [...r.ids, ...back].map(id=>({id, ll:geoOf(id)}))); r.skipped=[]; r.skipMi=0; r.miles=routeMiles(_gpsLast||null, r.ids);
+  r.skipWhy=Object.fromEntries(Object.entries(r.skipWhy||{}).filter(([,w])=>w.why!=="far"));
   saveRoute(); mapRefresh(); UI.sheet?.refresh?.();
   toast(`${back.length} added back · ${fuelText(r.miles)}`, {label:"Undo", fn:()=>restoreRoute(snap)});
 }
