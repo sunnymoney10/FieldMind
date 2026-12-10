@@ -68,6 +68,18 @@ One bold line, one point: the brain mark's idea at button size. 24 grid, 2.2 rou
 - Primary actions sit at the bottom (footer buttons, the center Research button), within thumb reach.
 - Brief order: name, address, one tag → Find out first → Overview / Business / Energy / Notes → footer Research · Sources · **Log visit**.
 
+## Button hierarchy
+
+Every card, sheet foot and knock-card step has one obvious next action. `tests/button-hierarchy.browser.test.cjs` holds the line.
+
+- **Primary**: ink fill (`.btn.primary`, `.kc-save`). One per card, sheet foot or step, and it's the thing the rep does next (Done on a follow-up, Save, Add a drive).
+- **Secondary**: soft fill (`.btn`). The other real choice (Change, Reschedule, Back).
+- **Link**: ink text, underlined (`.linkbtn`, `.wd-link`, `.wd-off`, `.kc-link`). Sometimes-actions: Add to calendar, Print label, Something happened?. Never grey: grey text reads as a caption.
+- **Destructive**: red text, last in its group (`.linkbtn.danger`, `.kc-danger`): Delete, Remove this number, Cancel follow-up.
+- **Opens something**: a row that opens an editor or sheet ends in a chevron.
+- **Status**: `span.chip` is a flat, squarer label with no pointer. Only chips you can tap are round with an edge.
+- **Back**: the sheet's top-left button is a chevron when it returns to the sheet you came from (labelled "Back to Settings" for screen readers) and an X when it closes.
+
 ## Don'ts
 
 - No second pink element on a screen.
