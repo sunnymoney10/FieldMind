@@ -1561,6 +1561,24 @@ html body .sg.stacked .sc:nth-child(3){display:none}
 html body .fn-s small{background:none!important;padding:0!important;color:var(--muted)!important;font:600 12px var(--body)!important}
 html body .trend-f .tn{display:flex;align-items:baseline;gap:6px}
 html body .syncrow .ii{color:var(--ink)}
+/* spacing pass: things center on what they belong to */
+/* page headers: trailing controls center on the title line, not on title + subtitle */
+html body .today-h{align-items:flex-start}
+html body .today-h > .round-pair{margin-top:-2px}  /* 48px controls: center on the 44px title line */
+html body .today-h > .you-month{margin-top:4px}    /* 36px picker: same center */
+html body .today-h > .round-btn{margin-top:-2px}
+/* card headers: a trailing link centers on the card title, not on title + subtitle */
+html body .wd-head{align-items:flex-start}
+html body .wd-head > .wd-link{margin-top:-10px}
+/* section labels sit closer to the group they name than to the one above */
+html body .sg-h{padding:12px 4px 4px}
+/* knock card: the status pill goes under the address, so the name gets the full width */
+html body .kc-pills{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+html body .kc-pills .kc-pill{margin-top:0}
+/* one page gutter: sheets use the same 18px as the tabs on a phone */
+@media (max-width:600px){ html body .sheet .body{padding-left:18px;padding-right:18px} }
+/* the record's "How did it go?" starts a new section: room above, close to its tiles */
+html body .ql-q{margin:24px 0 10px!important}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -9208,7 +9226,7 @@ function kcStart(id, v){
   kcRender();
 }
 function kcHead(icon, color, title, sub, pill){
-  return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}</div>${pill||""}<button class="kc-x" data-kc="close" aria-label="Close">${kcSvg(FMI.close,20)}</button></div>`;
+  return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}${pill?`<div class="kc-pills">${pill}</div>`:""}</div><button class="kc-x" data-kc="close" aria-label="Close">${kcSvg(FMI.close,20)}</button></div>`;
 }
 function kcHoursHtml(label, cls){ return `<div class="kc-hours ${cls||""}">${esc(label)}</div>`; }
 function kcActs(ll, phone, extra=""){
