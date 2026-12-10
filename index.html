@@ -6637,10 +6637,12 @@ function doorPace(now=new Date()){
   const q=quick.length>=5?med(quick):DAY.door, e=enroll.length>=3?med(enroll):35, rate=doors>=10?optins/doors:0.2;
   return {quick:Math.round(q), enroll:Math.round(e), rate, door:Math.round(rate*e+(1-rate)*q), learned:quick.length>=5};
 }
-// Minutes of knocking left: until the end of the day (5 PM unless set) while the day is on; before 9 or after the
+// Minutes of knocking left: until the end of the day (7 PM unless set) while the day is on; before 9 or after the
 // day is over you're planning a whole day ahead. An hour is the least a route plans for.
+// When field work ends: the rep's own dayEnd if set, else the 7 PM cutoff goals plan to (FIELD_CUTOFF_MIN).
+function dayEndMin(){ const v=String(S.meta.dayEnd||""); return isClockTime(v) ? Number(v.slice(0,2))*60+Number(v.slice(3)) : FIELD_CUTOFF_MIN; }
 function dayMinutesLeft(now=new Date()){
-  const [h,m]=String(S.meta.dayEnd||"17:00").split(":").map(Number), end=new Date(now); end.setHours(h,m||0,0,0);
+  const e=dayEndMin(), end=new Date(now); end.setHours(Math.floor(e/60),e%60,0,0);
   if(now.getHours()<9 || now>=end) return DAY.minutes;
   return Math.min(DAY.minutes, Math.max(60, Math.round((end-now)/6e4)));
 }
@@ -7413,8 +7415,8 @@ function planMapRoute(quiet){
 // The clock a route starts from: now, during the day; 9 AM when planning before the day starts. After the day ends
 // there's no arrival time to check today's hours against.
 function routeStartMin(now=new Date()){
-  const [h,m]=String(S.meta.dayEnd||"17:00").split(":").map(Number), mins=now.getHours()*60+now.getMinutes();
-  return mins<9*60 ? 9*60 : mins>=h*60+(m||0) ? null : mins;
+  const mins=now.getHours()*60+now.getMinutes();
+  return mins<9*60 ? 9*60 : mins>=dayEndMin() ? null : mins;
 }
 // Why each stop was left off, kept with the route. Far: the miles it adds and what it might hold. Closed: when you'd
 // have got there. Closed stops never count toward what's left on the table: a closed door isn't potential.
