@@ -29,6 +29,14 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 - Keep synthetic and real data paths clearly separated in code and in tests.
 - Security and policy tests (`tests/security.test.cjs`, `tests/policy-b2a.test.cjs`) must always pass.
 
+## Working alongside other agents
+
+Several agents (Claude and ChatGPT) push to this repository at the same time.
+
+- **Start from the latest `main` and check the open pull requests first.** If another agent's PR already covers the work, build on it or say so; don't open a second PR for the same change.
+- **Review all the work, not just your own.** When asked to check or audit, cover what every agent has pushed: `main`, open PRs and their CI.
+- **Offer a quick archive when a session is done.** Once its work is merged or handed off, offer the user the option to archive the session.
+
 ## Design floor, ceiling and borrowing
 
 - **The December 2026 redesign is the floor.** No screen, feature or later project ships below it: layered surfaces, ink/citron/pink signal system, Urbanist and FieldMind Dots, the floating dock, checked in light and dark at 390 and 820 px. Each change should raise the ceiling, not just hold the floor.
