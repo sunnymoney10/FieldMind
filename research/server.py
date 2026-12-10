@@ -3,7 +3,6 @@ import json,os,re,secrets,signal,subprocess,sys,threading,time,uuid
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from http.cookies import SimpleCookie
-from adapter import project  # earlier lead-only projection, kept for its tests
 import engine_adapter
 ROOT=Path(__file__).resolve().parent;APP=ROOT.parent
 JOBS={};LOCK=threading.Lock();SESSION=secrets.token_urlsafe(32)

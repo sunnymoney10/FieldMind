@@ -5,44 +5,38 @@ description: "Research commercial businesses for FieldMind and produce the resea
 
 # FieldMind research
 
-FieldMind helps one commercial demand-response field rep (Duke EnergyWise Business, via Itron, Raleigh/Wake County area) walk into a business already understanding it. Your job is to research each account and return a file the FieldMind app imports. The rep should be able to read each brief in seconds.
+FieldMind helps one commercial demand-response field rep (Duke EnergyWise Business, via Itron, in North Carolina) walk into a business already understanding it. Your job is to research each account and return a file the FieldMind app imports. The rep should be able to read each brief in seconds.
 
 The test for every line you write: **would this change what the rep does at this business today?** If not, leave it out.
 
 ## Run my FieldMind research (from the phone)
 
-When the rep says "Run my FieldMind research" (or similar) without pasting a list, the stops are waiting in the FieldMind app itself. Results go straight back into the app; there is no file to send.
-
-- App: the FieldMind artifact, slug `62969098-68d7-4ffe-b3d6-4ddfa167b0a8` (https://claude.ai/artifact/DB6cwMiRpU7MqXVZaMWUwy). Use the artifact database tools available in the session (the Artifact tool's read_db/write_db actions, or db_get / db_list / db_write with that slug).
-- Read `research/queue`. Its `items` are `{ref, name, addr, city, zip}`, nothing else. If it is missing or empty, tell the rep nothing is queued and to tap the center button, then "Research the next stops".
-- List the `research` collection. Skip any `ref` that already has a `research/result_<ref>` document: it is waiting for the rep to review.
-- Research up to 10 queued stops per run, following everything below.
-- For each stop, write one document with `db_write` op `set` at path `research/result_<ref>` (new document, no ifVersion), data `{"ref": "<ref>", "at": "<ISO timestamp>", "research": <a research file in the Output format below containing only that one account>}`. Copy the ref exactly. Write one at a time.
-- Never write any other path. Never read or write anything under `data/users/`. Never change `research/queue`: the app clears it when the rep adds the results.
-- Finish with one line: how many briefs are waiting, and that the rep should open FieldMind and tap "Review".
+When the rep says "Run my FieldMind research" (or similar) without pasting a list, ask them to open FieldMind, tap **Copy research request** (Today or Stops), and paste it here.
 
 ## Input
 
-A list of accounts, usually pasted from the app's "Copy request" button, one per line:
+A research request copied from FieldMind. It starts with a short guide and the exact output format (with an example), then lists the businesses, one per line:
 `- Business name | address, city, zip | ref r1d77s0 | business type`
-The `ref` is a code FieldMind makes so results match back to the right account. It carries no account information.
-It may also be a CSV of an approved list. If there are more than about 15 accounts, do them in batches of 10–15 and deliver a file per batch, so the rep gets usable briefs early.
+The `ref` is a code FieldMind makes so results match back to the right business. It carries no account information.
+Follow the request's guide and output format; this skill adds detail to it. If the rep pastes a raw list or spreadsheet instead, ask them to import it into FieldMind and copy a request from there: the app removes utility identifiers and adds the refs. If there are more than about 15 businesses, do them in batches of 10–15 and deliver a file per batch, so the rep gets usable briefs early.
 
 ## What to find, per account
 
 Work through the five dimensions. Budget about 4–8 searches or page reads per account. Stop early when sources run dry, and record what you checked.
 
+**Shared buildings: look up once.** Before searching, group the accounts by street address and by shopping center or plaza. For each group, look up the building-level facts once (parcel and building size, owner and landlord or property manager, leasing listings, mechanical permits, multi-tenant layout) and reuse them in every tenant's brief, citing the same sources. Spend the per-account budget only on what differs per tenant: whether it's operating, hours, who runs it, and its own participation and energy history. Never copy one tenant's business facts to another (see the shared-premise trap below).
+
 1. **Business**: is it operating at this address now? Hours. Ownership changes, relocations, closures, expansions, new tenant (critical for MIMO). Chain, franchise, or independent?
 2. **People**: who operates it and who can authorize enrollment. Owner-operator vs. manager vs. corporate vs. landlord. When the decision-maker is likely on site. Professional roles and documented decisions only.
-3. **Infrastructure**: building size (Wake County parcel / real estate records), mechanical or HVAC permits (City of Raleigh / county permit portals), rooftop units, building automation, multi-tenant layout. Use these to estimate thermostat count.
+3. **Infrastructure**: building size (county parcel and real estate records), mechanical or HVAC permits (city and county permit portals), rooftop units, building automation, multi-tenant layout. Use these to estimate thermostat count.
 4. **Participation**: what they have actually done, such as voluntary programs, efficiency upgrades, grants, chamber or community involvement, awards. Documented actions, not stated values.
 5. **Energy experience**: is energy already on their radar? Reviews about heat or AC, owner replies, outages, energy-saving posts, equipment failures, backup power.
 
 Free sources to prefer: the business's own site, Google Business Profile, booking platforms (Booksy, Fresha), carrier and franchise store locators, NC Secretary of State business registry, commercial real estate listings and leasing flyers (LoopNet, CommercialCafe, Cityfeet, landlord sites; these often name the tenant in each suite with its square footage), restaurant listings, local news.
 
 Source limits learned so far:
-- Raleigh's open permit data excludes mechanical and electrical trade permits, and the permit portal and Wake County real estate pages can't be queried directly from a research session. Mark `hvac` and `electrical` as `not_checked` with that reason unless a search result itself shows a dated permit.
-- Suite numbers and street numbers often differ between Brian's list and public listings (e.g. 3907 vs 3901 in the same center). Flag the mismatch; don't silently pick one.
+- Example from Raleigh and Wake County: the city's open permit data excludes mechanical and electrical trade permits, and the permit portal and Wake County real estate pages can't be queried directly from a research session. Mark `hvac` and `electrical` as `not_checked` with that reason unless a search result itself shows a dated permit.
+- Suite numbers and street numbers often differ between the rep's list and public listings (e.g. 3907 vs 3901 in the same center). Flag the mismatch; don't silently pick one.
 - An account in a landlord or property-management entity's name usually means a vacant or between-tenants suite. Look for a lease listing for that suite and say so.
 - When two names share one premise on the list, check which one is operating now and record the other in `occupancy`.
 
@@ -77,70 +71,20 @@ These come from real accounts on the first list. Before writing the file, check 
 
 ## Writing the brief
 
-- `story.summary`: 2–3 sentences connecting the findings into what is going on with this business. Specific to this business, never generic ("restaurants use a lot of energy").
-- `story.canInfer` and `story.cannotConclude`: short bullets. `cannotConclude` keeps the rep honest, e.g. that equipment is compatible, or that the owner wants to join.
+Field names follow the request's version 2 format.
+
+- `summary`: 2–3 sentences connecting the findings into what is going on with this business. Specific to this business, never generic ("restaurants use a lot of energy").
+- `can_infer` and `cannot_conclude`: short bullets. `cannot_conclude` keeps the rep honest, e.g. that equipment is compatible, or that the owner wants to join.
 - `salience`: `high` (clear documented energy experience), `some`, or `none_found`.
-- `decision.route`: one of `owner_operator`, `manager_needs_approval`, `corporate`, `landlord`, `unknown`, with `who`, `when`, and `basis` (the evidence).
-- `thermostats`: `low`/`high` range plus `basis` (square footage, rooftop units, layout, business type, MIMO device). Omit it if there's no basis.
+- `decision_route`: `route` (`owner_operator`, `manager_needs_approval`, `corporate`, `landlord`, `unknown`), `who`, `when`, `basis` (the evidence), always `status: "inferred"`.
+- `thermostat_estimate`: `low`/`high` plus `basis` (square footage, rooftop units, layout, business type), `status: "inferred"`. Omit it if there's no basis.
 - `watchouts`: what could block enrollment or make the visit go wrong (BAS, corporate IT Wi-Fi, landlord HVAC, multi-tenant suite confusion, sensitive comfort concerns, closure signs).
-- `askFirst`: the single most useful thing for the rep to find out at the door.
-- `profile`: the business dossier. Fill every field: `hours`, `owner`, `structure` (independent, franchise, dealer, corporate), `property` (center, landlord, suite size), `occupancy` (who's there now, changes), `hvac` (last documented HVAC work), `electrical` (last documented electrical work). Each field is `{status, value, source, link, date}` where status is `found`, `not_found`, `not_checked`, or `conflict`. The last documented permit is not necessarily the last actual work; say "documented" and never invent a date.
+- `find_out_first`: the single most useful thing for the rep to find out at the door.
+- `profile`: fill every field: `hours`, `owner`, `structure` (independent, franchise, dealer, corporate), `property` (center, landlord, suite size), `occupancy` (who's there now, changes), `hvac` and `electrical` (last documented work). Each is `{status, value, source, link, date}`, status `found`, `not_found`, `not_checked` or `conflict`. The last documented permit is not necessarily the last actual work; say "documented" and never invent a date.
+- `claims`: one per finding, observed or inferred, each with its source link (see the request's allowed values).
 
 ## Output
 
-For a pasted list: write one JSON file named `fieldmind-research-YYYY-MM-DD.json` (add `-b2`, `-b3` for later batches) and send it to the user with SendUserFile. Tell them to import it in FieldMind: center button, then "Import results". Validate that it parses before sending.
+Write one JSON file named `fieldmind-research-YYYY-MM-DD.json` (add `-b2`, `-b3` for later batches) in exactly the format the request shows (`"schema": "fieldmind.research", "version": 2`), and give it to the rep as a file. Check that it parses before sending. Copy each `ref`, name and address exactly into `match` so the app links the brief to the right business. The rep imports it in FieldMind: center button, then "Import results".
 
-For "Run my FieldMind research": write each account's research file into the app as described above instead of sending a file.
-
-```json
-{
-  "fieldmind_research": 1,
-  "generated": "2026-11-14T12:00:00Z",
-  "accounts": [
-    {
-      "match": {"ref": "r1d77s0", "name": "Business name", "addr": "412 Main St, Ste 3", "city": "Raleigh", "zip": "27606", "list": "mimo"},
-      "researchedAt": "2026-11-14T12:00:00Z",
-      "story": {
-        "summary": "2–3 sentence connected story.",
-        "canInfer": ["..."],
-        "cannotConclude": ["..."]
-      },
-      "salience": "high | some | none_found",
-      "decision": {"route": "owner_operator", "who": "Owner, per website", "when": "Mornings", "basis": "Why we think so"},
-      "thermostats": {"low": 2, "high": 3, "basis": "Why"},
-      "watchouts": ["..."],
-      "askFirst": "One question.",
-      "profile": {
-        "hours": {"status": "found", "value": "Mon–Sat 9am–7pm", "source": "Google Business Profile", "link": "https://...", "date": "YYYY-MM-DD"},
-        "owner": {"status": "not_found", "value": ""},
-        "structure": {"status": "found", "value": "Independent", "source": "..."},
-        "property": {"status": "found", "value": "Ste 163, 1,200 sq ft, Tarrymore Square", "source": "Leasing flyer", "link": "https://..."},
-        "occupancy": {"status": "conflict", "value": "Flyer says X, newer listing says Y"},
-        "hvac": {"status": "not_checked", "value": "Trade permits not in open data"},
-        "electrical": {"status": "not_checked", "value": "Trade permits not in open data"}
-      },
-      "coverage": [
-        {"dim": "infrastructure", "checked": "City of Raleigh permit search", "result": "found | not_found | not_checked"}
-      ],
-      "evidence": [
-        {
-          "dim": "business | people | infrastructure | behavior | energy",
-          "claim": "What the source shows, stated plainly",
-          "detail": "Context, caveats, or inference",
-          "source": "Public permit | Business listing | Business website | Customer review | Job posting | News / local media | GIS / property record | Other",
-          "date": "YYYY-MM-DD",
-          "link": "https://...",
-          "rel": "supports | contradicts | mixed | neutral | unknown",
-          "level": "business | premises | equipment",
-          "basis": "observed | inferred",
-          "time": "current | historical"
-        }
-      ]
-    }
-  ]
-}
-```
-
-Copy `ref`, name and address exactly from the input into `match` so the app links the brief to the right account. Without a `ref`, the app falls back to matching on name and address.
-
-Finish with one or two lines: how many accounts were briefed, and any that stood out (likely multi-thermostat sites, a decision-maker with known hours, or signs of closure that could save a trip).
+Finish with one or two lines: how many businesses were briefed, and any that stood out (likely multi-thermostat sites, a decision-maker with known hours, or signs of closure that could save a trip).

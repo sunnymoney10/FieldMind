@@ -525,3 +525,31 @@ test('the day learns your pace: slow enrollments shrink the route, a short after
   assert.equal(a.run(`dayMinutesLeft(new Date('2026-12-08T21:00:00'))`),420,'after hours: planning tomorrow, a full day');
   assert.equal(a.run(`dayMinutesLeft(new Date('2026-12-08T16:45:00'))`),60,'late in the day: at least an hour');
 });
+
+test('parcel requests share pending work, reuse results and discard mailing addresses',async()=>{
+  const a=app(); let calls=0;
+  a.set('fetch',async()=>{calls++; return {ok:true,json:async()=>({features:[{attributes:{parno:'synthetic',siteadd:'100 Example St',mailadd:'100 Example St',mcity:'Example'}}]})};});
+  const [first,second]=await a.run('Promise.all([parcelAt([35,-78]),parcelAt([35,-78])])');
+  assert.equal(calls,1);
+  assert.equal(first.parno,'synthetic');
+  assert.equal(second.parno,'synthetic');
+  assert.equal(first.mailadd,undefined);
+  assert.equal(first.mcity,undefined);
+  assert.match(first.occupancyHint,/likely owner-occupied/);
+  await a.run('parcelAt([35,-78])');
+  assert.equal(calls,1);
+  a.run('_parcelCache.get("35.000000,-78.000000").at=0');
+  await a.run('parcelAt([35,-78])');
+  assert.equal(calls,2);
+  await a.run('parcelAt([35.001,-78])');
+  assert.equal(calls,3,'different locations are not assumed to share a parcel');
+});
+
+test('parcel lookup errors remain retryable and are not cached as absence',async()=>{
+  const a=app(); let calls=0;
+  a.set('fetch',async()=>{calls++; return {ok:true,json:async()=>calls===1?{error:{message:'temporary'}}:{features:[]}};});
+  await assert.rejects(a.run('parcelAt([35,-78])'),/parcel query/);
+  assert.equal(await a.run('parcelAt([35,-78])'),null);
+  assert.equal(await a.run('parcelAt([35,-78])'),null);
+  assert.equal(calls,3);
+});
