@@ -65,7 +65,7 @@ test('every outside host the app knows about is disclosed in the privacy policy'
   const DISCLOSED={
     'tiles.openfreemap.org':'OpenFreeMap','openfreemap.org':null,'www.openmaptiles.org':null,
     'tile.openstreetmap.org':'OpenStreetMap','nominatim.openstreetmap.org':'OpenStreetMap','www.openstreetmap.org':null,
-    'overpass-api.de':'overpass-api.de','overpass.kumi.systems':'overpass.kumi.systems','overpass.private.coffee':'overpass.private.coffee',
+    'overpass-api.de':'overpass-api.de','routing.openstreetmap.de':'routing.openstreetmap.de','overpass.kumi.systems':'overpass.kumi.systems','overpass.private.coffee':'overpass.private.coffee',
     'basemap.nationalmap.gov':'USGS','www.usgs.gov':null,'services.nconemap.gov':'NC OneMap','www.nconemap.gov':null,
     'sampsonlandrecords.com':'property records','api.weather.gov':'National Weather Service','www.weather.gov':null,
     'outagemap.duke-energy.com':'Duke Energy outage map','services3.arcgis.com':'Duke Energy outage map',
