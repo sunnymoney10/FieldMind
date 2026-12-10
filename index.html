@@ -3192,7 +3192,7 @@ function nextUpToday(now=new Date()){
   const date=todayStr(now), day=WEEKDAYS[now.getDay()], hm=pad(now.getHours())+":"+pad(now.getMinutes());
   const eligible=id=>S.accounts[id] && !["suppressed","locked_out"].includes(readiness(id).k) && accountStatus(id).k!=="closed";
   const availability=new Map();
-  const avail=id=>{ if(!availability.has(id)) availability.set(id,avail(id)); return availability.get(id); };
+  const avail=id=>{ if(!availability.has(id)) availability.set(id,scheduledAvailability(id,day,hm)); return availability.get(id); };
   const reachable=r=>["call","text"].includes(r.method) || avail(r.id)!=="closed";
   const actionFor=r=>["call","text"].includes(r.method)?r.method:"visit";
   const due=returnsList().filter(r=>r.date<=date && eligible(r.id) && reachable(r));
