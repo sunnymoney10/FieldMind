@@ -78,7 +78,7 @@ test('the card shows the ZIP, and what is tappable looks it',async()=>{
     assert.match(await p.locator('.kc-s').first().textContent(),/^9 Fiction Ln, Raleigh 27603\b/,'street, city and five-digit ZIP');
     const pill=await p.locator('.kc-pill').evaluate(e=>{ const c=getComputedStyle(e); return {bg:c.backgroundColor, pad:c.paddingLeft, tag:e.tagName}; });
     assert.equal(pill.tag,'SPAN'); assert.equal(pill.bg,'rgba(0, 0, 0, 0)','status is plain text with a dot, not a chip'); assert.equal(pill.pad,'0px');
-    const link=await p.locator('.kc-link[data-kc="whoowns"]').evaluate(e=>getComputedStyle(e).textDecorationLine);
-    assert.equal(link,'underline','text you can tap is underlined');
+    const link=await p.locator('.kc-link[data-kc="whoowns"]').evaluate(e=>{ const c=getComputedStyle(e); return {bg:c.backgroundColor, line:c.textDecorationLine}; });
+    assert.notEqual(link.bg,'rgba(0, 0, 0, 0)','text you can tap has a surface'); assert.notEqual(link.line,'underline');
   } finally { await browser.close(); }
 });

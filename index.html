@@ -1510,13 +1510,14 @@ html body .sg-h{padding:12px 4px 4px}
 /* knock card: the status pill goes under the address, so the name gets the full width */
 html body .kc-pills{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
 html body .kc-pills .kc-pill{margin-top:0}
-/* Tappable or not, at a glance. Anything you can tap has a surface (filled or outlined) or is pink underlined text.
-   Anything you can't is bare text: a stop's status is a dot and a word, never a chip that looks pressable. */
+/* Tappable or not, at a glance (the app's touch system): anything you can tap has a surface; a small text action is a
+   quiet tonal pill, never pink or underlined text. Anything you can't is bare text: a stop's status is a dot and a word. */
 html body .kc-pill{background:none!important;padding:0!important;border:0!important;border-radius:0!important;display:inline-flex;align-items:center;gap:6px;color:var(--muted)!important;font:600 13px var(--body)!important;letter-spacing:0}
 html body .kc-pill::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--pc,var(--muted));box-shadow:0 0 0 1.5px var(--surface,#fff),0 0 0 2.5px var(--line-strong,rgba(0,0,0,.25))}
 html body .kc-pill.line::before{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
-html body .kc .kc-link,html body .kc .kc-addnum,html body .kc .kc-week summary,html body .kc .kc-onroute .kc-linkbtn{color:var(--accent-text)!important;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;font-weight:700}
-html body .kc .kc-link.kc-del{color:var(--bad,#B3261E)!important}
+html body .kc .kc-link,html body .kc .kc-addnum,html body .kc .kc-onroute .kc-linkbtn{display:flex;width:fit-content;margin:10px auto 0;min-height:40px;padding:0 14px;align-items:center;justify-content:center;border:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent)!important;color:var(--ink)!important;text-decoration:none!important;font-weight:600}
+html body .kc .kc-week summary{color:var(--ink)!important;font-weight:600}
+html body .kc .kc-link.kc-del{color:var(--bad,#B3261E)!important;background:color-mix(in srgb,var(--bad,#B3261E) 10%,transparent)!important}
 html body .kc .kc-week summary{gap:4px}
 html body .kc .kc-week .kc-chev{transition:transform .2s}html body .kc .kc-week[open] .kc-chev{transform:rotate(90deg)}
 html body .kc .kc-ct{position:relative}html body .kc .kc-ct .kc-ctb::after{content:"";position:absolute;inset:0}
