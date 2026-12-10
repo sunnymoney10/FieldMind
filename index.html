@@ -1558,6 +1558,43 @@ html body .fp .kc-power{margin:8px 0}
   html body .kc-power[data-tone="bad"]{background:rgba(229,72,77,.16)}
   html body .kc-power[data-tone="bad"] .kc-pw-t b{color:#FF8A8E}
 }
+/* A searching toast sits at the top; never also pinned to the bottom (that stretched it into a tall slab). */
+html body:has(#fm-map.finding) .toast{bottom:auto!important;top:calc(env(safe-area-inset-top) + 70px)!important}
+/* Workday meter: the day against its goal. One track, time grouped by kind, the running kind at the leading edge. */
+html body .wd-bar{display:none}
+.wdm{margin:12px 0 16px}
+.wdm-track{position:relative;display:flex;gap:3px;height:18px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.wdm-seg{position:relative;min-width:12px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--wk) 78%,#fff),var(--wk) 70%);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.wdm-seg.live{background-image:linear-gradient(180deg,color-mix(in srgb,var(--wk) 78%,#fff),var(--wk) 70%),linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:100% 100%,200% 100%;background-blend-mode:normal,soft-light}
+.wdm-seg.live::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%);background-size:220% 100%;animation:wdm-sheen 2.6s linear infinite}
+.wdm-seg.live::after{content:"";position:absolute;right:-1px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--wk),0 0 0 7px color-mix(in srgb,var(--wk) 30%,transparent);animation:wdm-beat 2s ease-out infinite}
+.wdm-goal{position:absolute;top:-4px;bottom:-4px;left:calc(3px + (100% - 6px) * var(--g));width:2px;margin-left:-1px;border-radius:2px;background:var(--ink);opacity:.55}
+.wdm-scale{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:13px;color:var(--muted,#6b6f72)}
+.wdm-scale span:first-child{color:var(--ink)}
+.wdm-scale .dn{font:600 17px/1 var(--dot);color:var(--ink)}
+.wdm-scale .du{font-style:normal;font-weight:600;margin-left:1px;color:var(--ink)}
+@keyframes wdm-sheen{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes wdm-beat{0%{box-shadow:0 0 0 3px var(--wk),0 0 0 3px color-mix(in srgb,var(--wk) 45%,transparent)}70%,100%{box-shadow:0 0 0 3px var(--wk),0 0 0 11px transparent}}
+@media (prefers-reduced-motion:reduce){.wdm-seg.live::before,.wdm-seg.live::after{animation:none}}
+@media (prefers-color-scheme: dark){.wdm-track{background:rgba(255,255,255,.08);box-shadow:none}.wdm-goal{background:#F1EBDF}}
+/* Live timer: digits in Dots, units small, so "0m" never reads as a broken glyph. */
+html body .wd-timer{font:600 15px/1 var(--body)!important;color:var(--ink);display:inline-flex;align-items:baseline;gap:1px}
+html body .wd-timer .dn{font:600 26px/1 var(--dot)}
+html body .wd-timer .du{font-style:normal;font-size:14px;font-weight:600;margin-right:4px;opacity:.75}
+/* Find a strip: a chip on the map, and a header on the strip it found. */
+html body .fm-chip.fm-strip{gap:6px;background:var(--ink)!important;color:var(--bg,#F1EBDF)!important;border-color:transparent!important}
+html body .fm-chip.fm-strip svg{color:var(--citron,#DCEF55)}
+.ff-strip{display:flex;align-items:center;gap:12px;margin:0 12px 10px;padding:12px 12px 12px 16px;border-radius:20px;background:color-mix(in srgb,var(--citron,#DCEF55) 26%,var(--surface-2,#fff))}
+.ffs-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ffs-t b{font:600 16px/1.2 var(--body);color:var(--ink)}
+.ffs-t b .num{font-family:var(--dot);font-size:20px}
+.ffs-t span{font-size:13px;color:var(--muted,#6b6f72)}
+.ffs-acts{display:flex;gap:6px;flex:none}
+.ffs-acts a,.ffs-acts button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;font:600 15px var(--body);text-decoration:none;cursor:pointer;background:var(--surface,#fff);color:var(--ink)}
+.ffs-acts a.pri{background:var(--ink);color:var(--bg,#F1EBDF)}
+.ffs-acts small{font-size:12px;opacity:.6}
+@media (prefers-color-scheme: dark){.ff-strip{background:rgba(220,239,85,.12)}.ffs-acts a.pri{background:#F1EBDF;color:#1C2022}.ffs-acts button{background:rgba(255,255,255,.08);color:#F1EBDF}}
+@media (prefers-color-scheme: dark){html body .fm-chip.fm-strip svg{color:#1C2022}}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -2735,6 +2772,8 @@ function parseCommand(q){
   { const dp=doorPhrase(raw, t); if(dp){ const id=hereStop();
       if(id){ const w=doorWhen(dp); return {label:`${nice(S.accounts[id].name)}: ${dp.result==="not_interested"?"Not interested":"DM unavailable"}${w?` · ${w}, no follow-up`:""}${dp.guess?.length?` · guessed: ${dp.guess.join(", ")}`:""}`, run:()=>logDoorPhrase(id, dp)}; }
       return {label:"Open the stop first, or get within 200 ft, then say it again", run:()=>toast("Tap the stop's pin, then say it again.")}; } }
+  if(/\b(strip( mall| center)?s?|plazas?|shopping (center|plaza)s?|clusters?|row of (shops|stores|businesses))\b/.test(t) && /\b(find|nearest|closest|near|show|where|take me|go|next)\b|^(strip|plaza|cluster)/.test(t))
+    return {label:"Find the nearest strip of local businesses open now", run:()=>findStripNear()};
   if(enrollPhrase(t)){ const id=hereStop(); if(id) return {label:`Enroll ${nice(S.accounts[id].name)}`, run:()=>kcStart(id,"optin")}; }
   if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the (road|rd))$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
   if(/^(i m |im |i am |getting |stopping for |stopped for |grabbing |filling up( on)? |pumping )?(a )?(gas|fuel|gas stop|fill ?up|filling up)( stop)?$/.test(t) || /^(back on the (road|rd)|done (getting|pumping) gas|leaving the (gas station|pump))$/.test(t)){
@@ -3294,12 +3333,49 @@ function whenToGoCard(id, extra=""){
   const w=whenToGo(id);
   return `<div class="fof when"><div class="k">When to go</div>${w.rows.map(x=>`<div class="wtg"><span>${esc(x.k)}</span><b class="${x.tone}">${esc(x.v)}</b></div>`).join("")}${extra}</div>`;
 }
+// ---- Typical hours by kind of business: most places post none, so "Open now" falls back to what that kind of
+// place usually keeps. Always said as "usually", never as the business's own hours. Days: 0 Sunday … 6 Saturday.
+const TYPICAL_HOURS={
+  food:[[0,1,2,3,4,5,6],"11:00","21:00"], fast:[[0,1,2,3,4,5,6],"07:00","22:00"], bar:[[0,1,2,3,4,5,6],"16:00","23:59"],
+  grocery:[[0,1,2,3,4,5,6],"07:00","22:00"], retail:[[1,2,3,4,5,6],"10:00","19:00"], office:[[1,2,3,4,5],"09:00","17:00"],
+  auto:[[1,2,3,4,5],"08:00","17:30"], beauty:[[2,3,4,5,6],"09:00","18:00"], health:[[1,2,3,4,5],"08:00","17:00"],
+  fitness:[[0,1,2,3,4,5,6],"06:00","21:00"], faith:[[2,3,4],"09:00","13:00"], lodging:[[0,1,2,3,4,5,6],"00:00","23:59"],
+  care:[[1,2,3,4,5],"07:00","18:00"], industrial:[[1,2,3,4,5],"07:00","16:00"], farm:[[1,2,3,4,5,6],"07:00","17:00"],
+  other:[[1,2,3,4,5],"09:00","17:00"]
+};
+const BIZ_TYPE_KIND={"Restaurant":"food","Grocery":"grocery","Convenience store or gas":"grocery","Retail store":"retail","Office":"office","Auto":"auto","Salon or barber":"beauty","Medical or dental":"health","Gym":"fitness","Church":"faith","Hotel":"lodging","Childcare":"care","Warehouse or manufacturing":"industrial","Farm":"farm"};
+const KIND_WORD={food:"restaurants",fast:"quick food places",bar:"bars",grocery:"stores like this",retail:"shops",office:"offices",auto:"auto shops",beauty:"salons",health:"clinics",fitness:"gyms",faith:"church offices",lodging:"hotels",care:"daycares",industrial:"plants and warehouses",farm:"farms",other:"businesses"};
+function kindOf(x){
+  const t=x?.tags||{};
+  if(t.amenity && /^(fast_food|cafe|ice_cream)$/.test(t.amenity)) return "fast";
+  if(t.amenity && /^(bar|pub|nightclub)$/.test(t.amenity)) return "bar";
+  if(t.amenity==="fuel" || (t.shop && /^(supermarket|convenience|grocery|greengrocer)$/.test(t.shop))) return "grocery";
+  if(t.amenity && /^(dentist|doctors|clinic|pharmacy|veterinary)$/.test(t.amenity) || t.healthcare) return "health";
+  if(t.amenity==="place_of_worship") return "faith";
+  if(t.man_made==="works" || t.industrial || t.landuse==="industrial") return "industrial";
+  if(x?.cat?.k) return x.cat.k==="care"?"care":x.cat.k;
+  if(x?.bizType && BIZ_TYPE_KIND[x.bizType]) return BIZ_TYPE_KIND[x.bizType];
+  const n=" "+String(x?.name||"").toLowerCase()+" ";
+  if(/church|ministr|baptist|methodist|tabernacle|temple|chapel|holiness|apostolic|worship/.test(n)) return "faith";
+  if(/daycare|day care|child ?care|preschool|learning center|academy/.test(n)) return "care";
+  if(/\b(gas|food mart|mart|grocery|supermarket|market)\b/.test(n)) return "grocery";
+  for(const c of BIZ_CATS.filter(c=>c.k!=="retail")) if(c.words.test(n)) return c.k==="care"?"care":c.k;
+  if(BIZ_CATS.find(c=>c.k==="retail").words.test(n)) return "retail";
+  return "other";
+}
+// "likely_open" | "likely_closed": what that kind of place usually does at this hour.
+function typicalStatusAt(kind, when=new Date()){
+  const h=TYPICAL_HOURS[kind]||TYPICAL_HOURS.other, clock=pad(when.getHours())+":"+pad(when.getMinutes());
+  return h[0].includes(when.getDay()) && clock>=h[1] && clock<h[2] ? "likely_open" : "likely_closed";
+}
+function typicalLine(x, when=new Date()){ const k=kindOf(x); return `${KIND_WORD[k]||"businesses"} like this are usually ${typicalStatusAt(k,when)==="likely_open"?"open":"closed"} now`; }
 function availabilityIds(ids,filter,now){
   if(!filter || filter==="all") return ids;
   const day=WEEKDAYS[now.getDay()],clock=pad(now.getHours())+":"+pad(now.getMinutes());
   return ids.filter(id=>{
     const status=scheduledAvailability(id,day,clock);
     if(filter==="unknown" && settledOf(id)) return false; // nothing to verify at a stop that's done
+    if(filter==="open" && status==="unknown" && !settledOf(id)) return typicalStatusAt(kindOf(S.accounts[id]),now)==="likely_open"; // no hours: what this kind of place usually keeps
     return status===filter || (filter==="open" && status==="soon");
   });
 }
@@ -3322,7 +3398,7 @@ function stopHours(id, date = todayStr(), now = new Date()){
   if(close === null) return {hasDay:true,label:`Closed ${date === todayStr(now) ? "today" : "that day"} · ${basis}`, rank:noContact ? 5 : 4, notice:comfortRisk};
   if(!isClockTime(close)){
     const label = publicHours?.status === "conflict" ? "Hours conflict · confirm before driving" :
-      publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : "Hours not known · confirm before driving";
+      publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : `No posted hours · ${typicalLine(S.accounts[id], now)}`;
     return {label, rank:noContact ? 5 : comfortRisk ? 3 : 2, notice:comfortRisk};
   }
   const overnight=isClockTime(open)&&close<open;
@@ -4724,7 +4800,7 @@ function knownPeople(id){
 async function primeParcelOwner(id){
   const ll=geoOf(id), k=llKey(ll); if(!ll || _parcelSeen.has(k) || (typeof navigator!=="undefined" && navigator.onLine===false)) return false;
   _parcelSeen.set(k,null);
-  try{ const p=await parcelAt(ll); _parcelSeen.set(k,p||null); return !!p; }catch(e){ _parcelSeen.delete(k); return false; }
+  try{ const p=await parcelAt(ll, S.accounts[id]?.addr||""); _parcelSeen.set(k,p||null); return !!p; }catch(e){ _parcelSeen.delete(k); return false; }
 }
 function peopleMatching(q, people){
   const t=norm(q); if(t.replace(/[^a-z]/g,"").length<3) return [];
@@ -5577,24 +5653,43 @@ if(typeof document!=="undefined") document.addEventListener?.("visibilitychange"
 function openPastEntry(today=todayStr()){ for(const date of Object.keys(S.meta.workdays||{}).sort().reverse()) if(date<today){ const e=dayEntries(date).find(x=>!x.end); if(e) return {date, e}; } return null; }
 async function saveWork(){ try{ await Store.saveMeta(); }catch(e){} }
 // ---- Miles by GPS while "Driving" is on: only the running total is kept, never the track. ----
+// The phone pauses FieldMind while Maps navigates, and may reload it. The last fix is kept on this phone only
+// (never synced, deleted when the drive ends), so the miles driven meanwhile count when FieldMind comes back:
+// straight line × road factor, as an estimate kept apart from measured miles.
 const _drive={watch:null, last:null, entryId:null, saveT:0};
+const DRIVE_LAST_KEY="fieldmind.driveLast";
+function keepDriveLast(){ try{ if(_drive.last && _drive.entryId) localStorage.setItem(DRIVE_LAST_KEY, JSON.stringify({id:_drive.entryId, ..._drive.last})); }catch(e){} }
+function restoreDriveLast(id){ try{ const v=JSON.parse(localStorage.getItem(DRIVE_LAST_KEY)||"null"); if(v && v.id===id && Array.isArray(v.pt)) return {pt:v.pt, t:v.t}; }catch(e){} return null; }
+function forgetDriveLast(){ try{ localStorage.removeItem(DRIVE_LAST_KEY); }catch(e){} }
+// One GPS step. Returns {measured, gap} miles to add. A gap is a jump after the phone paused FieldMind.
+function driveStep(last, pt, t){
+  if(!last) return null; const d=geoDist(last.pt,pt), hrs=(t-last.t)/3600000;
+  if(d<0.01) return {measured:0, gap:0, still:true};
+  if(hrs>0 && d/hrs>100) return {skip:true};                 // a jump faster than driving: GPS error
+  if(hrs*60>=2 && d>=0.3) return {measured:0, gap:Math.round(d*ROAD_FACTOR*100)/100, moved:true}; // paused in the background
+  return {measured:d, gap:0, moved:d/Math.max(hrs,1e-6)>5};
+}
 function driveMilesSupported(){ return typeof navigator!=="undefined" && !!navigator.geolocation && S.meta.gpsMiles!==false; }
 function startDriveMiles(entry){
   if(!driveMilesSupported() || _drive.watch!==null) return;
-  _drive.entryId=entry.id; _drive.last=null; if(typeof entry.gpsMiles!=="number") entry.gpsMiles=0;
+  _drive.entryId=entry.id; _drive.last=restoreDriveLast(entry.id); if(typeof entry.gpsMiles!=="number") entry.gpsMiles=0;
   try{ _drive.watch=navigator.geolocation.watchPosition(pos=>{
       const c=pos.coords; if(!c || c.accuracy>50) return;
       const pt=[c.latitude,c.longitude], t=pos.timestamp||Date.now(), e=dayEntries(todayStr()).find(x=>x.id===_drive.entryId);
       if(!e || e.end){ stopDriveMiles(); return; }
-      if(_drive.last){ const d=geoDist(_drive.last.pt,pt), hrs=(t-_drive.last.t)/3600000;
-        if(d<0.01) return;                      // standing still or GPS jitter
-        if(hrs>0 && d/hrs>100){ _drive.last={pt,t}; return; } // a jump, not driving
-        e.gpsMiles=Math.round((e.gpsMiles+d)*100)/100; if(d/Math.max(hrs,1e-6)>5) e.lastMove=new Date(t).toISOString(); const el=document.getElementById("wd-gps"); if(el) el.textContent=`${e.gpsMiles.toFixed(1)} mi by GPS`;
-        if(Date.now()-_drive.saveT>30000){ _drive.saveT=Date.now(); saveWork(); } }
-      _drive.last={pt,t};
+      const st=driveStep(_drive.last, pt, t);
+      if(st?.still) return;                                   // standing still or GPS jitter
+      if(st && !st.skip){
+        if(st.gap){ e.gpsGap=Math.round(((e.gpsGap||0)+st.gap)*100)/100; e.gpsMiles=Math.round((e.gpsMiles+st.gap)*100)/100; }
+        else e.gpsMiles=Math.round((e.gpsMiles+st.measured)*100)/100;
+        if(st.moved) e.lastMove=new Date(t).toISOString();
+        const el=document.getElementById("wd-gps"); if(el) el.textContent=gpsMilesText(e);
+        if(Date.now()-_drive.saveT>30000 || st.gap){ _drive.saveT=Date.now(); saveWork(); } }
+      _drive.last={pt,t}; keepDriveLast();
     }, err=>{ if(err?.code===1) stopDriveMiles(); /* a lost signal or timeout just waits for the next fix */ }, {enableHighAccuracy:true, maximumAge:5000, timeout:30000}); }catch(err){ _drive.watch=null; }
 }
-function stopDriveMiles(){ if(_drive.watch!==null){ try{ navigator.geolocation.clearWatch(_drive.watch); }catch(e){} } _drive.watch=null; _drive.last=null; _drive.entryId=null; }
+function gpsMilesText(e){ const m=e?.gpsMiles||0; return e?.gpsGap>=0.1?`about ${m.toFixed(1)} mi by GPS`:`${m.toFixed(1)} mi by GPS`; }
+function stopDriveMiles(keep=false){ if(_drive.watch!==null){ try{ navigator.geolocation.clearWatch(_drive.watch); }catch(e){} } _drive.watch=null; _drive.last=null; _drive.entryId=null; if(!keep) forgetDriveLast(); }
 // ---- Gas stops: a pause inside a drive that still counts as driving ----
 const openGasStop=e=>e?.kind==="drive" && !e.end ? (e.stops||[]).find(x=>!x.end)||null : null;
 function gasStopMinutes(e, now=new Date()){ return (e?.stops||[]).reduce((m,x)=>m+Math.max(0,((x.end?new Date(x.end):now)-new Date(x.start))/60000),0); }
@@ -5653,6 +5748,22 @@ function implausibleDrive(start, end, miles, pauseMin=0){
   const estMin=Math.max(10, Math.round(miles/28*60+5)); // about 28 mph average, plus parking
   return {mins, mph, arrive:new Date(new Date(start).getTime()+estMin*60000).toISOString()};
 }
+// "6h 13m" with the digits in FieldMind Dots and the units small in Urbanist (Dots has numerals only).
+function durHtml(min){ return esc(fmtDur(min)).replace(/(\d+)\s*([a-z]+)/g,'<b class="dn">$1</b><i class="du">$2</i>'); }
+// The day against its goal, one smooth track: time grouped by kind (never chopped by every switch), the running
+// kind breathing at the leading edge, a tick where the goal sits once the day runs past it.
+const WD_ORDER=["field","meeting","drive","admin","down"];
+function workdayMeter(t, cur, goalMin){
+  const work=t.work||0, goal=Math.max(0,goalMin||0), scale=Math.max(work, goal, 1);
+  const parts=WD_ORDER.filter(k=>t[k]>0).map(k=>({k, min:t[k]})).sort((a,b)=>(a.k===cur?.kind)-(b.k===cur?.kind)); // what's running now sits at the leading edge
+  const segs=parts.map(p=>`<span class="wdm-seg wk-${p.k}${cur?.kind===p.k?" live":""}" style="width:${(p.min/scale*100).toFixed(2)}%"></span>`).join("");
+  const pct=goal?Math.round(work/goal*100):null, left=goal-work;
+  const label=goal?(left>0?`${fmtDur(left)} to go`:left>-1?"Goal reached":`${fmtDur(-left)} over`):"";
+  const aria=`${fmtDur(work)} worked${goal?` of ${fmtDur(goal)}`:""}: `+parts.map(p=>`${fmtDur(p.min)} ${(WORK_KINDS[p.k]?.t||p.k).toLowerCase()}`).join(", ");
+  return `<div class="wdm${cur?" running":""}" role="img" aria-label="${esc(aria)}">
+    <div class="wdm-track">${segs}${goal&&work>goal?`<span class="wdm-goal" style="--g:${(goal/scale).toFixed(4)}"></span>`:""}</div>
+    ${goal?`<div class="wdm-scale"><span><b class="dn">${pct}</b><i class="du">%</i> of ${esc(fmtDur(goal))}</span><span>${esc(label)}</span></div>`:""}</div>`;
+}
 function workdayCard(now=new Date()){
   const date=todayStr(now), es=dayEntries(date), cur=runningEntry(date), t=dayTotals(date,now);
   if(cur?.kind==="drive" && _drive.watch===null && typeof window!=="undefined") setTimeout(()=>startDriveMiles(cur),0);
@@ -5660,9 +5771,8 @@ function workdayCard(now=new Date()){
   const btn=(k,label)=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${label}</span></button>`;
   const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)} · ${fmtDur(t.work)} worked` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
   let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div><button class="wd-link" data-act="wd-add">Add time</button></div>`;
-  if(es.length){ const span=es.reduce((m,e)=>m+entryMinutes(e,now),0)||1;
-    h+=`<div class="wd-bar" role="img" aria-label="Today's time by activity">${es.map(e=>`<span class="wk-${esc(e.kind)}" style="flex:${Math.max(entryMinutes(e,now),span/30,1).toFixed(1)}" title="${esc(WORK_KINDS[e.kind]?.t||e.kind)}"></span>`).join("")}</div>`; }
-  if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  if(es.length) h+=workdayMeter(t, cur, plannedDayMin(date));
+  if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
   if(cur?.kind==="drive"){ const g=openGasStop(cur);
     h+= g ? `<div class="wd-gas on" role="status"><span class="wd-gas-ic">${fmIcon("fuel",18)}</span><span class="wd-gas-t"><span class="wd-gas-l"><b>At the pump</b><span class="wd-ticks" data-since="${esc(g.start)}">${fmtDur((now-new Date(g.start))/60000)}</span></span><small>Counts as driving</small></span><button class="btn primary" data-act="wd-gas">Back on the road</button></div>`
           : `<div class="wd-gas"><button class="wd-gas-btn" data-act="wd-gas">${fmIcon("fuel",18)}<span>Gas stop</span></button>${cur.stops?.length?`<span class="muted small">${cur.stops.length} stop${cur.stops.length>1?"s":""} · ${esc(fmtDur(Math.round(gasStopMinutes(cur,now))))}</span>`:""}</div>`; }
@@ -7621,7 +7731,7 @@ function buildOverlays(){
   const ic = (p,sz=20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const qf=(attr,on,label,dot)=>`<button class="fm-chip${on?" on":""}" ${attr} aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
   const head=_overlay(`<div class="fm-top"><button class="fm-q" data-tool="search" aria-label="${SEARCH_PH}">${ic(FMI.search,18)}<span>${SEARCH_PH}</span></button><button class="fm-plus" data-tool="pin" aria-label="Add a business" aria-pressed="${!!UI.placingPin}">${ic(FMI.add,22)}</button></div>
-    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${UI.areaCode?qf('data-acx="1"',true,UI.areaCode+" ✕"):""}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}${qf('data-of="menu"',!!UI.outcomeF,UI.outcomeF?OUTCOME_FILTERS.find(k=>k[0]===UI.outcomeF)[1]:"Outcome")}</div>
+    <div class="fm-qf" role="group" aria-label="Quick filters">${qf('data-af="open"',open,"Open now","#30A46C")}<button class="fm-chip fm-strip" data-strip="1">${ic(FMI.b_retail,16)}Find a strip</button>${qf('data-sf="return"',sf==="return","Come back",PIN_STYLES.returning.fill)}${qf('data-sf="unvisited"',sf==="unvisited","New",PIN_STYLES.mimo.fill)}${UI.areaCode?qf('data-acx="1"',true,UI.areaCode+" ✕"):""}${qf('data-ka="menu"',!!UI.knockAge,UI.knockAge?KNOCK_AGES.find(k=>k[0]===UI.knockAge)[1]:"Last knock")}${qf('data-of="menu"',!!UI.outcomeF,UI.outcomeF?OUTCOME_FILTERS.find(k=>k[0]===UI.outcomeF)[1]:"Outcome")}</div>
     ${UI.outcomeMenu?(()=>{ const n={}; ids.forEach(id=>{ if(pinVisible(id,true)){ const o=lastOutcome(id); n[o]=(n[o]||0)+1; } });
       return `<div class="fm-qf fm-ka" role="group" aria-label="Outcome at the last knock">${OUTCOME_FILTERS.map(([k,t])=>qf(`data-of="${k}"`,(UI.outcomeF||"")===k,k?`${t} <b class="fm-n">${n[k]||0}</b>`:t)).join("")}</div>`; })():""}
     ${UI.knockMenu?`<div class="fm-qf fm-ka" role="group" aria-label="Last knock">${KNOCK_AGES.map(([k,t])=>qf(`data-ka="${k}"`,(UI.knockAge||"")===k,t)).join("")}</div>`:""}`, "fm-head");
@@ -7629,6 +7739,7 @@ function buildOverlays(){
   head.querySelector('[data-tool="pin"]').addEventListener("click",()=>{ UI.placingPin=!UI.placingPin; UI.drawing=null; UI.mapPanel=null; mapRefresh(); });
   head.querySelector('[data-af]').addEventListener("click",()=>{ UI.availabilityFilter=open?"all":"open"; haptic(6); render(); setTimeout(()=>drawBizPins(),0); });
   head.querySelector("[data-acx]")?.addEventListener("click",()=>setAreaCode(null));
+  head.querySelector("[data-strip]")?.addEventListener("click",()=>{ haptic(8); findStripNear(); });
   head.querySelectorAll("[data-ka]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.ka; if(k==="menu"){ UI.knockMenu=!UI.knockMenu; UI.outcomeMenu=false; } else { UI.knockAge=k; UI.knockMenu=false; } haptic(6); mapRefresh(); }));
   head.querySelectorAll("[data-of]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.of; if(k==="menu"){ UI.outcomeMenu=!UI.outcomeMenu; UI.knockMenu=false; } else { UI.outcomeF=k; UI.outcomeMenu=false; } haptic(6); mapRefresh(); }));
   head.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; haptic(6); mapRefresh(); }));
@@ -7706,7 +7817,7 @@ function buildOverlays(){
     return;
   }
   if(!UI.drawing && !UI.placingPin && Object.keys(S.accounts).length && (!ids.length || (mapFiltered() && !ids.some(id=>pinVisible(id))))){
-    const c=_overlay(`<div class="fm-card-t">${sf==="return"?"No stops to come back to":sf==="unvisited"?"You've visited every stop":UI.availabilityFilter==="open"?"None of your stops are open now":UI.outcomeF?`No stops with ${OUTCOME_FILTERS.find(k=>k[0]===UI.outcomeF)[1].toLowerCase()} as the last outcome${UI.knockAge==="today"?" today":""}`:"No stops match this filter"}</div>${UI.availabilityFilter==="open"?`<div class="fm-card-s">Or their hours aren't known yet. Businesses that are open still show.</div>`:""}<div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button><button data-e="list">List</button></div>`, "fm-card");
+    const c=_overlay(`<div class="fm-card-t">${sf==="return"?"No stops to come back to":sf==="unvisited"?"You've visited every stop":UI.availabilityFilter==="open"?"None of your stops are open now":UI.outcomeF?`No stops with ${OUTCOME_FILTERS.find(k=>k[0]===UI.outcomeF)[1].toLowerCase()} as the last outcome${UI.knockAge==="today"?" today":""}`:"No stops match this filter"}</div>${UI.availabilityFilter==="open"?`<div class="fm-card-s">None posts hours that say open, and none is the kind of place usually open now. Try Find a strip.</div>`:""}<div class="fm-card-b"><button class="pri" data-e="all">Show all stops</button><button data-e="list">List</button></div>`, "fm-card");
     c.querySelector('[data-e="list"]').addEventListener("click",()=>setTab("stops"));
     c.querySelector('[data-e="all"]').addEventListener("click",()=>{ clearMapFilters(); render(); });
     return;
@@ -8596,7 +8707,7 @@ function bizFiltered(){
   const B=UI.biz; if(!B?.items) return [];
   const now=new Date(), f=B.f;
   const timed=bizTimeFilterOn(f);
-  let list=B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && !bizCatHidden(f,i) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
+  let list=B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && !bizCatHidden(f,i) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||bizOpenish(i,now)) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
   const from=_gpsLast||B.from;
   list.forEach(i=>i.mi=from?geoDist(from,i.ll):0);
   return f.sort==="az" ? list.sort((a,b)=>a.name.localeCompare(b.name)) : list.sort((a,b)=>a.mi-b.mi);
@@ -8621,6 +8732,8 @@ function bizCatCycle(f,k,hold){
   const keep=new Set(S.meta.hideCats||[]); if(out.includes(k)) keep.add(k); else keep.delete(k);
   S.meta.hideCats=[...keep]; Store.saveMeta().catch(()=>{});
 }
+// Open now for a listing: its posted hours when it has them, else what that kind of place usually keeps.
+function bizOpenish(i, now=new Date()){ const st=hoursStatusAt(i.hours,now); return st==="open"||st==="soon"||(st==="unknown" && typicalStatusAt(kindOf(i),now)==="likely_open"); }
 function bizTimeFilterOn(f){ return f.day!=null || !!f.at || !!f.closeBy; }
 // How many more would show if places with no posted hours were included.
 function bizUnknownCount(){ const B=UI.biz, f=B?.f; if(!B?.items || !bizTimeFilterOn(f) || f.unknown) return 0;
@@ -8676,7 +8789,7 @@ function drawBizPins(){
   const fits=(pt,w)=>{ const r={x1:pt.x-13,x2:pt.x+30+w,y1:pt.y-13,y2:pt.y+13}; if(taken.some(o=>r.x1<o.x2&&r.x2>o.x1&&r.y1<o.y2&&r.y2>o.y1)) return false; taken.push(r); return true; };
   const openOnly=UI.availabilityFilter==="open", now=new Date();
   const list=_bizPinItems.filter(i=>view.contains(i.ll) && !(i.onList=nearestNamed(i))) // your own stop's pin is already there
-    .map(i=>{ i._st=openOnly?hoursStatusAt(i.hours,now):""; return i; }).filter(i=>i._st!=="closed") // Open now: closed ones go, unknown hours stay faded
+    .map(i=>{ i._st=openOnly?hoursStatusAt(i.hours,now):""; if(i._st==="unknown" && typicalStatusAt(kindOf(i),now)==="likely_closed") i._st="closed"; return i; }).filter(i=>i._st!=="closed") // Open now: closed ones go, and so do unposted ones that kind of place keeps closed now; the rest stay faded
     .sort((a,b)=>(isLocallyRun(b)-isLocallyRun(a))||(a.name.length-b.name.length));
   for(const i of list){
     const [color,glyph]=bizIconOf(i), faded=openOnly && i._st==="unknown"; let m;
@@ -8896,9 +9009,67 @@ async function addStopToDay(id, date=todayStr()){
 }
 function bizRowHtml(i, idx, now){
   const rush=likelyRush(i.tags, now);
-  const ol=openStatusLine(i.hours, now), hrs=`<span class="${{good:"g",warn:"w",bad:"r"}[ol.tone]||""}">${esc(ol.t==="Hours not listed"?"Hours unknown":ol.t)}</span>`;
+  const ol=openStatusLine(i.hours, now), hrs=`<span class="${{good:"g",warn:"w",bad:"r"}[ol.tone]||""}">${esc(ol.t==="Hours not listed"?"No posted hours · "+(typicalStatusAt(kindOf(i),now)==="likely_open"?"usually open now":"usually closed now"):ol.t)}</span>`;
   return `<li class="fr" data-i="${idx}"><button class="fr-main" data-fr="focus" data-i="${idx}"><b>${esc(i.name)}</b><span>${i.newish?'<b class="fr-new">New</b> ':""}${esc(i.type)} · ${esc(ownershipOf({...i, listing:true}).t)}${energyHeavy(i.tags)?" · "+esc(energyHeavy(i.tags)):""}${i.mi?` · ${i.mi.toFixed(1)} mi`:""}</span><span>${hrs}${rush?` · ${esc(rush)}`:""}${inUtility(i.ll)===false?` · <span class="r">Outside ${esc(utilityShort())}</span>`:""}${i.lmi>=51?` · LMI tract ${i.lmi}%`:""}</span>${i.addr?`<span>${esc([i.addr,i.city].filter(Boolean).join(", "))}</span>`:""}</button>
   <div class="fr-acts"><a href="${esc(navUrl(i.ll))}" target="_blank" rel="noopener">Directions</a>${i.phone?`<a href="tel:${esc(i.phone.replace(/[^\d+]/g,""))}">Call</a>`:""}<a href="${esc(streetViewUrl(i.ll))}" target="_blank" rel="noopener">Street View</a>${i.website?`<a href="${esc(i.website)}" target="_blank" rel="noopener">Website</a>`:""}<button data-fr="add" data-i="${idx}" class="${i.onList?"":"pri"}">${i.onList?"On your list":"+ Add"}</button></div></li>`;
+}
+// ---- Find a strip: the nearest tight run of door-to-door businesses, mostly local, open (or usually open) now ----
+// Doors within about 150 m of each other, linked up to a few hundred metres, so a plaza or a block of storefronts
+// counts but a lone shop doesn't. Corporate stores stay on the map but don't make a strip worth the drive.
+const STRIP_SKIP=new Set(["faith","lodging","industrial","farm"]);
+const STRIP_LINK=0.1, STRIP_SPAN=0.35, STRIP_MIN_LOCAL=4; // miles, miles, doors
+function stripIsLocal(i){ const k=ownershipOf({...i, listing:!i.id})?.k; return !k || k==="local" || k==="owner"; }
+function findStrips(items, from, now=new Date()){
+  const pts=items.filter(i=>i?.ll && !STRIP_SKIP.has(kindOf(i)));
+  const near=pts.map(a=>pts.filter(b=>b!==a && geoDist(a.ll,b.ll)<=STRIP_LINK).length);
+  const order=pts.map((p,ix)=>ix).sort((x,y)=>near[y]-near[x]), used=new Set(), out=[];
+  for(const seed of order){ if(used.has(seed) || near[seed]<2) continue;
+    const mem=[seed]; used.add(seed);
+    for(let grew=true; grew;){ grew=false;
+      pts.forEach((p,ix)=>{ if(used.has(ix) || geoDist(p.ll,pts[seed].ll)>STRIP_SPAN) return;
+        if(mem.some(m=>geoDist(pts[m].ll,p.ll)<=STRIP_LINK)){ mem.push(ix); used.add(ix); grew=true; } }); }
+    const doors=mem.map(m=>pts[m]), local=doors.filter(stripIsLocal), live=local.filter(i=>i.id?availabilityIds([i.id],"open",now).length>0:bizOpenish(i,now));
+    if(live.length<STRIP_MIN_LOCAL || local.length<doors.length*0.5) continue;
+    const c=[doors.reduce((s,d)=>s+d.ll[0],0)/doors.length, doors.reduce((s,d)=>s+d.ll[1],0)/doors.length];
+    const mi=from?geoDist(from,c):0;
+    out.push({doors, local:local.length, live:live.length, corp:doors.length-local.length, center:c, mi, score:mi-0.25*live.length});
+  }
+  return out.sort((a,b)=>a.score-b.score).slice(0,5);
+}
+function stripWhere(st){ const counts={}; st.doors.forEach(d=>{ const r=String(d.street||d.tags?.["addr:street"]||"").trim(); if(r) counts[r]=(counts[r]||0)+1; });
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]; return top?nice(top[0]):""; }
+async function findStripNear(){
+  if(!_fmMap){ setTab("map"); setTimeout(findStripNear,600); return; }
+  const from=_gpsLast||[_fmMap.getCenter().lat,_fmMap.getCenter().lng], now=new Date();
+  toast("Looking for a strip near you…");
+  let strips=[];
+  for(const r of [0.035,0.07]){ // about 2½ miles, then 5
+    const bounds=L.latLngBounds([from[0]-r,from[1]-r*1.25],[from[0]+r,from[1]+r*1.25]);
+    let items; try{ items=await fetchBusinesses(bounds); }catch(e){ toast("No answer from the business map. Try again in a minute."); return; }
+    items.forEach(i=>{ i.onList=nearestNamed(i); });
+    const mine=Object.keys(S.accounts).filter(id=>geoOf(id) && !settledOf(id) && !S.accounts[id].suppressed && bounds.contains(geoOf(id)) && !items.some(i=>i.onList===id))
+      .map(id=>({...S.accounts[id], id, ll:geoOf(id), onList:id}));
+    strips=findStrips([...items.filter(i=>!i.onList || !S.accounts[i.onList]?.suppressed), ...mine], from, now);
+    if(strips.length) break;
+  }
+  if(!strips.length){ toast("No strip of local businesses open now within about 5 miles. Try the map's Open now."); return; }
+  showStrip(strips, 0, from);
+}
+function showStrip(strips, k, from){
+  const st=strips[k], items=st.doors.map(d=>({...d}));
+  items.forEach(i=>{ if(!i.cat && i.tags) i.cat=bizCategory(i.tags); i.mi=from?geoDist(from,i.ll):0; });
+  const where=stripWhere(st);
+  UI.mapArea=null;
+  UI.biz={pq:{raw:"strip", kind:"biz", what:"", where:"me", generic:true, title:where?`Strip on ${where}`:"Strip near you"}, items, loading:false,
+    f:{local:true, open:true, notList:false, noRush:false, cat:"", catOut:[], sub:null, day:null, at:"", closeBy:"", unknown:false, sort:"near"},
+    from, strip:{list:strips, k, from}};
+  renderFinder();
+  _fmMap.fitBounds(L.latLngBounds(items.map(i=>i.ll)).pad(0.25),{maxZoom:18, paddingBottomRight:[0,260]});
+}
+function stripBar(B){
+  const S2=B.strip, st=S2.list[S2.k];
+  return `<div class="ff-strip"><div class="ffs-t"><b>${numify(`${st.live} local`)} open or usually open</b><span>${st.doors.length} doors${st.corp?` · ${st.corp} corporate`:""} · ${st.mi<0.1?"right here":st.mi.toFixed(1)+" mi away"}</span></div>
+    <div class="ffs-acts"><a class="pri" href="${esc(navUrl(st.center))}" target="_blank" rel="noopener">Go</a>${S2.list.length>1?`<button data-fr="stripnext">Next strip <small>${S2.k+1}/${S2.list.length}</small></button>`:""}</div></div>`;
 }
 function renderFinder(){
   const host=document.getElementById("fm-map"); if(!host || !_finderLayers()) return;
@@ -8929,7 +9100,7 @@ function renderFinder(){
   const now=new Date(), f=B.f, list=bizFiltered();
   const cats=B.items?[...new Set(B.items.map(i=>i.cat?.k).filter(Boolean))].map(k=>BIZ_CATS.find(c=>c.k===k)):[];
   const chip=(k,label,on)=>`<button class="ff-chip${on?" on":""}" data-ff="${k}" aria-pressed="${!!on}">${label}</button>`;
-  const title=(f.local&&!B.pq.generic?"Unbranded listing · ":"")+(f.sub ? (f.local?f.sub.label.toLowerCase():f.sub.label) : B.pq.generic||!B.pq.what ? (f.local?"Businesses without a brand tag":"Businesses") : (B.pq.whatRaw||B.pq.what.replace(/^./,c=>c.toUpperCase())).replace(/^Local /i,""));
+  const title=B.pq.title || ((f.local&&!B.pq.generic?"Unbranded listing · ":"")+(f.sub ? (f.local?f.sub.label.toLowerCase():f.sub.label) : B.pq.generic||!B.pq.what ? (f.local?"Businesses without a brand tag":"Businesses") : (B.pq.whatRaw||B.pq.what.replace(/^./,c=>c.toUpperCase())).replace(/^Local /i,"")));
   const scope=B.pq.where&&B.pq.where!=="me" ? (A?.name||B.pq.where) : A?.name || (B.pq.where==="me"?"near you":"in this area");
   let body;
   if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p><div class="ff-acts"><button data-fr="close">Cancel</button></div>`;
@@ -8947,10 +9118,10 @@ function renderFinder(){
   const sel=(k,label,opts,v)=>`<label class="ff-sel${v!==""&&v!=null?" on":""}"><span>${label}</span><select data-fs="${k}" aria-label="${label}">${opts.map(([ov,ot])=>`<option value="${ov}"${String(v??"")===String(ov)?" selected":""}>${ot}</option>`).join("")}</select></label>`;
   const hrs=(from,to)=>{ const o=[]; for(let h=from;h<=to;h++) for(const m of [0,30]) o.push([pad(h)+":"+pad(m), fmtHm(pad(h)+":"+pad(m))]); return o; };
   const days=[["","Any day"],["0","Today"],["1","Tomorrow"],...[2,3,4,5,6].map(k=>[String(k), dayWord(k, addDays(todayStr(),k))])];
-  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
+  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>${B.strip?stripBar(B):""}
     <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
     ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including places with no posted hours ✕</button>`:""}
-    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${cats.filter(c=>f.catOut?.includes(c.k)).map(c=>`<button class="ff-chip out" data-ff="cat:${c.k}" aria-pressed="mixed" aria-label="${esc(c.label)} hidden. Tap to show them again.">${esc(c.label)}</button>`).join("")}${chip("newer","New this year",f.newer)}${chip("local","No brand tag",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.filter(c=>!f.catOut?.includes(c.k)).map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${cats.filter(c=>f.catOut?.includes(c.k)).map(c=>`<button class="ff-chip out" data-ff="cat:${c.k}" aria-pressed="mixed" aria-label="${esc(c.label)} hidden. Tap to show them again.">${esc(c.label)}</button>`).join("")}${chip("open","Open now",f.open)}${chip("newer","New this year",f.newer)}${chip("local","No brand tag",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.filter(c=>!f.catOut?.includes(c.k)).map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
@@ -9015,6 +9186,7 @@ function finderClick(e){
   if(a==="bizhere") return runBizSearch({...parseMapQuery("local businesses"), raw:"businesses"});
   if(a==="focus" && i) return focusBiz(+fr.dataset.i);
   if(a==="add" && i) return addBizToList(i);
+  if(a==="stripnext" && UI.biz?.strip){ const S2=UI.biz.strip; return showStrip(S2.list, (S2.k+1)%S2.list.length, S2.from); }
   if(a==="routeall") return routeBizList(true);
   if(a==="addall") return routeBizList(false);
   if(a==="export") return exportBizList();
@@ -9184,9 +9356,10 @@ function parseTownName(j){
   const a=j.features[0]?.attributes; return a ? String(a.BASENAME||a.NAME||"").trim() : "";
 }
 // A short line for a card: what the maps suggest, in the rep's words, and how sure.
+function utilityNice(n){ return String(n||"").replace(/\s*-\s*\(?[A-Z]{2}\)?$/,"").replace(/\b([A-Z])([A-Z]+)\b/g,(m,a,b)=>a+b.toLowerCase()).replace(/(?!^)\b(Of|The|And)\b/g,w=>w.toLowerCase()).replace(/\bElec(tric)?\.? Member(ship)? Corp(oration)?\.?$/i,"EMC"); }
 function powerLine(s){
   if(!s) return null;
-  const names=s.candidates.map(c=>c.name.replace(/\s*-\s*\(?[A-Z]{2}\)?$/,"").replace(/\b([A-Z])([A-Z]+)\b/g,(m,a,b)=>a+b.toLowerCase()).replace(/(?!^)\b(Of|The|And)\b/g,w=>w.toLowerCase()).replace(/\bElec(tric)?\.? Member(ship)? Corp(oration)?\.?$/i,"EMC"));
+  const names=s.candidates.map(c=>utilityNice(c.name));
   if(s.status==="town_power") return {tone:"bad", t:`Likely ${names[0]} power, not Duke`, sub:`Inside ${s.town} town limits. Towns that run their own power serve most addresses inside them.`};
   if(s.status==="likely_other") return {tone:"bad", t:`Likely ${names.join(" / ")}, not ${s.campaign}`, sub:"From public service-area maps."};
   if(s.status==="likely_campaign") return {tone:"good", t:`Likely ${s.campaign}`, sub:s.outsideTowns?"Outside the town-run power areas on the map.":"From public service-area maps."};
@@ -9221,7 +9394,7 @@ async function servedBy(ll){
 }
 function servedLine(s){
   if(!s) return "";
-  const names=s.candidates.map(c=>c.name).join(" / "),suffix=" · map estimate only; verify retail account";
+  const names=s.candidates.map(c=>utilityNice(c.name)).join(" / "),suffix=" · map estimate only; verify retail account";
   if(s.status==="town_power") return "Likely "+names+" · inside "+s.town+" town limits"+suffix;
   if(s.status==="conflict") return "Conflicting utility coverage: "+names+(s.failures.length?" · some sources unavailable":"")+suffix;
   if(s.status==="likely_campaign") return "Likely "+s.campaign+suffix;
@@ -9257,12 +9430,12 @@ function lmiOnMove(){ if(!S.meta.showLmi) return; clearTimeout(_lmiTimer); _lmiT
 const NC_PARCELS="https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/MapServer/1/query";
 // Session-only, bounded cache. Never persist property-owner mailing addresses.
 const _parcelCache=new Map(), _parcelPending=new Map(), PARCEL_TTL=15*60e3;
-async function parcelAt(ll){
-  const key=ll.map(v=>(+v).toFixed(6)).join(",");
+async function parcelAt(ll, addr="", nearest=false){
+  const key=ll.map(v=>(+v).toFixed(6)).join(",")+"|"+norm(addr)+"|"+(nearest?1:0);
   const hit=_parcelCache.get(key);
   if(hit && Date.now()-hit.at<PARCEL_TTL) return hit.value;
   if(_parcelPending.has(key)) return _parcelPending.get(key);
-  const pending=parcelAtRaw(ll).then(value=>{
+  const pending=parcelAtRaw(ll, addr, nearest).then(value=>{
     if(value){ _parcelCache.delete(key); _parcelCache.set(key,{at:Date.now(),value}); if(_parcelCache.size>64) _parcelCache.delete(_parcelCache.keys().next().value); }
     return value;
   }).finally(()=>_parcelPending.delete(key));
@@ -9283,13 +9456,32 @@ async function ownerParcelCount(a){
   const w=`ownname='${String(a.ownname).replace(/'/g,"''")}' AND cntyname='${String(a.cntyname).replace(/'/g,"''")}'`;
   try{ const r=await fetch(NC_PARCELS+"?where="+encodeURIComponent(w)+"&returnCountOnly=true&f=json"); if(!r.ok) return null; const j=await r.json(); return Number.isFinite(j.count)?j.count:null; }catch(e){ return null; }
 }
-async function parcelAtRaw(ll){
-  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ownname,ownname2,owntype,parusedesc,parusecode,parusedsc2,improvval,landval,parval,gisacres,siteadd,scity,szip,cntyname,parno,altparno,nparno,saledatetx,structyear,structno,mailadd,mcity,sourceagnt&returnGeometry=false&f=json";
+// Map pins often sit on the street in front of a building, where no parcel is. When the exact spot misses,
+// look within 25 m: take the parcel whose site address matches the business, or (only when asked) the nearest one.
+const PARCEL_FIELDS="ownname,ownname2,owntype,parusedesc,parusecode,parusedsc2,improvval,landval,parval,gisacres,siteadd,scity,szip,cntyname,parno,altparno,nparno,saledatetx,structyear,structno,mailadd,mcity,sourceagnt";
+function sameStreetAddr(a, b){
+  const p=x=>{ const t=norm(x).replace(/\s+/g," ").trim().split(" "); return {n:/^\d+$/.test(t[0])?t[0]:"", w:t.slice(1).filter(w=>!/^(n|s|e|w|ne|nw|se|sw)$/.test(w))[0]||""}; };
+  const x=p(a), y=p(b); return !!(x.n && x.n===y.n && x.w && x.w===y.w);
+}
+function pickParcel(feats, ll, addr, nearest){
+  if(!feats?.length) return null;
+  if(addr){ const hit=feats.find(f=>sameStreetAddr(f.attributes?.siteadd, addr)); if(hit) return {a:hit.attributes, how:"address"}; }
+  if(!nearest) return null;
+  const d=f=>{ const pts=(f.geometry?.rings||[]).flat(); if(!pts.length) return Infinity;
+    const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length, cy=pts.reduce((s,p)=>s+p[1],0)/pts.length; return geoDist([cy,cx],ll); };
+  const best=[...feats].sort((x,y)=>d(x)-d(y))[0]; return {a:best.attributes, how:"nearest"};
+}
+async function parcelQuery(ll, extra){
+  const url=NC_PARCELS+"?geometry="+encodeURIComponent(`${(+ll[1]).toFixed(6)},${(+ll[0]).toFixed(6)}`)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields="+PARCEL_FIELDS+extra+"&f=json";
   const r=await fetch(url); if(!r.ok) throw Error("parcel "+r.status);
-  const j=await r.json(); if(j.error) throw Error("parcel query");
-  const a=j.features?.[0]?.attributes; if(!a) return null;
+  const j=await r.json(); if(j.error) throw Error("parcel query"); return j.features||[];
+}
+async function parcelAtRaw(ll, addr="", nearest=false){
+  let a=(await parcelQuery(ll,"&returnGeometry=false"))[0]?.attributes, near="";
+  if(!a){ const pick=pickParcel(await parcelQuery(ll,"&distance=25&units=esriSRUnit_Meter&returnGeometry=true&outSR=4326&maxAllowableOffset=0.00005"), ll, addr, nearest);
+    if(!pick) return null; a=pick.a; near=pick.how; }
   const {mailadd,mcity,...publicRecord}=a;
-  return {...publicRecord, occupancyHint:ownerOccupancy(a)};
+  return {...publicRecord, occupancyHint:ownerOccupancy(a), ...(near?{near}:{})};
 }
 async function showParcel(id){ return showParcelAt(geoOf(id)); }
 let _lastParcel=null;
@@ -9308,7 +9500,7 @@ async function showParcelAt(ll){
   const active=()=>request===_parcelRequest && box===document.getElementById("parcel-box");
   if(!ll){ box.innerHTML=`<p class="small muted">Put this stop on the map first, then look up its property record.</p>`; return; }
   box.innerHTML=`<p class="small muted" role="status">Looking up the property record…</p>`;
-  let a; try{ a=await parcelAt(ll); }catch(e){ if(!active()) return; box.innerHTML=(biz?.name?businessOwnerHtml(biz,null):"")+`<p class="small muted" role="status">Couldn't reach NC OneMap for the building owner. Try again later.</p>`; return; }
+  let a; try{ a=await parcelAt(ll, biz?.addr||"", true); }catch(e){ if(!active()) return; box.innerHTML=(biz?.name?businessOwnerHtml(biz,null):"")+`<p class="small muted" role="status">Couldn't reach NC OneMap for the building owner. Try again later.</p>`; return; }
   if(!active()) return;
   if(!a){ box.innerHTML=(biz?.name?businessOwnerHtml(biz,null):"")+`<p class="small muted" role="status">No parcel found at this spot. Try right on the building.</p>`; return; }
   _lastParcel=a;
@@ -9320,7 +9512,7 @@ async function showParcelAt(ll){
   servedBy(ll).then(s=>{ const el=box.querySelector("#pr-power"); if(el){ el.hidden=false; el.innerHTML=`<span>Power</span><b${s.duke===false?' style="color:var(--bad,#B3261E)"':""}>${esc(servedLine(s))}</b>`; } }).catch(()=>{});
   loadOutages({getWest:()=>ll[1]-.02, getSouth:()=>ll[0]-.02, getEast:()=>ll[1]+.02, getNorth:()=>ll[0]+.02}).then(list=>{ const line=outageLine(outagesNear(ll,list)); const el=box.querySelector("#pr-out"); if(el && line){ el.hidden=false; el.innerHTML=`<span>Outage</span><b>${esc(line)}</b>`; } }).catch(()=>{});
   ownerParcelCount(a).then(c=>{ const el=box.querySelector("#pr-portfolio"); if(el && c>1){ el.hidden=false; el.innerHTML=`<span>Same owner</span><b>${c} parcels in ${esc(a.cntyname)} County</b>`; } });
-  box.innerHTML=(biz?.name?businessOwnerHtml(biz, a):"")+`<div class="card pr"><div class="pr-h">Building · property record</div>
+  box.innerHTML=(biz?.name?businessOwnerHtml(biz, a):"")+`<div class="card pr"><div class="pr-h">Building · property record</div>${a.near==="nearest"?`<p class="small muted" style="margin:0 0 6px">The pin is off the lot, so this is the nearest parcel${a.siteadd&&a.siteadd.trim()?": "+esc(nice(a.siteadd.replace(/\s+/g," ").trim())):""}. Check it's the right building.</p>`:""}
     ${row("Owner of record",owner)}${row("Owner mail",occ)}<div class="pr-r" id="pr-portfolio" hidden></div><div class="pr-r" id="pr-power" hidden></div><div class="pr-r" id="pr-out" hidden></div>${row("Owner type",a.owntype)}${row("Use",use)}${row("Built",year)}${row("Buildings",Number(a.structno)>1?a.structno:"")}${row("Last sale",sold&&sold>"1900"?fmtDate(sold)+" "+sold.slice(0,4):"")}${row("Building value",money(a.improvval))}${row("Land value",money(a.landval))}${row("Acres",Number(a.gisacres)>0?(+a.gisacres).toFixed(2):"")}${row("Site address",[a.siteadd,a.scity].filter(Boolean).join(", "))}${row("Parcel",a.parno)}
     ${(c=>c?`<div class="pr-acts"><a class="btn primary" href="${esc(c.href)}" target="_blank" rel="noopener">Building details: A/C, heat, year</a></div><p class="small muted" style="margin:4px 0 8px">${esc(c.tip)} From ${esc(c.site)}.</p>`:"")(countyCardLink(a))}
     <div class="pr-acts">${owner?`<button class="btn" data-act="copyowner" data-owner="${esc(owner)}">Copy owner</button>`:""}<a class="btn" href="https://www.sosnc.gov/online_services/search" target="_blank" rel="noopener">NC business registry</a></div>
@@ -10008,7 +10200,7 @@ function kcRenderBiz(){
   const own=ownershipOf({...i, listing:true}), sub=esc(i.type||"Business")+" · "+esc(own.t)+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(i.addr?`<br>${esc([i.addr,i.city].filter(Boolean).join(", "))}`:"");
   const heavy=energyHeavy(i.tags);
   kcShow(kcHead(glyph, color, i.name, sub, `<span class="kc-pill line">Not on list</span>`)+
-    `${kcHoursHtml(hs.t, hs.tone)}${weekHoursHtml(i.hours)}
+    `${kcHoursHtml(hs.t==="Hours not listed"?"No posted hours · "+typicalLine(i):hs.t, hs.tone)}${weekHoursHtml(i.hours)}
     ${kcPowerSlot(i.ll, [i.addr,i.city,i.zip].filter(Boolean).join(", "))}
     ${own.k!=="local"?`<div class="kc-tip own-${own.k}"><span><b>${esc(own.t)}.</b> ${esc(own.note)}</span></div>`:""}
     ${heavy?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(heavy)}. ${likelyRush(i.tags,new Date())?esc(likelyRush(i.tags,new Date()))+".":""}</span></div>`:""}
@@ -10485,7 +10677,7 @@ Cloud.load();
 $(".app").inert=true;
 $("#view").innerHTML=firstRun();
 Store.init().catch(()=>{}).finally(()=>window.fmLaunchDone?.());
-setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since],.wd-ticks[data-since]").forEach(el=>{ el.textContent=fmtDur((Date.now()-new Date(el.dataset.since))/60000); }); }, 30000);
+setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since],.wd-ticks[data-since]").forEach(el=>{ const m=(Date.now()-new Date(el.dataset.since))/60000; if(el.classList.contains("wd-timer")) el.innerHTML=durHtml(m); else el.textContent=fmtDur(m); }); }, 30000);
 $("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from You.":"Loading…"));
 // Updates arrive without reinstalling: a Home Screen app resumes rather than relaunching, so check for a new version
 // whenever FieldMind comes back on screen, and offer a reload once the new version has taken over.

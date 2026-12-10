@@ -538,7 +538,7 @@ test('parcel requests share pending work, reuse results and discard mailing addr
   assert.match(first.occupancyHint,/likely owner-occupied/);
   await a.run('parcelAt([35,-78])');
   assert.equal(calls,1);
-  a.run('_parcelCache.get("35.000000,-78.000000").at=0');
+  a.run('_parcelCache.get("35.000000,-78.000000||0").at=0');
   await a.run('parcelAt([35,-78])');
   assert.equal(calls,2);
   await a.run('parcelAt([35.001,-78])');
@@ -551,5 +551,15 @@ test('parcel lookup errors remain retryable and are not cached as absence',async
   await assert.rejects(a.run('parcelAt([35,-78])'),/parcel query/);
   assert.equal(await a.run('parcelAt([35,-78])'),null);
   assert.equal(await a.run('parcelAt([35,-78])'),null);
-  assert.equal(calls,3);
+  assert.equal(calls,5,'each miss tries the spot, then 25 m around it; absence is not cached');
+});
+
+test('a pin on the street finds the business\'s parcel by address, and the nearest only when asked',async()=>{
+  const a=app(); const urls=[];
+  const near=[{attributes:{parno:'a',siteadd:'104  FICTION   BLVD'},geometry:{rings:[[[-78.0003,35.0003],[-78.0002,35.0003],[-78.0002,35.0004]]]}},
+              {attributes:{parno:'b',siteadd:'802 EXAMPLE ST'},geometry:{rings:[[[-78.0001,35.0001],[-78.00005,35.0001],[-78.00005,35.00015]]]}}];
+  a.set('fetch',async u=>{ urls.push(u); return {ok:true,json:async()=>({features:/distance=25/.test(u)?near:[]})}; });
+  assert.equal((await a.run('parcelAt([35,-78],"104 Fiction Blvd")')).parno,'a','the address match wins over the nearer lot');
+  assert.equal(await a.run('parcelAt([35,-78],"9 Nowhere Rd")'),null,'no match and no nearest guess for quiet owner lookups');
+  const n=await a.run('parcelAt([35,-78],"",true)'); assert.equal(n.parno,'b'); assert.equal(n.near,'nearest');
 });

@@ -31,7 +31,7 @@ test('an enrolled or settled stop drops hours nags, approach lines and pitch car
   for(const gone of ['Hours and event fit','Who to ask for','In a shopping center?','data-qlog=','Prior program equipment'])
     assert.ok(!body.includes(gone), 'enrolled card should not show '+gone);
   assert.match(a.run('stopHoursLine("x")'),/Enrolled · Jan 2/);
-  assert.match(a.run('stopHoursLine("y")'),/confirm before driving/,'an open stop still asks for hours');
+  assert.match(a.run('stopHoursLine("y")'),/No posted hours · .* usually (open|closed) now/,'an open stop still asks for hours');
   assert.deepEqual(JSON.parse(a.run('JSON.stringify(availabilityIds(["x","y"],"unknown",new Date()))')),['y']);
   a.run('delete S.notes.x.enroll; S.notes.x.visits[0].result="not_eligible"');
   assert.match(a.run('stopHoursLine("x")'),/Not eligible|Location/);
