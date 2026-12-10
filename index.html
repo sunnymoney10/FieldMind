@@ -6154,12 +6154,12 @@ document.addEventListener("change", async e => {
   if((e.target.dataset?.ho||e.target.dataset?.hc) && e.target.value){ const sel=document.querySelector(`[data-hp="${e.target.dataset.ho||e.target.dataset.hc}"]`); const row=e.target.closest(".hrow"); if(sel && row){ const k=row.querySelector("[data-ho]").value+"-"+row.querySelector("[data-hc]").value; sel.value=HOUR_PRESETS.some(p=>p[0]===k)?k:"custom"; } }
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
   if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
-  if(e.target.id==="set_milerate"){ const v=Number(e.target.value); if(e.target.value==="") delete S.meta.mileRate; else if(v>0 && v<5) S.meta.mileRate=v; else return; await Store.saveMeta().catch(()=>{}); render(); }
   if(e.target.id==="set_rate"){ const v=Number(e.target.value); if(v>0){ S.meta.payRate=v; await Store.saveMeta().catch(()=>{}); render(); } }
   if(e.target.id==="set_dayhours"){ const v=Number(e.target.value); if(v>0 && v<=16) S.meta.dayHours=v; else delete S.meta.dayHours; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
+  if(e.target.id==="set_milerate"){ const v=Number(e.target.value); if(e.target.value==="") delete S.meta.mileRate; else if(v>0 && v<5) S.meta.mileRate=v; else return; await Store.saveMeta().catch(()=>{}); render(); }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
