@@ -1,6 +1,6 @@
 // Regenerates design-system/assets/Icons/contact-sheet.png from the app's own icon set (FMI in index.html).
 // Run: node scripts/icon-sheet.cjs
-const fs=require('fs'),path=require('path');const {app}=require('../tests/harness.cjs');const {chromium}=require('playwright');
+const path=require('path');const {app}=require('../tests/harness.cjs');const {chromium}=require('playwright');
 const FMI=JSON.parse(app().run('JSON.stringify(FMI)'));
 const svg=(v,s)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${v}</svg>`;
 const cells=Object.entries(FMI).map(([k,v])=>`<div class="c${k.startsWith('b_')?' b':''}">${svg(v,40)}${svg(v,20)}<span>${k.replace(/_/g,'-')}</span></div>`).join('');
