@@ -12,7 +12,7 @@ test('Personal: no amounts on the You tab; blurred until Show amounts; re-hidden
     await p.goto('https://fieldmind.test/');await p.waitForFunction(()=>Store.mode==='local');
     await p.evaluate(()=>{ startReal(); S.meta.money={items:[{id:'p',kind:'pay',amount:777.77,date:todayStr()}]}; render(); setTab('more'); });
     assert.ok(!(await p.locator('#view').textContent()).includes('777'),'no amounts on the You tab');
-    await p.getByRole('button',{name:/Personal/}).click();
+    await p.getByRole('button',{name:/Pay & expenses/}).click();
     const blurred=()=>p.evaluate(()=>getComputedStyle(document.querySelector('.priv .mn-l b')).filter);
     assert.match(await blurred(),/blur/);
     await p.getByRole('button',{name:'Show amounts'}).click();
