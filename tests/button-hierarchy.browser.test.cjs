@@ -1,4 +1,4 @@
-// Button hierarchy: one obvious next action, a back button that says where it goes, tappable things that look tappable,
+// Touch system: one obvious next action, a back button that names where it goes, a surface on everything tappable,
 // and a phone-number box you can read. Synthetic data only.
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const fs=require('fs'),path=require('path');const {chromium}=require('playwright');const R=path.join(__dirname,'..')+'/';
@@ -40,6 +40,7 @@ test('phone box is full width, back says where it goes, links look like links',a
     assert.equal(await p.getAttribute('#sheetBack','aria-label'),'Close');
     await p.locator('[data-act="sethow"]').first().click();
     assert.equal(await p.getAttribute('#sheetBack','aria-label'),'Back to Settings');
+    assert.equal((await p.locator('#sheetBack .sb-to').textContent()),'Settings','the back button shows where it goes');
     await p.click('#sheetBack'); assert.equal(await p.locator('#sheetTitle').textContent(),'Settings');
     await p.click('#sheetBack'); await p.waitForFunction(()=>!UI.sheet);
 
@@ -49,11 +50,18 @@ test('phone box is full width, back says where it goes, links look like links',a
     assert.equal((await p.locator('.fof .btn.primary').textContent()).trim(),'Done');
     await p.click('#sheetBack'); await p.waitForFunction(()=>!UI.sheet);
 
-    // Today: the Workday's text actions are ink links, not grey captions; time rows show they open.
+    // Today: every text action has a surface (a quiet pill), ink not grey or pink, no underline; time rows show they open.
     await p.evaluate(()=>setTab('today'));
-    const c=await p.evaluate(()=>{ const off=document.querySelector('.wd-off'), cs=getComputedStyle(off), ink=getComputedStyle(document.querySelector('.wd h2')).color;
-      const row=document.querySelector('button.wd-row'); return {color:cs.color, ink, line:cs.textDecorationLine, arrow:row?getComputedStyle(row,'::after').content:''}; });
-    assert.equal(c.color,c.ink); assert.match(c.line,/underline/); assert.match(c.arrow,/›/);
+    const c=await p.evaluate(()=>{ const ink=getComputedStyle(document.querySelector('.wd h2')).color;
+      const look=el=>{ const cs=getComputedStyle(el); return {color:cs.color, bg:cs.backgroundColor, line:cs.textDecorationLine, h:el.getBoundingClientRect().height}; };
+      const row=document.querySelector('button.wd-row');
+      return {ink, off:look(document.querySelector('.wd-off')), add:look(document.querySelector('.wd-link')), arrow:row?getComputedStyle(row,'::after').content:''}; });
+    for(const k of ['off','add']){ assert.equal(c[k].color,c.ink,k); assert.notEqual(c[k].bg,'rgba(0, 0, 0, 0)',k+' has a surface'); assert.doesNotMatch(c[k].line,/underline/); assert.ok(c[k].h>=36,k); }
+    assert.match(c.arrow,/›/);
+    // Status is a dot and a word: no surface.
+    await p.evaluate(()=>{ document.body.insertAdjacentHTML('beforeend','<span class="chip dim" id="st">Not checked</span>'); });
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('st')).backgroundColor),'rgba(0, 0, 0, 0)');
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('st'),'::before').borderRadius),'50%');
 
     // A text field with no type attribute gets the app's field, not a bare browser box.
     await p.evaluate(()=>openEntryForm(todayStr(),null));

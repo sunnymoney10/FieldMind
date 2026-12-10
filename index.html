@@ -1514,28 +1514,58 @@ html body .kc-pills .kc-pill{margin-top:0}
 @media (max-width:600px){ html body .sheet .body{padding-left:18px;padding-right:18px} }
 /* the record's "How did it go?" starts a new section: room above, close to its tiles */
 html body .ql-q{margin:24px 0 10px!important}
-/* ---- Button hierarchy (Dec 2026): one next action, clear back paths, tappable looks tappable ----
-   Tiers: primary = ink fill (one per card, sheet foot or step); secondary = soft fill; link = ink text with an underline;
-   destructive = red text, last in its row. Anything that opens something has a chevron. Status labels never look like buttons. */
-html body .link-row{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:2px}
-html body .linkbtn{min-height:36px;display:inline-flex;align-items:center;font:600 15px var(--body)}
-html body .linkbtn.danger,html body .kc-danger{color:var(--bad)!important;text-decoration-color:currentColor!important}
-html body .kc-danger{display:block;min-height:44px;margin-top:6px;font:600 15px var(--body);text-decoration:underline;text-underline-offset:4px}
-/* Workday's quiet line: still links, never grey text that reads as a caption */
-html body .wd-off{color:var(--ink)!important;font-weight:600!important;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px}
-/* a text field with no type attribute is still a text field: same size as the rest, never a bare browser box */
-html body input:not([type]){width:100%;padding:10px 14px;box-sizing:border-box;color:var(--ink)}
-/* text actions on the knock card read as links, not captions */
-html body .kc .kc-link,html body .kc .kc-addnum{text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px;color:var(--ink)}
-/* a time row opens its editor: say so */
+/* ---- Touch system (Dec 2026): a surface means you can touch it; bare text never moves ----
+   Four kinds of tappable, all with a surface, all with the same press:
+   1 Next   ink pill, the one thing to do next (one per card, sheet foot or step)
+   2 Choice soft pill (.btn): the other real option
+   3 Quiet  small tonal pill: sometimes-actions (Add to calendar, Edit hours, Something happened?)
+   4 Undo-able harm: quiet pill in red, last in its group
+   Rows that open something end in ›. Status is a dot and a word, no surface. Words inside a sentence that open
+   something are the only underlined text. Never pink text, never grey text you can tap. */
+html body{--quiet-bg:color-mix(in srgb,var(--ink) 7%,transparent);--quiet-press:color-mix(in srgb,var(--ink) 14%,transparent);--harm:var(--bad)}
+/* 3 Quiet: one look for every small text action across the app, knock card included (beats older per-card link colors) */
+html body .linkbtn,html body .wd-link,html body .wd-off,html body .kc .kc-link.kc-link,html body .kc .kc-addnum.kc-addnum,html body .kc .kc-onroute .kc-linkbtn.kc-linkbtn,html body .kc .kc-danger.kc-danger{
+  all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;
+  background:var(--quiet-bg)!important;color:var(--ink)!important;font:600 15px/1.2 var(--body)!important;text-decoration:none!important;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .08s ease,background-color .12s ease;white-space:nowrap;max-width:100%}
+html body .linkbtn:active,html body .wd-link:active,html body .wd-off:active,html body .kc .kc-link:active,html body .kc .kc-addnum:active,html body .kc .kc-linkbtn:active{background:var(--quiet-press)!important;transform:scale(.96)}
+html body .linkbtn:focus-visible,html body .wd-link:focus-visible,html body .wd-off:focus-visible,html body .kc .kc-link:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* opens something new: a quiet pill that leaves the app gets ↗ */
+html body .kc a.kc-link[target="_blank"]::after{content:"↗";font-weight:700;opacity:.7}
+/* on the knock card quiet actions sit centered under the main buttons, a row of them wraps */
+html body .kc .kc-link.kc-link,html body .kc .kc-danger.kc-danger{display:flex;width:fit-content;margin:10px auto 0}
+html body .kc .kc-addnum.kc-addnum{display:flex;margin:8px auto;width:fit-content}
+html body .kc .kc-onroute .kc-linkbtn.kc-linkbtn{min-height:34px;padding:0 12px;margin-left:auto;font-size:14px!important}
+/* 4 Harm: red, quiet, last */
+html body .linkbtn.danger,html body .kc .kc-danger.kc-danger,html body .kc .kc-del.kc-del,html body .wd-end{color:var(--harm)!important;background:color-mix(in srgb,var(--harm) 10%,transparent)!important}
+html body .wd-end{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;font:600 15px var(--body);cursor:pointer;background:color-mix(in srgb,var(--harm) 10%,transparent)!important;color:var(--harm)!important}
+/* words inside a sentence that open a record: the one place text is underlined */
+html body p .linkbtn[data-open],html body .small .linkbtn[data-open]{all:unset;display:inline;cursor:pointer;color:var(--ink)!important;font-weight:600;text-decoration:underline!important;text-decoration-color:var(--line-strong)!important;text-underline-offset:3px}
+/* groups of quiet actions */
+html body .ql-existing{margin-top:10px}
+html body .link-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+html body .wd-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+html body .wd-foot .wd-off{margin-left:0}
+html body .wd-head > .wd-link{margin-top:-4px;min-height:36px;padding:0 12px;font-size:14px!important}
+/* Status: a dot and a word. No surface, no pointer, so it never reads as a button. */
+html body span.chip[class]{all:unset;background:none!important;box-shadow:none!important;padding:0!important;border:0!important;border-radius:0!important;display:inline-flex;align-items:center;gap:6px;font:600 13px/1.3 var(--body);color:var(--muted);cursor:default;white-space:nowrap;vertical-align:middle}
+html body span.chip::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,var(--line-strong))}
+html body span.chip.warn{--dot:var(--citron);color:var(--ink)}html body span.chip.warn::before{box-shadow:0 0 0 1.5px var(--ink)}
+html body span.chip.attn,html body span.chip.bad{--dot:var(--accent);color:var(--ink)}
+html body span.chip.ok,html body span.chip.good{--dot:var(--green,#3D8B5E);color:var(--ink)}
+html body span.chip.line::before{background:none;box-shadow:inset 0 0 0 1.5px var(--muted)}
+/* rows that open an editor say so */
 html body button.wd-row{grid-template-columns:52px 1fr auto 12px}
 html body button.wd-row::after{content:"›";color:var(--muted);font-size:18px;line-height:1;text-align:right}
-/* status chips are labels: flat, squarer, no pointer. Chips you tap stay round with an edge. */
-html body span.chip{cursor:default;border-radius:8px!important;min-height:0!important;border:0!important}
+/* Back names where it goes: "‹ Settings" as a pill; X when it closes */
+html body .sheet header #sheetBack[data-goes="back"][data-to]{width:auto!important;max-width:46%;padding:0 14px 0 8px!important;border-radius:999px!important;gap:2px;display:inline-flex;align-items:center}
+html body #sheetBack .sb-to{font:600 15px var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* a text field with no type attribute is still a text field: same size as the rest, never a bare browser box */
+html body input:not([type]){width:100%;padding:10px 14px;box-sizing:border-box;color:var(--ink)}
 /* phone number: a full-width field you can read, not the 64px thermostat-count box */
-html body .kc-phone{display:block;width:100%;min-height:56px;padding:0 16px;box-sizing:border-box;border:1.5px solid var(--line-strong);border-radius:16px;background:var(--surface-2);color:var(--ink);font:600 20px var(--body)!important;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-height:56px!important;border-color:var(--line-strong)!important}
+html body .kc-phone{display:block;width:100%;padding:0 16px;box-sizing:border-box;background:var(--surface-2);color:var(--ink);font:600 20px var(--body)!important;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-height:56px!important;border:1.5px solid var(--line-strong)!important}
 html body .kc-phone::placeholder{color:var(--muted);font-weight:500}
-html body .kc-phone:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--citron) 70%,transparent)}
+html body .kc-phone:focus{outline:none;border-color:var(--ink)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--citron) 70%,transparent)!important}
 /* the keyboard never covers Save: cards on the map ride above it */
 html body .kc{bottom:calc(8px + var(--kb,0px));max-height:calc(80% - var(--kb,0px))}
 /* CASE-STUDY-LAYER-END */
@@ -4578,7 +4608,7 @@ function sourceItems(id){
 }
 function openSources(id){
   UI.srcFilter="all";
-  openSheet("Sources", ()=>sourcesBody(id), `<button class="btn" data-act="evidence" data-id="${esc(id)}">Add a finding</button>`, {brand:true, back:()=>openAccount(id)});
+  openSheet("Sources", ()=>sourcesBody(id), `<button class="btn" data-act="evidence" data-id="${esc(id)}">Add a finding</button>`, {brand:true, back:()=>openAccount(id), backTo:nice(S.accounts[id]?.name||"")});
 }
 function sourcesBody(id){
   const a=S.accounts[id], n=note(id), b=n.brief, items=sourceItems(id);
@@ -4637,6 +4667,7 @@ function openSheet(title, bodyFn, footHtml, opts={}){
 function sheetBackIcon(goesBack, to){
   const b=$("#sheetBack"); if(!b?.setAttribute) return;
   b.innerHTML=`<svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${goesBack?'<path d="M14.8 5.4 8.2 12l6.6 6.6"/>':'<path d="m6.4 6.4 11.2 11.2M17.6 6.4 6.4 17.6"/>'}</svg>`;
+  if(goesBack && to){ b.insertAdjacentHTML("beforeend", `<span class="sb-to">${esc(to)}</span>`); b.dataset.to="1"; } else delete b.dataset.to;
   b.setAttribute("aria-label", goesBack?(to?`Back to ${to}`:"Back"):"Close"); b.dataset.goes=goesBack?"back":"close";
 }
 function dismissSheet(){ UI.sheet=null; $("#sheet").hidden=true; $("#sheetBody").innerHTML=""; $("#sheetFoot").innerHTML=""; saveUiState(); render(); Back.sync(); }
@@ -4652,7 +4683,7 @@ function fieldHtml(f){
 function openDispute(id, evId){
   const ev = note(id).evidence.find(x=>x.id===evId); if(!ev) return;
   openSheet("What did you find?", ()=>`<div class="stack"><div class="card small"><b>Finding:</b> ${esc(ev.claim)}<div class="muted">Source: ${esc(ev.source)}</div></div><div class="field"><label for="dnote">What you saw or were told</label><textarea id="dnote" placeholder="Barbershop moved to Ste 141; Ste 139 is empty"></textarea><span class="hint">The original stays on record, marked wrong.</span></div></div>`,
-    `<button class="btn primary block" data-act="savedispute" data-id="${esc(id)}" data-ev="${esc(evId)}">Save correction</button>`, {back:()=>openSources(id)});
+    `<button class="btn primary block" data-act="savedispute" data-id="${esc(id)}" data-ev="${esc(evId)}">Save correction</button>`, {back:()=>openSources(id), backTo:"Sources"});
 }
 function visitCard(id,v){
   const o=OUTCOMES[v.result]||OUTCOMES.other, sub = v.sub && SUBS[v.result] ? SUBS[v.result].opts[v.sub] : "";
@@ -4871,7 +4902,7 @@ function openEvidence(id, evId){
       <div class="field"><span class="lab">Helps the case?</span>${radios("rel",RELEVANCE,E.rel)}</div>
     </div></details>
   </form>`;
-  openSheet(existing?"Edit finding":"Add a finding", body, `${existing?`<button class="btn danger" data-act="delev">Delete</button>`:""}<button class="btn primary" data-act="saveev">Save</button>`, {back:()=>openAccount(id)});
+  openSheet(existing?"Edit finding":"Add a finding", body, `${existing?`<button class="btn danger" data-act="delev">Delete</button>`:""}<button class="btn primary" data-act="saveev">Save</button>`, {back:()=>openAccount(id), backTo:nice(S.accounts[id]?.name||"")});
   const read = () => { const fd=new FormData($("#eform")); for(const k of ["claim","detail","dim","source","date","link","rel","level","basis","time"]) E[k]=(fd.get(k)||"").toString(); E.verified=fd.has("verified"); };
   UI.saveEv = async () => {
     read(); if(!E.claim.trim()){ toast("Write the finding first."); return; }
@@ -4914,7 +4945,7 @@ function openSiteHours(id){
     <div class="field"><label for="siteSpecial">After-hours or seasonal use</label><select id="siteSpecial">${options({"":"Not known",none:"No extended use",events:"After-hours events",camps:"Summer camps",both:"Events and summer camps",variable:"Other or variable"}, current.special)}</select></div>
     <div class="field"><label for="siteCooling">After-hours cooling</label><select id="siteCooling">${options({"":"Not known",runs:"AC stays running after closing",pre_cool:"AC left on; can't schedule pre-cooling",neither:"Neither"}, current.cooling)}</select></div>
     <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="Camps through August, karaoke Fridays">${esc(current.details || "")}</textarea></div></div></details>
-  </form>`, `<button class="btn primary" data-act="savesitehours">Save hours</button>`, {back:()=>openAccount(id)});
+  </form>`, `<button class="btn primary" data-act="savesitehours">Save hours</button>`, {back:()=>openAccount(id), backTo:nice(S.accounts[id]?.name||"")});
   // Read the rows on screen into days.
   function capture(){
     const read = key => { const sel=document.querySelector(`[data-hp="${key}"]`); if(!sel) return undefined; if(sel.value==="closed") return {close:null};
@@ -6119,7 +6150,7 @@ document.addEventListener("click", async e => {
   else if(act==="goalsweek") openAnswer("This week: goals", statsAnswer(periodRange("week"),true));
   else if(act==="setpick"){ const k=b.dataset.k, v=b.dataset.v; if(k==="routeMode") setRouteMode(v); else { S.meta[k]=v; Store.saveMeta().catch(()=>{}); if(k==="mapBase") setBaseLayer(v); } UI.sheet?.refresh?.(); }
   else if(act==="setclearzips"){ S.meta.recentZips=[]; Store.saveMeta().catch(()=>{}); UI.sheet?.refresh?.(); }
-  else if(act==="sethow"){ const h=HOWTO[+b.dataset.i]; if(h) openSheet(h.q, ()=>`<div class="answer"><p>${esc(h.a)}</p>${h.act?`<button class="btn" data-act="howgo" data-v="${h.act[0]}">${esc(h.act[1])}</button>`:""}</div>`, "", {back:()=>openSettings("help")}); }
+  else if(act==="sethow"){ const h=HOWTO[+b.dataset.i]; if(h) openSheet(h.q, ()=>`<div class="answer"><p>${esc(h.a)}</p>${h.act?`<button class="btn" data-act="howgo" data-v="${h.act[0]}">${esc(h.act[1])}</button>`:""}</div>`, "", {back:()=>openSettings("help"), backTo:"Settings"}); }
   else if(act==="settips"){ S.meta.nudged={}; S.meta.coachSeen=false; Store.saveMeta().catch(()=>{}); toast("Tips will show again"); }
   else if(act==="howgo"){ closeSheet(); const v=b.dataset.v; if(v==="addbiz"){ setTab("route"); setTimeout(()=>openAccountForm(null),300); } else setTab(v==="you"?"more":v); }
   else if(act==="routeaddback") routeAddBack();
@@ -6417,7 +6448,7 @@ function liveResearchBody(){
   if(r.state!=="running") h+=`<button class="btn block" data-act="discardresearch">Discard this draft</button>`;
   return h+"</div>";
 }
-function showLiveResearch(){ openSheet("Public-source research",liveResearchBody,"",{researchId:UI.liveResearch.id,back:()=>openAccount(UI.liveResearch.id)}); }
+function showLiveResearch(){ openSheet("Public-source research",liveResearchBody,"",{researchId:UI.liveResearch.id,back:()=>openAccount(UI.liveResearch.id), backTo:nice(S.accounts[UI.liveResearch.id]?.name||"")}); }
 function refreshLiveResearch(){ if(UI.sheet?.researchId===UI.liveResearch?.id) UI.sheet.refresh(); }
 async function researchFetch(path,opts={}){
   if(location.protocol!=="http:" || location.hostname!=="127.0.0.1") throw Error("Automatic research only works in FieldMind on your computer.");
@@ -7179,7 +7210,7 @@ function openOtherLocation(id){
   openSheet("Another location, same owner", ()=>`<div class="stack"><p class="small muted" style="margin:0">Same talk, one more enrollment. It gets its own pin and counts as an enrollment, not another visit.</p>
     <label>Address<input id="olAddr" type="text" autocomplete="off" placeholder="Street, city"></label>
     <label>Thermostats there <small class="muted">optional</small><input id="olUnits" type="number" min="0" inputmode="numeric"></label></div>`,
-    `<button class="btn primary" data-act="otherlocsave" data-id="${esc(id)}">Add enrollment</button>`, {back:()=>openAccount(id)});
+    `<button class="btn primary" data-act="otherlocsave" data-id="${esc(id)}">Add enrollment</button>`, {back:()=>openAccount(id), backTo:nice(S.accounts[id]?.name||"")});
 }
 async function saveOtherLocation(id){
   const addr=String($("#olAddr")?.value||"").trim(), devices=$("#olUnits")?.value||"";
