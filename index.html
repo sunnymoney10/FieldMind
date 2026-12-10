@@ -721,6 +721,7 @@ header.top .sync .dot{width:9px;height:9px}
 .wd-row{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:.5px solid var(--line);background:none;text-align:left;font:var(--fs-sm)/1.3 var(--body);color:var(--ink);cursor:pointer}
 .wd-k{font-weight:700;font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .wd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-ed{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:600}
+.pace-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;width:100%;margin:-4px 0 12px;padding:6px 4px;border:0;background:none;color:var(--muted);font:500 14px var(--body);text-align:left;cursor:pointer}.pace-line b{color:var(--ink);font-weight:700;margin-left:8px}.pace-line span{color:var(--ink);font-weight:600}
 .goal-hit{border-left:4px solid var(--citron)}.goal-hit h2{margin:0 0 4px;font-size:17px}.goal-hit .list{margin:8px 0}.goal-hit .row{gap:8px}
 .wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wd-tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-sm);color:var(--ink)}
@@ -2500,23 +2501,112 @@ const DM_TALKED=new Set(["optin","not_interested","followup"]); // a conversatio
 function periodStats(from, to){
   const vs=allVisits().filter(v=>{ const d=todayStr(new Date(v.at)); return d>=from && d<=to; });
   const doors=vs.filter(isDoor), en=vs.filter(v=>v.result==="optin"), out={visits:doors.length, stops:new Set(doors.map(v=>v.accountId)).size, talked:doors.filter(v=>DM_TALKED.has(v.result)).length,
-    enrolled:en.length, units:en.reduce((n,v)=>n+(Number(v.devices)||0),0), byok:en.filter(v=>v.byok||v.upgrade).length, field:0, drive:0, miles:0, days:0};
-  for(const [date] of Object.entries(S.meta.workdays||{})) if(date>=from && date<=to && dayEntries(date).length){ const t=dayTotals(date); out.field+=t.field; out.drive+=t.drive; out.miles+=t.allMiles; out.days++; }
+    enrolled:en.length, units:en.reduce((n,v)=>n+(Number(v.devices)||0),0), byok:en.filter(v=>v.byok||v.upgrade).length, kw:Math.round(en.reduce((n,v)=>n+kwOf(v),0)*10)/10, field:0, drive:0, work:0, miles:0, days:0};
+  for(const [date] of Object.entries(S.meta.workdays||{})) if(date>=from && date<=to && dayEntries(date).length){ const t=dayTotals(date); out.field+=t.field; out.drive+=t.drive; out.work+=t.work; out.miles+=t.allMiles; out.days++; }
   out.miles=Math.round(out.miles*10)/10; return out;
 }
-function goalsFor(range){ const g=S.meta.goals||{}, wk=/week/i.test(range.label);
-  return [["Enrollments", wk?g.weekEnroll:range.label==="Today"?g.dayEnroll:g.monthEnroll, "enrolled"], ["Visits", wk?g.weekVisits:range.label==="Today"?g.dayVisits:g.monthVisits, "visits"]].filter(x=>Number(x[1])>0); }
+// ---- Goals that follow your schedule (Dec 2026). ----
+// You pick your days and your weekly hours (paid by the hour: 40 a week, any days, any length). A goal typed for a day,
+// a week or a month fills in the other two from your days. Pacing counts only the workdays left: your days, minus
+// holidays and days off, so a holiday Thursday raises what the other days need, and the day you planned off may be the
+// one to work instead. Nuance kept out of the UI: weekends are weak (places closed, decision-makers out), most places
+// open 7-10 am, and field work should end around 7 pm, before the evening rush, so nothing here plans past that.
+const KW_PER_THERMOSTAT=1.8, FIELD_CUTOFF_MIN=19*60, DAY_MAX_MIN=10*60; // in the area by 9, done by 7
+// kW toward the summer program: 1.8 for each Duke thermostat enrolled. A cycling bump or a BYOK-only enrollment adds none.
+function kwOf(v){ if(!v || v.result!=="optin" || v.upgrade || v.plan==="byok") return 0;
+  const d=Number(v.devices)||0; return d>0 ? Math.round(d*KW_PER_THERMOSTAT*10)/10 : (Number(v.kw)||0); }
+function workSchedule(){ const w=S.meta.workWeek||{}, days=Array.isArray(w.days)?[...new Set(w.days.map(Number).filter(d=>d>=0&&d<=6))].sort():null, h=Number(w.hours);
+  return {days:days&&days.length?days:[1,2,3,4,5], hours:h>0&&h<=80?h:40, field:Number(w.field)>0?Number(w.field):null, drive:Number(w.drive)>0?Number(w.drive):null}; }
+const dowOf=date=>new Date(date+"T12:00:00").getDay();
+// Days most businesses close, observed on the nearest weekday. A guess at the company calendar.
+const _holidays={};
+function holidaysOf(y){ if(_holidays[y]) return _holidays[y]; const out={}, ds=(mo,d)=>todayStr(new Date(y,mo,d,12));
+  const nth=(mo,dow,n)=>ds(mo,1+((dow-new Date(y,mo,1,12).getDay()+7)%7)+7*(n-1));
+  const last=(mo,dow)=>{ const l=new Date(y,mo+1,0,12); return ds(mo,l.getDate()-((l.getDay()-dow+7)%7)); };
+  const fixed=(mo,d,name)=>{ const w=new Date(y,mo,d,12).getDay(); out[ds(mo,d+(w===6?-1:w===0?1:0))]=name; };
+  fixed(0,1,"New Year's Day"); out[last(4,1)]="Memorial Day"; fixed(6,4,"Independence Day"); out[nth(8,1,1)]="Labor Day";
+  const tg=nth(10,4,4); out[tg]="Thanksgiving"; out[addDays(tg,1)]="the day after Thanksgiving"; fixed(11,24,"Christmas Eve"); fixed(11,25,"Christmas");
+  return _holidays[y]=out; }
+function holidayName(date){ const y=+date.slice(0,4); return holidaysOf(y)[date]||holidaysOf(y+1)[date]||""; }
+const isPlannedDay=date=>workSchedule().days.includes(dowOf(date)) && !holidayName(date);
+const isWorkday=date=>isPlannedDay(date) && !isOff(date);
+function countDays(from, to, fn){ let n=0; for(let d=from; d<=to; d=addDays(d,1)) if(fn(d)) n++; return n; }
+const weekOf=date=>{ const mon=addDays(date,-((dowOf(date)+6)%7)); return {from:mon, to:addDays(mon,6)}; };
+const monthOf=date=>{ const [y,m]=date.split("-").map(Number); return {from:date.slice(0,8)+"01", to:todayStr(new Date(y,m,0,12))}; };
+// Workdays left from date to the end of the period. Working a day off counts it too.
+function daysLeft(date, to){ return countDays(date, to, isWorkday) + (!isWorkday(date) && dayEntries(date).length ? 1 : 0); }
+// The goal table. Keys: Kw (month = S.meta.target, 200 unless set), Units (thermostats; from kW when not set), Enroll, Visits.
+const GOAL_ROWS=[["Kw","kW","kw"],["Units","Thermostats","units"],["Enroll","Enrollments","enrolled"],["Visits","Visits","visits"]];
+function goalRow(key, date=todayStr()){
+  const g=S.meta.goals||{}, W=workSchedule().days.length, mo=monthOf(date), M=Math.max(1,countDays(mo.from, mo.to, isPlannedDay));
+  const ex={day:+g["day"+key]||0, week:+g["week"+key]||0, month:key==="Kw"?(+g.dayKw||+g.weekKw?0:Number(S.meta.target)||200):+g["month"+key]||0};
+  if(!ex.day && !ex.week && !ex.month){
+    if(key!=="Units") return null;
+    const kw=goalRow("Kw", date); if(!kw) return null;
+    return {day:kw.day/KW_PER_THERMOSTAT, week:kw.week/KW_PER_THERMOSTAT, month:kw.month/KW_PER_THERMOSTAT, src:kw.src, set:{}, fromKw:true}; }
+  const src=ex.week?"week":ex.month?"month":"day", perDay=src==="day"?ex.day:src==="week"?ex.week/W:ex.month/M;
+  return {day:ex.day||perDay, week:ex.week||perDay*W, month:ex.month||perDay*M, src, set:{day:!!ex.day, week:!!ex.week, month:!!ex.month}}; }
+function goalFmt(key, n){ return key==="Kw" ? String(Math.round(n*10)/10) : n>0 && n<1 ? String(Math.round(n*10)/10) : String(Math.round(n)); }
+// What today needs: a day goal as set; else what the week (or month) still needs, spread over the workdays left.
+function dayTarget(key, date=todayStr()){
+  const g=S.meta.goals||{}; if(+g["day"+key]>0) return +g["day"+key];
+  const row=goalRow(key, date); if(!row) return null; if(row.src==="day") return row.day;
+  const p=row.src==="week"?weekOf(date):monthOf(date), goal=row.src==="week"?row.week:row.month;
+  const done=date>p.from ? periodStats(p.from, addDays(date,-1))[GOAL_ROWS.find(r=>r[0]===key)[2]] : 0;
+  return Math.max(0, goal-done)/Math.max(1, daysLeft(date, p.to)); }
+// Paid minutes today should come to: what's left of the week's hours, spread over the workdays left.
+function plannedDayMin(date=todayStr()){
+  const s=workSchedule(), wk=weekOf(date), before=date>wk.from ? periodStats(wk.from, addDays(date,-1)).work : 0;
+  return Math.min(DAY_MAX_MIN, Math.max(0, s.hours*60-before)/Math.max(1, daysLeft(date, wk.to))); }
+// A scheduled day lost to a holiday this week: say which day off to work instead, if there is one.
+function weekScheduleHint(date=todayStr()){
+  const s=workSchedule(), wk=weekOf(date), lost=[], spare=[], wd=d=>new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"long"});
+  for(let d=date; d<=wk.to; d=addDays(d,1)){ const dow=dowOf(d), mine=s.days.includes(dow), hol=holidayName(d);
+    if(mine && hol) lost.push([d,hol]); else if(!mine && !hol && dow>=1 && dow<=5 && !isOff(d)) spare.push(d); }
+  if(!lost.length) return "";
+  const list=a=>a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:a[0]||"", left=daysLeft(date, wk.to);
+  const names=[...new Set(lost.map(x=>x[1]))], what=`${list(lost.map(x=>wd(x[0])))} ${lost.length>1?"are":"is"} ${list(names)}`;
+  const gap=x=>Math.min(...lost.map(([d])=>Math.abs(new Date(x)-new Date(d)))), alt=spare.sort((a,b)=>gap(a)-gap(b)).slice(0,lost.length);
+  return alt.length ? `${what}. Working ${list(alt.map(wd))} instead ${alt.length===lost.length?`keeps your ${s.days.length} days`:`gets back ${alt.length} of them`}.` : `${what}, so this week has ${left} workday${left===1?"":"s"} left.`; }
+function goalsFor(range){ const per=range.label==="Today"?"day":/week/i.test(range.label)?"week":"month";
+  return GOAL_ROWS.map(([key,t,k])=>{ const r=goalRow(key, range.from); return r && r[per]>0 ? [t, r[per], k, key] : null; }).filter(Boolean); }
+// A goal cell in Settings: the number you typed, or the one filled in from your other goals (shown as the placeholder).
+function goalCell(id){ const m=id.match(/^g_(day|week|month)(\w+)$/), r=m&&goalRow(m[2]); if(!r) return {v:"", ph:"—"};
+  const typed=m[2]==="Kw" ? (m[1]==="month" ? (S.meta.target&&!r.set.day&&!r.set.week?S.meta.target:"") : ((S.meta.goals||{})[m[1]+"Kw"]||"")) : ((S.meta.goals||{})[m[1]+m[2]]||"");
+  return {v:typed, ph:goalFmt(m[2], r[m[1]])}; }
+function goalDayHint(){ const s=workSchedule(), n=s.days.length; return `About ${fmtDur(s.hours*60/n)} a day over ${n} day${n===1?"":"s"}. Holidays and days off spread it over the days left.`; }
+function refreshGoalCells(){ if(typeof document==="undefined" || !document.getElementById || !document.querySelectorAll) return;
+  document.querySelectorAll('input[id^="g_"]').forEach(el=>{ const c=goalCell(el.id); if(document.activeElement!==el) el.value=c.v; el.placeholder=c.ph; });
+  const h=document.getElementById("set_dayhint"); if(h) h.textContent=goalDayHint(); }
+async function setGoalCell(id, raw){
+  const m=id.match(/^g_(day|week|month)(Kw|Units|Enroll|Visits)$/); if(!m) return;
+  const [,per,key]=m, n=Math.max(0, key==="Kw"?Math.round((Number(raw)||0)*10)/10:Math.round(Number(raw)||0)), g={...(S.meta.goals||{})};
+  for(const p of ["day","week","month"]) delete g[p+key];                       // one source per row; the rest fill in
+  if(key==="Kw"){ if(per==="month" && n) S.meta.target=n; else if(n) { g[per+key]=n; delete S.meta.target; } else if(per==="month") delete S.meta.target; }
+  else if(n) g[per+key]=n;
+  S.meta.goals=g; await Store.saveMeta().catch(()=>{}); refreshGoalCells(); }
 function statsAnswer(range, withGoals){
   const st=periodStats(range.from, range.to), row=(k,v)=>`<div class="ans-r"><span>${k}</span><b>${v}</b></div>`;
-  let h=`<div class="ans-grid">${row("Visits",st.visits+(st.stops!==st.visits?` <small>${st.stops} stops</small>`:""))}${row("Talked to a decision-maker",st.talked)}${row("Enrolled",st.enrolled+(st.talked&&st.enrolled?` <small>${Math.round(st.enrolled/st.talked*100)}% of talks</small>`:""))}${row("Thermostats",st.units)}${row("With BYOK",st.byok)}${row("Field time",fmtDur(st.field))}${row("Driving",fmtDur(st.drive)+(st.miles?` · ${st.miles} mi`:""))}</div>`;
+  let h=`<div class="ans-grid">${row("Visits",st.visits+(st.stops!==st.visits?` <small>${st.stops} stops</small>`:""))}${row("Talked to a decision-maker",st.talked)}${row("Enrolled",st.enrolled+(st.talked&&st.enrolled?` <small>${Math.round(st.enrolled/st.talked*100)}% of talks</small>`:""))}${row("Thermostats",st.units+(st.kw?` <small>${st.kw} kW</small>`:""))}${row("With BYOK",st.byok)}${row("Field time",fmtDur(st.field))}${row("Driving",fmtDur(st.drive)+(st.miles?` · ${st.miles} mi`:""))}</div>`;
+  const per=range.label==="Today"?"day":/week/i.test(range.label)?"week":"month", today=todayStr();
+  const end=per==="week"?weekOf(range.from).to:per==="month"?monthOf(range.from).to:range.to, live=range.to===today && end>=today;
+  const left=per==="day"?1:live?daysLeft(today,end):0, toGo=n=>left?`about ${n} a day for the ${left} workday${left===1?"":"s"} left`:"no workdays left";
   const goals=goalsFor(range);
   if(withGoals || goals.length){
-    if(!goals.length) h+=`<p class="small muted">No ${esc(range.label.toLowerCase().replace("this ",""))} goals set yet.</p><button class="btn" data-act="settings" data-sec="goals">Set goals</button>`;
-    else { const left=Math.max(1, range.label==="This week"?5-((new Date().getDay()+6)%7):range.label==="This month"?Math.ceil((new Date(new Date().getFullYear(),new Date().getMonth()+1,0)-new Date())/864e5*5/7)||1:1);
-      h+=`<div class="ans-goals">${goals.map(([t,g,k])=>{ const have=st[k], pct=Math.min(100,Math.round(have/g*100)), need=Math.max(0,g-have);
-        return `<div class="ans-goal"><div><b>${t}: ${have} of ${g}</b><span>${need?`${need} to go · about ${Math.ceil(need/left)} a working day`:"Goal met"}</span></div><div class="meter"><i style="width:${pct}%"></i></div></div>`; }).join("")}</div>`; }
+    h+=`<div class="ans-goals">${goals.map(([t,g,k,key])=>{ const have=st[k], gl=per==="day"&&live?dayTarget(key,today):g, pct=Math.min(100,Math.round(have/(gl||1)*100)), need=Math.max(0,gl-have);
+        const unit=key==="Kw"?" kW":"", pace=per==="day"?`${goalFmt(key,need)}${unit} to go`:`${goalFmt(key,need)}${unit} to go · ${toGo(goalFmt(key,need/Math.max(1,left))+unit)}`;
+        return `<div class="ans-goal"><div><b>${t}: ${goalFmt(key,have)} of ${goalFmt(key,gl)}${unit}</b><span>${need>0.05?pace:"Goal met"}</span></div><div class="meter"><i style="width:${gl?pct:100}%"></i></div></div>`; }).join("")}`;
+    // Hours: paid is the whole clock (meetings, driving, field, admin); field and drive are part of it. Drive is a budget, not a target.
+    const s=workSchedule(), W=s.days.length, mo=monthOf(range.from), M=countDays(mo.from, mo.to, isPlannedDay), scale=per==="week"?1:per==="month"?M/W:0;
+    const weekHasHoliday=per==="week" && countDays(weekOf(range.from).from, weekOf(range.from).to, d=>!!holidayName(d))>0;
+    const hrs=[["Paid hours", per==="day"?plannedDayMin(range.from)/60:s.hours*scale, st.work], ["Field hours", s.field==null?0:per==="day"?s.field/W:s.field*scale, st.field]].filter(x=>x[1]>0);
+    h+=hrs.map(([t,gh,min])=>{ const need=Math.max(0,gh*60-min); return `<div class="ans-goal"><div><b>${t}: ${fmtDur(min)} of ${fmtDur(gh*60)}</b><span>${need?(per==="day"?`${fmtDur(need)} to go`:`${fmtDur(need)} to go · ${left?`about ${fmtDur(need/left)} a day for the ${left} workday${left===1?"":"s"} left${need/left>DAY_MAX_MIN?`. More than fits between 9 and 7: add a day${weekHasHoliday?", or count holiday pay":""}`:""}`:"no workdays left"}`):"Goal met"}</span></div><div class="meter"><i style="width:${Math.min(100,Math.round(min/(gh*60)*100))}%"></i></div></div>`; }).join("");
+    if(s.drive!=null && per!=="day"){ const cap=s.drive*scale*60; h+=`<div class="ans-goal"><div><b>Driving: ${fmtDur(st.drive)} of ${fmtDur(cap)} at most</b><span>${st.drive>cap?`${fmtDur(st.drive-cap)} over`:`${fmtDur(cap-st.drive)} left`}</span></div><div class="meter"><i style="width:${Math.min(100,Math.round(st.drive/(cap||1)*100))}%"></i></div></div>`; }
+    h+=`</div>`;
+    const hint=per!=="month" && live ? weekScheduleHint(today) : ""; if(hint) h+=`<p class="small">${esc(hint)}</p>`;
+    h+=`<button class="btn" data-act="settings" data-sec="goals">Change goals and hours</button>`;
   }
-  return h+`<p class="small muted">From your visit log and workday tracker. Visits count every knock; stops count each business once.</p>`;
+  return h+`<p class="small muted">From your visit log and workday tracker. Visits count every knock; stops count each business once. kW is 1.8 for each thermostat enrolled; bumps and BYOK only add none.</p>`;
 }
 // How-to answers: the training a new rep needs, said once, with a button that does it.
 const HOWTO=[
@@ -2841,7 +2931,7 @@ function stats(month){
   const trackedDays=visitDates.filter(date=>acquisitionMinutes(date)>0);
   const fieldMinutes=Object.keys(S.meta.workdays||{}).filter(date=>date.startsWith(month)).reduce((sum,date)=>sum+acquisitionMinutes(date),0);
   const opt = all.filter(v=>v.result==="optin");
-  const kw = opt.reduce((s,v)=>s+(Number(v.kw)||0),0);
+  const kw = opt.reduce((s,v)=>s+kwOf(v),0);
   const by = {}; for(const v of vs){ const b = by[v.result] || (by[v.result]={n:0,subs:{}}); b.n++; if(v.sub) b.subs[v.sub]=(b.subs[v.sub]||0)+1; }
   const gateCounts = Object.fromEntries(GATES.map(g=>[g.k, vs.filter(v=>(v.gates||[]).includes(g.k)).length]));
   const access = vs.filter(v=>ACCESS_TIMING.has(v.result)).length;
@@ -3261,7 +3351,7 @@ function visitLogHtml(){
   return h+`</section>`;
 }
 function viewToday(){
-  const now=new Date(), month=todayStr(now).slice(0,7), st=stats(month), tgt=Number(S.meta.target)||200;
+  const now=new Date(), month=todayStr(now).slice(0,7), st=stats(month);
   const due=returnsList().filter(r=>r.overdue||r.due), dueIds=new Set(returnsList().map(r=>r.id));
   const saved=Object.keys(S.accounts).filter(id=>S.notes[id]?.today && !dueIds.has(id));
   const todayVisits=allVisits().filter(v=>todayStr(new Date(v.at))===todayStr(now));
@@ -3301,6 +3391,7 @@ function viewToday(){
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
   h+=`<div class="t3s">${(n=>tile(n,n===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog))(todayVisits.filter(isDoor).length)}${tile(due.length,"due back",'data-act="todaypage" data-v="back"')}${(n=>tile(n,"enrolled today",'data-act="todaypage" data-v="customers"'))(todayVisits.filter(v=>v.result==="optin").length)}</div>`;
   if(UI.todayLog) h+=visitLogHtml();
+  h+=paceLineHtml(now);
   // Next up
   const nx=nextUpToday(now);
   if(nx){ const a=S.accounts[nx.id];
@@ -3554,7 +3645,7 @@ function viewInsightsBase(quality=""){
   const months = [...new Set([...allVisits().map(v=>todayStr(new Date(v.at)).slice(0,7)),...events.map(r=>r.event.date.slice(0,7))])].sort().reverse();
   const cur = todayStr().slice(0,7); if(!months.includes(cur)) months.unshift(cur);
   UI.month = UI.month && months.includes(UI.month) ? UI.month : cur;
-  const st = stats(UI.month), tgt=Number(S.meta.target)||200;
+  const st = stats(UI.month), tgt=Math.round(goalRow("Kw", UI.month+"-01").month*10)/10;
   const mLabel = m => { const [y,mm]=m.split("-").map(Number); return new Date(y,mm-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"}); };
   const cloud=Store.mode==="cloud", sync=Cloud.on?`<button class="you-sync ok" data-act="syncnow" data-cloud-status>${esc(Cloud.status())}</button>`:cloud?`<span class="you-sync ok">● Synced across your devices</span>`:Store.mode==="local"?`<button class="you-sync warn" data-act="backup">● On this phone · Back up</button>`:`<span class="you-sync">Loading…</span>`;
   let html = `<div class="today-h"><div><h1>${esc(S.meta.repName?S.meta.repName.split(" ")[0]:"You")}</h1><p>${sync}</p></div><select id="monthSel" aria-label="Month" class="you-month">${months.map(m=>`<option value="${m}" ${m===UI.month?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
@@ -3612,7 +3703,8 @@ function viewInsightsBase(quality=""){
 
 // ---- Settings: one place, in sections, each a sentence a new rep understands. ----
 function settingsHtml(){
-  const g=S.meta.goals||{}, tgt=Number(S.meta.target)||200, num=(id,v,ph)=>`<input id="${id}" class="set-num" type="number" inputmode="numeric" min="0" placeholder="${ph||"—"}" value="${esc(v??"")}">`;
+  const ws=workSchedule(), num=(id,v,key)=>{ const c=goalCell(id); return `<input id="${id}" class="set-num" type="number" inputmode="${key==="Kw"?"decimal":"numeric"}" step="${key==="Kw"?"0.1":"1"}" min="0" placeholder="${esc(c.ph)}" value="${esc(c.v)}">`; },
+    hnum=(id,v,ph)=>`<input id="${id}" class="set-num" type="number" inputmode="decimal" step="0.5" min="0" max="80" placeholder="${ph||"—"}" value="${esc(v??"")}">`;
   const seg=(name,cur,opts)=>`<div class="seg" role="group">${opts.map(([k,t])=>`<button data-act="setpick" data-k="${name}" data-v="${k}" aria-pressed="${cur===k}">${t}</button>`).join("")}</div>`;
   return `<div class="stack set">
   <section id="set-you"><h3><span class="set-ic">${fmIcon("person",18)}</span>You</h3>
@@ -3620,13 +3712,13 @@ function settingsHtml(){
     <p class="hint">Used on labels and the recap you text a customer.</p>
     ${Cloud.on?`<div class="row"><button class="btn" data-act="devices">${esc(Cloud.email())} · devices</button></div>`:Cloud.available()?`<div class="row"><button class="btn primary" data-act="signin">Sync your devices</button></div>`:""}
   </section>
-  <section id="set-goals"><h3><span class="set-ic">${fmIcon("bolt",18)}</span>Goals</h3>
+  <section id="set-goals"><h3><span class="set-ic">${fmIcon("bolt",18)}</span>Goals and hours</h3>
+    <label>Days you work</label><div class="seg set-days" role="group" aria-label="Days you work">${[1,2,3,4,5,6,0].map(d=>`<button data-act="setworkday" data-v="${d}" aria-pressed="${ws.days.includes(d)}">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d]}</button>`).join("")}</div>
+    <label>Hours a week</label><div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="set_wkhours" class="small muted">Paid</label>${hnum("set_wkhours",(S.meta.workWeek||{}).hours,40)}</div><div class="field" style="flex:1"><label for="set_wkfield" class="small muted">Field</label>${hnum("set_wkfield",ws.field)}</div><div class="field" style="flex:1"><label for="set_wkdrive" class="small muted">Drive, at most</label>${hnum("set_wkdrive",ws.drive)}</div></div>
+    <p class="hint" id="set_dayhint">${esc(goalDayHint())}</p>
     <table class="set-goals"><thead><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>
-      <tr><th>Enrollments</th><td>${num("g_dayEnroll",g.dayEnroll)}</td><td>${num("g_weekEnroll",g.weekEnroll)}</td><td>${num("g_monthEnroll",g.monthEnroll)}</td></tr>
-      <tr><th>Visits</th><td>${num("g_dayVisits",g.dayVisits)}</td><td>${num("g_weekVisits",g.weekVisits)}</td><td>${num("g_monthVisits",g.monthVisits)}</td></tr></tbody></table>
-    <div class="field"><label for="set_dayhours">Workday length, hours <small class="muted">for “Goal hit, N left”</small></label><input id="set_dayhours" class="set-num" type="number" inputmode="decimal" step="0.25" min="1" max="16" placeholder="8" value="${esc(S.meta.dayHours??"")}"></div>
-    <div class="field"><label for="tgt">Monthly kW target</label><input id="tgt" type="number" inputmode="decimal" value="${esc(tgt)}" min="1"></div>
-    <p class="hint">Ask “my goals” anytime.</p>
+      ${GOAL_ROWS.map(([key,t])=>`<tr><th>${t}</th>${["day","week","month"].map(per=>`<td>${num("g_"+per+key,"",key)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    <p class="hint">Type a goal for a day, a week or a month: the other two fill in from your days. Ask “my goals” anytime.</p>
   </section>
   <section id="set-work"><h3><span class="set-ic">${fmIcon("clock",18)}</span>Workday tracker</h3>
     <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles by GPS while Driving. Only the total is kept. Keep FieldMind open.</span></label>
@@ -4490,7 +4582,7 @@ function openDispute(id, evId){
 }
 function visitCard(id,v){
   const o=OUTCOMES[v.result]||OUTCOMES.other, sub = v.sub && SUBS[v.result] ? SUBS[v.result].opts[v.sub] : "";
-  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.devices?` · ${esc(v.devices)} thermostat${v.devices==1?"":"s"}`:""}${v.kw?` · ${esc(v.kw)} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${v.minutes==null?"Time not recorded":esc(v.minutes)+" min on site"} · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
+  return `<div class="visit"><div class="spread"><b>${o.label}</b><span class="muted small">${fmtWhen(v.at)}</span></div>${sub?`<div>${esc(sub)}</div>`:""}${v.result==="optin"?`<div>${v.level?esc(v.level)+"% participation":""}${v.devices?` · ${esc(v.devices)} thermostat${v.devices==1?"":"s"}`:""}${kwOf(v)?` · ${esc(kwOf(v))} kW`:""}${v.install?` · Install ${fmtDate(v.install)}`:""}</div>`:""}${v.notes?`<div class="rep-note" style="margin-top:6px">${esc(v.notes)}</div>`:""}<div class="small muted" style="margin-top:4px">${v.minutes==null?"Time not recorded":esc(v.minutes)+" min on site"} · ${(v.gates||[]).length} gate${(v.gates||[]).length===1?"":"s"} reached <button class="btn ghost" data-act="participation" data-id="${esc(id)}" data-v="${esc(v.id)}">Add outcome</button> <button class="btn ghost" style="min-height:0;padding:2px 6px" data-act="delvisit" data-id="${esc(id)}" data-v="${esc(v.id)}">Delete</button></div></div>`;
 }
 
 /* ---- Names FieldMind already has for a stop: start typing one and it fills in, with the role ----
@@ -5543,12 +5635,19 @@ function editedNote(e){
 
 // ---- Goal hit with hours left: "Goal hit, nice. 2h 40m left: here are the 6 nearest stops worth it." ----
 // Next stops, never a scold. Shows only while the day is running, the day's goals are all met, and 30+ min are left.
-function dayLengthMin(){ const h=Number(S.meta.dayHours); return (h>0&&h<=16?h:8)*60; }
+// One quiet line on Today: thermostats against today's share of the goal, and paid time against today's share of the week.
+function paceLineHtml(now=new Date()){
+  const date=todayStr(now), u=dayTarget("Units",date); if(u==null) return "";
+  const st=periodStats(date,date), plan=plannedDayMin(date), worked=dayTotals(date,now).work, need=Math.ceil(u-1e-9);
+  return `<button class="pace-line" data-act="goalsweek"><span>Today</span><b>${numify(`${st.units} of ${need}`)}</b> thermostat${need===1?"":"s"}<b>${numify(`${fmtDur(worked)} of ${fmtDur(plan)}`)}</b>paid</button>`; }
+// Today's goals are what the week (or month) still needs over the workdays left, so a slow Tuesday raises Wednesday.
 function dailyGoalsHit(date=todayStr()){
-  const g=S.meta.goals||{}, set=[["enrolled",g.dayEnroll],["visits",g.dayVisits]].filter(x=>Number(x[1])>0);
+  const set=GOAL_ROWS.map(([key,,k])=>[k, dayTarget(key,date), key]).filter(x=>x[1]!=null);
   if(!set.length) return false;
-  const st=periodStats(date,date); return set.every(([k,v])=>st[k]>=Number(v));
+  const st=periodStats(date,date); return set.every(([k,v,key])=>st[k]>=(key==="Kw"?v-0.05:Math.ceil(v-1e-9)));
 }
+// Paid time left today: today's share of the week's hours, never past the ~7 pm field cutoff.
+function dayLeftMin(date, now=new Date()){ return Math.min(plannedDayMin(date)-dayTotals(date,now).work, FIELD_CUTOFF_MIN-(now.getHours()*60+now.getMinutes())); }
 // Where the rep is: the phone's location, else the last stop they logged today.
 function goalNudgeFrom(date){
   if(_gpsLast) return _gpsLast;
@@ -5558,7 +5657,7 @@ function goalNudgeFrom(date){
 function goalNudge(now=new Date()){
   const date=todayStr(now); if(isOff(date) || UI.goalNudgeOff===date || !runningEntry(date)) return null;
   if(!dailyGoalsHit(date)) return null;
-  const left=dayLengthMin()-dayTotals(date,now).work; if(left<30) return null;
+  const left=Math.round(dayLeftMin(date,now)); if(left<30) return null;
   const from=goalNudgeFrom(date); if(!from) return {left, ids:[], from:null};
   const day=WEEKDAYS[now.getDay()], hm=pad(now.getHours())+":"+pad(now.getMinutes()), want=Math.min(6, Math.max(1, Math.floor(left/20)));
   const near=[];
@@ -5907,6 +6006,9 @@ document.addEventListener("click", async e => {
   else if(act==="cleanupgo") cleanupGo();
   else if(act==="runcmd") runCommand(UI.q);
   else if(act==="settings") openSettings(b.dataset.sec);
+  else if(act==="setworkday"){ const d=+b.dataset.v, w={...(S.meta.workWeek||{})}, days=new Set(workSchedule().days); days.has(d)?days.delete(d):days.add(d);
+    if(!days.size){ toast("Keep at least one day."); return; } w.days=[...days].sort(); S.meta.workWeek=w; Store.saveMeta().catch(()=>{}); UI.sheet?.refresh?.(); }
+  else if(act==="goalsweek") openAnswer("This week: goals", statsAnswer(periodRange("week"),true));
   else if(act==="setpick"){ const k=b.dataset.k, v=b.dataset.v; if(k==="routeMode") setRouteMode(v); else { S.meta[k]=v; Store.saveMeta().catch(()=>{}); if(k==="mapBase") setBaseLayer(v); } UI.sheet?.refresh?.(); }
   else if(act==="setclearzips"){ S.meta.recentZips=[]; Store.saveMeta().catch(()=>{}); UI.sheet?.refresh?.(); }
   else if(act==="sethow"){ const h=HOWTO[+b.dataset.i]; if(h) openSheet(h.q, ()=>`<div class="answer"><p>${esc(h.a)}</p>${h.act?`<button class="btn" data-act="howgo" data-v="${h.act[0]}">${esc(h.act[1])}</button>`:""}</div>`, "", {back:()=>openSettings("help")}); }
@@ -6105,14 +6207,14 @@ document.addEventListener("change", async e => {
   if(e.target.dataset?.hp) UI.hoursPreset?.(e.target.dataset.hp, e.target.value);
   if((e.target.dataset?.ho||e.target.dataset?.hc) && e.target.value){ const sel=document.querySelector(`[data-hp="${e.target.dataset.ho||e.target.dataset.hc}"]`); const row=e.target.closest(".hrow"); if(sel && row){ const k=row.querySelector("[data-ho]").value+"-"+row.querySelector("[data-hc]").value; sel.value=HOUR_PRESETS.some(p=>p[0]===k)?k:"custom"; } }
   if(e.target.id==="repName"||e.target.id==="repPhone"){ S.meta[e.target.id]=e.target.value.trim().slice(0,60); await saveWork(); }
-  if(/^g_(day|week|month)(Enroll|Visits)$/.test(e.target.id||"")){ const v=Math.max(0,Math.round(Number(e.target.value)||0)); S.meta.goals={...(S.meta.goals||{}), [e.target.id.slice(2)]:v||undefined}; await Store.saveMeta().catch(()=>{}); }
+  if(/^g_(day|week|month)(Kw|Units|Enroll|Visits)$/.test(e.target.id||"")) await setGoalCell(e.target.id, e.target.value);
+  if(["set_wkhours","set_wkfield","set_wkdrive"].includes(e.target.id)){ const v=Number(e.target.value), k={set_wkhours:"hours",set_wkfield:"field",set_wkdrive:"drive"}[e.target.id], w={...(S.meta.workWeek||{})};
+    if(v>0 && v<=80) w[k]=v; else delete w[k]; S.meta.workWeek=w; await Store.saveMeta().catch(()=>{}); refreshGoalCells(); }
   if(e.target.id==="set_rate"){ const v=Number(e.target.value); if(v>0){ S.meta.payRate=v; await Store.saveMeta().catch(()=>{}); render(); } }
-  if(e.target.id==="set_dayhours"){ const v=Number(e.target.value); if(v>0 && v<=16) S.meta.dayHours=v; else delete S.meta.dayHours; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
-  if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
 document.addEventListener("keydown", e => {
   if(e.key==="Escape" && !$("#modal").hidden){ $("#modalNo").click(); return; }
