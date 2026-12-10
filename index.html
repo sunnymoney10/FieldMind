@@ -7553,7 +7553,7 @@ function buildSearch(host){
     const q=inp.value.trim(); x.hidden=!q; if(!q){ show(chips()); return; }
     const m=localMatches(q), pq=parseMapQuery(q);
     const where=pq.where==="me"?"near you":pq.where?"in "+pq.where:"in this area";
-    const bizRow=pq.kind==="biz"?`<button type="button" data-biz="1"><b>${esc(pq.generic||!pq.what?(pq.local?"Local businesses":"Businesses"):pq.what)} ${esc(where)}</b><span>${pq.local?"Local only · ":""}${pq.openNow?"Open now · ":""}Filter by hours, rush, type and your list</span></button>`:"";
+    const bizRow=pq.kind==="biz"?`<button type="button" data-biz="1"><b>${esc(pq.generic||!pq.what?(pq.local?"Businesses without a brand tag":"Businesses"):pq.what)} ${esc(where)}</b><span>${pq.local?"No brand tag · ownership unverified · ":""}${pq.openNow?"Open now · ":""}Filter by hours, rush, type and your list</span></button>`:"";
     const zipRow=pq.kind==="zip"?`<button type="button" data-zip="1"><b>ZIP ${esc(q)}</b><span>Show the ZIP outline</span></button>`+zipChips():pq.kind==="zips"?`<button type="button" data-zips="1"><b>${pq.zips.length} ZIPs: ${esc(pq.zips.join(" → "))}</b><span>Outlines, your stops in each, route them in this order</span></button>`+zipChips():"";
     const cmd=parseCommand(q), cmdRow=cmd&&pq.kind!=="zips"&&pq.kind!=="zip"?`<button type="button" data-cmd="1" class="cmd"><b>${esc(cmd.label)}</b><span>Tap or press Search</span></button>`:"";
     const acN=/^\d{3}$/.test(q)?areaCodeStops(q).length:0, acRow=acN?`<button type="button" data-ac="${q}"><b>${q} phone numbers</b><span>${acN} stop${acN===1?"":"s"}</span></button>`:"";
@@ -8566,7 +8566,7 @@ function renderFinder(){
   const now=new Date(), f=B.f, list=bizFiltered();
   const cats=B.items?[...new Set(B.items.map(i=>i.cat?.k).filter(Boolean))].map(k=>BIZ_CATS.find(c=>c.k===k)):[];
   const chip=(k,label,on)=>`<button class="ff-chip${on?" on":""}" data-ff="${k}" aria-pressed="${!!on}">${label}</button>`;
-  const title=(f.local&&!B.pq.generic?"Local ":"")+(f.sub ? (f.local?f.sub.label.toLowerCase():f.sub.label) : B.pq.generic||!B.pq.what ? (f.local?"Local businesses":"Businesses") : (B.pq.whatRaw||B.pq.what.replace(/^./,c=>c.toUpperCase())).replace(/^Local /i,""));
+  const title=(f.local&&!B.pq.generic?"Unbranded listing · ":"")+(f.sub ? (f.local?f.sub.label.toLowerCase():f.sub.label) : B.pq.generic||!B.pq.what ? (f.local?"Businesses without a brand tag":"Businesses") : (B.pq.whatRaw||B.pq.what.replace(/^./,c=>c.toUpperCase())).replace(/^Local /i,""));
   const scope=B.pq.where&&B.pq.where!=="me" ? (A?.name||B.pq.where) : A?.name || (B.pq.where==="me"?"near you":"in this area");
   let body;
   if(B.loading) body=`<p class="ff-msg" role="status">Searching OpenStreetMap…</p><div class="ff-acts"><button data-fr="close">Cancel</button></div>`;
@@ -8587,7 +8587,7 @@ function renderFinder(){
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
     <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
     ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including places with no posted hours ✕</button>`:""}
-    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${chip("newer","New this year",f.newer)}${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${chip("newer","New this year",f.newer)}${chip("local","No brand tag",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
