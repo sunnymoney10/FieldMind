@@ -10,7 +10,7 @@ test('the published site holds every file the app loads',()=>{
   for(const p of pages) assert.ok(published(p),p+' is published');
   const refs=new Set();
   for(const p of pages){ const t=read(p);
-    for(const m of t.matchAll(/(?:href|src)=["']([^"'#?$:]+)["'?]|["'`](?:\.\/)?((?:icons|vendor)\/[^"'`?$]+)|url\(["']?((?:icons|vendor)\/[^"')?]+)/g)){
+    for(const m of t.matchAll(/(?<![\w-])(?:href|src)=["']([^"'#?$:]+)["'?]|["'`](?:\.\/)?((?:icons|vendor)\/[^"'`?$]+)|url\(["']?((?:icons|vendor)\/[^"')?]+)/g)){
       const f=(m[1]||m[2]||m[3]).replace(/^\.\//,''); if(f && f!=='/' && !/^(https?|mailto|tel|data|blob):/.test(f) && f!=='./') refs.add(f); } }
   assert.ok(refs.size>15,'found the app\'s file references');
   for(const f of refs){ assert.ok(fs.existsSync(path.join(R,f)),f+' exists'); assert.ok(published(f),f+' is in the deploy list'); }

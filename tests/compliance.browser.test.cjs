@@ -76,6 +76,7 @@ test('every outside host the app knows about is disclosed in the privacy policy'
     'challenges.cloudflare.com':'Cloudflare Turnstile','claude.ai':'Anthropic','unpkg.com':'unpkg.com',
     'eyvwbxfudthqaahclxrj.supabase.co':'Supabase','www.w3.org':null,
     'example.com':null, // placeholder links inside the research guide's example output; never contacted
+    'schemas.openxmlformats.org':null, // XML namespace names inside the spreadsheet export; never contacted
   };
   const hosts=new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)].map(m=>m[1].toLowerCase()));
   for(const h of hosts){
