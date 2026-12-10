@@ -1534,6 +1534,26 @@ html body .kc-pills .kc-pill{margin-top:0}
 @media (max-width:600px){ html body .sheet .body{padding-left:18px;padding-right:18px} }
 /* the record's "How did it go?" starts a new section: room above, close to its tiles */
 html body .ql-q{margin:24px 0 10px!important}
+/* Gas stop: a pause inside a drive. Quiet pill while driving; a citron-lit strip while at the pump, with its own beacon. */
+html body .wd-gas{display:flex;align-items:center;gap:10px;margin:-2px 0 12px}
+html body .wd-gas-btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px 0 10px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:600 14px var(--body);cursor:pointer}
+html body .wd-gas-btn .fmi{opacity:.8}
+html body .wd-gas-btn:active{transform:scale(.97)}
+html body .wd-gas.on{padding:10px 10px 10px 12px;border-radius:16px;background:rgba(220,239,85,.3);box-shadow:inset 0 0 0 1px rgba(18,20,22,.06)}
+html body .wd-gas-ic{position:relative;flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--citron)}
+html body .wd-gas.on .wd-gas-ic::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--citron);animation:wd-gas-pulse 2.4s ease-out infinite}
+@keyframes wd-gas-pulse{0%{opacity:.9;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
+html body .wd-gas-t{flex:1;min-width:0;line-height:1.2}
+html body .wd-gas-t b{font:600 15px var(--body)}
+html body .wd-gas-l{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+html body .wd-gas-t .wd-ticks{font:600 15px var(--dot)}
+html body .wd-gas-t small{display:block;margin-top:2px;font:500 12px var(--body);color:var(--muted)}
+html body .wd-gas.on .btn.primary{flex:none;min-height:40px;padding:0 14px;font-size:14px;white-space:nowrap}
+@media (prefers-color-scheme: dark){
+  html body .wd-gas.on{background:rgba(220,239,85,.1);box-shadow:inset 0 0 0 1px rgba(220,239,85,.28)}
+  html body .wd-gas-ic{background:var(--citron);color:#0B0C0D}
+}
+@media (prefers-reduced-motion: reduce){ html body .wd-gas.on .wd-gas-ic::after{animation:none;opacity:.5} }
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -1660,6 +1680,7 @@ const FMI={
   bolt:"<path d=\"M13.2 3 5 13.6h6.4L10.6 21l8.4-10.8h-6.4z\"/>",
   device:"<circle cx=\"12\" cy=\"12\" r=\"8.6\"/><path d=\"M8.4 14.8a4.4 4.4 0 1 1 7.2 0\"/><circle cx=\"12\" cy=\"11.6\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/>",
   tap:"<path d=\"M10 20.4c-2.4-.6-4-2.4-5-4.6l-.8-1.8a1.5 1.5 0 0 1 2.6-1.4L8.6 14V8.6a1.6 1.6 0 0 1 3.2 0V12h3.6a3 3 0 0 1 3 3v1.2c0 2.4-1.6 4.2-3.8 4.4z\"/><circle cx=\"10.2\" cy=\"3.6\" r=\"1.8\" fill=\"currentColor\" stroke=\"none\"/>",
+  fuel:"<path d=\"M5.4 20.4V5.2a1.4 1.4 0 0 1 1.4-1.4h6a1.4 1.4 0 0 1 1.4 1.4v15.2M4 20.4h11.6M8 8.2h3.6\"/><path d=\"M14.2 10.4h1.6a1.4 1.4 0 0 1 1.4 1.4v3.8a1.5 1.5 0 0 0 3 0V8.6L18 6.2\"/>",
   hold:"<circle cx=\"12\" cy=\"12\" r=\"8.4\" stroke-dasharray=\"9.2 4\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/>",
   b_food:"<path d=\"M7 3.4v7.2M4.8 3.4v4a2.2 2.2 0 0 0 4.4 0v-4M7 10.6v10M17.4 3.4c-2.2 1-3.2 4-3.2 7.4h3.2v9.8\"/>",
   b_retail:"<path d=\"M5.6 8.4h12.8l-1 11.2H6.6z\"/><path d=\"M9 8.4V7a3 3 0 0 1 6 0v1.4\"/>",
@@ -2707,7 +2728,12 @@ function parseCommand(q){
       if(id){ const w=doorWhen(dp); return {label:`${nice(S.accounts[id].name)}: ${dp.result==="not_interested"?"Not interested":"DM unavailable"}${w?` · ${w}, no follow-up`:""}${dp.guess?.length?` · guessed: ${dp.guess.join(", ")}`:""}`, run:()=>logDoorPhrase(id, dp)}; }
       return {label:"Open the stop first, or get within 200 ft, then say it again", run:()=>toast("Tap the stop's pin, then say it again.")}; } }
   if(enrollPhrase(t)){ const id=hereStop(); if(id) return {label:`Enroll ${nice(S.accounts[id].name)}`, run:()=>kcStart(id,"optin")}; }
-  if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the road)$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
+  if(/^(i m |im |i am |start |starting |switch to )?(driving|drive|on the (road|rd))$/.test(t)) return {label:"Start Driving on the tracker", run:()=>switchActivity("drive").then(()=>toast("Driving · miles count while it's on"))};
+  if(/^(i m |im |i am |getting |stopping for |stopped for |grabbing |filling up( on)? |pumping )?(a )?(gas|fuel|gas stop|fill ?up|filling up)( stop)?$/.test(t) || /^(back on the (road|rd)|done (getting|pumping) gas|leaving the (gas station|pump))$/.test(t)){
+    const cur=runningEntry(todayStr()), open=openGasStop(cur), back=/back|done|leaving/.test(t);
+    if(cur?.kind!=="drive") return {label:"Start Driving, at a gas stop", run:()=>switchActivity("drive").then(()=>toggleGasStop())};
+    if(back && !open) return {label:"You're already on the road", run:()=>toast("Driving · no gas stop open")};
+    return {label: open?"Back on the road (gas stop counts as driving)":"Gas stop (the drive clock keeps running)", run:()=>toggleGasStop()}; }
   if(/^(i m |im |i am |start |switch to )?(here|in the field|field|knocking|at the door)$/.test(t)) return {label:"Switch the tracker to Field", run:()=>switchActivity("field").then(()=>toast("In the field"))};
   if(/^(i m |im |i am |start |taking |on )?(a )?(break|lunch)$/.test(t)) return {label:"Start a Break", run:()=>switchActivity("break").then(()=>toast("On break"))};
   { const k=guessIncident(raw); if(k && /\b(i |i m |im |my |we |just |got |had |have |there s |car |tire )/.test(" "+t+" ") && !/\b(business(es)?|customers?|owners?|shops?|stores?|near me|find|show|list|search)\b/.test(t)) return {label:`Log an incident: ${INCIDENT_KINDS[k]}`, run:()=>openIncidentForm(todayStr(), null, {kind:k, note:raw})}; }
@@ -5337,7 +5363,9 @@ function showImportReport(r){
 
 /* ============ Workday: hours and mileage ============
    One tap at each change of activity. Stored per day in S.meta.workdays[YYYY-MM-DD].entries:
-   {id, kind, start, end (ISO, null while running), miles (number|null), note}. Notes are the rep's own words. */
+   {id, kind, start, end (ISO, null while running), miles (number|null), note}. Notes are the rep's own words.
+   A drive can hold gas stops: stops:[{kind:"fuel", start, end}]. The drive's clock keeps running through them
+   (filling up is part of the drive), so they only label the time; they never take it off. */
 const WORK_KINDS = {
   meeting:{t:"Meeting", short:"Meeting"},
   drive:{t:"Driving", short:"Drive"},
@@ -5570,21 +5598,38 @@ function startDriveMiles(entry){
     }, err=>{ if(err?.code===1) stopDriveMiles(); /* a lost signal or timeout just waits for the next fix */ }, {enableHighAccuracy:true, maximumAge:5000, timeout:30000}); }catch(err){ _drive.watch=null; }
 }
 function stopDriveMiles(){ if(_drive.watch!==null){ try{ navigator.geolocation.clearWatch(_drive.watch); }catch(e){} } _drive.watch=null; _drive.last=null; _drive.entryId=null; }
+// ---- Gas stops: a pause inside a drive that still counts as driving ----
+const openGasStop=e=>e?.kind==="drive" && !e.end ? (e.stops||[]).find(x=>!x.end)||null : null;
+function gasStopMinutes(e, now=new Date()){ return (e?.stops||[]).reduce((m,x)=>m+Math.max(0,((x.end?new Date(x.end):now)-new Date(x.start))/60000),0); }
+function gasStopText(e, now=new Date()){ const n=(e?.stops||[]).length; if(!n) return ""; const m=Math.round(gasStopMinutes(e,now)); return n===1?`gas stop ${fmtDur(m)}`:`${n} gas stops ${fmtDur(m)}`; }
+async function toggleGasStop(at=new Date()){
+  const date=todayStr(at), cur=runningEntry(date); if(!cur || cur.kind!=="drive") return null;
+  const open=openGasStop(cur);
+  if(open){ open.end=at.toISOString(); cur.lastMove=open.end; // the not-moving check starts fresh once you pull out
+    if(_drive.watch===null) startDriveMiles(cur); }
+  else { (cur.stops=cur.stops||[]).push({kind:"fuel", start:at.toISOString(), end:null}); }
+  await saveWork(); render();
+  if(open) toast("Back on the road", {label:"Log the fill-up", fn:()=>openMoneyForm("spend",{cat:"fuel", date})});
+  else toast("Gas stop · the drive clock keeps running");
+  return open?"back":"stop";
+}
 async function switchActivity(kind, at=new Date()){
   const date=todayStr(at), w=workdayFor(date), cur=w.entries.find(e=>!e.end);
-  if(cur){ cur.end=at.toISOString(); if(cur.kind==="drive") stopDriveMiles(); if(entryMinutes(cur)<1 && !cur.note && !cur.miles && !(cur.gpsMiles>=0.1)) dropWorkEntry(w, cur); }
+  if(cur && kind==="drive" && cur.kind==="drive"){ await toggleGasStop(at); return; } // tapping Driving again is a gas stop, never a split drive
+  if(cur){ cur.end=at.toISOString(); { const g=openGasStop({...cur,end:null}); if(g) g.end=cur.end; } if(cur.kind==="drive") stopDriveMiles(); if(entryMinutes(cur)<1 && !cur.note && !cur.miles && !(cur.gpsMiles>=0.1)) dropWorkEntry(w, cur); }
   if(kind){ const ne={id:uid(), kind, start:at.toISOString(), end:null, miles:null, note:""}; w.entries.push(ne); if(kind==="drive") startDriveMiles(ne); }
   await saveWork();
   render();
   if(cur && cur.kind==="drive" && w.entries.includes(cur)) openEntryForm(date, cur.id, {milesFirst:true});
 }
 // "Switch to Field from 10:12": the drive ends when the car stopped, Field starts then.
-async function fixStuckDrive(atIso){
+async function fixStuckDrive(atIso, kind="field"){
   const date=todayStr(), w=workdayFor(date), cur=w.entries.find(e=>!e.end); if(!cur || cur.kind!=="drive") return;
   cur.end=atIso; stopDriveMiles();
-  w.entries.push({id:uid(), kind:"field", start:atIso, end:null, miles:null, note:""});
+  if(cur.stops){ cur.stops=cur.stops.filter(x=>x.start<atIso); cur.stops.forEach(x=>{ if(!x.end||x.end>atIso) x.end=atIso; }); if(!cur.stops.length) delete cur.stops; }
+  w.entries.push({id:uid(), kind, start:atIso, end:null, miles:null, note:""});
   w.entries.sort((a,b)=>a.start<b.start?-1:1);
-  await saveWork(); render(); toast(`Field since ${fmtClock(atIso)}`);
+  await saveWork(); render(); toast(`${kind==="break"?"Break":"Field"} since ${fmtClock(atIso)}`);
 }
 function recentDrives(){
   const seen=new Map();
@@ -5598,13 +5643,15 @@ function recentDrives(){
 // and from the miles when a drive is saved. Always a question, never a silent change.
 function stillDriving(cur, now=new Date()){
   if(!cur || cur.kind!=="drive" || typeof cur.gpsMiles!=="number") return null;
-  const mins=entryMinutes(cur,now), since=cur.lastMove||null;
+  const g=openGasStop(cur);
+  if(g){ const gm=(now-new Date(g.start))/60000; return gm>=30 ? {at:g.start, kind:"break", msg:`At the gas stop for ${fmtDur(Math.round(gm))}. Grabbing a bite?`} : null; }
+  const mins=entryMinutes(cur,now)-gasStopMinutes(cur,now), since=cur.lastMove||null;
   if(since && (now-new Date(since))/60000>=20 && mins>=25) return {at:since, msg:`Driving is still on, but the car hasn't moved since ${fmtClock(since)}. Forgot to switch?`};
   if(!since && mins>=30 && cur.gpsMiles<0.3 && _drive.watch!==null) return {at:new Date(new Date(cur.start).getTime()+5*60000).toISOString(), msg:`Driving for ${fmtDur(mins)} with almost no miles. Forgot to switch?`};
   return null;
 }
-function implausibleDrive(start, end, miles){
-  const mins=(new Date(end)-new Date(start))/60000; if(!(mins>=40) || miles==null || !isFinite(miles)) return null;
+function implausibleDrive(start, end, miles, pauseMin=0){
+  const mins=(new Date(end)-new Date(start))/60000-pauseMin; if(!(mins>=40) || miles==null || !isFinite(miles)) return null;
   const mph=miles/(mins/60); if(mph>=8) return null;
   const estMin=Math.max(10, Math.round(miles/28*60+5)); // about 28 mph average, plus parking
   return {mins, mph, arrive:new Date(new Date(start).getTime()+estMin*60000).toISOString()};
@@ -5619,11 +5666,14 @@ function workdayCard(now=new Date()){
   if(es.length){ const span=es.reduce((m,e)=>m+entryMinutes(e,now),0)||1;
     h+=`<div class="wd-bar" role="img" aria-label="Today's time by activity">${es.map(e=>`<span class="wk-${esc(e.kind)}" style="flex:${Math.max(entryMinutes(e,now),span/30,1).toFixed(1)}" title="${esc(WORK_KINDS[e.kind]?.t||e.kind)}"></span>`).join("")}</div>`; }
   if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${(cur.gpsMiles||0).toFixed(1)} mi by GPS</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  if(cur?.kind==="drive"){ const g=openGasStop(cur);
+    h+= g ? `<div class="wd-gas on" role="status"><span class="wd-gas-ic">${fmIcon("fuel",18)}</span><span class="wd-gas-t"><span class="wd-gas-l"><b>At the pump</b><span class="wd-ticks" data-since="${esc(g.start)}">${fmtDur((now-new Date(g.start))/60000)}</span></span><small>Counts as driving</small></span><button class="btn primary" data-act="wd-gas">Back on the road</button></div>`
+          : `<div class="wd-gas"><button class="wd-gas-btn" data-act="wd-gas">${fmIcon("fuel",18)}<span>Gas stop</span></button>${cur.stops?.length?`<span class="muted small">${cur.stops.length} stop${cur.stops.length>1?"s":""} · ${esc(fmtDur(Math.round(gasStopMinutes(cur,now))))}</span>`:""}</div>`; }
   if(cur?.kind==="down") h+=`<p class="wd-hint">The clock keeps running while you deal with it. Tap what you're doing when you're back.</p>`;
   const past=openPastEntry(date);
   if(past) h+=`<div class="wd-warn"><span>${esc(WORK_KINDS[past.e.kind]?.t||past.e.kind)} from ${esc(fmtDate(past.date))} at ${esc(fmtClock(past.e.start))} was never ended.</span><button class="btn primary" data-act="wd-edit" data-date="${esc(past.date)}" data-id="${esc(past.e.id)}">Set its end time</button></div>`;
   const stuck=stillDriving(cur, now);
-  if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}">Switch to Field from ${esc(fmtClock(stuck.at))}</button></div>`;
+  if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}" data-kind="${stuck.kind||"field"}">${stuck.kind==="break"?"Make it a break":"Switch to Field"} from ${esc(fmtClock(stuck.at))}</button></div>`;
   if(cur?.kind==="drive" && driveMilesSupported() && UI.locState==="denied") h+=`<div class="wd-warn"><span>Miles need your location. Time still counts.</span><button class="btn" data-act="lochelp">Turn on location</button></div>`;
   h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   // one quiet line: End day once the clock runs, "Something happened?" always (the car may not start at all), a day off only before any time is logged
@@ -5631,7 +5681,7 @@ function workdayCard(now=new Date()){
   const incs=dayIncidents(date);
   if(es.length || incs.length){
     // time entries and incidents in one timeline; a Stopped stretch shows on its incident's row, not twice
-    const rows=[...es.filter(e=>!(e.inc && incs.some(i=>i.id===e.inc))).map(e=>({at:e.start, h:`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.edited||e.added||e.auto?`<span class="wd-ed">${e.edited?"edited":e.added?"added":"guessed"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`})),
+    const rows=[...es.filter(e=>!(e.inc && incs.some(i=>i.id===e.inc))).map(e=>({at:e.start, h:`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.stops?.length?` · ${esc(gasStopText(e,now))}`:""}${e.edited||e.added||e.auto?`<span class="wd-ed">${e.edited?"edited":e.added?"added":"guessed"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`})),
       ...incs.map(i=>{ const m=incidentMinutes(date,i,now), live=i.entryId && cur?.id===i.entryId;
         return {at:i.at, h:`<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(i.id)}"><span class="wd-k">Incident</span><span class="wd-t">${esc(fmtClock(i.at))} · ${esc(INCIDENT_KINDS[i.kind]||"Something else")}${i.note?` · ${esc(i.note)}`:""}</span><span class="wd-v">${i.impact==="stopped"?`${live?"stopped ":""}${fmtDur(m)}`:i.impact==="ended"?"ended day":""}</span></button>`}; })]
       .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
@@ -5653,21 +5703,21 @@ UI.moving=null; UI.clockOpen=false;
 function clockNudge(now=new Date()){
   const cur=runningEntry(todayStr(now)); if(!cur) return null;
   const stuck=stillDriving(cur, now);
-  if(stuck) return {msg:stuck.msg, label:`Switch to Field from ${fmtClock(stuck.at)}`, act:"wd-fixdrive", at:stuck.at};
+  if(stuck) return {msg:stuck.msg, label:`Switch to ${stuck.kind==="break"?"Break":"Field"} from ${fmtClock(stuck.at)}`, act:"wd-fixdrive", at:stuck.at, kind:stuck.kind||"field"};
   return null;
 }
 function clockPopHtml(now=new Date()){
   const date=todayStr(now), cur=runningEntry(date), t=dayTotals(date,now), nudge=clockNudge(now);
   const btn=k=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${esc(WORK_KINDS[k].short==="Drive"?"Driving":WORK_KINDS[k].short)}</span></button>`;
   const line = cur ? `<b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b> since ${esc(fmtClock(cur.start))} · <span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>` : t.work ? `Off the clock · ${esc(fmtDur(t.work))} worked today` : "Tap what you're doing. Time runs until you switch.";
-  return `<div class="cp-head"><p>${line}</p>${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}</div>${nudge?`<div class="wd-warn"><span>${esc(nudge.msg)}</span><button class="btn primary" data-act="${nudge.act}" data-at="${esc(nudge.at)}">${esc(nudge.label)}</button></div>`:""}<div class="wd-grid">${["meeting","drive","field","break"].map(btn).join("")}</div>`;
+  return `<div class="cp-head"><p>${line}</p>${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}</div>${nudge?`<div class="wd-warn"><span>${esc(nudge.msg)}</span><button class="btn primary" data-act="${nudge.act}" data-at="${esc(nudge.at)}" data-kind="${esc(nudge.kind)}">${esc(nudge.label)}</button></div>`:""}<div class="wd-grid">${["meeting","drive","field","break"].map(btn).join("")}</div>`;
 }
 function renderClock(now=new Date()){
   if(typeof document==="undefined" || !document.getElementById) return;
   const b=document.getElementById("dkClock"); if(!b) return;
   const cur=runningEntry(todayStr(now)), nudge=clockNudge(now);
   b.className=`dk-clock${cur?` on wk-${cur.kind}`:""}${nudge?" ask":""}`;
-  const label=nudge?"Parked?":cur?(WORK_KINDS[cur.kind]?.short||"On"):"Off";
+  const label=nudge?(nudge.kind==="break"?"Break?":"Parked?"):cur?(WORK_KINDS[cur.kind]?.short||"On"):"Off";
   b.innerHTML=`${fmIcon(cur?WD_IC[cur.kind]||"clock":"clock",20)}<span class="dk-l">${esc(label)}</span>`;
   b.setAttribute("aria-label", `Workday: ${cur?`${WORK_KINDS[cur.kind]?.t||cur.kind} since ${fmtClock(cur.start)}`:"off the clock"}${nudge?`. ${nudge.msg}`:""}. Change what you're doing.`);
   b.setAttribute("aria-expanded", String(!!UI.clockOpen));
@@ -5733,7 +5783,9 @@ async function clockAfterVisit(now=new Date()){
   const nowIso=now.toISOString();
   if(cur.kind==="drive"){
     const stop=cur.lastMove && cur.lastMove>cur.start && cur.lastMove<nowIso ? cur.lastMove : nowIso;
-    cur.end=stop; stopDriveMiles(); if(typeof cur.gpsMiles==="number" && cur.gpsMiles>=0.1 && cur.miles==null) cur.miles=Math.round(cur.gpsMiles*10)/10;
+    cur.end=stop; stopDriveMiles();
+    if(cur.stops){ cur.stops=cur.stops.filter(x=>x.start<stop); cur.stops.forEach(x=>{ if(!x.end||x.end>stop) x.end=stop; }); if(!cur.stops.length) delete cur.stops; }
+    if(typeof cur.gpsMiles==="number" && cur.gpsMiles>=0.1 && cur.miles==null) cur.miles=Math.round(cur.gpsMiles*10)/10;
     w.entries.push({id:uid(), kind:"field", start:stop, end:null, miles:null, note:"", auto:true}); w.entries.sort((a,b)=>a.start<b.start?-1:1);
     await saveWork(); renderClock(now); return `Clock on Field from ${fmtClock(stop)}`;
   }
@@ -5766,13 +5818,14 @@ function openEntryForm(date, entryId, opts={}){
     const milesRaw=String(fd.get("miles")||"").trim(), miles = milesRaw==="" ? null : Math.max(0, Number(milesRaw));
     if(milesRaw!=="" && !isFinite(miles)){ toast("Miles must be a number."); return; }
     const rec={kind, start, end: end ?? (e?e.end:null), miles, note:String(fd.get("note")||"").trim().slice(0,120)};
-    const odd=kind==="drive" && rec.end ? implausibleDrive(start, rec.end, miles) : null;
+    const odd=kind==="drive" && rec.end ? implausibleDrive(start, rec.end, miles, e?gasStopMinutes(e):0) : null;
     if(odd && await ask("Forgot to switch to Field?", `That's ${fmtDur(odd.mins)} of driving for ${miles} mi, about ${Math.round(odd.mph)} mph. Tap OK to count driving until about ${fmtClock(odd.arrive)} and the rest as Field. You can change it after.`)){
       const realEnd=rec.end; rec.end=odd.arrive;
       const next=w2.entries.find(x=>x!==e && x.start===realEnd && x.kind==="field");
       if(next) markEdited(next, {start:odd.arrive}); else w2.entries.push({id:uid(), kind:"field", start:odd.arrive, end:realEnd, miles:null, note:"Split from a long drive", added:new Date().toISOString()});
     }
     if(e) markEdited(e, rec); else w2.entries.push({id:uid(), ...rec, added:new Date().toISOString()});
+    if(e?.stops){ if(e.kind!=="drive") delete e.stops; else { e.stops=e.stops.filter(x=>x.start>=e.start && (!e.end || x.start<e.end)); e.stops.forEach(x=>{ if(e.end && (!x.end || x.end>e.end)) x.end=e.end; }); if(!e.stops.length) delete e.stops; } }
     w2.entries.sort((a,b)=>a.start<b.start?-1:1);
     await saveWork(); closeSheet();
   };
@@ -5920,7 +5973,7 @@ function milesHtml(month=UI.month||todayStr().slice(0,7), now=new Date()){
   h+=days.map(({date,t,drives})=>{
     const live=date===todayStr(now) && runningEntry(date);
     const rows=drives.map(e=>{ const mi=Number(e.miles)>0?Math.round(Number(e.miles)*10)/10:!e.end&&e.gpsMiles>=0.1?Math.round(e.gpsMiles*10)/10:null, need=driveNeedsMiles(e);
-      return `<button class="wd-row${need?" mi-need":""}" data-act="wd-edit" data-date="${esc(date)}" data-id="${esc(e.id)}"><span class="wd-k">${need?"Add mi":"Drive"}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.edited||e.added||e.auto?`<span class="wd-ed">${e.edited?"edited":e.added?"added":"guessed"}</span>`:""}</span><span class="wd-v">${mi!=null?`${esc(mi)} mi${!e.end?" so far":""}`:"—"}</span></button>`; }).join("");
+      return `<button class="wd-row${need?" mi-need":""}" data-act="wd-edit" data-date="${esc(date)}" data-id="${esc(e.id)}"><span class="wd-k">${need?"Add mi":"Drive"}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.stops?.length?` · ${esc(gasStopText(e))}`:""}${e.edited||e.added||e.auto?`<span class="wd-ed">${e.edited?"edited":e.added?"added":"guessed"}</span>`:""}</span><span class="wd-v">${mi!=null?`${esc(mi)} mi${!e.end?" so far":""}`:"—"}</span></button>`; }).join("");
     const est=t.between?`<div class="wd-row mi-est"><span class="wd-k">Est.</span><span class="wd-t">Between stops, from your visits</span><span class="wd-v">${esc(t.between)} mi</span></div>`:"";
     return `<section class="mi-day"><div class="mi-dh"><b>${esc(fmtDate(date))}</b><span>${fmtDur(t.work)} worked${live?" · live":""}</span><em>${numify(String(t.allMiles))} mi</em></div>
       <div class="mi-bar" aria-hidden="true"><i style="width:${(t.allMiles/max*100).toFixed(1)}%"></i></div>
@@ -5933,7 +5986,7 @@ function workdaysCSV(month){
   const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
   const lines=[["date","activity","start","end","minutes","miles","note","edited"].join(",")];
   for(const date of Object.keys(S.meta.workdays||{}).sort()) if(!month || date.startsWith(month)){
-    for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", e.note, editedNote(e)].map(q).join(","));
+    for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", [e.note, e.stops?.length?`${gasStopText(e)} (counted as driving)`:""].filter(Boolean).join("; "), editedNote(e)].map(q).join(","));
     for(const i of dayIncidents(date)){ const e=i.entryId && dayEntries(date).find(x=>x.id===i.entryId);
       lines.push([date, `Incident: ${INCIDENT_KINDS[i.kind]||"Something else"} (${(INCIDENT_IMPACT[i.impact]||"").toLowerCase()})`, fmtClock(i.at), e?.end?fmtClock(e.end):"", "", "", i.note, ""].map(q).join(",")); }
     const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`,""].map(q).join(","));
@@ -6281,7 +6334,8 @@ document.addEventListener("click", async e => {
   else if(act==="add") openAccountForm(null);
   else if(act==="routeall"){ UI.routeShowAll=true; render(); }
   else if(act==="wd-start"){ if(b.closest("#clockPop")) UI.clockOpen=false; switchActivity(b.dataset.kind); if(b.dataset.kind==="drive" && driveMilesSupported() && UI.locState!=="granted") toast("Turn on location to count miles. Time still counts.", {label:"Turn on", fn:()=>{ if(UI.locState==="denied") openLocationHelp(); else _startGPS(); }}); }
-  else if(act==="wd-fixdrive"){ UI.clockOpen=false; await fixStuckDrive(b.dataset.at); }
+  else if(act==="wd-fixdrive"){ UI.clockOpen=false; await fixStuckDrive(b.dataset.at, b.dataset.kind==="break"?"break":"field"); }
+  else if(act==="wd-gas"){ await toggleGasStop(); }
   else if(act==="clock") toggleClock();
   else if(act==="lochelp"){ openLocationHelp(); }
   else if(act==="wd-end"){ UI.clockOpen=false; switchActivity(null); }
@@ -10468,7 +10522,7 @@ Cloud.load();
 $(".app").inert=true;
 $("#view").innerHTML=firstRun();
 Store.init().catch(()=>{}).finally(()=>window.fmLaunchDone?.());
-setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since]").forEach(el=>{ el.textContent=fmtDur((Date.now()-new Date(el.dataset.since))/60000); }); }, 30000);
+setInterval(()=>{ document.querySelectorAll(".wd-timer[data-since],.wd-ticks[data-since]").forEach(el=>{ el.textContent=fmtDur((Date.now()-new Date(el.dataset.since))/60000); }); }, 30000);
 $("#sync").addEventListener("click",()=>toast(Store.mode==="cloud"?"Synced across your devices.":Store.mode==="local"?"Saved on this phone only. Back up from You.":"Loading…"));
 // Updates arrive without reinstalling: a Home Screen app resumes rather than relaunching, so check for a new version
 // whenever FieldMind comes back on screen, and offer a reload once the new version has taken over.
