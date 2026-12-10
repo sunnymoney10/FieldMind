@@ -1525,13 +1525,14 @@ html body .fm-sr button span{color:var(--muted)!important}
 html body .fm-sr .h{text-transform:none;letter-spacing:0;font:600 13px var(--body);color:var(--muted)!important;padding:12px 16px 6px}
 html body .fm-sr .fm-cats{padding:0 12px 12px}
 html body .fm-sr .fm-cats button{background:var(--surface-2)!important;color:var(--ink)!important;border:0!important}
-#fmLaunch{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:#F1EBDF;transition:opacity .32s ease}
+#fmLaunch{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:#F1EBDF;transition:opacity .32s ease}
+#fmLaunch .fl-center{flex:1;display:grid;place-items:center} /* centered between the top of the screen and the tagline, not the whole screen */
 #fmLaunch.out{opacity:0;pointer-events:none}
-#fmLaunch .fl-mark{width:96px;height:96px;overflow:visible}
+#fmLaunch .fl-mark{width:100px;height:auto;aspect-ratio:124/102;overflow:visible}
 #fmLaunch .fl-brain{fill:none;stroke:url(#flS);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
 #fmLaunch .fl-dot{fill:#DCEF55;stroke:#1C2022;stroke-width:3;transform-origin:48px 48px;transform-box:view-box}
 #fmLaunch .fl-glow{fill:#DCEF55;opacity:0;filter:blur(7px);transform-origin:48px 48px;transform-box:view-box}
-#fmLaunch .fl-line{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));margin:0;text-align:center;font:500 13px "Urbanist",system-ui,sans-serif;letter-spacing:.02em;color:rgba(28,32,34,.5)}
+#fmLaunch .fl-line{margin:0;padding:0 0 calc(34px + env(safe-area-inset-bottom));text-align:center;font:500 13px "Urbanist",system-ui,sans-serif;letter-spacing:.02em;color:rgba(28,32,34,.5)}
 @media (prefers-color-scheme:dark){ #fmLaunch{background:#131618} #fmLaunch .fl-dot{stroke:none} #fmLaunch .fl-line{color:rgba(241,235,223,.45)} }
 @media (prefers-reduced-motion:no-preference){
   #fmLaunch .fl-brain{stroke-dasharray:1 1.2;animation:fl-draw .5s cubic-bezier(.6,0,.2,1) both}
@@ -1564,7 +1565,7 @@ html body .syncrow .ii{color:var(--ink)}
 </style>
 <body>
 <!-- Opening screen: the brain drawn in one line, the beacon lighting at its end, a quiet line underneath. Gone as soon as your stops are in. -->
-<div id="fmLaunch" aria-hidden="true"><svg class="fl-mark" viewBox="-14 -14 124 124"><defs><linearGradient id="flS" x1="0" y1="15" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF5FA2"/><stop offset=".55" stop-color="#FF3D8C"/><stop offset="1" stop-color="#EC2F7E"/></linearGradient></defs><path class="fl-brain" d="M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 62 80 74 77 77 69 C 80 60 73 51 63 53 C 55 55 49 54 48 49" pathLength="1"/><circle class="fl-glow" cx="48" cy="48" r="17"/><circle class="fl-dot" cx="48" cy="48" r="10"/></svg><p class="fl-line">the brains of the operation</p></div>
+<div id="fmLaunch" aria-hidden="true"><div class="fl-center"><svg class="fl-mark" viewBox="-2 7 124 102"><defs><linearGradient id="flS" x1="0" y1="15" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF5FA2"/><stop offset=".55" stop-color="#FF3D8C"/><stop offset="1" stop-color="#EC2F7E"/></linearGradient></defs><path class="fl-brain" d="M36 100 C 30 92 18 92 13 80 C 4 70 8 54 19 50 C 16 34 32 24 46 29 C 52 16 76 15 82 28 C 98 24 113 38 106 54 C 117 62 112 82 96 84 C 92 96 72 98 66 88 C 62 80 74 77 77 69 C 80 60 73 51 63 53 C 55 55 49 54 48 49" pathLength="1"/><circle class="fl-glow" cx="48" cy="48" r="17"/><circle class="fl-dot" cx="48" cy="48" r="10"/></svg></div><p class="fl-line">the brains of the operation</p></div>
 <script data-launch>/* never leave the opening screen up: a failsafe in case the app stalls, and none at all for automated checks */
 (function(){var t0=Date.now(),el=typeof document!=="undefined"&&document.getElementById?document.getElementById("fmLaunch"):null;if(!el)return;if(typeof navigator!=="undefined"&&navigator.webdriver){el.remove();return;}
 window.fmLaunchDone=function(){if(!el||!el.isConnected)return;var wait=Math.max(0,620-(Date.now()-t0));setTimeout(function(){el.classList.add("out");setTimeout(function(){el.remove();},420);},wait);};
@@ -6504,7 +6505,10 @@ const PIN_STYLES = {
   mimo:      { fill:"#FF3D8C", border:"#fff",    rm:1.1,  op:1   },
   installed: { fill:"#1C2022", border:"#DCEF55", rm:1.25, op:1   },
 };
-const PIN_LABEL = { new:"Not visited", visited:"Visited", returning:"Return scheduled", enrolled:"Enrolled", closed:"Not eligible", mimo:"Priority", installed:"Installed" };
+const PIN_LABEL = { new:"Not visited", visited:"Visited", returning:"Return scheduled", enrolled:"Enrolled", closed:"Done", mimo:"Priority", installed:"Installed" };
+// A stop that's done says what actually happened: Not interested is not the same as Not eligible or Closed.
+const DONE_LABEL = { not_interested:"Not interested", not_eligible:"Not eligible", unqualified:"Not eligible", location_issue:"Closed" };
+function pinLabel(id, st=accountStatus(id)){ return st.k==="closed" ? (DONE_LABEL[lastVisit(id)?.result]||"Done") : (PIN_LABEL[st.k]||st.t); }
 const STATUS_GROUP = k => k==="new"||k==="mimo" ? "unvisited" : k==="returning" ? "return" : "done";
 
 // Installed: the thermostats are in (enrollment marked installed or later, or already in the program).
@@ -9222,7 +9226,7 @@ function kcRenderStop(){
   const locked=a.suppressed || readiness(id).k==="locked_out";
   const dist=_gpsLast&&ll?geoDist(_gpsLast,ll):null;
   const sub=esc([nice(a.addr),nice(a.city)].filter(Boolean).join(", "))+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(a.bizType?` · ${esc(a.bizType)}`:"")+(ownershipOf(a)?` · ${esc(ownershipOf(a).t)}`:"");
-  const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"&&!inst?"#1C2022":"#fff"}">${esc(inst?"Installed":PIN_LABEL[st.k]||st.t)}</span>`;
+  const inst=isInstalled(id), pill=`<span class="kc-pill" style="background:${ps.fill};color:${st.k==="enrolled"&&!inst?"#1C2022":"#fff"}">${esc(inst?"Installed":pinLabel(id,st))}</span>`;
   let body="";
   if(KC.step==="main"){
     const tip=stopInsight(id);
