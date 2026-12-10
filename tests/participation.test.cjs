@@ -61,7 +61,7 @@ test('mobile outcome entry supports multiple changes on one visit and evidence-b
     await page.waitForSelector('#pform',{state:'detached'});
     await page.reload();
     await page.waitForFunction(()=>participationRows().length===2);
-    const result=await page.evaluate(()=>({visits:allVisits().length,rows:participationRows(),summary:viewInsightsBase()}));
+    const result=await page.evaluate(()=>({visits:allVisits().length,rows:participationRows(),summary:breakdownHtml()}));
     assert.equal(result.visits,1);
     assert.equal(new Set(result.rows.map(r=>r.event.id)).size,2);
     for(const {event:e} of result.rows){

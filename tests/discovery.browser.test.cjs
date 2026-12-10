@@ -40,7 +40,7 @@ test('offline map to anchored discovery, failed visit save, retry, reload and at
       const repo=mergeImport(S.accounts,[{...a,list:'approved',discovery:undefined}]);
       return {source:v.discovery,owner:a.name,list:a.list,afterImport:repo.accounts[a.id].discovery,
         csv:visitsCSV(), counts:stats(todayStr().slice(0,7)).discoveryCounts,
-        summary:viewInsightsBase(),anchorVisits:note('anchor').visits.length};
+        summary:breakdownHtml(),anchorVisits:note('anchor').visits.length};
     });
     assert.deepEqual(result.source,{kind:'assisted',anchorId:'anchor'});
     assert.deepEqual(result.afterImport,result.source);

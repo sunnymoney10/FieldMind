@@ -467,6 +467,11 @@ nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.quick-actions{
 .igroup{background:var(--surface,#fff);border-radius:16px;margin:12px 0;overflow:hidden}.irow{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left}.irow:last-child{border-bottom:0}.irow:active{background:rgba(0,0,0,.05)}.irow .ii{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--bg);flex:none}.irow b{flex:1;font-weight:600;font-size:16px}.irow em{font-style:normal;color:var(--muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}.irow i{font-style:normal;color:var(--muted);font-size:20px}
 .goal-bar{display:flex;align-items:center;gap:12px;padding:4px 4px 0}.goal-bar span{white-space:nowrap;font-size:15px}.goal-bar .meter{flex:1}
 .you-more{margin-top:8px}
+.mi-t3{margin-top:0}.mi-t3 .t3{min-width:0}html body .mi-t3 .t3 b{font-size:38px!important}.mi-rate{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 2px 4px;font-size:15px}.mi-rate label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.mi-rate input{width:84px}.mi-note{margin:0 2px 14px}
+.mi-day{background:var(--surface,#fff);border-radius:var(--r-lg,18px);box-shadow:var(--lift,none);padding:14px 16px 4px;margin:10px 0}.mi-dh{display:flex;align-items:baseline;gap:10px}.mi-dh b{font-weight:700}.mi-dh span{flex:1;color:var(--muted);font-size:14px}.mi-dh em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.mi-bar{height:6px;border-radius:3px;background:var(--surface-2,rgba(0,0,0,.06));margin:10px 0 4px;overflow:hidden}.mi-bar i{display:block;height:100%;border-radius:3px;background:var(--citron,#DCEF55)}
+.mi-need .wd-k{color:var(--accent-text,#B3195C)}.mi-est{cursor:default}.mi-est .wd-t,.mi-est .wd-v{color:var(--muted)}
+.igroup-h{margin:26px 6px 8px;font:600 13px/1.2 var(--body,inherit);letter-spacing:.02em;color:var(--muted)}.igroup-h+.igroup{margin-top:0}.igroup+.igroup{margin-top:10px}
 #busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;pointer-events:none;opacity:0;transition:opacity .2s}#busy.on{opacity:1}#busy::before{content:"";position:absolute;top:0;left:-40%;width:40%;height:100%;background:var(--accent);border-radius:3px;animation:busy 1.1s ease-in-out infinite}@keyframes busy{to{left:100%}}
 .today-pages.slide-l{animation:slideL .22s ease-out}.today-pages.slide-r{animation:slideR .22s ease-out}@keyframes slideL{from{transform:translateX(28px);opacity:.4}}@keyframes slideR{from{transform:translateX(-28px);opacity:.4}}
 .off-link{display:block;margin:14px auto 0;color:var(--muted)}
@@ -726,6 +731,7 @@ header.top .sync .dot{width:9px;height:9px}
 .wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wd-tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-sm);color:var(--ink)}
 .wd-tot b{font-variant-numeric:tabular-nums}
+.wd-fold{margin-top:12px;border-top:.5px solid var(--line)}.wd-fold>summary{list-style:none;cursor:pointer;padding-top:2px;align-items:center}.wd-fold>summary::-webkit-details-marker{display:none}.wd-fold .wd-more{margin-left:auto;color:var(--muted)}.wd-fold .wd-more::after{content:" ›";display:inline-block;transition:transform .2s}.wd-fold[open] .wd-more::after{transform:rotate(90deg)}.wd-fold .wd-list{margin-top:10px}
 .first-run{margin:24px 16px;padding:22px 20px;background:var(--surface);border-radius:var(--r);box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
 .first-run h2{margin:0 0 6px;font-size:var(--fs-xl)}.first-run p{margin:0 0 16px;color:var(--muted);line-height:1.45}
 .first-run-b{display:flex;flex-direction:column;gap:8px}.first-run-b .btn{width:100%}
@@ -3318,6 +3324,8 @@ function viewToday(){
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="sg fan"><div class="sg-cards">${[...needs,...rest].map(id=>stopCard(id, UI.cardOpen===id, stage(id))).join("")}</div></div>`;
   }
   if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
+  // The clock comes first: it's what the rep touches all day (Driving, Field, Break), so it sits at the top, not under the fold.
+  h+=workdayCard(now);
   // Three numbers
   const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
   h+=`<div class="t3s">${(n=>tile(n,n===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog))(todayVisits.filter(isDoor).length)}${tile(due.length,"due back",'data-act="todaypage" data-v="back"')}${(n=>tile(n,"enrolled today",'data-act="todaypage" data-v="customers"'))(todayVisits.filter(v=>v.result==="optin").length)}</div>`;
@@ -3327,12 +3335,11 @@ function viewToday(){
   if(nx){ const a=S.accounts[nx.id];
     h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label && !/verify hours/.test(nx.why)?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
   } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
-  if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
-  else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
   h+=goalNudgeHtml(now);
   h+=glanceCard(due, saved, now);
   h+=`<div id="wx">${wxCardHtml()}</div>`;
-  h+=workdayCard(now);
+  if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
+  else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
   return h;
 }
 
@@ -3569,8 +3576,8 @@ function countUpNumbers(root){
 // Our numerical style: digits in a value ("6 stops", "0/6", "3h 20m · 41 mi") get the dot-matrix face; words stay in Urbanist.
 // Takes already-escaped HTML and only wraps digit runs outside tags.
 function numify(html){ return String(html).replace(/(<[^>]*>)|(\d[\d,.:/]*)/g,(m,tag,num)=>tag?tag:`<span class="num">${num}</span>`); }
-function viewInsights(){ const q=benchmarkHtml(); return viewInsightsBase(q); }
-function viewInsightsBase(quality=""){
+function viewInsights(){ return viewInsightsBase(); }
+function viewInsightsBase(){
   const events=participationRows();
   const months = [...new Set([...allVisits().map(v=>todayStr(new Date(v.at)).slice(0,7)),...events.map(r=>r.event.date.slice(0,7))])].sort().reverse();
   const cur = todayStr().slice(0,7); if(!months.includes(cur)) months.unshift(cur);
@@ -3588,27 +3595,33 @@ function viewInsightsBase(quality=""){
   const irow=(act,icon,label,value="",extra="")=>`<button class="irow" data-act="${act}"${extra}><span class="ii">${fmIcon(icon,19)}</span><b>${label}</b>${value?`<em>${numify(value)}</em>`:""}<i>›</i></button>`;
   const mt=monthTotals(UI.month), researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length, nStops=Object.keys(S.accounts).length, unk=untouchedStops().length, inst=S.meta.installer;
   const installed=typeof window!=="undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone);
-  html += `<div class="igroup">
-    ${irow("wd-csv","clock","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
+  // Three groups, each a job: what you did (numbers), what you work (stops), how the app is set up (account and settings).
+  const gh=t=>`<h2 class="igroup-h">${t}</h2>`;
+  html += gh("Your numbers")+`<div class="igroup">
+    ${irow("breakdown","bolt","Stats",st.visits?`${st.visits} door${st.visits===1?"":"s"} · ${st.optins} enrolled`:"")}
+    ${irow("milesopen","route","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
+    ${irow("moneyopen","person","Pay & expenses","Hidden")}
     ${allIncidents().length?irow("inc-list","info","Incidents",mt.incidents?`${mt.incidents} this month`:""):""}
-    ${irow("moneyopen","person","Personal","Hidden")}
+  </div>`;
+  html += gh("Stops and research")+`<div class="igroup">
     ${irow("briefme","insight","Research",`${researched}/${nStops}`)}
-  </div>
-  ${syncCardHtml("you")}
-  <div class="igroup">
     ${irow("import","doc","Import a list",nStops?`${nStops} stop${nStops===1?"":"s"}`:"")}
     ${irow("dirpaste","copy","Paste a directory")}
     ${irow("yourlists","layers","Your lists",(n=>n?`${n}`:"")(savedLists().length))}
     ${nStops?irow("cleanup","close","Clean up",unk?`${unk} unknocked`:""):""}
     ${(n=>n?irow("fixsource","info","Missing source",`${n} stop${n===1?"":"s"}`):"")(unsourcedStops().length)}
-  </div>
-  <div class="igroup">
+  </div>`;
+  html += gh("Account and settings")+syncCardHtml("you")+`<div class="igroup">
     ${Cloud.on?irow("devices","device",esc(Cloud.email())):""}
     ${irow("instedit","base","Installer",inst?esc(inst.name||inst.place):"")}
     ${!installed&&!S.meta.homeHintDone?irow("homescreen","add","Add to Home Screen"):""}
     ${irow("settings","more","Settings")}
   </div>`;
-  html += `<details class="fold you-more"><summary>Breakdown</summary><div class="inner">`;
+  return html;
+}
+// The month's outcome, participation and source breakdown, one tap in from You → Stats.
+function breakdownHtml(month=UI.month||todayStr().slice(0,7), quality=""){
+  const st=stats(month), events=participationRows(); let html="";
   html += `<div class="section-h"><h2>${explainBtn("Outcomes","outcomes")}</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
@@ -3618,7 +3631,7 @@ function viewInsightsBase(quality=""){
     html += `<div class="bar"><div class="lbl"><span>${explainBtn(esc(OUTCOMES[k].label),"outcome."+k)}</span><span class="mono">${b.n} · ${pct.toFixed(0)}%</span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${subs?`<div class="sub">${subs}</div>`:""}</div>`;
   }
   html += `</div></div>`;
-  const monthly=events.filter(r=>r.event.date.startsWith(UI.month));
+  const monthly=events.filter(r=>r.event.date.startsWith(month));
   if(monthly.length){
     const {counts,capacity}=participationSummary(monthly);
     html+=`<div class="section-h"><h2>${explainBtn("Participation outcomes","participation")}</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
@@ -3627,10 +3640,10 @@ function viewInsightsBase(quality=""){
   if(st.visits) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>kind==="unknown"?`<button class="drow-fix" data-act="fixsource"><span>${row.visits} visit${row.visits===1?"":"s"} without a source</span><b>Fix ›</b></button>`:drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" enrolled")).join("")}</div>`;
 
 
-  html += quality+`</div></details>`;
-  return html;
+  html += quality;
+  return `<div class="stack">${html}</div>`;
 }
-
+function openBreakdown(){ openSheet("Stats", ()=>breakdownHtml(UI.month||todayStr().slice(0,7), benchmarkHtml())); }
 // ---- Settings: one place, in sections, each a sentence a new rep understands. ----
 function settingsHtml(){
   const g=S.meta.goals||{}, tgt=Number(S.meta.target)||200, num=(id,v,ph)=>`<input id="${id}" class="set-num" type="number" inputmode="numeric" min="0" placeholder="${ph||"—"}" value="${esc(v??"")}">`;
@@ -5498,11 +5511,10 @@ function workdayCard(now=new Date()){
       ...incs.map(i=>{ const m=incidentMinutes(date,i,now), live=i.entryId && cur?.id===i.entryId;
         return {at:i.at, h:`<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(i.id)}"><span class="wd-k">Incident</span><span class="wd-t">${esc(fmtClock(i.at))} · ${esc(INCIDENT_KINDS[i.kind]||"Something else")}${i.note?` · ${esc(i.note)}`:""}</span><span class="wd-v">${i.impact==="stopped"?`${live?"stopped ":""}${fmtDur(m)}`:i.impact==="ended"?"ended day":""}</span></button>`}; })]
       .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
-    h+=`<div class="wd-list">${rows.map(r=>r.h).join("")}</div>`;
-  }
-  if(es.length){
+    // Totals stay in view; the entries fold under them so the card stays short at the top of Today.
     const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
-    h+=`<div class="wd-tot"><span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving","drive")}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est. between stops)</span>`:""}</span></div>`;
+    const tot=es.length?`<span><b>${fmtDur(t.work)}</b> worked</span>${part(t.drive,"driving","drive")}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
+    h+=`<details class="wd-fold"${UI.wdLog?" open":""} ontoggle="UI.wdLog=this.open"><summary class="wd-tot">${tot}<span class="wd-more">${rows.length} entr${rows.length===1?"y":"ies"}</span></summary><div class="wd-list">${rows.map(r=>r.h).join("")}</div></details>`;
   }
   return h+`</section>`;
 }
@@ -5510,11 +5522,12 @@ function openEntryForm(date, entryId, opts={}){
   const w=workdayFor(date||todayStr()), e=entryId ? w.entries.find(x=>x.id===entryId) : null;
   const d=date||todayStr(), hm=iso=>{ if(!iso) return ""; const x=new Date(iso); return pad(x.getHours())+":"+pad(x.getMinutes()); };
   const gps=typeof e?.gpsMiles==="number" && e.gpsMiles>=0.1 ? Math.round(e.gpsMiles*10)/10 : null;
-  const V={kind:e?.kind||"meeting", date:d, start:hm(e?.start)||"", end:hm(e?.end)||"", miles:e?.miles??(gps??""), note:e?.note||""};
+  const V={kind:e?.kind||opts.kind||"meeting", date:d, start:hm(e?.start)||"", end:hm(e?.end)||"", miles:e?.miles??(gps??""), note:e?.note||""};
   const recents=recentDrives();
   const body=()=>`<form id="wdform" class="stack" onsubmit="return false">
     ${opts.milesFirst?`<p style="margin:0">${gps!=null?`Drive ended. Your phone counted <b>${gps} mi</b> by GPS; fix it if it's off (it misses time with the screen locked).`:"Drive ended. Add the miles, or tap a recent drive."}</p>`:""}
     <div class="field"><span class="lab">What</span><div class="opts" role="radiogroup">${Object.entries(WORK_KINDS).map(([k,o])=>`<label class="opt"><input type="radio" name="kind" value="${k}" ${V.kind===k?"checked":""}><span>${esc(o.t)}</span></label>`).join("")}</div></div>
+    ${e?"":`<div class="field"><label for="wd_date">Day</label><input id="wd_date" name="date" type="date" max="${esc(todayStr())}" value="${esc(d)}"></div>`}
     <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="wd_start">Start</label><input id="wd_start" name="start" type="time" value="${esc(V.start)}"></div><div class="field" style="flex:1"><label for="wd_end">End</label><input id="wd_end" name="end" type="time" value="${esc(V.end)}"></div></div>
     <div class="field"><label for="wd_miles">Miles (if you drove)</label><input id="wd_miles" name="miles" type="number" step="0.1" min="0" inputmode="decimal" value="${esc(V.miles)}"></div>
     ${recents.length?`<div class="chips" role="group" aria-label="Recent drives">${recents.map(r=>`<button type="button" class="chip" data-wdmiles="${esc(r.miles)}" data-wdnote="${esc(r.note)}">${esc(r.miles)} mi${r.note?` · ${esc(clip(r.note,24))}`:""}</button>`).join("")}</div>`:""}
@@ -5523,9 +5536,9 @@ function openEntryForm(date, entryId, opts={}){
   openSheet(opts.milesFirst?"Miles for this drive":e?"Edit time":"Add time", body, `${e?`<button class="btn danger" data-act="wd-del">Delete</button>`:""}<button class="btn primary" data-act="wd-save">Save</button>`);
   setTimeout(()=>{ document.querySelectorAll("[data-wdmiles]").forEach(c=>c.addEventListener("click",()=>{ $("#wd_miles").value=c.dataset.wdmiles; if(!$("#wd_note").value) $("#wd_note").value=c.dataset.wdnote; })); if(opts.milesFirst) $("#wd_miles")?.focus(); },0);
   UI.saveWorkEntry = async () => {
-    const fd=new FormData($("#wdform")), kind=String(fd.get("kind")||"meeting"), st=String(fd.get("start")||""), en=String(fd.get("end")||"");
+    const fd=new FormData($("#wdform")), dPick=String(fd.get("date")||""), d2=!e&&/^\d{4}-\d{2}-\d{2}$/.test(dPick)&&dPick<=todayStr()?dPick:d, w2=d2===d?w:workdayFor(d2), kind=String(fd.get("kind")||"meeting"), st=String(fd.get("start")||""), en=String(fd.get("end")||"");
     if(!st){ toast("Add a start time."); return; }
-    const at=hhmm=>{ const [y,mo,da]=d.split("-").map(Number), [hh,mm]=hhmm.split(":").map(Number); return new Date(y,mo-1,da,hh,mm).toISOString(); };
+    const at=hhmm=>{ const [y,mo,da]=d2.split("-").map(Number), [hh,mm]=hhmm.split(":").map(Number); return new Date(y,mo-1,da,hh,mm).toISOString(); };
     const start=at(st), end = en ? at(en) : (e && !e.end ? null : null);
     if(end && end<=start){ toast("End must be after start."); return; }
     if(!end && !e){ toast("Add an end time, or use the buttons on Today to time it live."); return; }
@@ -5535,11 +5548,11 @@ function openEntryForm(date, entryId, opts={}){
     const odd=kind==="drive" && rec.end ? implausibleDrive(start, rec.end, miles) : null;
     if(odd && await ask("Forgot to switch to Field?", `That's ${fmtDur(odd.mins)} of driving for ${miles} mi, about ${Math.round(odd.mph)} mph. Tap OK to count driving until about ${fmtClock(odd.arrive)} and the rest as Field. You can change it after.`)){
       const realEnd=rec.end; rec.end=odd.arrive;
-      const next=w.entries.find(x=>x!==e && x.start===realEnd && x.kind==="field");
-      if(next) markEdited(next, {start:odd.arrive}); else w.entries.push({id:uid(), kind:"field", start:odd.arrive, end:realEnd, miles:null, note:"Split from a long drive", added:new Date().toISOString()});
+      const next=w2.entries.find(x=>x!==e && x.start===realEnd && x.kind==="field");
+      if(next) markEdited(next, {start:odd.arrive}); else w2.entries.push({id:uid(), kind:"field", start:odd.arrive, end:realEnd, miles:null, note:"Split from a long drive", added:new Date().toISOString()});
     }
-    if(e) markEdited(e, rec); else w.entries.push({id:uid(), ...rec, added:new Date().toISOString()});
-    w.entries.sort((a,b)=>a.start<b.start?-1:1);
+    if(e) markEdited(e, rec); else w2.entries.push({id:uid(), ...rec, added:new Date().toISOString()});
+    w2.entries.sort((a,b)=>a.start<b.start?-1:1);
     await saveWork(); closeSheet();
   };
   UI.delWorkEntry = async () => { if(!(await ask("Delete this time entry?",""))) return; dropWorkEntry(w, e); await saveWork(); closeSheet(); };
@@ -5656,6 +5669,38 @@ function openIncidentList(){
       return `<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(inc.id)}"><span class="wd-k">${esc(fmtDate(date))}</span><span class="wd-t">${esc(fmtClock(inc.at))} · ${esc(INCIDENT_KINDS[inc.kind]||"Something else")}${inc.note?` · ${esc(inc.note)}`:""}</span><span class="wd-v">${inc.impact==="stopped"?fmtDur(m)+" stopped":inc.impact==="ended"?"ended day":""}</span></button>`; }).join("")}</div>
       <p class="small muted">Incidents are in the hours and miles spreadsheet too, under You.</p>` : `<p class="muted small">Nothing logged. When something interrupts your day, tap Something happened? on Today.</p>`; });
 }
+// ---- Hours and miles: the month's driving, day by day, live from the tracker. Tap a drive to fix it; add one you forgot. ----
+// The rate is the IRS 2026 business standard mileage rate (IR-2025-128), shown as a record for the rep, not tax advice. The rep can change it.
+const MILE_RATE_DEFAULT=0.725;
+const mileRate=()=>Number(S.meta.mileRate)>0?Number(S.meta.mileRate):MILE_RATE_DEFAULT;
+function milesDays(month, now=new Date()){
+  return Object.keys(S.meta.workdays||{}).filter(d=>d.startsWith(month) && dayEntries(d).length).sort().reverse()
+    .map(date=>({date, t:dayTotals(date, now), drives:dayEntries(date).filter(e=>e.kind==="drive")}));
+}
+// Drives that ended with no miles: the one thing the rep may still owe the record.
+const driveNeedsMiles=e=>e.kind==="drive" && e.end && !(Number(e.miles)>0);
+function milesHtml(month=UI.month||todayStr().slice(0,7), now=new Date()){
+  const days=milesDays(month, now), mt=monthTotals(month), rate=mileRate(), max=Math.max(1,...days.map(d=>d.t.allMiles));
+  const wk=addDays(todayStr(now),-6), weekMi=Math.round(days.filter(d=>d.date>=wk).reduce((s,d)=>s+d.t.allMiles,0)*10)/10;
+  const missing=days.reduce((n,d)=>n+d.drives.filter(driveNeedsMiles).length,0);
+  const tile=(n,l)=>`<div class="t3"><b>${n}</b><span>${l}</span></div>`;
+  let h=`<div class="t3s mi-t3">${tile(Math.round(mt.allMiles),"miles this month")}${tile(Math.round(weekMi),"last 7 days")}${tile(Math.round(mt.work/60),"hours worked")}</div>`;
+  h+=`<div class="mi-rate"><span>About <b>${money$(mt.allMiles*rate)}</b> at ${Math.round(rate*1000)/10}¢ a mile</span><label>Rate $/mi <input id="set_milerate" type="number" inputmode="decimal" step="0.005" min="0" max="5" placeholder="${MILE_RATE_DEFAULT}" value="${esc(S.meta.mileRate??"")}"></label></div>`;
+  h+=`<p class="small muted mi-note">${S.meta.mileRate?"Your rate.":"The IRS 2026 business rate."} Commuting usually doesn't count; check with your employer or tax preparer.</p>`;
+  if(missing) h+=`<div class="wd-warn"><span>${missing} drive${missing===1?"":"s"} this month ${missing===1?"has":"have"} no miles yet. Tap ${missing===1?"it":"one"} below to add them.</span></div>`;
+  if(!days.length) return h+`<p class="muted small sec-empty">Tap Driving on Today when you set off. Miles count by GPS while it's on, and every drive lands here by day.</p>`;
+  h+=days.map(({date,t,drives})=>{
+    const live=date===todayStr(now) && runningEntry(date);
+    const rows=drives.map(e=>{ const mi=Number(e.miles)>0?Math.round(Number(e.miles)*10)/10:!e.end&&e.gpsMiles>=0.1?Math.round(e.gpsMiles*10)/10:null, need=driveNeedsMiles(e);
+      return `<button class="wd-row${need?" mi-need":""}" data-act="wd-edit" data-date="${esc(date)}" data-id="${esc(e.id)}"><span class="wd-k">${need?"Add mi":"Drive"}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.edited||e.added?`<span class="wd-ed">${e.edited?"edited":"added"}</span>`:""}</span><span class="wd-v">${mi!=null?`${esc(mi)} mi${!e.end?" so far":""}`:"—"}</span></button>`; }).join("");
+    const est=t.between?`<div class="wd-row mi-est"><span class="wd-k">Est.</span><span class="wd-t">Between stops, from your visits</span><span class="wd-v">${esc(t.between)} mi</span></div>`:"";
+    return `<section class="mi-day"><div class="mi-dh"><b>${esc(fmtDate(date))}</b><span>${fmtDur(t.work)} worked${live?" · live":""}</span><em>${numify(String(t.allMiles))} mi</em></div>
+      <div class="mi-bar" aria-hidden="true"><i style="width:${(t.allMiles/max*100).toFixed(1)}%"></i></div>
+      <div class="wd-list">${rows}${est}</div></section>`;
+  }).join("");
+  return h;
+}
+function openMiles(){ openSheet("Hours and miles", ()=>milesHtml(), `<button class="btn" data-act="wd-addday" data-date="${esc(todayStr())}">Add a drive</button><button class="btn primary" data-act="wd-csv">Export spreadsheet</button>`); }
 function workdaysCSV(month){
   const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
   const lines=[["date","activity","start","end","minutes","miles","note","edited"].join(",")];
@@ -6020,6 +6065,9 @@ document.addEventListener("click", async e => {
   else if(act==="moneyadd") openMoneyForm(b.dataset.kind);
   else if(act==="moneysave") saveMoneyForm(b.dataset.kind);
   else if(act==="moneyopen") openMoneyList();
+  else if(act==="breakdown") openBreakdown();
+  else if(act==="milesopen") openMiles();
+  else if(act==="wd-addday") openEntryForm(b.dataset.date, null, {kind:"drive"});
   else if(act==="copysiri"){ try{ navigator.clipboard.writeText(siriLink()).then(()=>toast("Link copied. Paste it into Open URLs.")); }catch(e){ toast("Select the link and copy it."); } }
   else if(act==="moneyshow"){ if(UI.moneyShown) hideMoney(); else { UI.moneyShown=true; const el=document.querySelector(".priv"); el?.classList.add("shown"); b.textContent="Hide amounts"; } }
   else if(act==="ratechange"){ delete S.meta.payRate; Store.saveMeta().catch(()=>{}); render(); }
@@ -6133,6 +6181,7 @@ document.addEventListener("change", async e => {
   if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
+  if(e.target.id==="set_milerate"){ const v=Number(e.target.value); if(e.target.value==="") delete S.meta.mileRate; else if(v>0 && v<5) S.meta.mileRate=v; else return; await Store.saveMeta().catch(()=>{}); render(); }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
   if(e.target.id==="tgt"){ const v=Number(e.target.value); if(v>0){ S.meta.target=v; await Store.saveMeta().catch(()=>{}); render(); } }
 });
