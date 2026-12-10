@@ -880,6 +880,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .ff-chips{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 10px;scrollbar-width:none;flex-shrink:0}.ff-chips::-webkit-scrollbar{display:none}
 .ff-chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px var(--body);cursor:pointer;white-space:nowrap}
 .ff-chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.ff-chip{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ff-chip.out{border-color:var(--accent);color:var(--ink);text-decoration:line-through;text-decoration-color:var(--accent);text-decoration-thickness:2px}
 .ff-when{display:flex;gap:6px;padding:2px 12px 6px}
 .ff-sel{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:4px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
 .ff-sel span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
@@ -8225,7 +8227,7 @@ async function runBizSearch(pq){
   else bounds=_fmMap.getBounds();
   const span=Math.max(bounds.getNorth()-bounds.getSouth(), bounds.getEast()-bounds.getWest());
   if(span>1.2){ toast("That area is too big. Zoom in, or search a town or ZIP."); return; }
-  UI.biz={pq, items:null, loading:true, f:{newer:!!pq.newer, local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.named?"":(pq.cat?.k||""), sub:pq.named?null:(pq.sub||null), day:pq.day??(pq.at||pq.closeBy?0:null), at:pq.at||"", closeBy:pq.closeBy||"", unknown:false, sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
+  UI.biz={pq, items:null, loading:true, f:{newer:!!pq.newer, local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.named?"":(pq.cat?.k||""), catOut:(S.meta.hideCats||[]).filter(k=>k!==pq.cat?.k), sub:pq.named?null:(pq.sub||null), day:pq.day??(pq.at||pq.closeBy?0:null), at:pq.at||"", closeBy:pq.closeBy||"", unknown:false, sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
   renderFinder();
   try{
     let items=await fetchBusinesses(bounds);
@@ -8256,7 +8258,7 @@ function bizFiltered(){
   const B=UI.biz; if(!B?.items) return [];
   const now=new Date(), f=B.f;
   const timed=bizTimeFilterOn(f);
-  let list=B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
+  let list=B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && !bizCatHidden(f,i) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||["open","soon"].includes(hoursStatusAt(i.hours,now))) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
   const from=_gpsLast||B.from;
   list.forEach(i=>i.mi=from?geoDist(from,i.ll):0);
   return f.sort==="az" ? list.sort((a,b)=>a.name.localeCompare(b.name)) : list.sort((a,b)=>a.mi-b.mi);
@@ -8269,10 +8271,22 @@ function bizNewish(t, e, now=new Date()){
   if(/^\d{4}/.test(start)) return start.length===4 ? +start>=now.getFullYear() : start>=cut;
   return !!(e && e.version<=2 && String(e.timestamp||"").slice(0,10)>=cut);
 }
+// A place type the rep hid ("no churches"). Several can be hidden at once; it sticks for later searches.
+function bizCatHidden(f,i){ return !!(f.catOut?.length && i.cat && f.catOut.includes(i.cat.k)); }
+// Tap a type chip: show only it, tap again: hide it, tap again: back to all. Press and hold (or right-click) hides it straight away.
+function bizCatCycle(f,k,hold){
+  const out=f.catOut||(f.catOut=[]), hidden=out.includes(k);
+  if(hold){ if(hidden) out.splice(out.indexOf(k),1); else { out.push(k); if(f.cat===k) f.cat=""; } }
+  else if(f.cat===k){ f.cat=""; out.push(k); }
+  else if(hidden) out.splice(out.indexOf(k),1);
+  else f.cat=k;
+  const keep=new Set(S.meta.hideCats||[]); if(out.includes(k)) keep.add(k); else keep.delete(k);
+  S.meta.hideCats=[...keep]; Store.saveMeta().catch(()=>{});
+}
 function bizTimeFilterOn(f){ return f.day!=null || !!f.at || !!f.closeBy; }
 // How many more would show if places with no posted hours were included.
 function bizUnknownCount(){ const B=UI.biz, f=B?.f; if(!B?.items || !bizTimeFilterOn(f) || f.unknown) return 0;
-  const now=new Date(); return B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.cat||i.cat?.k===f.cat) && (!f.sub||f.sub.test(i.tags,i.name)) && hoursFit(i.hours,f,now)==="unknown").length; }
+  const now=new Date(); return B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.cat||i.cat?.k===f.cat) && !bizCatHidden(f,i) && (!f.sub||f.sub.test(i.tags,i.name)) && hoursFit(i.hours,f,now)==="unknown").length; }
 function bizWhenLabel(f){
   const d=f.day==null?"":f.day===0?"today":dayWord(f.day, addDays(todayStr(), f.day));
   return [f.at?"open at "+fmtHm(f.at):"", f.closeBy?"close by "+fmtHm(f.closeBy):"", d].filter(Boolean).join(" · ") || (f.open?"open now":"");
@@ -8551,7 +8565,7 @@ function bizRowHtml(i, idx, now){
 function renderFinder(){
   const host=document.getElementById("fm-map"); if(!host || !_finderLayers()) return;
   let box=host.querySelector(".fm-finder");
-  if(!box){ box=document.createElement("div"); box.className="fm-finder"; L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box); host.appendChild(box); box.addEventListener("click",finderClick);
+  if(!box){ box=document.createElement("div"); box.className="fm-finder"; L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box); host.appendChild(box); box.addEventListener("click",finderClick); finderHold(box);
     box.addEventListener("submit",e=>{ if(!e.target.matches(".ff-zipadd")) return; e.preventDefault(); const z=String(e.target.zip.value||"").trim(); if(!/^\d{5}$/.test(z)){ toast("Type a 5-digit ZIP."); return; } addZipToStack(z); });
     box.addEventListener("change",e=>{ const k=e.target.dataset?.fs; if(!k||!UI.biz) return; const v=e.target.value; UI.biz.f[k]= k==="day" ? (v===""?null:+v) : v; if(k!=="day"&&v&&UI.biz.f.day==null) UI.biz.f.day=0; if(bizTimeFilterOn(UI.biz.f)) UI.biz.f.open=false; renderFinder(); }); }
   const A=UI.mapArea, B=UI.biz;
@@ -8598,7 +8612,7 @@ function renderFinder(){
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>
     <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
     ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including places with no posted hours ✕</button>`:""}
-    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${chip("newer","New this year",f.newer)}${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${cats.filter(c=>f.catOut?.includes(c.k)).map(c=>`<button class="ff-chip out" data-ff="cat:${c.k}" aria-pressed="mixed" aria-label="${esc(c.label)} hidden. Tap to show them again.">${esc(c.label)}</button>`).join("")}${chip("newer","New this year",f.newer)}${chip("local","Local only",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("open","Open now",f.open)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.filter(c=>!f.catOut?.includes(c.k)).map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
@@ -8625,11 +8639,20 @@ function showFocusPin(i){
   _focusPin.on("click",e=>{ L.DomEvent.stop(e); openBizCard(i); });
   haptic(10);
 }
+let _ffHeld=false;
+function finderHold(box){
+  let t=null, fired=false; const stop=()=>{ clearTimeout(t); t=null; };
+  const hide=b=>{ fired=true; const f=UI.biz?.f; if(!f) return; _ffHeld=true; setTimeout(()=>{ _ffHeld=false; },700); bizCatCycle(f,b.dataset.ff.slice(4),true); haptic(14); renderFinder(); };
+  box.addEventListener("pointerdown",e=>{ const b=e.target.closest('[data-ff^="cat:"]'); if(!b) return; stop(); fired=false; _ffHeld=false; t=setTimeout(()=>{ t=null; hide(b); },450); });
+  ["pointerup","pointercancel","pointerleave"].forEach(ev=>box.addEventListener(ev,stop));
+  box.addEventListener("scroll",stop,true);
+  box.addEventListener("contextmenu",e=>{ const b=e.target.closest('[data-ff^="cat:"]'); if(!b) return; e.preventDefault(); if(fired) return; stop(); hide(b); });
+}
 function finderClick(e){
   const ff=e.target.closest("[data-ff]"), fr=e.target.closest("[data-fr]");
   if(ff){ const k=ff.dataset.ff, f=UI.biz.f;
     if(k==="savearea") return saveAreaAsTerritory();
-    if(k==="sort") f.sort=f.sort==="near"?"az":"near"; else if(k==="sub") f.sub=null; else if(k.startsWith("cat:")) f.cat=f.cat===k.slice(4)?"":k.slice(4); else f[k]=!f[k];
+    if(k==="sort") f.sort=f.sort==="near"?"az":"near"; else if(k==="sub") f.sub=null; else if(k.startsWith("cat:")){ if(_ffHeld){ _ffHeld=false; return; } bizCatCycle(f,k.slice(4)); haptic(6); } else f[k]=!f[k];
     if(k==="util" && f.util && !_utilPolys){ utilityPolys().then(()=>renderFinder()).catch(()=>toast(`Couldn't load the ${utilityName()} service area right now.`)); }
     renderFinder(); return; }
   if(!fr) return;
