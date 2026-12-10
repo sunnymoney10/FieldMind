@@ -285,12 +285,14 @@ test('finder understands searches the way a rep types them',()=>{
   assert.equal(k('coffee near me'),'biz|food|me|false|false|false');
 });
 
-test('OpenStreetMap hours become FieldMind hours; split or overnight days stay unknown',()=>{
+test('OpenStreetMap hours become FieldMind hours; split days span first opening to last closing, overnight closes at midnight',()=>{
   const a=app();
   assert.equal(a.run(`JSON.stringify(parseOsmHours("Mo-Fr 08:00-17:00; Sa 09:00-12:00"))`),
     JSON.stringify({open_by_day:{mon:"08:00",tue:"08:00",wed:"08:00",thu:"08:00",fri:"08:00",sat:"09:00"},close_by_day:{mon:"17:00",tue:"17:00",wed:"17:00",thu:"17:00",fri:"17:00",sat:"12:00",sun:null}}));
-  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Su 11:00-14:00,17:00-21:00");return h===null||h.close_by_day.mon===undefined})()`),true);
-  assert.equal(a.run(`(()=>{const h=parseOsmHours("Fr 18:00-02:00");return !h||h.close_by_day.fri===undefined})()`),true);
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Su 11:00-14:00,17:00-21:00");return h.open_by_day.mon+"-"+h.close_by_day.mon})()`),"11:00-21:00");
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Fr 18:00-02:00");return h.open_by_day.fri+"-"+h.close_by_day.fri})()`),"18:00-23:59");
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Fr 08:00-17:00; PH off");return h.close_by_day.tue})()`),"17:00",'a holiday clause never wipes the week');
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Fr 07:00-15:30, Sa 08:00-12:00");return h.close_by_day.sat})()`),"12:00");
   assert.equal(a.run(`parseOsmHours("sunrise-sunset")`),null);
   assert.equal(a.run(`parseOsmHours("Mo-Fr 99:00-99:30")`),null,'impossible hours are rejected, not stored');
   assert.equal(a.run(`parseOsmHours("Mo-Fr 09:75-17:00")`),null);

@@ -32,9 +32,7 @@ test('rep-confirmed hours drive route filters through save, reload and time refr
       note('closed').siteSchedule={days:{mon:{close:null}}};openAccount('studio');
     });
     await p.getByText('Add hours',{exact:true}).click();
-    await p.locator('#siteOpen').fill('09:00');
-    await p.locator('#siteClose').fill('17:00');
-    await p.locator('[data-act="savesitehours"]').click();
+    await p.locator('[data-act="hoursquick"][data-v="09:00-17:00"]').click(); // one tap saves weekday hours
     await p.waitForFunction(()=>note('studio').siteSchedule?.days?.mon?.open==='09:00');
     await p.reload();await p.waitForFunction(()=>S.accounts.studio);
     if(await p.locator('#sheet').isVisible()) await p.locator('#sheetBack').click();

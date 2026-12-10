@@ -1597,6 +1597,28 @@ html body .fm-chip.fm-strip svg{color:var(--citron,#DCEF55)}
 .ffs-acts small{font-size:12px;opacity:.6}
 @media (prefers-color-scheme: dark){.ff-strip{background:rgba(220,239,85,.12)}.ffs-acts a.pri{background:#F1EBDF;color:#1C2022}.ffs-acts button{background:rgba(255,255,255,.08);color:#F1EBDF}}
 @media (prefers-color-scheme: dark){html body .fm-chip.fm-strip svg{color:#1C2022}}
+/* No posted hours: the usual for this kind of place, with Google's posted hours a tap away. */
+.kc-hrs-u{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 12px 12px 16px;border-radius:16px;background:var(--surface-2,rgba(28,32,34,.04))}
+.kc-hrs-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kc-hrs-t b{font:600 15px/1.25 var(--body);color:var(--ink)}
+.kc-hrs-u.good .kc-hrs-t b{color:#137333}
+.kc-hrs-t small{font-size:12px;color:var(--muted,#6b6f72)}
+.kc-hrs-acts{display:flex;flex-direction:column;gap:6px;flex:none}
+.kc-hrs-acts a,.kc-hrs-acts button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#E2DFD8);background:var(--surface,#fff);color:var(--ink)!important;font:600 13px var(--body);text-decoration:none;cursor:pointer;white-space:nowrap}
+@media (prefers-color-scheme: dark){.kc-hrs-u{background:rgba(255,255,255,.05)}.kc-hrs-u.good .kc-hrs-t b{color:#81C995}.kc-hrs-acts a,.kc-hrs-acts button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}}
+/* Hours editor: one row of common hours that saves on tap; the rest under More detail. */
+.hq-l{font:600 13px var(--body);color:var(--muted,#6b6f72);margin-bottom:8px}
+.hq-chips{display:flex;flex-wrap:wrap;gap:8px}
+.hq-c{min-height:48px;padding:0 18px;border-radius:999px;border:1px solid var(--line,#E2DFD8);background:var(--surface,#fff);color:var(--ink);font:600 16px var(--body);cursor:pointer}
+.hq-c.on{background:var(--ink);color:var(--bg,#F1EBDF);border-color:var(--ink)}
+.hq-c:active{transform:scale(.97)}
+.hq-days{display:flex;gap:6px;flex-wrap:wrap}
+.hq-d{position:relative}
+.hq-d input{position:absolute;opacity:0;pointer-events:none}
+.hq-d span{display:inline-flex;align-items:center;justify-content:center;min-width:46px;min-height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line,#E2DFD8);font:600 14px var(--body);cursor:pointer}
+.hq-d input:checked+span{background:#B94F3D;border-color:#B94F3D;color:#fff}
+.hq-d input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-color-scheme: dark){.hq-c{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}.hq-c.on{background:#F1EBDF;color:#1C2022}.hq-d span{border-color:rgba(255,255,255,.14)}}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -3348,7 +3370,7 @@ function whenToGo(id, now=new Date()){
   const busy=r?[...(r.busy||[]), ...((r.busyDays||{})[now.getDay()]||[])]:[];
   const inBusy=busy.find(([s,e])=>clock>=s && clock<e);
   const rows=[];
-  rows.push(status==="open"?{k:"Now",v:"Open",tone:"good"}:status==="soon"?{k:"Now",v:"Closes within the hour",tone:"warn"}:status==="closed"?{k:"Now",v:"Closed",tone:"bad"}:{k:"Now",v:"Hours unknown",tone:""});
+  rows.push(status==="open"?{k:"Now",v:"Open",tone:"good"}:status==="soon"?{k:"Now",v:"Closes within the hour",tone:"warn"}:status==="closed"?{k:"Now",v:"Closed",tone:"bad"}:{k:"Now",v:(typicalStatusAt(kindOf(S.accounts[id]),now)==="likely_open"?"Usually open now":"Usually closed now")+" · no posted hours",tone:""});
   if(inBusy) rows.push({k:"Busy now?",v:`Likely ${inBusy[2]} (estimate for a ${r.label.toLowerCase()})`,tone:"warn"});
   if(r) rows.push({k:"Best window",v:`${r.best} (typical)`,tone:""});
   const dm=n?.dm, route=n?.brief?.decision?.route||n?.brief?.decisionRoute;
@@ -3431,8 +3453,12 @@ function stopHours(id, date = todayStr(), now = new Date()){
   if(close === null) return {hasDay:true,label:`Closed ${date === todayStr(now) ? "today" : "that day"} · ${basis}`, rank:noContact ? 5 : 4, notice:comfortRisk};
   if(!isClockTime(close)){
     const label = publicHours?.status === "conflict" ? "Hours conflict · confirm before driving" :
-      publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : `No posted hours · ${typicalLine(S.accounts[id], now)}`;
-    return {label, rank:noContact ? 5 : comfortRisk ? 3 : 2, notice:comfortRisk};
+      publicHours?.status === "found" && publicHours.value ? "Posted hours · "+publicHours.value : null;
+    // No hours on file: what this kind of place usually keeps decides the tier. Never "closed", never dropped.
+    const kind=kindOf(S.accounts[id]), usual=TYPICAL_HOURS[kind]||TYPICAL_HOURS.other, dayIx=new Date(date+"T12:00:00").getDay();
+    const isToday=date===todayStr(now), usualOpen=usual[0].includes(dayIx) && (!isToday || clock<usual[2]);
+    const said=label || (isToday ? `No posted hours · ${typicalLine(S.accounts[id], now)}` : `No posted hours · ${KIND_WORD[kind]||"businesses"} like this are usually ${usualOpen?"open":"closed"} ${new Date(date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"})}s`);
+    return {label:said, usual:!label, rank:noContact ? 5 : comfortRisk ? 3 : (label?2:(usualOpen?0:2)), notice:comfortRisk};
   }
   const overnight=isClockTime(open)&&close<open;
   const passed = !overnight && date === todayStr(now) && close <= clock;
@@ -3487,7 +3513,7 @@ function nextUpToday(now=new Date()){
   const any=due.find(r=>r.date<date || !isClockTime(r.time));
   if(any) return {id:any.id, why:any.date<date?"Come back · overdue since "+fmtDate(any.date):"Come back today", tone:any.date<date?"bad":"warn", action:actionFor(any)};
   const saved=clusters(Object.keys(S.accounts).filter(id=>S.notes[id]?.today && eligible(id) && !S.notes[id]?.ret?.date && !S.notes[id]?.enroll && !S.notes[id]?.existing && avail(id)!=="closed" && !(lastVisit(id) && todayStr(new Date(lastVisit(id).at))===date))).flatMap(c=>c.ids);
-  const next=saved.find(id=>["open","soon"].includes(avail(id))) || saved[0];
+  const next=saved.find(id=>["open","soon"].includes(avail(id))) || saved.find(id=>avail(id)==="unknown" && typicalStatusAt(kindOf(S.accounts[id]),now)==="likely_open") || saved[0];
   if(next) return {id:next, why:avail(next)==="unknown"?"Saved · verify hours":"Saved for today"};
   return null;
 }
@@ -3500,7 +3526,7 @@ function firstStopToday(now=new Date()){
   const plan=(S.meta.planned?.[date]||[]).filter(ok);
   if(plan.length) return {id:plan[0], why:"On today's plan"};
   const fresh=stopGroups().new.filter(ok); if(!fresh.length) return null;
-  const open=fresh.filter(id=>["open","soon"].includes(avail(id))), pool=open.length?open:fresh, here=_gpsLast||null;
+  const open=fresh.filter(id=>["open","soon"].includes(avail(id)) || (avail(id)==="unknown" && typicalStatusAt(kindOf(S.accounts[id]),now)==="likely_open")), pool=open.length?open:fresh, here=_gpsLast||null;
   let best=pool[0];
   if(here){ let bd=Infinity; for(const id of pool){ const ll=geoOf(id); if(!ll) continue; const d=geoDist(ll,here); if(d<bd){ bd=d; best=id; } } }
   return {id:best, why:(here?"Closest to knock":"Next to knock")+(avail(best)==="unknown"?" · verify hours":"")};
@@ -4205,7 +4231,7 @@ function viewRoute(){
   h += `<div><div class="route-date"><label for="routeDate">Visit date</label><input id="routeDate" type="date" min="${today}" value="${date}"></div>`;
   if(routeHoursResearch(ids,date,now).length) h += `<button class="btn" data-act="reqhours">Copy hours research request</button>`;
   h += `</div>`;
-  const titles = ["Priority stops", "Early closers · confirm fit", "Confirm hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted", "Done here"];
+  const titles = ["Priority stops", "Early closers · confirm fit", "Check hours before driving", "Review occupied or extended hours", "Closed for this route", "Contact restricted", "Done here"];
   const groups = titles.map(() => []);
   for(const id of ids) groups[settledOf(id) ? 6 : stopHours(id,date,now).rank].push(id);
   // Long lists: draw the first ROUTE_LIST_CAP rows (in priority order), then offer the rest
@@ -5041,7 +5067,13 @@ function openSiteHours(id){
     `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
   const occ = Object.values(days).find(d=>d?.occupancy)?.occupancy || "";
   const rows = () => daily ? Object.entries(DAY_NAMES).map(([d,t])=>hoursRowHtml(d,t,days[d])).join("") : WEEK_GROUPS.map(([k,t,list])=>hoursRowHtml(k,t,days[list[0]])).join("");
+  const wkNow=hoursValueOf(days.mon).v, closedDays=Object.keys(DAY_NAMES).filter(d=>days[d]?.close===null);
+  const detailOpen=daily || closedDays.length || current.special || current.cooling || current.details || occ;
   openSheet("Hours", () => `<form class="stack" onsubmit="return false">
+    <div class="hq"><div class="hq-l">Weekdays · one tap saves</div><div class="hq-chips">${HOURS_QUICK.map(([v,t])=>`<button type="button" class="hq-c${!daily&&wkNow===v?" on":""}" data-act="hoursquick" data-v="${v}">${t}</button>`).join("")}</div>
+      <p class="hint" style="margin:8px 0 0">Weekends and closed days: More detail.</p></div>
+    <details class="fold hq-more" ${detailOpen?"open":""}><summary>More detail</summary><div class="inner stack">
+    <div class="field"><span class="lab">Closed on</span><div class="hq-days">${Object.entries(DAY_NAMES).map(([d,t])=>`<label class="hq-d"><input type="checkbox" data-closed="${d}" ${closedDays.includes(d)?"checked":""}><span>${t.slice(0,3)}</span></label>`).join("")}</div></div>
     <div id="hoursRows" class="hrows">${rows()}</div>
     <button class="linkbtn" data-act="hoursdaily">${daily?"Group weekdays again":"Different hours by day?"}</button>
     <div class="field"><label for="siteOccupancy">Anyone inside during event hours?</label><select id="siteOccupancy">${options({"":"Not known",empty:"Mostly empty then",occupied:"Customers or staff there",varies:"Varies"}, occ)}</select></div>
@@ -5049,6 +5081,7 @@ function openSiteHours(id){
     <div class="field"><label for="siteSpecial">After-hours or seasonal use</label><select id="siteSpecial">${options({"":"Not known",none:"No extended use",events:"After-hours events",camps:"Summer camps",both:"Events and summer camps",variable:"Other or variable"}, current.special)}</select></div>
     <div class="field"><label for="siteCooling">After-hours cooling</label><select id="siteCooling">${options({"":"Not known",runs:"AC stays running after closing",pre_cool:"AC left on; can't schedule pre-cooling",neither:"Neither"}, current.cooling)}</select></div>
     <div class="field"><label for="siteDetails">Dates, times or exceptions</label><textarea id="siteDetails" maxlength="500" placeholder="Camps through August, karaoke Fridays">${esc(current.details || "")}</textarea></div></div></details>
+    </div></details>
   </form>`, `<button class="btn primary" data-act="savesitehours">Save hours</button>`, {back:()=>openAccount(id)});
   // Read the rows on screen into days.
   function capture(){
@@ -5057,7 +5090,18 @@ function openSiteHours(id){
       return o||c ? {...(o?{open:o}:{}),...(c?{close:c}:{})} : null; };
     if(daily) Object.keys(DAY_NAMES).forEach(d=>{ const v=read(d); if(v===undefined) return; if(v) days[d]=v; else delete days[d]; });
     else WEEK_GROUPS.forEach(([k,,list])=>{ const v=read(k); if(v===undefined) return; list.forEach(d=>{ if(v) days[d]={...v}; else delete days[d]; }); });
+    document.querySelectorAll("[data-closed]").forEach(cb=>{ const d=cb.dataset.closed; if(cb.checked) days[d]={close:null}; else if(days[d]?.close===null) delete days[d]; });
   }
+  // One tap: weekdays get this window and it's saved. Closed days ticked under More detail stay closed.
+  UI.hoursQuick = async v => {
+    capture(); const before=structuredClone(note(id).siteSchedule||null);
+    const [o,c]=v.split("-"); for(const d of ["mon","tue","wed","thu","fri"]) if(days[d]?.close!==null) days[d]={open:o, close:c};
+    daily=false; if(!WEEK_GROUPS.every(([,,list])=>same(list))) daily=true;
+    const rowsEl=document.getElementById("hoursRows"); if(rowsEl) rowsEl.innerHTML=rows();
+    await UI.saveSiteHours({quiet:true});
+    const label=HOURS_QUICK.find(x=>x[0]===v)?.[1]||v;
+    toast(`Hours saved · Mon–Fri ${label}`, {label:"Undo", fn:async()=>{ const n=note(id); if(before) n.siteSchedule=before; else delete n.siteSchedule; try{ await Store.saveNote(id); }catch(e){} toast("Hours back as they were"); render(); }});
+  };
   UI.hoursDaily = () => { capture(); daily=!daily; UI.sheet.refresh(); };
   UI.hoursPreset = (key, v) => {
     const row=document.querySelector(`[data-hrow="${key}"]`); if(!row) return;
@@ -5066,7 +5110,7 @@ function openSiteHours(id){
     if(v==="") { row.querySelector("[data-ho]").value=""; row.querySelector("[data-hc]").value=""; }
     if(v==="custom") row.querySelector("[data-ho]").focus();
   };
-  UI.saveSiteHours = async () => {
+  UI.saveSiteHours = async (opt={}) => {
     if(saving) return;
     capture();
     const occupancy=$("#siteOccupancy").value;
@@ -5077,10 +5121,11 @@ function openSiteHours(id){
     try{ await requireSaved(Store.saveNote(id)); }
     catch(error){ if(previous) n.siteSchedule = previous; else delete n.siteSchedule; toast("Not saved. Try again."); return; }
     finally{ saving = false; }
-    toast("Hours saved");
-    openAccount(id);
+    if(!opt.quiet) toast("Hours saved");
+    if(UI.hoursBack) { const b=UI.hoursBack; UI.hoursBack=null; UI.sheet=null; $("#sheet").hidden=true; b(); } else openAccount(id);
   };
 }
+const HOURS_QUICK=[["08:00-17:00","8–5"],["09:00-17:00","9–5"],["09:00-18:00","9–6"],["10:00-18:00","10–6"],["07:00-15:30","7–3:30"],["11:00-21:00","11–9"],["00:00-23:59","24 hours"]];
 
 /* ---- Add business that fills itself in ----
    1. Paste what Google Maps or Apple Maps shares (Share → Copy): name, address, phone, website and the map
@@ -6434,6 +6479,7 @@ document.addEventListener("click", async e => {
   else if(act==="sitehours") openSiteHours(id);
   else if(act==="savesitehours") UI.saveSiteHours();
   else if(act==="hoursdaily") UI.hoursDaily?.();
+  else if(act==="hoursquick") UI.hoursQuick?.(b.dataset.v);
   else if(act==="visit") openVisit(id);
   else if(act==="evidence") openEvidence(id);
   else if(act==="editev") openEvidence(id, b.dataset.ev);
@@ -8406,23 +8452,26 @@ function bizTypeLabel(tags){
 }
 // OpenStreetMap opening_hours -> FieldMind's open_by_day / close_by_day. One same-day interval per day only.
 function parseOsmHours(s){
-  s=String(s||"").trim(); if(!s) return null;
+  s=String(s||"").replace(/"[^"]*"/g,"").replace(/\bopen\b/gi,"").replace(/\s+/g," ").trim(); if(!s) return null;
   const D=["su","mo","tu","we","th","fr","sa"], open={}, close={}; let any=false;
-  if(s==="24/7"){ WEEKDAYS.forEach(d=>{ open[d]="00:00"; close[d]="23:59"; }); return {open_by_day:open, close_by_day:close}; }
-  const seen=new Set();
-  for(const part of s.split(";").map(x=>x.trim()).filter(Boolean)){
-    const m=part.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*(.*)$/);
-    if(!m) return null;
-    const daysTxt=m[1]||"Mo-Su", time=m[2].trim(); const days=[];
-    for(const seg of daysTxt.split(",")){
-      const [a,b]=seg.split("-").map(x=>D.indexOf(x.toLowerCase())); if(a<0) return null;
-      if(b===undefined) days.push(a); else for(let i=a;;i=(i+1)%7){ days.push(i); if(i===b) break; }
-    }
-    let o=null,c=null;
-    if(/^(off|closed)$/i.test(time)){ o=c=null; }
-    else { const t=time.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/); if(!t) { days.forEach(d=>{ seen.add(d); delete open[WEEKDAYS[d]]; delete close[WEEKDAYS[d]]; }); continue; }
-      o=t[1].padStart(2,"0")+":"+t[2]; c=t[3].padStart(2,"0")+":"+t[4]; if(c==="24:00") c="23:59"; if(!isClockTime(o)||!isClockTime(c)) return null; if(c<=o) { days.forEach(d=>seen.add(d)); continue; } }
-    days.forEach(d=>{ seen.add(d); const k=WEEKDAYS[d]; if(o===null){ close[k]=null; } else { open[k]=o; close[k]=c; } any=true; });
+  if(/^24\/7$/.test(s)){ WEEKDAYS.forEach(d=>{ open[d]="00:00"; close[d]="23:59"; }); return {open_by_day:open, close_by_day:close}; }
+  const DAY="(?:Mo|Tu|We|Th|Fr|Sa|Su)", seen=new Set();
+  // Rules split on ";" and on a comma that starts a new day list ("Mo-Fr 07:00-15:30, Sa 08:00-12:00").
+  const rules=s.split(";").flatMap(r=>r.split(new RegExp(`,\\s*(?=${DAY}\\b|PH\\b|SH\\b)`))).map(x=>x.trim()).filter(Boolean);
+  const hm=x=>{ const m=String(x).match(/^(\d{1,2}):(\d{2})$/); if(!m) return null; const h=+m[1], mi=+m[2]; if(h>24||mi>59) return null; return h===24?"23:59":pad(h)+":"+pad(mi); };
+  for(const part of rules){
+    if(/^(PH|SH)\b/.test(part) || /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|week)\b/.test(part)) continue; // holidays and seasons: not a weekly pattern
+    const m=part.match(new RegExp(`^(${DAY}(?:-${DAY})?(?:,${DAY}(?:-${DAY})?)*)?\\s*(.*)$`)); if(!m) continue;
+    const days=[];
+    for(const seg of (m[1]||"Mo-Su").split(",")){ const [a,b]=seg.split("-").map(x=>D.indexOf(x.toLowerCase())); if(a<0) continue;
+      if(b===undefined) days.push(a); else for(let k=a;;k=(k+1)%7){ days.push(k); if(k===b) break; } }
+    const time=m[2].trim();
+    if(/^(off|closed)$/i.test(time)){ days.forEach(d=>{ seen.add(d); delete open[WEEKDAYS[d]]; close[WEEKDAYS[d]]=null; }); any=true; continue; }
+    // One or more intervals ("08:00-12:00,13:00-17:00"): first opening to last closing; past midnight closes at 23:59.
+    const iv=time.split(",").map(x=>x.trim().match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\+?$/)).filter(Boolean).map(x=>[hm(x[1]),hm(x[2])]).filter(([o,c])=>o&&c);
+    if(!iv.length) continue;
+    const o=iv.map(x=>x[0]).sort()[0], c=iv.map(([a,b])=>b<=a?"23:59":b).sort().at(-1);
+    days.forEach(d=>{ seen.add(d); open[WEEKDAYS[d]]=o; close[WEEKDAYS[d]]=c; }); any=true;
   }
   if(!any) return null;
   WEEKDAYS.forEach((k,i)=>{ if(!seen.has(i)) close[k]=null; }); // OSM: days not listed are closed
@@ -8472,6 +8521,11 @@ function weekHoursHtml(h, id){
   return `<details class="kc-week"><summary>Hours this week</summary><table>${rows}</table>${id?`<button class="kc-link kc-linkbtn" data-kc="sitehours">Edit hours</button>`:""}</details>`;
 }
 // Does a place fit "open at 1 PM" / "closes by 3" on the chosen day? "yes", "no" or "unknown" (no posted hours).
+// The usual week for a kind of business, as hours FieldMind can test against a day and time.
+function typicalWeek(kind){ const t=TYPICAL_HOURS[kind]||TYPICAL_HOURS.other, o={}, c={};
+  WEEKDAYS.forEach((d,i)=>{ if(t[0].includes(i)){ o[d]=t[1]; c[d]=t[2]; } else c[d]=null; }); return {open_by_day:o, close_by_day:c}; }
+// Posted hours when there are any; otherwise what that kind of place usually keeps ("usual" marks the guess).
+function hoursFitOrUsual(i, f, now=new Date()){ const r=hoursFit(i.hours,f,now); if(r!=="unknown") return r; const u=hoursFit(typicalWeek(kindOf(i)),f,now); return u==="yes"?"usual":"unknown"; }
 function hoursFit(h, f, now=new Date()){
   const d=new Date(now); d.setDate(d.getDate()+(f.day||0)); const dh=dayHours(h, WEEKDAYS[d.getDay()]);
   if(dh?.closed) return "no"; if(!dh) return "unknown";
@@ -8755,7 +8809,7 @@ function bizFiltered(){
   const B=UI.biz; if(!B?.items) return [];
   const now=new Date(), f=B.f;
   const timed=bizTimeFilterOn(f);
-  let list=B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && !bizCatHidden(f,i) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||(f.unknown&&h==="unknown"))(hoursFit(i.hours,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||bizOpenish(i,now)) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
+  let list=B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.notList||!i.onList) && (!f.cat||i.cat?.k===f.cat) && !bizCatHidden(f,i) && (!f.sub||f.sub.test(i.tags,i.name)) && (!f.newer||i.newish) && (!timed || (h=>h==="yes"||h==="usual"||(f.unknown&&h==="unknown"))(hoursFitOrUsual(i,f,now))) && (!f.noRush||!likelyRush(i.tags,now)) && (!f.open||bizOpenish(i,now)) && (!f.util||inUtility(i.ll)!==false) && (!f.lmi||(i.lmi??0)>=51) && (!f.heavy||energyHeavy(i.tags)));
   const from=_gpsLast||B.from;
   list.forEach(i=>i.mi=from?geoDist(from,i.ll):0);
   return f.sort==="az" ? list.sort((a,b)=>a.name.localeCompare(b.name)) : list.sort((a,b)=>a.mi-b.mi);
@@ -8785,7 +8839,7 @@ function bizOpenish(i, now=new Date()){ const st=hoursStatusAt(i.hours,now); ret
 function bizTimeFilterOn(f){ return f.day!=null || !!f.at || !!f.closeBy; }
 // How many more would show if places with no posted hours were included.
 function bizUnknownCount(){ const B=UI.biz, f=B?.f; if(!B?.items || !bizTimeFilterOn(f) || f.unknown) return 0;
-  const now=new Date(); return B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.cat||i.cat?.k===f.cat) && !bizCatHidden(f,i) && (!f.sub||f.sub.test(i.tags,i.name)) && hoursFit(i.hours,f,now)==="unknown").length; }
+  const now=new Date(); return B.items.filter(i=>(!f.local||isLocallyRun(i)) && (!f.cat||i.cat?.k===f.cat) && !bizCatHidden(f,i) && (!f.sub||f.sub.test(i.tags,i.name)) && hoursFitOrUsual(i,f,now)==="unknown").length; }
 function bizWhenLabel(f){
   const d=f.day==null?"":f.day===0?"today":dayWord(f.day, addDays(todayStr(), f.day));
   return [f.at?"open at "+fmtHm(f.at):"", f.closeBy?"close by "+fmtHm(f.closeBy):"", d].filter(Boolean).join(" · ") || (f.open?"open now":"");
@@ -9168,7 +9222,7 @@ function renderFinder(){
   const days=[["","Any day"],["0","Today"],["1","Tomorrow"],...[2,3,4,5,6].map(k=>[String(k), dayWord(k, addDays(todayStr(),k))])];
   box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>${B.strip?stripBar(B):""}
     <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
-    ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including places with no posted hours ✕</button>`:""}
+    ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours that are usually closed then</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including ones usually closed then ✕</button>`:""}
     <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${cats.filter(c=>f.catOut?.includes(c.k)).map(c=>`<button class="ff-chip out" data-ff="cat:${c.k}" aria-pressed="mixed" aria-label="${esc(c.label)} hidden. Tap to show them again.">${esc(c.label)}</button>`).join("")}${chip("open","Open now",f.open)}${chip("newer","New this year",f.newer)}${chip("local","No brand tag",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.filter(c=>!f.catOut?.includes(c.k)).map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
@@ -9875,6 +9929,14 @@ function kcHead(icon, color, title, sub, pill){
   return `<div class="kc-h"><div class="kc-ic" style="background:${color}">${kcSvg(icon,22)}</div><div class="kc-ht"><div class="kc-t">${esc(title)}</div>${sub?`<div class="kc-s">${sub}</div>`:""}${pill?`<div class="kc-pills">${pill}</div>`:""}</div><button class="kc-x" data-kc="close" aria-label="Close">${kcSvg(FMI.close,20)}</button></div>`;
 }
 function kcHoursHtml(label, cls){ return `<div class="kc-hours ${cls||""}">${esc(label)}</div>`; }
+// No posted hours: say what this kind of place usually keeps, and put Google's posted hours one tap away
+// (a link, never scraped). On the rep's own stops, Set hours opens the one-tap editor.
+function kcHoursUsual(x, now=new Date(), id=null){
+  const k=kindOf(x), open=typicalStatusAt(k,now)==="likely_open";
+  const q=[x.name, x.addr, x.city, x.zip].filter(Boolean).join(" ");
+  return `<div class="kc-hrs-u ${open?"good":""}"><div class="kc-hrs-t"><b>${open?"Usually open now":"Usually closed now"}</b><small>No posted hours · going by ${esc(KIND_WORD[k]||"businesses")}</small></div>
+    <div class="kc-hrs-acts"><a class="kc-hrs-g" href="${esc(googleSearchUrl(q))}" target="_blank" rel="noopener">Hours on Google</a>${id?`<button class="kc-hrs-s" data-kc="sitehours">Set hours</button>`:""}</div></div>`;
+}
 // Is Duke the provider? Duke's own public lookup, as a link: FieldMind sends nothing, the address is copied
 // for the rep to paste there. Only on businesses the rep found or added; a stop from an imported list is already Duke's.
 const DUKE_PROVIDER_URL="https://www.duke-energy.com/home/start-stop-move/is-duke-my-provider";
@@ -9917,7 +9979,7 @@ function kcRenderStop(){
     const tip=stopInsight(id);
     const hl=String(hours.label).split(" · ")[0], unknownHrs=/unknown|conflict/i.test(hl), wk=stopWeek(id), hs=wk&&openStatusLine(wk);
     const pos=(UI.mapRoute?.ids||[]).indexOf(id)+1, planned=Object.entries(S.meta.planned||{}).find(([d,ids])=>ids.includes(id));
-    body=`${hs&&hs.t!=="Hours not listed"?kcHoursHtml(hs.t, hs.tone)+weekHoursHtml(wk, id):kcHoursHtml(unknownHrs?"Hours not known yet":hl, unknownHrs?"muted":hours.rank>=4?"bad":hours.rank<=1?"good":"")}
+    body=`${hs&&hs.t!=="Hours not listed"?kcHoursHtml(hs.t, hs.tone)+weekHoursHtml(wk, id):hours.usual?kcHoursUsual(a, new Date(), id):kcHoursHtml(unknownHrs?"Hours not known yet":hl, unknownHrs?"muted":hours.rank>=4?"bad":hours.rank<=1?"good":"")}
       ${ownStop(id)?kcPowerSlot(ll, [a.addr,a.city,a.zip].filter(Boolean).join(", ")):""}
       ${(o=>o&&o.k!=="local"&&!o.fromRep?`<div class="kc-tip own-${o.k}"><span><b>${esc(o.t)}.</b> ${esc(o.note)}</span></div>`:"")(ownershipOf(a))}
       ${tip?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(tip)}</span></div>`:""}
@@ -10197,7 +10259,7 @@ function kcClick(e){
   if(k==="logagain"){ UI.logAnother=KC.id; return kcRender(); }
   if(k==="allwin"){ KC.d.allwin=true; return kcRender(); }
   if(k==="ready"){ const r=new Set(KC.d.ready||[]); r.has(v)?r.delete(v):r.add(v); KC.d.ready=[...r]; haptic(6); return kcRender(); }
-  if(k==="sitehours"){ const id=KC.id; closeKnockCard?.(); return openSiteHours(id); }
+  if(k==="sitehours"){ const id=KC.id; closeKnockCard?.(); UI.hoursBack=()=>openKnockCard(id); return openSiteHours(id); }
   if(k==="moresub"){ KC.d.moreSub=true; return kcRender(); }
   if(k==="mic") return listen(null, said=>cardHeard(said));
   if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg","iwin"].includes(k)){ haptic(5); KC.d[k]= (k==="ask"&&KC.d.ask===v) || (k==="iwin"&&KC.d.iwin===v&&!KC.d.miss) ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
@@ -10248,7 +10310,7 @@ function kcRenderBiz(){
   const own=ownershipOf({...i, listing:true}), sub=esc(i.type||"Business")+" · "+esc(own.t)+(dist!=null?` · ${dist<0.1?Math.round(dist*5280)+" ft":dist.toFixed(1)+" mi"}`:"")+(i.addr?`<br>${esc([i.addr,i.city].filter(Boolean).join(", "))}`:"");
   const heavy=energyHeavy(i.tags);
   kcShow(kcHead(glyph, color, i.name, sub, `<span class="kc-pill line">Not on list</span>`)+
-    `${kcHoursHtml(hs.t==="Hours not listed"?"No posted hours · "+typicalLine(i):hs.t, hs.tone)}${weekHoursHtml(i.hours)}
+    `${hs.t==="Hours not listed"?kcHoursUsual(i):kcHoursHtml(hs.t, hs.tone)}${weekHoursHtml(i.hours)}
     ${kcPowerSlot(i.ll, [i.addr,i.city,i.zip].filter(Boolean).join(", "))}
     ${own.k!=="local"?`<div class="kc-tip own-${own.k}"><span><b>${esc(own.t)}.</b> ${esc(own.note)}</span></div>`:""}
     ${heavy?`<div class="kc-tip">${kcSvg(KC_ICON.insight,18)}<span>${esc(heavy)}. ${likelyRush(i.tags,new Date())?esc(likelyRush(i.tags,new Date()))+".":""}</span></div>`:""}
