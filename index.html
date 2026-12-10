@@ -5023,7 +5023,7 @@ function startReal(){ S = {accounts:{}, notes:{}, meta:{target:Number(S.meta.tar
 
 /* ---- Public business directory paste (chamber, town or downtown listings) ----
    Copy a directory page and paste it. Each business is a block: name on the first line, then any of street, city/ZIP, phone.
-   Public listings only: names, addresses and published phones. Nothing is sent anywhere until you choose to place pins. */
+   Public listings only: names, addresses and published phones. Pins are placed like every other stop (street address only). */
 const DIR_JUNK=/^(view (details|website|map)|website|directions|visit (site|website)|more info|learn more|map|get directions|share|email|call|show map|categories?:?|member since.*)$/i;
 function parseDirectoryText(text){
   const blocks=String(text||"").replace(/\r/g,"").split(/\n\s*\n+/).map(b=>b.split("\n").map(s=>s.replace(/\s+/g," ").trim()).filter(s=>s && !DIR_JUNK.test(s)));
