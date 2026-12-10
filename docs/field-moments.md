@@ -55,5 +55,6 @@ Speed is the product. For every moment in a rep's day, this is the one next move
 | Accidental route | Edit route: take stops off, clear with Undo, and take back the businesses it added to your list |
 | Type an address | Drops the pin and zooms straight to it |
 | Driving left on | The tracker asks when miles and time don't add up, and offers Field from when you stopped moving |
+| Stop for gas | Gas stop under the Driving timer, or tap Driving again: the drive clock keeps running, the stop is labeled on the day and in the export, and "Back on the road" offers to log the fill-up. Past 30 minutes it offers a break instead |
 | Review the day | Visit log: any day, by outcome, then by reason |
 | Teams | Plan in `docs/teams-and-managers.md` |

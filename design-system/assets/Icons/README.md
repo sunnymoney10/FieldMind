@@ -21,6 +21,7 @@
 | At the door | directions, call, street, owner (who owns it: a key), record, web, insight, pin, copy, mail, calendar, base (installer's home base), ext, info |
 | Outcomes | dm-absent (person, come back), followup (clock with return), not-interested, optin (thermostat with check), closed (shuttered store), not-eligible |
 | Facts and sources | store, building, doc, person, clock, bolt, device (thermostat dial) |
+| Workday | fuel (pump, for a gas stop inside a drive) |
 | Business kinds on the map | b-food, b-retail, b-office, b-auto, b-beauty, b-health, b-fitness, b-faith, b-lodging, b-care, b-other |
 
 To add one: draw it on the 24 grid with the rules above, add it to `FMI` in `index.html`, add the SVG here, run `npm test` (a test keeps the two in step), then `node scripts/icon-sheet.cjs` to redraw the contact sheet.
