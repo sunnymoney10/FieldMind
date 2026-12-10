@@ -73,6 +73,7 @@ test('every outside host the app knows about is disclosed in the privacy policy'
     'eedgis.pnnl.gov':'PNNL','services7.arcgis.com':'NC utility service-area','hifld-geoplatform.hub.arcgis.com':null,'www.arcgis.com':null,
     'opencorporates.com':'OpenCorporates','www.sosnc.gov':'NC Secretary of State',
     'www.google.com':'Google Maps','maps.apple.com':'Apple Maps',
+    'www.duke-energy.com':"Duke Energy's provider lookup",
     'challenges.cloudflare.com':'Cloudflare Turnstile','claude.ai':'Anthropic','unpkg.com':'unpkg.com',
     'eyvwbxfudthqaahclxrj.supabase.co':'Supabase','www.w3.org':null,
     'example.com':null, // placeholder links inside the research guide's example output; never contacted
