@@ -15,7 +15,7 @@ test('You groups, Workday first on Today, miles by day with a missing-miles fix'
       S.meta.workdays={[y]:{entries:[{id:'d1',kind:'drive',start:at(y,9),end:at(y,10),miles:12.5,note:'To territory'},{id:'d2',kind:'drive',start:at(y,15),end:at(y,16),miles:null,note:''}]}};
       setTab('today'); render(); });
     const order=await p.evaluate(()=>[...document.querySelectorAll('#view .wd, #view .tstrip, #view .next-up')].map(e=>e.className.split(' ')[0]));
-    assert.deepEqual(order,['wd','next-up','tstrip'],'the clock, then what to do next, then the day in one row');
+    assert.deepEqual(order.filter(k=>k!=='next-up'),['wd','tstrip'],'status first, the day in one row under it'); if(order.includes('next-up')) assert.equal(order.at(-1),'next-up','Next up sits lowest, in thumb reach');
     await p.evaluate(()=>setTab('more'));
     assert.deepEqual(await p.locator('.igroup-h').allTextContents(),['Your numbers','Stops and research','Account and settings']);
     await p.getByRole('button',{name:/Hours & miles/}).click();

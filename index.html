@@ -1760,6 +1760,31 @@ html body .wx.quiet{background:transparent!important;padding:6px 4px!important;f
 }
 html body .irow>i{color:var(--muted)!important;opacity:1!important}
 html body .tracker-row>span{flex:1 1 auto!important;min-width:0}html body .tracker-row .btn{flex:0 0 auto!important;width:auto!important;padding:0 16px!important;min-height:40px!important}
+/* The running activity is a button: it opens the dock clock to switch. */
+html body .wd-now[data-act="clock"]{cursor:pointer;padding:10px 12px;margin:10px 0 8px;border-radius:16px;background:var(--surface-2);align-items:center}
+html body .wd-now .wd-sw{margin-left:auto;padding:6px 12px;border-radius:999px;background:var(--act);color:var(--act-ink);font:700 12px var(--body)}
+@media (prefers-color-scheme: dark){ html body .wd-now .wd-sw{background:var(--citron);color:#0B0C0D} }
+html body .today-h p #wxq{color:var(--muted)}
+html body .wd-now[data-act="clock"]{flex-wrap:nowrap!important}html body .wd-now[data-act="clock"]>.muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Swipe tray: sits under the card's header; the header slides to reveal it. */
+html body .sc{position:relative}
+html body .sc>.sc-h{position:relative;z-index:1;background:var(--surface)}
+html body .sc.sw-r,html body .sc.sw-l{background:var(--surface)!important}
+.sc::before,.sc::after{display:none!important}
+.sc-tray{position:absolute;left:0;right:0;top:0;display:flex;align-items:stretch;justify-content:space-between;z-index:0;border-radius:inherit;overflow:hidden}
+.sc-tray .sv{display:none;align-items:center;padding:0 22px;background:var(--citron);color:#1C2022;font:700 14px var(--body);flex:1}
+.sc-tray .acts{display:none;margin-left:auto;height:100%}
+.sc-tray button{width:88px;height:100%;border:0;font:700 14px var(--body);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.sc-tray button.rm{background:#E5484D;color:#fff;transition:width .18s ease}
+.sc.sw-r .sc-tray .sv{display:flex}
+.sc.sw-l .sc-tray .acts,.sc.sw-open .sc-tray .acts{display:flex}
+.sc.sw-l .sc-tray{background:var(--surface-2)}
+.sc.sw-arm .sc-tray{background:#E5484D}
+.sc.sw-arm .sc-tray button[data-tray="log"]{width:0;padding:0;overflow:hidden}
+.sc.sw-arm .sc-tray button.rm{width:100%;text-align:right;padding-right:24px}
+.sc.sw-gone>.sc-h{transition:transform .16s ease-in!important}
+.sc.sw-open>.sc-h{transition:transform .22s cubic-bezier(.2,.9,.3,1.2)}
+html body .wd-now[data-act="clock"]>b,html body .wd-now[data-act="clock"]>.wd-timer,html body .wd-now .wd-sw{white-space:nowrap;flex:none}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -3054,16 +3079,66 @@ function cardSwipeAct(id, dir){
   if(dir>0){ const n=note(id); n.today=!n.today; haptic(10); toast(n.today?"Saved for today":"Removed from saves",{label:"Undo",fn:()=>{ n.today=!n.today; Store.saveNote(id).catch(()=>{}); render(); }}); Store.saveNote(id).catch(()=>{}); render(); return; }
   haptic(10); if(S.notes[id]?.enroll) openAccount(id); else kcStart(id);
 }
-if(typeof document!=="undefined" && document.addEventListener){ let g=null;
-  const reset=el=>{ if(!el) return; el.style.transform=""; el.closest(".sc")?.classList.remove("sw-r","sw-l","sw-go"); };
-  document.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") return; const h=e.target.closest?.(".sc-h"); if(!h || h.closest(".sg.stacked") || UI.sheet && !h.closest(".sheet")) return; g={h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null}; },{passive:true});
-  document.addEventListener("pointermove",e=>{ if(!g) return; const dx=e.clientX-g.x, dy=e.clientY-g.y;
-    if(!g.lock){ if(Math.abs(dx)<10 && Math.abs(dy)<10) return; g.lock=Math.abs(dx)>Math.abs(dy)*1.4?"x":"y"; if(g.lock==="x") g.h.style.transition="none"; }
-    if(g.lock!=="x") return; g.dx=dx; const sc=g.h.closest(".sc"), lim=Math.max(-140,Math.min(140,dx));
-    g.h.style.transform=`translateX(${lim}px)`; sc.classList.toggle("sw-r",dx>0); sc.classList.toggle("sw-l",dx<0); sc.classList.toggle("sw-go",Math.abs(dx)>80); },{passive:true});
-  const end=()=>{ if(!g) return; const {h,id,dx,lock}=g; g=null; h.style.transition=""; reset(h);
-    if(lock==="x"){ UI.swiped=Date.now(); if(Math.abs(dx)>80) cardSwipeAct(id, dx>0?1:-1); } };
-  document.addEventListener("pointerup",end,{passive:true}); document.addEventListener("pointercancel",()=>{ if(g){ g.h.style.transition=""; reset(g.h); g=null; } },{passive:true});
+// What "remove" means where the card sits: off today's saves, off come back, or a stop you added and never knocked.
+// Anywhere else there's nothing to remove, and the tray offers Log only.
+function swipeRemoveFor(id, el){
+  const a=S.accounts[id], n=S.notes[id]; if(!a) return null;
+  const ctx=el?.closest?.("[data-rmctx]")?.dataset.rmctx;
+  const unsave={label:"Remove", done:"Removed from today's saves", run:()=>{ n.today=false; return ()=>{ n.today=true; }; }};
+  if(ctx==="saved" && n?.today) return unsave;
+  if(n?.ret?.date) return {label:"Remove", done:"Comeback removed", run:()=>{ const ret={...n.ret}, hist=n.commitmentHistory?.slice(); changeCommitment(n,"cancelled"); return ()=>{ n.ret=ret; if(hist) n.commitmentHistory=hist; else delete n.commitmentHistory; }; }};
+  if(["unscheduled","review"].includes(goBackKind(id))){ const v=n?.visits?.at(-1);
+    if(v) return {label:"Remove", done:"Removed from come back", run:()=>{ const hist=n.commitmentHistory?.slice(); (n.commitmentHistory||=[]).push({action:"closed", at:new Date().toISOString(), visitId:v.id, plan:{reason:"Let go"}}); return ()=>{ if(hist) n.commitmentHistory=hist; else delete n.commitmentHistory; }; }}; }
+  if(n?.today && UI.tab==="today") return unsave;
+  if(a.origin==="rep" && !(n?.visits||[]).length && !n?.enroll) return {label:"Delete", del:true, done:"Stop deleted"};
+  return null;
+}
+async function swipeRemove(id, el){
+  const r=swipeRemoveFor(id, el); if(!r) return false; haptic(14);
+  const refresh=()=>{ render(); try{ mapRefresh(); }catch(e){} };
+  if(r.del){ const a=JSON.parse(JSON.stringify(S.accounts[id])), n=S.notes[id]?JSON.parse(JSON.stringify(S.notes[id])):null;
+    await deleteStop(id); refresh();
+    toast(r.done,{label:"Undo",fn:async()=>{ S.accounts[id]=a; if(n) S.notes[id]=n; try{ await Store.saveAccounts(); if(n) await Store.saveNote(id); }catch(e){} try{ placeAllStops(); }catch(e){} refresh(); }});
+    return true; }
+  const undo=r.run(); Store.saveNote(id).catch(()=>{}); refresh();
+  toast(r.done,{label:"Undo",fn:()=>{ undo(); Store.saveNote(id).catch(()=>{}); refresh(); }});
+  return true;
+}
+// Swipe a stop card. Right: save for today (Undo in the toast). Left, a little: the tray opens and stays open with
+// Log and, where it means something, a red Remove. Nothing is removed until you tap Remove or keep sliding past
+// about half the card, the deliberate move; the red widens and the phone ticks when you cross that line.
+if(typeof document!=="undefined" && document.addEventListener){ let g=null, open=null;
+  const hdr=sc=>sc?.querySelector(":scope>.sc-h");
+  const close=sc=>{ if(!sc) return; const h=hdr(sc); if(h){ h.style.transition=""; h.style.transform=""; } sc.classList.remove("sw-open","sw-r","sw-l","sw-go","sw-arm"); if(open===sc) open=null; };
+  const tray=(sc,id)=>{ let t=sc.querySelector(":scope>.sc-tray"); const rm=swipeRemoveFor(id,sc), h=hdr(sc);
+    if(!t){ t=document.createElement("div"); t.className="sc-tray"; sc.prepend(t); }
+    t.style.height=(h?.offsetHeight||56)+"px";
+    t.innerHTML=`<span class="sv">${S.notes[id]?.today?"Unsave":"Save"}</span><span class="acts"><button type="button" data-tray="log">${S.notes[id]?.enroll?"Open":"Log"}</button>${rm?`<button type="button" data-tray="rm" class="rm">${esc(rm.label)}</button>`:""}</span>`;
+    return {w:rm?176:88, rm:!!rm}; };
+  document.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") return;
+    const sc=e.target.closest?.(".sc"); if(open && open!==sc && !e.target.closest?.(".sc-tray")){ close(open); UI.swiped=Date.now(); return; }
+    const h=e.target.closest?.(".sc-h"); if(!h || h.closest(".sg.stacked") || UI.sheet && !h.closest(".sheet")) return;
+    g={sc:h.closest(".sc"), h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null, base:0, t:null, armed:false};
+    if(g.sc.classList.contains("sw-open")){ g.t=tray(g.sc,g.id); g.base=-g.t.w; } },{passive:true});
+  document.addEventListener("pointermove",e=>{ if(!g) return; const mx=e.clientX-g.x, my=e.clientY-g.y;
+    if(!g.lock){ if(Math.abs(mx)<10 && Math.abs(my)<10) return; g.lock=Math.abs(mx)>Math.abs(my)*1.4?"x":"y"; if(g.lock==="x") g.h.style.transition="none"; }
+    if(g.lock!=="x") return; const dx=g.base+mx, sc=g.sc, W=sc.offsetWidth||360; g.dx=dx;
+    if(dx<0){ g.t||=tray(sc,g.id); const full=W*.55; let x=dx;
+      if(!g.t.rm && x<-g.t.w) x=-g.t.w+(x+g.t.w)/3; // Log only: it rubber-bands past its button
+      x=Math.max(-W,x); g.h.style.transform=`translateX(${x}px)`; sc.classList.add("sw-l"); sc.classList.remove("sw-r");
+      const arm=g.t.rm && dx<-full; if(arm!==g.armed){ g.armed=arm; sc.classList.toggle("sw-arm",arm); haptic(arm?16:6); } }
+    else { g.t||=tray(sc,g.id); const x=Math.min(140,dx); g.h.style.transform=`translateX(${x}px)`; sc.classList.add("sw-r"); sc.classList.remove("sw-l","sw-arm"); sc.classList.toggle("sw-go",dx>80); } },{passive:true});
+  const end=()=>{ if(!g) return; const {sc,h,id,dx,lock,t,armed}=g; g=null; if(lock!=="x"){ if(sc.classList.contains("sw-open")){ close(sc); UI.swiped=Date.now(); } return; } // a tap on an open card just closes it
+    UI.swiped=Date.now(); h.style.transition="";
+    if(dx>0){ close(sc); if(dx>80) cardSwipeAct(id,1); return; }
+    if(armed){ h.style.transform=`translateX(${-sc.offsetWidth}px)`; sc.classList.add("sw-gone"); setTimeout(()=>swipeRemove(id,sc),160); return; }
+    if(t && !t.rm && dx<-(sc.offsetWidth||360)*.55){ close(sc); cardSwipeAct(id,-1); return; }
+    if(dx<-50){ if(open && open!==sc) close(open); h.style.transform=`translateX(${-t.w}px)`; sc.classList.add("sw-open"); sc.classList.remove("sw-arm"); open=sc; return; }
+    close(sc); };
+  document.addEventListener("pointerup",end,{passive:true});
+  document.addEventListener("pointercancel",()=>{ if(g){ if(!g.sc.classList.contains("sw-open")) close(g.sc); g=null; } },{passive:true});
+  document.addEventListener("click",e=>{ const b=e.target.closest?.("[data-tray]"); if(!b) return; e.stopPropagation(); e.preventDefault();
+    const sc=b.closest(".sc"), id=sc?.dataset.sc; close(sc); if(!id) return; if(b.dataset.tray==="rm") swipeRemove(id,sc); else cardSwipeAct(id,-1); },true);
   document.addEventListener("dblclick",e=>{ const h=e.target.closest?.(".sc-h"); if(!h) return; e.preventDefault(); UI.cardOpen=null; openAccount(h.dataset.sct); });
 }
 function todaySwipe(dir){ const i=TODAY_PAGES.indexOf(UI.todayPage||"day"), j=Math.max(0,Math.min(TODAY_PAGES.length-1,i+dir)); if(j===i) return; UI.todayPage=TODAY_PAGES[j]; UI.todaySlide=dir; haptic(6); render(); window.scrollTo?.(0,0); }
@@ -3725,7 +3800,7 @@ function viewToday(){
   const todayVisits=allVisits().filter(v=>todayStr(new Date(v.at))===todayStr(now));
   const customers=Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll);
   const dateLine=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
-  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div></div>`;
+  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}<span id="wxq">${wxQuietText()}</span></p></div></div>`;
   if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
   // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
   const goQ=k=>clusters(goBackQueue(k)).flatMap(c=>c.ids), unsched=goQ("unscheduled"), review=goQ("review");
@@ -3744,7 +3819,7 @@ function viewToday(){
   if(pg==="saved"){
     if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
     const unb=saved.filter(id=>!S.notes[id]?.brief).length;
-    h+=`<div class="sg fan"><div class="sg-cards">${clusters(saved).flatMap(c=>c.ids).map(id=>stopCard(id, UI.cardOpen===id)).join("")}</div></div>`;
+    h+=`<div class="sg fan" data-rmctx="saved"><div class="sg-cards">${clusters(saved).flatMap(c=>c.ids).map(id=>stopCard(id, UI.cardOpen===id)).join("")}</div></div>`;
     if(unb) h+=`<button class="btn ghost block" data-act="reqtoday">Copy research request for ${unb} saved stop${unb===1?"":"s"}</button>`;
     return h;
   }
@@ -3755,21 +3830,21 @@ function viewToday(){
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="sg fan"><div class="sg-cards">${[...needs,...rest].map(id=>stopCard(id, UI.cardOpen===id, stage(id))).join("")}</div></div>`;
   }
   if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
-  // The clock comes first: it's what the rep touches all day (Driving, Field, Break), so it sits at the top, not under the fold.
+  // Read top-down, act bottom-up: status where the eye lands first, the next move where the thumb rests.
   h+=workdayCard(now);
-  // Three numbers
-  // Next up
-  const nx=nextUpToday(now)||firstStopToday(now);
-  if(nx){ const a=S.accounts[nx.id];
-    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc(addrText(a.addr,a.city,a.zip))}${(hh=>hh.label && !/verify hours/.test(nx.why)?` · ${esc(hh.usual?(hh.rank===0?"Usually open now":"Usually closed now"):hh.label)}`:"")(stopHours(nx.id))}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
-  } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
   // The day in one row: visits, enrollments, and the goal when there is one. Due-back lives on its own page's badge.
   { const tile=(n,l,act,on)=>`<button class="ts" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`, vis=todayVisits.filter(isDoor).length, enr=todayVisits.filter(v=>v.result==="optin").length, g=paceGoal(now);
     h+=`<div class="tstrip" role="group" aria-label="Today so far">${tile(vis,vis===1?"visit":"visits",'data-act="todaylog"',UI.todayLog)}${tile(enr,"enrolled",'data-act="todaypage" data-v="customers"')}${g?tile(`${g.done}<small>/${g.need}</small>`,`thermostat${g.need===1?"":"s"} goal`,'data-act="goalsweek"'):""}</div>`; }
   if(UI.todayLog) h+=visitLogHtml();
+  // Next up sits lowest on the first screen, so Go lands in the thumb's reach. Nothing to suggest: no filler card.
+  const nx=nextUpToday(now)||firstStopToday(now);
+  if(nx){ const a=S.accounts[nx.id];
+    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc(addrText(a.addr,a.city,a.zip))}${(hh=>hh.label && !/verify hours/.test(nx.why)?` · ${esc(hh.usual?(hh.rank===0?"Usually open now":"Usually closed now"):hh.label)}`:"")(stopHours(nx.id))}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
+  }
   h+=goalNudgeHtml(now);
   h+=glanceCard(due, saved, now);
-  h+=`<div id="wx">${wxCardHtml()}</div>`;
+  if(_wx && wxFlags(_wx).length) h+=`<div id="wx">${wxCardHtml()}</div>`; // quiet weather rides on the date line instead
+  // Below the first screen: the one-time ask to keep stops safe on every device.
   if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
   else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
   return h;
@@ -6020,7 +6095,7 @@ function workdayCard(now=new Date()){
   const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)}` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
   let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div><button class="wd-link" data-act="wd-add">Add time</button></div>`;
   if(es.length) h+=workdayMeter(t, cur, plannedDayMin(date), es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0));
-  if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  if(cur) h+=`<div class="wd-now" data-act="clock" role="button" tabindex="0" aria-label="Change what you're doing"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span>${document.getElementById?.("dkClock")?`<span class="wd-sw">Switch</span>`:""}</div>`;
   if(cur?.kind==="drive"){ const g=openGasStop(cur);
     h+= g ? `<div class="wd-gas on" role="status"><span class="wd-gas-ic">${fmIcon("fuel",18)}</span><span class="wd-gas-t"><span class="wd-gas-l"><b>At the pump</b><span class="wd-ticks" data-since="${esc(g.start)}">${fmtDur((now-new Date(g.start))/60000)}</span></span><small>Counts as driving</small></span><button class="btn primary" data-act="wd-gas">Back on the road</button></div>`
           : `<div class="wd-gas"><button class="wd-gas-btn" data-act="wd-gas">${fmIcon("fuel",18)}<span>Gas stop</span></button>${cur.stops?.length?`<span class="muted small">${cur.stops.length} stop${cur.stops.length>1?"s":""} · ${esc(fmtDur(Math.round(gasStopMinutes(cur,now))))}</span>`:""}</div>`; }
@@ -6030,7 +6105,8 @@ function workdayCard(now=new Date()){
   const stuck=stillDriving(cur, now);
   if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}" data-kind="${stuck.kind||"field"}">${stuck.kind==="break"?"Make it a break":"Switch to Field"} from ${esc(fmtClock(stuck.at))}</button></div>`;
   if(cur?.kind==="drive" && driveMilesSupported() && UI.locState==="denied") h+=`<div class="wd-warn"><span>Miles need your location. Time still counts.</span><button class="btn" data-act="lochelp">Turn on location</button></div>`;
-  h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
+  // Once the day runs, switching lives in the dock clock, under the thumb. The card only shows the four buttons to start the day.
+  if(!cur || cur.kind==="down" || !document.getElementById?.("dkClock")) h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   // one quiet line: End day once the clock runs, "Something happened?" always (the car may not start at all), a day off only before any time is logged
   h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}<button class="wd-off" data-act="inc-add">Something happened?</button>${isOff()||es.length?"":`<button class="wd-off wd-off2" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
   const incs=dayIncidents(date);
@@ -6881,7 +6957,8 @@ function wxCardHtml(){
     <p class="small" style="margin:6px 0 0">Extreme ${season==="summer"?"heat":"cold"} can increase grid demand. These are weather screening signals, not a Duke dispatch forecast. Duke announces actual events.</p>
     <p class="small muted" style="margin:4px 0 0">National Weather Service forecast.</p></div>`;
 }
-function paintWx(){ const el=document.getElementById("wx"); if(el) el.innerHTML=wxCardHtml(); }
+function wxQuietText(){ const w=_wx; if(!w || wxFlags(w).length) return ""; const t=w.periods.find(p=>p.day)||w.periods[0]; return t?` · ${esc(t.t)}°`:""; }
+function paintWx(){ const el=document.getElementById("wx"); if(el) el.innerHTML=wxCardHtml(); const q=document.getElementById("wxq"); if(q) q.innerHTML=wxQuietText(); if(!el && _wx && wxFlags(_wx).length && UI.tab==="today") render(); }
 /* ============ Local public-source research ============ */
 function researchSnapshot(a){ return JSON.stringify([a.name,a.addr,a.city,a.zip,a.list,!!a.suppressed]); }
 function openLiveResearch(id){
