@@ -8745,6 +8745,7 @@ function buildSearch(host){
     inp.blur(); show(`<div class="msg" role="status">Looking up “${esc(q)}”…</div>`);
     try{
       places=await geocodeQuery(q,5,true);
+      if(!places.length && ordinalSwap(q)!==q) places=await geocodeQuery(ordinalSwap(q),5,true); // "1309 Fifth Ave" mapped as 5th Ave
       if(!/\d/.test(q)){ // "Clinton NC" means the town, not Clinton Road
         const head=q.toLowerCase().replace(/,.*$/,"").replace(/\s+(nc|sc|va|ga|tn|north carolina|south carolina)$/,"").trim();
         places.sort((a,b)=>(b.area&&b.ring?1:0)-(a.area&&a.ring?1:0));
@@ -8906,6 +8907,11 @@ function nearestStop(ll, maxMiles=0.04){ // ~200 ft
   for(const id of Object.keys(S.accounts)){ const g=geoOf(id); if(!g) continue; const d=geoDist(g,ll); if(d<=bd){ bd=d; best=id; } }
   return best;
 }
+// "Fifth Ave" and "5th Ave": the map may know a street by either spelling. Swap one for the other.
+const ORD_WORDS=["first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth"];
+function ordinalSwap(q){ const s=String(q||""); const w=new RegExp("\\b("+ORD_WORDS.join("|")+")\\b","i");
+  if(w.test(s)) return s.replace(w,m=>{ const n=ORD_WORDS.indexOf(m.toLowerCase())+1; return n+(n===1?"st":n===2?"nd":n===3?"rd":"th"); });
+  return s.replace(/\b(\d{1,2})(st|nd|rd|th)\b/i,(m,n)=>ORD_WORDS[+n-1]?ORD_WORDS[+n-1][0].toUpperCase()+ORD_WORDS[+n-1].slice(1):m); }
 function addressNumber(q){ const m=String(q||"").trim().match(/^(\d{1,6})[a-z]?\s+[a-z0-9]/i); return m && !/^\d{5}$/.test(String(q).trim()) ? m[1] : ""; }
 function dropSearchPin(p){
   if(!_fmMap || !p) return;
