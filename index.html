@@ -2009,7 +2009,7 @@ function mergeImport(existing, incoming){
     const heldHere = Object.values(next).some(x=>x.id!==a.id && x.suppressed && addrKey(x)===addrKey(a) && norm(a.addr));
     a.suppressed = !!previous?.suppressed || heldHere || a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
     if(heldHere && !previous?.suppressed) a.holdFrom = "address";
-    a.discovery = discoveryOf(previous || a);
+    a.discovery = previous?.discovery?.fixed ? previous.discovery : discoveryOf(previous || a);
     a.origin = "list";
     seen.add(a.id);
     const alts = [...new Set([...(namesById[a.id]||[]), previous?.name, ...(previous?.altNames||[])])].filter(n=>n && n!==a.name);
@@ -2041,13 +2041,29 @@ function confirmedMapPin(pin){
   return Number.isFinite(pin?.lat) && Math.abs(pin.lat)<=90 && Number.isFinite(pin.lon) && Math.abs(pin.lon)<=180
     ? {lat:pin.lat,lon:pin.lon} : null;
 }
+function cleanSourceCorrection(change){
+  if(!change || typeof change.id!=="string" || !/^[a-z0-9]{8,20}$/.test(change.id) ||
+     typeof change.at!=="string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(change.at) ||
+     !Number.isFinite(Date.parse(change.at))) return null;
+  return {id:change.id,at:change.at};
+}
 function cleanDiscovery(source,accounts,renamed){
   if(!source || !["assigned","assisted","independent","unknown"].includes(source.kind)) return null;
   const result={kind:source.kind};
   if(source.kind==="assisted" && typeof source.anchorId==="string" && Object.hasOwn(accounts,source.anchorId)){
     result.anchorId=renamed[source.anchorId] || source.anchorId;
   }
+  const change=cleanSourceCorrection(source.correction);
+  if(change && ["assigned","independent"].includes(source.kind)){
+    if(["missing","unknown"].includes(source.correction.prior)) change.prior=source.correction.prior;
+    result.correction=change;
+  }
   return result;
+}
+function previousAccountSource(source,accounts,renamed={}){
+  const prior=cleanDiscovery(source,accounts,renamed);
+  if(!prior) return {kind:"missing"};
+  return prior.anchorId?{kind:prior.kind,anchorId:prior.anchorId}:{kind:prior.kind};
 }
 function redactAccount(a,accounts,renamed){
   const out = {};
@@ -2059,7 +2075,13 @@ function redactAccount(a,accounts,renamed){
   delete out.pin; delete out.discovery; // kept only in validated form below
   const pin=confirmedMapPin(a.pin), discovery=cleanDiscovery(a.discovery,accounts||{},renamed||{});
   if(pin) out.pin=pin;
-  if(discovery) out.discovery=discovery;
+  if(discovery){
+    if(a.discovery.fixed===true && ["assigned","independent"].includes(discovery.kind)) discovery.fixed=true;
+    if(discovery.fixed && discovery.correction && a.discovery.correction?.priorAccount){
+      discovery.correction.priorAccount=previousAccountSource(a.discovery.correction.priorAccount,accounts||{},renamed||{});
+    }
+    out.discovery=discovery;
+  }
   return out;
 }
 // Blank any known identifier that was typed or pasted into free text.
@@ -3090,6 +3112,7 @@ function meaningHtml(list){
 
 const DISCOVERY_LABELS = {assigned:"Assigned list", assisted:"MIMO-assisted", independent:"Independent", unknown:"Unrecorded"};
 function discoveryOf(a){
+  if(a?.discovery?.fixed) return {kind:a.discovery.kind}; // A new visit snapshots the current answer.
   if(a?.discovery && Object.hasOwn(DISCOVERY_LABELS,a.discovery.kind)) return a.discovery;
   if(!a?.manual && (a?.list==="approved" || a?.list==="mimo")) return {kind:"assigned"};
   if(a?.origin==="rep" || a?.list==="rep") return {kind:"independent"}; // you added it: you found it
@@ -3202,7 +3225,10 @@ function sourceFix(a){ return a?.discovery?.fixed ? a.discovery.kind : (a?.origi
 // The historical totals use a fallback. Keep its evidence distinct from a value on the visit.
 function discoveryEvidence(visit, account){
   const stored=visit.discovery?.kind;
-  if(stored!=="unknown" && Object.hasOwn(DISCOVERY_LABELS,stored)) return {kind:stored,basis:"visit_record"};
+  if(stored!=="unknown" && Object.hasOwn(DISCOVERY_LABELS,stored)) {
+    const corrected=visit.discovery.correction?.prior && cleanSourceCorrection(visit.discovery.correction);
+    return {kind:stored,basis:corrected?"visit_correction":"visit_record"};
+  }
   const fallback=sourceFix(account);
   if(fallback!=="unknown" && Object.hasOwn(DISCOVERY_LABELS,fallback)){
     return {kind:fallback,basis:account.discovery?.fixed?"account_correction":"rep_origin_inference"};
@@ -3220,15 +3246,59 @@ function discoveryEvidenceCSV(month){
   }
   return rows.map(row=>row.map(csvCell).join(",")).join("\n");
 }
-function unsourcedStops(){ return [...new Set(allVisits().filter(v=>{ const k=v.discovery?.kind; return (!k||k==="unknown") && !sourceFix(S.accounts[v.accountId]); }).map(v=>v.accountId))]; }
+const sourceSaves=new Set();
+function needsSource(visit){ return !visit.discovery?.kind || visit.discovery.kind==="unknown"; }
+function pendingSourceVisit(visit,change){
+  return needsSource(visit) && Date.parse(visit.at)<=Date.parse(change.at);
+}
+function unfinishedSource(visits,change){
+  // A note write commits all of its visits together. Later arrivals start with their own history.
+  return change && !visits.some(v=>v.discovery?.correction?.id===change.id)
+    && visits.some(v=>pendingSourceVisit(v,change));
+}
+function unsourcedStops(){
+  return Object.keys(S.notes).filter(id=>{
+    const a=S.accounts[id], n=S.notes[id];
+    if(!a) return false;
+    if(!sourceFix(a)) return allVisitsOf(n).some(needsSource);
+    const change=a.discovery?.correction;
+    return unfinishedSource(n.visits||[],change);
+  });
+}
 function openFixSource(){
   const ids=unsourcedStops(); if(!ids.length){ toast("Every visit has a source."); return closeSheet?.(); }
-  openSheet("Where did these come from?", ()=>`<div class="stack">${unsourcedStops().map(id=>`<div class="fix-row"><b>${esc(nice(S.accounts[id].name))}</b><div class="seg">${[["assigned","My list"],["independent","On my own"]].map(([k,t])=>`<button data-act="setsource" data-id="${esc(id)}" data-v="${k}">${t}</button>`).join("")}</div></div>`).join("")}</div>`);
+  openSheet("Where did these come from?", ()=>`<div class="stack">${unsourcedStops().map(id=>`<div class="fix-row"><b>${esc(nice(S.accounts[id].name))}</b><div class="seg">${[["assigned","My list"],["independent","On my own"]].filter(([k])=>!sourceFix(S.accounts[id]) || k===sourceFix(S.accounts[id])).map(([k,t])=>`<button data-act="setsource" data-id="${esc(id)}" data-v="${k}">${t}</button>`).join("")}</div></div>`).join("")}</div>`);
 }
 async function setSource(id, kind){
-  const a=S.accounts[id]; if(!a) return; a.discovery={kind, fixed:true};
-  for(const v of S.notes[id]?.visits||[]) if(!v.discovery?.kind || v.discovery.kind==="unknown") v.discovery={kind};
-  try{ await Store.saveAccounts(); await Store.saveNote(id); }catch(e){}
+  const a=S.accounts[id], visits=S.notes[id]?.visits||[];
+  if(!a || sourceSaves.has(id) || !["assigned","independent"].includes(kind)) return;
+  const previous=a.discovery, fixed=sourceFix(a);
+  const existing=previous?.fixed && previous.correction;
+  if(fixed && !(fixed===kind && unfinishedSource(visits,existing))) return;
+  const change=cleanSourceCorrection(existing) || {id:uid(),at:new Date().toISOString()};
+  const changed=visits.filter(v=>pendingSourceVisit(v,change));
+  const before=changed.map(v=>v.discovery);
+  const cloud=Store.mode==="cloud";
+  let accountSaved=false;
+  sourceSaves.add(id);
+  try{
+    a.discovery={kind,fixed:true,correction:existing || {...change,priorAccount:previousAccountSource(previous,S.accounts)}};
+    for(const visit of changed){
+      visit.discovery={kind,correction:{...change,prior:visit.discovery?.kind==="unknown"?"unknown":"missing"}};
+    }
+    // Device storage saves both tables in one write. The cloud account records the operation for replay.
+    await requireSaved(Store.saveAccounts());
+    accountSaved=true;
+    if(cloud && changed.length) await requireSaved(Store.saveNote(id));
+  }catch(e){
+    if(!accountSaved){
+      if(previous===undefined) delete a.discovery; else a.discovery=previous;
+    }
+    changed.forEach((v,i)=>{ if(before[i]===undefined) delete v.discovery; else v.discovery=before[i]; });
+    if(cloud && accountSaved) openFixSource();
+    toast(cloud?"Source save was interrupted. Retry to finish syncing.":"Source could not be saved. Try again.");
+    return;
+  }finally{ sourceSaves.delete(id); }
   if(unsourcedStops().length) openFixSource(); else { closeSheet(); toast("All set. Every visit has a source."); } render();
 }
 function stats(month){
