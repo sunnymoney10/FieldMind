@@ -104,8 +104,11 @@ test('quick disposition refuses suppressed stops and records only explicit or un
   await a.run(`logQuickDisposition('x','dm_absent')`);
   assert.equal(a.run(`(S.notes.x?.visits||[]).length`),0,'opening the card is not a visit');
   await a.run(`kcSave()`);
+  assert.equal(a.run(`(S.notes.x?.visits||[]).length`),0,'Save waits until the rep says who they reached');
+  assert.match(a.run(`toasts.at(-1)`),/Who did you reach/);
+  await a.run(`KC.d.sub='nobody';kcSave()`);
   assert.equal(a.run(`S.notes.x.visits.length`),1);
-  assert.equal(a.run(`S.notes.x.visits[0].result+'/'+S.notes.x.visits[0].sub`),'dm_absent/unknown');
+  assert.equal(a.run(`S.notes.x.visits[0].result+'/'+S.notes.x.visits[0].sub`),'dm_absent/nobody');
   assert.equal(a.run(`S.notes.x.ret`),null);
   assert.equal(a.run(`S.notes.x.visits[0].minutes`),null);
 });
@@ -114,7 +117,7 @@ test('shared quick log Undo restores follow-up and saved state; failed Undo pres
   const a=app();
   a.set('structuredClone',structuredClone);
   a.run(`S.demo=true;S.accounts={x:{id:'x',name:'Synthetic',addr:'1 Main St'}};S.notes={};note('x').ret={date:'2030-01-02',kind:'vague'};note('x').today=true;toast=()=>{};kcRender=()=>{};mapRefresh=()=>{};pulseAt=()=>{};Store.saveNote=async()=>true;`);
-  await a.run(`logQuickDisposition('x','not_interested');kcSave()`);
+  await a.run(`logQuickDisposition('x','not_interested');KC.d.sub='no_reason';kcSave()`);
   assert.equal(a.run(`S.notes.x.visits.length+'/'+S.notes.x.ret+'/'+S.notes.x.today`),'1/null/false');
   await a.run(`Store.saveNote=async()=>false;kcUndo()`);
   assert.equal(a.run(`S.notes.x.visits.length+'/'+S.notes.x.ret+'/'+S.notes.x.today`),'1/null/false');
@@ -285,12 +288,14 @@ test('finder understands searches the way a rep types them',()=>{
   assert.equal(k('coffee near me'),'biz|food|me|false|false|false');
 });
 
-test('OpenStreetMap hours become FieldMind hours; split or overnight days stay unknown',()=>{
+test('OpenStreetMap hours become FieldMind hours; split days span first opening to last closing, overnight closes at midnight',()=>{
   const a=app();
   assert.equal(a.run(`JSON.stringify(parseOsmHours("Mo-Fr 08:00-17:00; Sa 09:00-12:00"))`),
     JSON.stringify({open_by_day:{mon:"08:00",tue:"08:00",wed:"08:00",thu:"08:00",fri:"08:00",sat:"09:00"},close_by_day:{mon:"17:00",tue:"17:00",wed:"17:00",thu:"17:00",fri:"17:00",sat:"12:00",sun:null}}));
-  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Su 11:00-14:00,17:00-21:00");return h===null||h.close_by_day.mon===undefined})()`),true);
-  assert.equal(a.run(`(()=>{const h=parseOsmHours("Fr 18:00-02:00");return !h||h.close_by_day.fri===undefined})()`),true);
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Su 11:00-14:00,17:00-21:00");return h.open_by_day.mon+"-"+h.close_by_day.mon})()`),"11:00-21:00");
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Fr 18:00-02:00");return h.open_by_day.fri+"-"+h.close_by_day.fri})()`),"18:00-23:59");
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Fr 08:00-17:00; PH off");return h.close_by_day.tue})()`),"17:00",'a holiday clause never wipes the week');
+  assert.equal(a.run(`(()=>{const h=parseOsmHours("Mo-Fr 07:00-15:30, Sa 08:00-12:00");return h.close_by_day.sat})()`),"12:00");
   assert.equal(a.run(`parseOsmHours("sunrise-sunset")`),null);
   assert.equal(a.run(`parseOsmHours("Mo-Fr 99:00-99:30")`),null,'impossible hours are rejected, not stored');
   assert.equal(a.run(`parseOsmHours("Mo-Fr 09:75-17:00")`),null);
@@ -538,7 +543,7 @@ test('parcel requests share pending work, reuse results and discard mailing addr
   assert.match(first.occupancyHint,/likely owner-occupied/);
   await a.run('parcelAt([35,-78])');
   assert.equal(calls,1);
-  a.run('_parcelCache.get("35.000000,-78.000000").at=0');
+  a.run('_parcelCache.get("35.000000,-78.000000||0").at=0');
   await a.run('parcelAt([35,-78])');
   assert.equal(calls,2);
   await a.run('parcelAt([35.001,-78])');
@@ -551,5 +556,15 @@ test('parcel lookup errors remain retryable and are not cached as absence',async
   await assert.rejects(a.run('parcelAt([35,-78])'),/parcel query/);
   assert.equal(await a.run('parcelAt([35,-78])'),null);
   assert.equal(await a.run('parcelAt([35,-78])'),null);
-  assert.equal(calls,3);
+  assert.equal(calls,5,'each miss tries the spot, then 25 m around it; absence is not cached');
+});
+
+test('a pin on the street finds the business\'s parcel by address, and the nearest only when asked',async()=>{
+  const a=app(); const urls=[];
+  const near=[{attributes:{parno:'a',siteadd:'104  FICTION   BLVD'},geometry:{rings:[[[-78.0003,35.0003],[-78.0002,35.0003],[-78.0002,35.0004]]]}},
+              {attributes:{parno:'b',siteadd:'802 EXAMPLE ST'},geometry:{rings:[[[-78.0001,35.0001],[-78.00005,35.0001],[-78.00005,35.00015]]]}}];
+  a.set('fetch',async u=>{ urls.push(u); return {ok:true,json:async()=>({features:/distance=25/.test(u)?near:[]})}; });
+  assert.equal((await a.run('parcelAt([35,-78],"104 Fiction Blvd")')).parno,'a','the address match wins over the nearer lot');
+  assert.equal(await a.run('parcelAt([35,-78],"9 Nowhere Rd")'),null,'no match and no nearest guess for quiet owner lookups');
+  const n=await a.run('parcelAt([35,-78],"",true)'); assert.equal(n.parno,'b'); assert.equal(n.near,'nearest');
 });

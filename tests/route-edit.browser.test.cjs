@@ -23,7 +23,7 @@ test('exact route puts the route stop first; beacons put the strip first',async(
   try{
     const {p,errors}=await setup(b);
     await p.evaluate(()=>{ S.meta.routeMode='exact'; openKnockCard('a'); });
-    await p.getByRole('button',{name:'DM unavailable'}).click(); await p.getByRole('button',{name:'Save',exact:true}).click();
+    await p.getByRole('button',{name:'DM unavailable'}).click(); await p.getByRole('button',{name:'Nobody available'}).click(); await p.getByRole('button',{name:'Save',exact:true}).click();
     await p.locator('.kc-done').waitFor();
     assert.match(await p.locator('.kc-nk').first().textContent(),/Next on your route/);
     assert.match(await p.locator('.kc-nx').first().textContent(),/Faraway Tire/);

@@ -56,5 +56,11 @@ Speed is the product. For every moment in a rep's day, this is the one next move
 | Type an address | Drops the pin and zooms straight to it |
 | Driving left on | The tracker asks when miles and time don't add up, and offers Field from when you stopped moving |
 | Stop for gas | Gas stop under the Driving timer, or tap Driving again: the drive clock keeps running, the stop is labeled on the day and in the export, and "Back on the road" offers to log the fill-up. Past 30 minutes it offers a break instead |
+| Slow day, too much driving | Find a strip (map chip, or say "find a strip"): the nearest tight run of mostly local businesses open or usually open now; Go, Next strip, Route these |
+| No posted hours | Open now falls back to what that kind of place usually keeps, and says "usually" |
+| Navigating in Maps while Driving | The last GPS fix stays on the phone, so miles driven while FieldMind was in the background still count (as an estimate) |
+| Pin on the street, Owner finds nothing | The property lookup checks 25 m around the pin and picks the parcel matching the address, or labels the nearest one |
+| New rep taps Save too early | Save stays dimmed until the one needed answer is there (who you reached, why follow up, why not, the reason it is closed or ineligible, the enrollment basics). A tap marks the question "Needed" and scrolls to it. Ask-for, notes and install details fold under "More detail". The press-and-hold slide still logs in one move and records the detail as unknown |
+| Add a business without an address | Save marks Street address "Needed" unless the stop has a map pin |
 | Review the day | Visit log: any day, by outcome, then by reason |
 | Teams | Plan in `docs/teams-and-managers.md` |
