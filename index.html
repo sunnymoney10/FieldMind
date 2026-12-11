@@ -3888,7 +3888,7 @@ function viewToday(){
     // Dated returns first, then go-backs with no date yet and ones that need a decision. Nothing here invents a date.
     const queue=(label,ids,tag)=>ids.length?`<div class="section-h fu-day"><h2>${label}</h2><span class="muted">${ids.length}</span></div><div class="sg fan"><div class="sg-cards">${ids.map(id=>stopCard(id, UI.cardOpen===id, tag(id))).join("")}</div></div>`:""; // the same card as a dated return, so the page reads as one list
     const fu=followUps(), extra=queue("Go back, no date set",unsched,id=>{ const v=lastVisit(id); return v?`${SUBS[v.result]?.opts[v.sub]||OUTCOMES[v.result]?.label||"Visited"} · ${fmtDate(todayStr(new Date(v.at)))}`:"No date yet"; })+queue("Needs review",review,()=>"Decide: go back or let it go");
-    return h+`<div id="sec-back"></div>`+((fu||extra)?fu+extra:`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
+    return h+`<div id="sec-back"></div>`+((fu||extra)?fu+extra:`<p class="muted small sec-empty">Nothing to come back to.</p>`);
   }
   if(pg==="saved"){
     if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
@@ -3898,7 +3898,7 @@ function viewToday(){
     return h;
   }
   if(pg==="customers"){
-    if(!customers.length) return h+`<p class="muted small sec-empty">Businesses you enroll show up here with their next step.</p>`;
+    if(!customers.length) return h+`<p class="muted small sec-empty">No customers yet.</p>`;
     const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
     const stage=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return (x?x.t:STAGE_LABEL[e.stage]||"Enrolled")+(e.install&&e.stage==="install_scheduled"?" · "+fmtDate(e.install):""); };
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="sg fan"><div class="sg-cards">${[...needs,...rest].map(id=>stopCard(id, UI.cardOpen===id, stage(id))).join("")}</div></div>`;
@@ -4180,8 +4180,8 @@ function viewInsightsBase(){
   // Three groups, each a job: what you did (numbers), what you work (stops), how the app is set up (account and settings).
   const gh=t=>`<h2 class="igroup-h">${t}</h2>`;
   html += gh("Your numbers")+`<div class="igroup">
-    ${irow("breakdown","bolt","Stats",st.visits?`${st.visits} door${st.visits===1?"":"s"} · ${st.optins} enrolled`:"")}
-    ${irow("milesopen","route","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
+    ${irow("breakdown","bolt","Stats")}
+    ${irow("daysopen","route","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
     ${payCfg()?irow("payopen","clock","Payroll",(D=>D&&paySent(D.prev)&&!paySent(D.next)?"Due "+payDueText(D.next.due):D&&!paySent(D.prev)&&payWeekTotals(D.prev).days?"Not sent":"Due "+payDueText(D.next.due))(payDeadlines())):""}
     ${irow("moneyopen","person","Pay & expenses","Hidden")}
     ${allIncidents().length?irow("inc-list","info","Incidents",mt.incidents?`${mt.incidents} this month`:""):""}
@@ -4189,7 +4189,6 @@ function viewInsightsBase(){
   html += gh("Stops and research")+`<div class="igroup">
     ${irow("briefme","insight","Research",`${researched}/${nStops}`)}
     ${irow("import","doc","Import a list",nStops?`${nStops} stop${nStops===1?"":"s"}`:"")}
-    ${irow("dirpaste","copy","Paste a directory")}
     ${irow("yourlists","layers","Your lists",(n=>n?`${n}`:"")(savedLists().length))}
     ${nStops?irow("cleanup","close","Clean up",unk?`${unk} unknocked`:""):""}
     ${(n=>n?irow("fixsource","info","Missing source",`${n} stop${n===1?"":"s"}`):"")(unsourcedStops().length)}
@@ -4244,7 +4243,7 @@ function settingsHtml(){
     <p class="hint" id="set_dayhint">${esc(goalDayHint())}</p>
     <table class="set-goals"><thead><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>
       ${GOAL_ROWS.map(([key,t])=>`<tr><th>${t}</th>${["day","week","month"].map(per=>`<td>${num("g_"+per+key,"",key)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-    <p class="hint">Type a goal for a day, a week or a month: the other two fill in from your days. Ask “my goals” anytime.</p>
+    <p class="hint">Type a goal for a day, a week or a month: the other two fill in from your days.</p>
   </section>
   <section id="set-work"><h3><span class="set-ic">${fmIcon("clock",18)}</span>Workday tracker</h3>
     <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles by GPS while Driving. Only the total is kept. Keep FieldMind open.</span></label>
@@ -5997,7 +5996,7 @@ function moneyCardHtml(month){
     ${any||sm.gasEst?`${line("Paid",money$(sm.pay))}${line("Spent on the job",money$(-sm.spent))}${sm.gasEst?line(`Gas, est. ${Math.round(sm.miles)} mi`,money$(-sm.gasEst),"est"):""}${line("Take-home",money$(sm.take),"tot")}${sm.perHour!=null?line("Per hour worked",money$(sm.perHour),"tot"):""}`
       :""}
     ${moneyRateHtml(month, sm)}
-    ${any||sm.gasEst?"":`<p class="small muted" style="margin:0">Job costs and paychecks, set against your hours and miles: what you really take home per hour.</p>`}
+    
     <div class="row mn-acts"><button class="btn" data-act="moneyadd" data-kind="spend">+ Spent</button><button class="btn" data-act="moneyadd" data-kind="pay">+ Paycheck</button></div></div>`;
 }
 // Paid by the hour: the hours are the pay, and the wins are what make those hours worth it to the company.
@@ -6233,7 +6232,8 @@ function daysSheetHtml(now=new Date()){
   // The week follows the pay week when payroll is set (it ends on the set day), else Monday to Sunday.
   const wkEnd=payCfg()?.end ?? 0, wkFrom=addDays(sel, -((new Date(sel+"T12:00:00").getDay()-(wkEnd+1)+14)%7)), wk=days.filter(d=>d>=wkFrom && d<=addDays(wkFrom,6));
   const wkMin=wk.reduce((m,d)=>m+dayTotals(d,now).work,0);
-  return `<div class="dy-week"><span>Week of ${esc(fmtDate(wkFrom))}</span><b>${numify(fmtDur(wkMin))}</b><span>${(n=>`${n} day${n===1?"":"s"}`)(wk.filter(d=>dayEntries(d).length).length)}</span></div>
+  const month=todayStr(now).slice(0,7), missing=milesDays(month, now).reduce((n,d)=>n+d.drives.filter(driveNeedsMiles).length,0);
+  return (missing?`<div class="wd-warn"><span>${missing} drive${missing===1?"":"s"} this month ${missing===1?"has":"have"} no miles yet.</span><button class="btn primary" data-act="milesopen">Add miles</button></div>`:"")+`<div class="dy-week"><span>Week of ${esc(fmtDate(wkFrom))}</span><b>${numify(fmtDur(wkMin))}</b><span>${(n=>`${n} day${n===1?"":"s"}`)(wk.filter(d=>dayEntries(d).length).length)}</span></div>
     <div class="dy-rail" role="listbox" aria-label="Days">${days.map(d=>dayCardHtml(d, now)).join("")}</div>
     <div class="dy-detail">${es.length?`<div class="wd-tot dy-tot">${dayTotHtml(sel, now)}</div><div class="wd-list">${dayRowsHtml(sel, now)}</div>`:`<p class="muted small sec-empty">No time on this day.</p>`}</div>`;
 }
@@ -6251,10 +6251,12 @@ function daysRailInit(jump){
     const box=document.querySelector(".sheet .dy-detail"), wk=document.querySelector(".sheet .dy-week");
     const tmp=document.createElement("div"); tmp.innerHTML=daysSheetHtml();
     if(box) box.replaceWith(tmp.querySelector(".dy-detail")); if(wk) wk.replaceWith(tmp.querySelector(".dy-week")); };
-  let lock=0; // a tap already picked its day: don't let the glide toward it pick the card it is leaving
-  rail.addEventListener("scroll",()=>{ clearTimeout(t); if(Date.now()<lock) return; t=setTimeout(()=>{ const mid=rail.scrollLeft+rail.clientWidth/2; let best=null, bd=1e9;
-    rail.querySelectorAll(".dy-card").forEach(c=>{ const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid); if(d<bd){ bd=d; best=c; } }); pick(best?.dataset.day); },90); },{passive:true});
-  rail.addEventListener("click",e=>{ const c=e.target.closest(".dy-card"); if(!c) return; lock=Date.now()+900; c.scrollIntoView({inline:"center", block:"nearest", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); pick(c.dataset.day); });
+  let lock=null; // a tap already picked its day: the glide toward it doesn't re-pick until it arrives, or the rep swipes
+  rail.addEventListener("pointerdown",()=>{ lock=null; },{passive:true});
+  rail.addEventListener("scroll",()=>{ clearTimeout(t); t=setTimeout(()=>{ const mid=rail.scrollLeft+rail.clientWidth/2; let best=null, bd=1e9;
+    rail.querySelectorAll(".dy-card").forEach(c=>{ const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid); if(d<bd){ bd=d; best=c; } });
+    if(lock){ if(best?.dataset.day===lock) lock=null; return; } pick(best?.dataset.day); },90); },{passive:true});
+  rail.addEventListener("click",e=>{ const c=e.target.closest(".dy-card"); if(!c) return; lock=c.dataset.day; c.scrollIntoView({inline:"center", block:"nearest", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); pick(c.dataset.day); });
 }
 /* ---- The clock in the dock: what you're doing, one tap away on every screen ----
    The dock carries a chip with the running activity; tapping it opens the four buttons right there.
@@ -6509,7 +6511,7 @@ function openIncidentList(){
   openSheet("Incidents", ()=>{ const all=allIncidents();
     return all.length ? `<div class="card wd-list" style="margin:0;border:0">${all.slice(0,200).map(({date,inc})=>{ const m=incidentMinutes(date,inc);
       return `<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(inc.id)}"><span class="wd-k">${esc(fmtDate(date))}</span><span class="wd-t">${esc(fmtClock(inc.at))} · ${esc(INCIDENT_KINDS[inc.kind]||"Something else")}${inc.note?` · ${esc(inc.note)}`:""}</span><span class="wd-v">${inc.impact==="stopped"?fmtDur(m)+" stopped":inc.impact==="ended"?"ended day":""}</span></button>`; }).join("")}</div>
-      <p class="small muted">Incidents are in the hours and miles spreadsheet too, under You.</p>` : `<p class="muted small">Nothing logged. When something interrupts your day, tap Something happened? on Today.</p>`; });
+      ` : `<p class="muted small">Nothing logged.</p>`; });
 }
 // ---- Hours and miles: the month's driving, day by day, live from the tracker. Tap a drive to fix it; add one you forgot. ----
 // The rate is the IRS 2026 business standard mileage rate (IR-2025-128), shown as a record for the rep, not tax advice. The rep can change it.
@@ -6530,7 +6532,7 @@ function milesHtml(month=UI.month||todayStr().slice(0,7), now=new Date()){
   h+=`<div class="mi-rate"><span>About <b>${money$(mt.allMiles*rate)}</b> at ${Math.round(rate*1000)/10}¢ a mile</span><label>Rate $/mi <input id="set_milerate" type="number" inputmode="decimal" step="0.005" min="0" max="5" placeholder="${MILE_RATE_DEFAULT}" value="${esc(S.meta.mileRate??"")}"></label></div>`;
   h+=`<p class="small muted mi-note">${S.meta.mileRate?"Your rate.":"The IRS 2026 business rate."} Commuting usually doesn't count; check with your employer or tax preparer.</p>`;
   if(missing) h+=`<div class="wd-warn"><span>${missing} drive${missing===1?"":"s"} this month ${missing===1?"has":"have"} no miles yet. Tap ${missing===1?"it":"one"} below to add them.</span></div>`;
-  if(!days.length) return h+`<p class="muted small sec-empty">Tap Driving on Today when you set off. Miles count by GPS while it's on, and every drive lands here by day.</p>`;
+  if(!days.length) return h+`<p class="muted small sec-empty">No drives this month.</p>`;
   h+=days.map(({date,t,drives})=>{
     const live=date===todayStr(now) && runningEntry(date);
     const rows=drives.map(e=>{ const mi=Number(e.miles)>0?Math.round(Number(e.miles)*10)/10:!e.end&&e.gpsMiles>=0.1?Math.round(e.gpsMiles*10)/10:null, need=driveNeedsMiles(e);

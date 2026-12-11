@@ -19,6 +19,9 @@ test('You groups, Workday first on Today, miles by day with a missing-miles fix'
     await p.evaluate(()=>setTab('more'));
     assert.deepEqual(await p.locator('.igroup-h').allTextContents(),['Your numbers','Stops and research','Account and settings']);
     await p.getByRole('button',{name:/Hours & miles/}).click();
+    // Days opens first; a drive missing its miles is flagged there and one tap takes you to the miles record.
+    await p.waitForSelector('.dy-rail');
+    await p.getByRole('button',{name:'Add miles'}).click();
     await p.waitForSelector('.mi-day');
     assert.match(await p.locator('#sheetBody').textContent(),/1 drive this month has no miles yet/);
     assert.match(await p.locator('#sheetBody').textContent(),/at 72\.5¢ a mile/);
