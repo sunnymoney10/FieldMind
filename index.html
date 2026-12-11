@@ -1446,6 +1446,37 @@ html body .re-list li:last-child{border-bottom:0!important}
 html body .re-n{font:600 18px/1 var(--dot)!important;color:var(--ink)!important;opacity:.55}
 html body .re-list li:first-child .re-n{opacity:1}
 html body .re-b{width:36px;border-radius:50%!important}
+/* Route sheet: summary card first, then the stops in order, then the quiet options */
+html body .rs-sum{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--lift-sm);padding:16px 14px 16px 18px}
+html body .rs-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+html body .rs-big{font:700 36px/1 var(--body);color:var(--ink);letter-spacing:-.01em}
+html body .rs-big .dn{font-family:var(--dot);font-weight:700}html body .rs-big small{font-size:17px;font-weight:600;margin:0 2px 0 3px}
+html body .rs-meta{font:600 14px/1.3 var(--body);color:var(--ink)}
+html body .rs-note{font:500 13px/1.35 var(--body);color:var(--muted)}
+html body .rs-go{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:64px;padding:8px 10px!important;border-radius:20px!important;font-size:13px!important;text-decoration:none!important}
+html body .re-list li.re-from{grid-template-columns:30px 1fr!important}html body .re-list li.re-add{grid-template-columns:1fr!important}
+html body .re-from .re-n,html body .re-add .re-n{display:flex;justify-content:center;opacity:1!important}
+html body .re-from .re-t b{font-weight:600}html body .re-from{color:var(--muted)}
+html body .re-list li[data-id]{position:relative}
+html body .re-list li[data-id]::before{content:"";position:absolute;left:14px;top:-1px;height:10px;width:2px;border-radius:1px;background:var(--line-strong)}
+html body .re-list li:first-child::before{display:none}
+html body .re-add button{all:unset;cursor:pointer;display:grid;grid-template-columns:30px 1fr;gap:6px;align-items:center;min-height:44px;width:100%;color:var(--ink)}
+html body .re-add button b{font-weight:600}
+html body .re-add button:active{transform:scale(.98);opacity:.7}
+html body .re-add button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:10px}
+html body .re-grip{all:unset;cursor:grab;touch-action:none;width:40px;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px}
+html body .re-grip i{display:block;width:18px;height:2px;border-radius:1px;background:var(--muted);opacity:.6}
+html body .re-grip:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+html body .re-list li.dragging{background:var(--surface);box-shadow:var(--lift-sm);border-radius:14px;z-index:2;cursor:grabbing}
+html body .re-list li.dragging .re-grip i{opacity:1;background:var(--ink)}
+html body .re-pick li{grid-template-columns:1fr 32px!important}html body .re-pick .re-plus{display:flex;justify-content:center;color:var(--muted)}
+html body #re-addq{width:100%;min-height:48px;margin:0 0 10px;box-sizing:border-box}
+html body .rs-opts{display:flex;flex-direction:column;gap:6px}
+html body .rs-opts .seg.route-mode{margin:0!important;justify-content:flex-start}
+html body .rs-opts .seg.route-mode button{flex:0 0 auto!important;min-height:40px!important;padding:0 14px!important;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;font-size:14px!important;box-shadow:none!important;background:var(--surface-2)!important;color:var(--muted)!important}
+html body .rs-opts .seg.route-mode button[aria-pressed="true"]{background:var(--surface)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px var(--ink)!important}
+html body .rs-hint{margin:0;font:500 13px/1.35 var(--body);color:var(--muted)}
+html body .re-skip{background:transparent!important;padding:0!important}html body .re-skip span{font-size:14px!important;color:var(--muted)}
 
 /* ---- Visit sheet: each outcome carries its icon, the chosen one lights up (ceiling, Dec 2026) ---- */
 html body .opt-i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;margin-right:12px;color:var(--oc);background:color-mix(in srgb,var(--oc) 14%,transparent)}
@@ -6953,6 +6984,8 @@ document.addEventListener("click", async e => {
   else if(act==="routeinstalls") routeInstallDay(b.dataset.date||"");
   else if(act==="routeunadd") routeUnadd();
   else if(act==="routeoff"){ removeFromRoute(id); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet(); }
+  else if(act==="routeaddstop"){ openRouteAdd(); }
+  else if(act==="routepick"){ routePick(id); }
   else if(act==="routeup"){ const ids=UI.mapRoute?.ids||[], i=ids.indexOf(id); if(i>0){ [ids[i-1],ids[i]]=[ids[i],ids[i-1]]; saveRoute(); mapRefresh(); UI.sheet?.refresh?.(); } }
   else if(act==="enrolltracked") markTracked(id).then(()=>{ if(UI.sheet) openAccount(id); else render(); });
   else if(act==="savecredit") saveCreditCheck(id);
@@ -8239,19 +8272,96 @@ function routeSkipHtml(r){
   const far=r.skipped?.length||0, pot=skippedPotential(r), closed=why.filter(([,w])=>w.why==="closed").length;
   const head=[far?`${far} for the drive${r.skipMi?` (+${r.skipMi} mi)`:""}`:"", closed?`${closed} closed when you'd get there`:""].filter(Boolean).join(", ");
   const potTxt=far?(pot.high?`Skipped for the drive: up to ${pot.high} thermostat${pot.high===1?"":"s"}${pot.unknown?`, plus ${pot.unknown} stop${pot.unknown===1?"":"s"} not known`:""}. `:`Skipped for the drive: thermostats not known. `):"";
-  return `<div class="re-skip"><span>Left off ${head}</span>${far?`<button class="btn" data-act="routeaddback">Add back</button>`:""}</div>
+  return `<div class="re-skip"><span>Left off ${head}</span>${far?`<button class="linkbtn" data-act="routeaddback">Add back</button>`:""}</div>
     ${why.length?`<details class="re-why"><summary>Why each was left off</summary><ul>${why.map(([id,w])=>`<li><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id].name||""))}</b><small>${esc(skipReason(w))}</small></button></li>`).join("")}</ul><p class="small muted">${potTxt}Stops that may hold ${BIG_STOP} or more thermostats stay on however far. Closed doors don't count.</p></details>`:""}`;
 }
+// The route at a glance, the way a good directions card reads: how long, done when, how far, how many. Time is the
+// drive plus your pace at each door; the clock starts now, or 9 AM when you're planning before the day.
+function routeSummary(ids, now=new Date()){
+  const pace=doorPace(now), stops=ids.map(id=>({id, ll:geoOf(id)})).filter(s=>s.ll);
+  const min=fitDay(_gpsLast||null, stops, new Set(stops.map(s=>s.id)), {door:pace.door}).minutes;
+  const road=roadMilesLeft(ids), mi=road?road.left:routeMiles(_gpsLast||null, ids);
+  const from=routeStartMin(now) ?? (now.getHours()<9 ? 9*60 : null), end=from!=null ? from+min : null;
+  const at=end!=null && end<24*60 ? fmtHm(`${String(Math.floor(end/60)).padStart(2,"0")}:${String(end%60).padStart(2,"0")}`) : "";
+  return {min, mi, at, late:end!=null && end>dayEndMin(), door:pace.door, learned:pace.learned};
+}
+const rsDots=n=>`<span class="dn">${n}</span>`;
+function routeSumHtml(ids){
+  if(!ids.length) return "";
+  const r=routeSummary(ids), h=Math.floor(r.min/60), m=r.min%60, first=geoOf(ids[0]);
+  const big=h ? `${rsDots(h)}<small>h</small>${m?` ${rsDots(m)}<small>m</small>`:""}` : `${rsDots(m)}<small>min</small>`;
+  const mi=r.mi<10 ? r.mi.toFixed(1) : String(Math.round(r.mi));
+  return `<section class="rs-sum" aria-label="Route summary">
+    <div class="rs-main"><div class="rs-big">${big}</div>
+    <div class="rs-meta">${r.at?`Done about ${esc(r.at)}${r.late?" · past your day":""} · `:""}${mi} mi · ${ids.length} stop${ids.length===1?"":"s"}</div>
+    <div class="rs-note">${UI.mapRoute?.installDay?`Installs ${esc(fmtDate(UI.mapRoute.installDay))}, window by window · `:""}${r.door} min a door${r.learned?" (your pace)":""} · ${r.mi<1?"under a mile":`about $${(r.mi*fuelPerMile()).toFixed(2)} in gas`}</div></div>
+    ${first?`<a class="btn rs-go" href="${esc(navUrl(first))}" target="_blank" rel="noopener">${fmIcon("directions",18)}<span>Go ↗</span></a>`:""}
+  </section>`;
+}
 function openRouteEdit(){
-  const body=()=>{ const ids=UI.mapRoute?.ids||[], m=routeMode();
+  const body=()=>{ const ids=UI.mapRoute?.ids||[], m=routeMode(), nm=id=>esc(nice(S.accounts[id]?.name||""));
+    const rows=ids.map((id,i)=>`<li data-id="${esc(id)}"><span class="re-n">${i+1}</span><button class="re-t" data-open="${esc(id)}"><b>${nm(id)}</b><small>${esc([routeTag(id),addrText(S.accounts[id]?.addr,S.accounts[id]?.city,S.accounts[id]?.zip)].filter(Boolean).join(" · "))}</small></button>${ids.length>1?`<button class="re-grip" data-id="${esc(id)}" aria-label="Move ${nm(id)}: drag, or use the arrow keys" aria-describedby="re-grip-help"><i></i><i></i><i></i></button>`:"<span></span>"}<button class="re-b" data-act="routeoff" data-id="${esc(id)}" aria-label="Remove ${nm(id)} from the route">${fmIcon("close",16)}</button></li>`).join("");
     return `<div class="stack">
-    <div class="seg route-mode" role="group" aria-label="How to work it"><button class="${m==="exact"?"on":""}" data-act="routemode" data-v="exact" aria-pressed="${m==="exact"}"><b>Route</b><span>Hit exactly these stops</span></button><button class="${m==="beacon"?"on":""}" data-act="routemode" data-v="beacon" aria-pressed="${m==="beacon"}"><b>Beacons</b><span>Work the strip around each, then the next</span></button></div>
-    ${ids.length?`<p class="small muted" style="margin:0">${UI.mapRoute?.installDay?`Installs ${esc(fmtDate(UI.mapRoute.installDay))}, window by window · `:""}${esc(fuelText(routeMiles(_gpsLast||null, ids)))}</p>`:""}
+    ${routeSumHtml(ids)}
+    <ol class="re-list">${_gpsLast&&ids.length?`<li class="re-from"><span class="re-n" aria-hidden="true">${fmIcon("locate",16)}</span><span class="re-t"><b>Your location</b><small>Start</small></span></li>`:""}${rows}
+      <li class="re-add"><button data-act="routeaddstop"><span class="re-n" aria-hidden="true">${fmIcon("add",16)}</span><b>Add a stop</b></button></li></ol>
+    ${ids.length>1?`<p id="re-grip-help" class="sr-only">Drag a stop by its handle to change the order.</p>`:""}
+    <div class="rs-opts">
+      <div class="seg route-mode" role="group" aria-label="How to work it"><button data-act="routemode" data-v="exact" aria-pressed="${m==="exact"}">${fmIcon("route",16)}Route</button><button data-act="routemode" data-v="beacon" aria-pressed="${m==="beacon"}">${fmIcon("store",16)}Beacons</button></div>
+      <p class="rs-hint">${m==="beacon"?"Work the strip around each stop, then drive to the next.":"Hit exactly these stops, in this order."}</p>
+    </div>
     ${routeSkipHtml(UI.mapRoute)}
-    ${(n=>n?`<button class="btn" data-act="routeunadd">Also take the ${n} business${n===1?"":"es"} this route added off your list</button>`:"")(routeUntouchedAdds().length)}
-    ${ids.length?`<ol class="re-list">${ids.map((id,i)=>`<li><span class="re-n">${i+1}</span><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id]?.name||""))}</b><small>${esc([routeTag(id),addrText(S.accounts[id]?.addr,S.accounts[id]?.city,S.accounts[id]?.zip)].filter(Boolean).join(" · "))}</small></button>${i?`<button class="re-b" data-act="routeup" data-id="${esc(id)}" aria-label="Move up">↑</button>`:"<span></span>"}<button class="re-b" data-act="routeoff" data-id="${esc(id)}" aria-label="Remove ${esc(nice(S.accounts[id]?.name||""))} from the route">✕</button></li>`).join("")}</ol>`:`<p class="muted">No stops on today's route.</p>`}
+    ${(n=>n?`<button class="linkbtn" data-act="routeunadd">Also take the ${n} business${n===1?"":"es"} this route added off your list</button>`:"")(routeUntouchedAdds().length)}
     </div>`; };
-  openSheet(`Today's route · ${(UI.mapRoute?.ids||[]).length} stops`, body, UI.mapRoute?.ids?.length?`<button class="btn danger" data-act="routeclear">Clear route</button><button class="btn primary" data-act="closesheet">Done</button>`:"", {route:true});
+  openSheet("Today's route", body, UI.mapRoute?.ids?.length?`<button class="btn danger" data-act="routeclear">Clear route</button><button class="btn primary" data-act="closesheet">Done</button>`:"", {route:true});
+}
+// Reorder by dragging a stop's handle (or arrow keys on it). The row follows your finger; the order saves on release.
+function routeMove(id, to){
+  const ids=UI.mapRoute?.ids; if(!ids) return; const i=ids.indexOf(id); if(i<0) return;
+  to=Math.max(0, Math.min(ids.length-1, to)); if(to===i) return;
+  ids.splice(i,1); ids.splice(to,0,id); saveRoute(); mapRefresh(); UI.sheet?.refresh?.();
+  document.querySelector(`#sheetBody .re-grip[data-id="${CSS.escape(id)}"]`)?.focus();
+}
+const _reDrag={li:null, id:null, y0:0};
+if(typeof document!=="undefined" && document.addEventListener){
+  document.addEventListener("pointerdown",e=>{ const g=e.target.closest?.(".re-grip"); if(!g) return;
+    e.preventDefault(); const li=g.closest("li"); _reDrag.li=li; _reDrag.id=g.dataset.id; _reDrag.y0=e.clientY; li.classList.add("dragging"); try{ g.setPointerCapture(e.pointerId); }catch(x){} });
+  document.addEventListener("pointermove",e=>{ const li=_reDrag.li; if(!li) return;
+    const list=li.parentElement, rows=[...list.querySelectorAll("li[data-id]")];
+    for(const o of rows){ if(o===li) continue; const b=o.getBoundingClientRect(), mid=b.top+b.height/2;
+      const before=rows.indexOf(o)<rows.indexOf(li);
+      if(before && e.clientY<mid){ list.insertBefore(li,o); break; }
+      if(!before && e.clientY>mid){ list.insertBefore(li,o.nextSibling); } } });
+  const drop=()=>{ const li=_reDrag.li; if(!li) return; _reDrag.li=null; li.classList.remove("dragging");
+    const order=[...li.parentElement.querySelectorAll("li[data-id]")].map(x=>x.dataset.id); routeMove(_reDrag.id, order.indexOf(_reDrag.id)); };
+  document.addEventListener("pointerup",drop); document.addEventListener("pointercancel",drop);
+  document.addEventListener("keydown",e=>{ const g=e.target.closest?.(".re-grip"); if(!g || !["ArrowUp","ArrowDown"].includes(e.key)) return;
+    e.preventDefault(); const ids=UI.mapRoute?.ids||[]; routeMove(g.dataset.id, ids.indexOf(g.dataset.id)+(e.key==="ArrowUp"?-1:1)); });
+  document.addEventListener("input",e=>{ if(e.target?.id!=="re-addq") return; const q=e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#sheetBody .re-pick li").forEach(li=>{ li.hidden=!!q && !li.dataset.q.includes(q); }); });
+}
+// Where a new stop costs the least extra driving, and how much that is.
+function routeInsertAt(ids, ll){
+  const pts=[_gpsLast||null, ...ids.map(geoOf)]; let best={at:ids.length, add:Infinity};
+  for(let i=0;i<=ids.length;i++){ const a=pts[i], b=pts[i+1]||null;
+    const add=(a?geoDist(a,ll):0)+(b?geoDist(ll,b):0)-(a&&b?geoDist(a,b):0); if(add<best.add) best={at:i, add}; }
+  return {at:best.at, mi:Math.max(0,best.add)*ROAD};
+}
+function openRouteAdd(){
+  const body=()=>{ const ids=UI.mapRoute?.ids||[], on=new Set(ids);
+    const c=Object.keys(S.accounts).filter(id=>!on.has(id) && routeCandidate(id)).map(id=>({id, ...routeInsertAt(ids, geoOf(id))})).sort((a,b)=>a.mi-b.mi).slice(0,40);
+    return `<label class="sr-only" for="re-addq">Find a stop</label><input id="re-addq" type="search" placeholder="Find a stop by name or street" autocomplete="off">
+    ${c.length?`<p class="rs-hint">Open now and not yet knocked, cheapest to fit in first.</p><ul class="re-list re-pick">${c.map(x=>{ const a=S.accounts[x.id];
+      return `<li data-q="${esc((a.name+" "+(a.addr||"")+" "+(a.zip||"")).toLowerCase())}"><button class="re-t" data-act="routepick" data-id="${esc(x.id)}"><b>${esc(nice(a.name||""))}</b><small>${esc(addrText(a.addr,a.city,a.zip))} · ${x.mi<0.1?"on the way":`+${x.mi.toFixed(1)} mi`}</small></button><span class="re-plus" aria-hidden="true">${fmIcon("add",16)}</span></li>`; }).join("")}</ul>`:`<p class="muted">Nothing open and unknocked on your list right now. Tap a business on the map to add it.</p>`}`; };
+  openSheet("Add a stop", body, "");
+  setTimeout(()=>{ if(window.matchMedia?.("(pointer:fine)").matches) document.getElementById("re-addq")?.focus(); },50);
+}
+function routePick(id){
+  const snap=routeSnapshot(), ll=geoOf(id); if(!ll) return;
+  if(!UI.mapRoute) UI.mapRoute={ids:[]};
+  const {at}=routeInsertAt(UI.mapRoute.ids, ll); UI.mapRoute.ids.splice(at,0,id); saveRoute(); mapRefresh();
+  toast(`Added as stop ${at+1} · ${nice(S.accounts[id]?.name||"")}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+  openRouteEdit();
 }
 function loadRoute(){
   const r=S.meta.route, today=todayStr(), planned=(S.meta.planned||{})[today]||[];
