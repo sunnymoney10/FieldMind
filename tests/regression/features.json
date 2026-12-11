@@ -2,6 +2,14 @@
  "about": "Every feature reps rely on, the update it came from, and the test that guards it. `npm run regress` runs these in order; tests/feature-registry.test.cjs fails if an entry points at a test that is gone. Add an entry with every feature; never delete one without the owner's yes (AGENTS.md, Keeping what reps use).",
  "features": [
   {
+   "id": "monthly-enrollment-rate-evidence",
+   "area": "stats",
+   "what": "Export the visits and clock entries behind the monthly enrollment rate",
+   "from": "Phase II measurement",
+   "file": "tests/acquisition-rate.browser.test.cjs",
+   "test": "monthly enrollment rate export"
+  },
+  {
    "id": "rep-day",
    "area": "whole app",
    "what": "A full rep day plays through every tab without an error and survives a reload",

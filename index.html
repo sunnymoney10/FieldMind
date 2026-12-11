@@ -3567,13 +3567,49 @@ async function setSource(id, kind){
   }finally{ sourceSaves.delete(id); }
   if(unsourcedStops().length) openFixSource(); else { closeSheet(); toast("All set. Every visit has a source."); } render();
 }
+function monthlyVisits(month){
+  return allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month);
+}
+// Reproduce the existing acquisition-rate contract from the same visits and clock entries.
+function acquisitionRateEvidence(month, visits, now){
+  const entries=[], minutesByDate=new Map();
+  let fieldMinutes=0;
+  for(const date of Object.keys(S.meta.workdays||{}).filter(date=>date.startsWith(month)).sort()){
+    let minutes=0;
+    for(const entry of dayEntries(date)){
+      if(entry.kind!=="field" && entry.kind!=="drive") continue;
+      const duration=entryMinutes(entry,now);
+      entries.push({date,entry,duration});
+      minutes+=duration;
+    }
+    minutesByDate.set(date,minutes); fieldMinutes+=minutes;
+  }
+  const visitDates=new Set(visits.filter(isDoor).map(v=>todayStr(new Date(v.at))));
+  const trackedDays=[...visitDates].filter(date=>minutesByDate.get(date)>0).length;
+  const optins=visits.filter(v=>v.result==="optin").length;
+  const perHour=fieldMinutes>0 && trackedDays===visitDates.size ? optins/(fieldMinutes/60) : null;
+  return {entries,minutesByDate,fieldMinutes,days:visitDates.size,trackedDays,optins,perHour};
+}
+function acquisitionRateCSV(month,now=new Date()){
+  const visits=monthlyVisits(month), rate=acquisitionRateEvidence(month,visits,now);
+  const rows=[["row","month","calculated_at","work_date","record_id","business_id","kind","start","end","minutes","door_visits","enrollments","door_day_has_time","enrollments_per_hour","status"]];
+  const at=now.toISOString();
+  const status=!rate.entries.length?"no_entries":!Number.isFinite(rate.fieldMinutes)?"invalid_duration":
+    !rate.fieldMinutes?"zero_minutes":rate.trackedDays!==rate.days?"missing_door_day_time":"available";
+  rows.push(["total",month,at,"","","","","","",rate.entries.length && Number.isFinite(rate.fieldMinutes)?rate.fieldMinutes:"",visits.filter(isDoor).length,rate.optins,"",rate.perHour,status]);
+  for(const {date,entry,duration} of rate.entries){
+    rows.push(["time",month,at,date,entry.id,"",entry.kind,entry.start,entry.end,Number.isFinite(duration)?duration:"","","","","",!Number.isFinite(duration)?"invalid_duration":entry.end?"closed":"running"]);
+  }
+  for(const v of visits){
+    const date=todayStr(new Date(v.at)), door=isDoor(v);
+    rows.push(["visit",month,at,date,v.id,v.accountId,v.result,v.at,"","",Number(door),Number(v.result==="optin"),door?Number(rate.minutesByDate.get(date)>0):"","",""]);
+  }
+  return rows.map(row=>row.map(csvCell).join(",")).join("\n");
+}
 function stats(month){
-  const all = allVisits().filter(v=>monthKey(todayStr(new Date(v.at)))===month), vs = all.filter(isDoor);
+  const all=monthlyVisits(month), vs=all.filter(isDoor);
   const mins = vs.reduce((s,v)=>s+(Number(v.minutes)||0),0);
-  const visitDates=[...new Set(vs.map(v=>todayStr(new Date(v.at))))];
-  const acquisitionMinutes=date=>dayEntries(date).filter(e=>e.kind==="field"||e.kind==="drive").reduce((sum,e)=>sum+entryMinutes(e),0);
-  const trackedDays=visitDates.filter(date=>acquisitionMinutes(date)>0);
-  const fieldMinutes=Object.keys(S.meta.workdays||{}).filter(date=>date.startsWith(month)).reduce((sum,date)=>sum+acquisitionMinutes(date),0);
+  const rate=acquisitionRateEvidence(month,all,new Date());
   const opt = all.filter(v=>v.result==="optin");
   const kw = opt.reduce((s,v)=>s+kwOf(v),0);
   const by = {}; for(const v of vs){ const b = by[v.result] || (by[v.result]={n:0,subs:{}}); b.n++; if(v.sub) b.subs[v.sub]=(b.subs[v.sub]||0)+1; }
@@ -3586,7 +3622,7 @@ function stats(month){
     if(isDoor(visit)) row.visits++;
     if(visit.result==="optin") row.optins++;
   }
-  return {discoveryCounts, visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour: fieldMinutes>0 && trackedDays.length===visitDates.length ? opt.length/(fieldMinutes/60) : null, fieldMinutes, trackedDays:trackedDays.length, days:new Set(vs.map(v=>todayStr(new Date(v.at)))).size};
+  return {discoveryCounts, visits:vs.length, mins, hours:mins/60, optins:opt.length, kw, by, gateCounts, access, perHour:rate.perHour, fieldMinutes:rate.fieldMinutes, trackedDays:rate.trackedDays, days:rate.days};
 }
 
 /* ============ Persistence ============ */
@@ -4426,6 +4462,8 @@ function breakdownHtml(month=UI.month||todayStr().slice(0,7), quality=""){
 
 
   if(Object.keys(st.discoveryCounts).length) html+=`<button class="btn" data-act="exportdiscovery" data-month="${esc(month)}">Export discovery records</button>`;
+  if(st.visits || st.optins || Object.keys(S.meta.workdays||{}).some(date=>date.startsWith(month)))
+    html+=`<button class="btn" data-act="exportacquisition" data-month="${esc(month)}">Export enrollment rate records</button>`;
   html += quality;
   return `<div class="stack">${html}</div>`;
 }
@@ -7275,6 +7313,7 @@ document.addEventListener("click", async e => {
   else if(act==="delvisit"){ if(await ask("Delete this visit?","Your stats will update.")){ const n=note(id); n.visits=n.visits.filter(v=>v.id!==b.dataset.v); await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="participation") openParticipation(id,b.dataset.v,b.dataset.event);
   else if(act==="saveparticipation") await UI.saveParticipation();
+  else if(act==="exportacquisition") await downloadText(`fieldmind-enrollment-rate-v1-${b.dataset.month}.csv`,acquisitionRateCSV(b.dataset.month),"Enrollment rate records copied as CSV.");
   else if(act==="exportdiscovery") await downloadText(`fieldmind-discovery-v1-${b.dataset.month}.csv`,discoveryEvidenceCSV(b.dataset.month),"Discovery records copied as CSV.");
   else if(act==="exportparticipation") exportCSV(true);
   else if(act==="savevisit") UI.saveVisit();
