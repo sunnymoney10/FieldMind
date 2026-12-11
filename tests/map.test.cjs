@@ -200,7 +200,7 @@ test('install runs group pending enrollments by date, route from the base, and s
   assert.deepEqual(runs[0].unplaced,['nomap']);
   assert.ok(runs[0].miles>40 && runs[0].miles<45, String(runs[0].miles));
   const text=a.run(`installRunText(installRuns('2026-12-04')[0])`);
-  assert.match(text,/^Install run · /);
+  assert.match(text,/^Install run for Synthetic Installer · /);
   assert.match(text,/1\. Synthetic near — near Main St, Sample City, 28000 · 3 kW · 50% level/);
   assert.match(text,/Not on the map yet:\n- Synthetic nomap/);
   assert.match(text,/origin=Sample\+Town%2C\+NC|origin=Sample%20Town%2C%20NC/);
@@ -208,10 +208,11 @@ test('install runs group pending enrollments by date, route from the base, and s
   assert.doesNotMatch(text,/Synthetic (past|no|sup)\b/);
 });
 
-test('the installer is a user setting, never a constant in this public repo',()=>{
-  // S.meta.installer is only ever built from the rep's own form input.
-  const assigns=[...html.matchAll(/installer\s*[:=]\s*\{[^}]*\}/g)].map(m=>m[0]);
-  assert.deepEqual(assigns,['installer={name, place, ll}'],'only the settings form writes it');
+test('techs are a user setting, never a constant in this public repo',()=>{
+  // A tech record is only ever built from the rep's own form input (or carried over from the older installer setting).
+  const recs=[...html.matchAll(/\{id(?::"t1")?, name(?::[^,}]*)?, place(?::[^,}]*)?, ll(?::[^}]*)?\}/g)].map(m=>m[0]);
+  assert.equal(recs.length,2,recs.join(' | '));
+  assert.doesNotMatch(html,/name:\s*["'][A-Z][a-z]+ [A-Z][a-z]+["'],\s*place:/,'no named tech hard-coded');
 });
 
 test('stop geocoding drops suite and unit, which the free geocoder often fails on',async()=>{
