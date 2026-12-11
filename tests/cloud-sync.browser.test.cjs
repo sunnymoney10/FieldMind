@@ -6,6 +6,14 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 
 const BASE='https://eyvwbxfudthqaahclxrj.supabase.co';
+function pageItems(u,items,limit=1000){
+  const filter=u.searchParams.get('or');
+  const values=filter?filter.match(/"(?:\\.|[^"\\])*"/g).map(v=>JSON.parse(v)):[];
+  const cmp=(a,b)=>a<b?-1:a>b?1:0;
+  const order=(a,b)=>cmp(a.updated_at,b.updated_at)||cmp(a.kind,b.kind)||cmp(a.item_id,b.item_id);
+  const after={updated_at:values[0],kind:values[2],item_id:values[5]};
+  return [...items].filter(r=>!filter||order(r,after)>0).sort(order).slice(0,limit);
+}
 function fakeServer(){
   const db={items:new Map(), devices:new Map(), profiles:new Map(), users:new Set(['u1']), revoked:new Set(), clock:0, log:[]};
   const stamp=()=>new Date(Date.UTC(2030,0,1,0,0,++db.clock)).toISOString();
@@ -37,8 +45,7 @@ function fakeServer(){
         }
         return json(201);
       }
-      const since=(u.searchParams.get('updated_at')||'').replace(/^gt\./,'');
-      return json(200,[...db.items.values()].filter(r=>!since||r.updated_at>since).sort((a,b)=>a.updated_at.localeCompare(b.updated_at)));
+      return json(200,pageItems(u,db.items.values()));
     }
     if(u.pathname==='/rest/v1/rpc/delete_my_account'){ db.users.delete('u1'); db.items.clear(); db.devices.clear(); db.profiles.clear(); return json(204); }
     return json(404,{});
@@ -72,6 +79,65 @@ async function signIn(page){
   await page.locator('#si_code').fill('123456'); // six digits sign in without another tap
   await page.waitForFunction(()=>Cloud.on && Cloud.state==='synced');
 }
+
+function syncFixture(records,limit=1000){
+  const app=require('./harness.cjs').app();
+  const log={pulls:0,pushes:0,filters:[]};
+  app.set('request',async(path,options)=>{
+    if(options){log.pushes++;return null;}
+    const u=new URL(path,'https://example.test');
+    assert.equal(u.searchParams.get('order'),'updated_at.asc,kind.asc,item_id.asc');
+    log.filters.push(u.searchParams.get('or'));
+    log.pulls++;
+    return pageItems(u,records,limit);
+  });
+  app.run(`startReal(); Store.mode='local'; Store.ready=true; Cloud.available=()=>true; Cloud.checkIn=async()=>true;
+    Cloud.session={user:{id:'synthetic'},refresh_token:'fixture'}; Cloud.req=request; Cloud.schedule=()=>{};
+    render=()=>{};placeAllStops=()=>{};`);
+  return {app,log};
+}
+const accountRow=(i,at)=>{const id='s'+String(i).padStart(4,'0');return {kind:'account',item_id:id,
+  updated_at:at,body:{id,name:'Synthetic '+i,addr:i+' Example Way'}};};
+
+test('legacy cursor replays a matching first page and recovers tied and earlier missing records',async()=>{
+  const timestamp='2026-12-03T12:00:00.000001+00:00';
+  const rows=Array.from({length:1001},(_,i)=>accountRow(i,timestamp));
+  const {app,log}=syncFixture(rows);
+  app.set('existing',rows.slice(0,1000).map(r=>r.body));
+  app.run(`for(const a of existing) S.accounts[a.id]=a;
+    localStorage.setItem('fieldmind.sync',JSON.stringify({user:'synthetic',since:'2026-12-04T00:00:00Z',hashes:{}}));`);
+  await app.run('Cloud.sync()');
+  assert.equal(app.run('Cloud.state'),'synced');
+  assert.deepEqual([log.pulls,log.filters[0],app.run('Object.keys(S.accounts).length')],[3,null,1001]);
+  assert.equal(app.run('JSON.parse(localStorage.getItem("fieldmind.sync")).pullAfter.id'),'s1000');
+  await app.run('Cloud.sync()');assert.equal(log.pulls,4);
+});
+
+test('bounded pull checkpoints before push, resumes after interruption and consumes a deletion and new row',async()=>{
+  const t='2026-12-04T01:02:03Z',rows=Array.from({length:51},(_,i)=>accountRow(i,t));
+  rows[50].deleted=true;rows[50].body=null;
+  const {app,log}=syncFixture(rows,1);
+  app.set('old',accountRow(50,t).body);
+  app.run(`S.accounts.s0050=old; S.accounts.mine={id:'mine',name:'New local record'};
+    localStorage.setItem('fieldmind.sync',JSON.stringify({user:'synthetic',hashes:{'account:s0050':fnv(JSON.stringify(old))}}));`);
+  await app.run('Cloud.sync()');
+  assert.equal(log.pulls,50);
+  assert.equal(log.pushes,0);
+  assert.equal(app.run('Cloud.state'),'syncing');
+  const checkpoint=app.run('localStorage.getItem("fieldmind.sync")');
+  assert.equal(JSON.parse(checkpoint).pullAfter.id,'s0049');
+  rows.push(accountRow(51,'2026-12-04T01:02:04Z'));
+  app.run('Cloud.req=async()=>{throw Error("synthetic interruption")};');
+  await app.run('Cloud.sync()');
+  assert.equal(app.run('Cloud.state'),'error');
+  assert.equal(app.run('localStorage.getItem("fieldmind.sync")'),checkpoint);
+  app.run('Cloud.req=request');await app.run('Cloud.sync()');
+  assert.equal(app.run('Cloud.state'),'synced');
+  assert.equal(log.pulls,53);
+  assert.equal(log.pushes,1);
+  assert.equal(app.run('Object.hasOwn(S.accounts,"s0050")'),false);
+  assert.equal(app.run('JSON.parse(localStorage.getItem("fieldmind.v1")).accounts.s0051.id'),'s0051');
+});
 
 test('sign in with an emailed code, sync to a second device, manage devices, delete the account',async()=>{
   const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
