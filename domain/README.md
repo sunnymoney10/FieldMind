@@ -34,4 +34,4 @@ The functions validate the snapshot first. They are designed for correctness in 
 - `legacy-preview.mjs`: read-only lossless JSON preview; never returns writable domain records or accepted identity links.
 - `limits.mjs`: bounded claim graph/payload guard before recursive validation.
 
-`proof/repository.mjs` is a disposable in-memory relational test engine, outside the domain and app adapters. Its synthetic verifier callbacks do not authenticate real people. All additions remain unconnected to `index.html`. See `docs/stage-b2a-review.md` for evidence and approval gates.
+`proof/repository.mjs` is a disposable in-memory relational test engine, outside the domain and app adapters. Its synthetic verifier callbacks do not authenticate real people. All additions remain unconnected to `index.html`. See `docs/archive/stage-b2a-review.md` for evidence and approval gates.
