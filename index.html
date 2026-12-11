@@ -567,6 +567,8 @@ button:active,.btn:active,.kc-o:active,.t3:active{transform:scale(.97)}button,.b
 .fm-loc span{flex:1;line-height:1.3}.fm-loc button{min-height:44px;border:0;font:600 var(--fs-sm) var(--body);padding:0 12px;cursor:pointer;white-space:nowrap}
 .fm-loc button.x{padding:0 8px}
 .fm-rnum.inst{background:#FF3D8C;color:#fff}
+.tech-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:var(--fs-sm)}.tech-row span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tech-clash{margin:2px 0 0;font-size:var(--fs-sm);color:var(--warn)}
+.fm-runs .fm-run-h{font:700 var(--fs-xs) var(--body);color:#5d6574;margin:10px 2px 4px}
 .fm-runs .fm-run{border:1px solid #E4DDCF;border-radius:var(--r-sm);padding:8px;margin-bottom:6px}
 .fm-runs .fm-run b{display:block;font-size:var(--fs-sm)}.fm-runs .fm-run span{display:block;font-size:var(--fs-xs);color:#5d6574;margin:2px 0 6px}
 .fm-runs .fm-run div{display:flex;gap:6px}.fm-runs .fm-run div button{flex:1;min-height:44px;border-radius:var(--r-sm);border:1px solid #D6D1C6;background:#fff;font:600 var(--fs-sm) var(--body);cursor:pointer;color:#1C2022}
@@ -4016,7 +4018,7 @@ function viewInsightsBase(){
   html += weekTrendHtml();
   // Grouped rows, one word each, like Settings on the phone. Details live one tap in.
   const irow=(act,icon,label,value="",extra="")=>`<button class="irow" data-act="${act}"${extra}><span class="ii">${fmIcon(icon,19)}</span><b>${label}</b>${value?`<em>${numify(value)}</em>`:""}<i>›</i></button>`;
-  const mt=monthTotals(UI.month), researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length, nStops=Object.keys(S.accounts).length, unk=untouchedStops().length, inst=S.meta.installer;
+  const mt=monthTotals(UI.month), researched=Object.keys(S.accounts).filter(id=>S.notes[id]?.brief).length, nStops=Object.keys(S.accounts).length, unk=untouchedStops().length, nTech=techList().length, offTech=nTech>1?techStops("").length:0;
   const installed=typeof window!=="undefined" && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone);
   // Three groups, each a job: what you did (numbers), what you work (stops), how the app is set up (account and settings).
   const gh=t=>`<h2 class="igroup-h">${t}</h2>`;
@@ -4030,13 +4032,13 @@ function viewInsightsBase(){
     ${irow("briefme","insight","Research",`${researched}/${nStops}`)}
     ${irow("import","doc","Import a list",nStops?`${nStops} stop${nStops===1?"":"s"}`:"")}
     ${irow("dirpaste","copy","Paste a directory")}
+    ${irow("techs","base","Techs",offTech?`${offTech} not on a tech`:nTech?`${nTech}`:"")}
     ${irow("yourlists","layers","Your lists",(n=>n?`${n}`:"")(savedLists().length))}
     ${nStops?irow("cleanup","close","Clean up",unk?`${unk} unknocked`:""):""}
     ${(n=>n?irow("fixsource","info","Missing source",`${n} stop${n===1?"":"s"}`):"")(unsourcedStops().length)}
   </div>`;
   html += gh("Account and settings")+syncCardHtml("you")+`<div class="igroup">
     ${Cloud.on?irow("devices","device",esc(Cloud.email())):""}
-    ${irow("instedit","base","Installer",inst?esc(inst.name||inst.place):"")}
     ${!installed&&!S.meta.homeHintDone?irow("homescreen","add","Add to Home Screen"):""}
     ${irow("settings","more","Settings")}
   </div>`;
@@ -4099,7 +4101,7 @@ function settingsHtml(){
     <div class="row" style="gap:10px;flex-wrap:nowrap"><label style="flex:1">MPG<input id="set_mpg" type="number" inputmode="decimal" min="5" max="80" value="${esc(S.meta.mpg||25)}"></label><label style="flex:1">Gas $/gal<input id="set_gas" type="number" inputmode="decimal" step="0.01" min="1" max="10" value="${esc(S.meta.gas||3.2)}"></label><label style="flex:1">Skip stops adding over (mi)<input id="set_detour" type="number" inputmode="decimal" min="1" max="30" value="${esc(detourMiles())}"></label></div>
     <p class="small muted" style="margin:0">Only stops under ${BIG_STOP} possible thermostats are skipped for distance. Anything closed when you'd get there is left off.</p>
     <label>Today's installs on a route</label>${seg("routeInstalls",installRouteMode(),[["ask","Ask me"],["always","Always add"],["never","Never"]])}
-    <div class="row"><button class="btn" data-act="instedit">${S.meta.installer?"Installer: "+esc(S.meta.installer.name||"Installer"):"Add your installer"}</button></div>
+    <div class="row"><button class="btn" data-act="techs">${techList().length?"Techs: "+esc(techList().map(techName).join(", ")):"Add your techs"}</button></div>
   </section>
   <section id="set-enroll"><h3><span class="set-ic">${fmIcon("optin",18)}</span>Enrollment</h3>
     <label>Winter BYOK when you enroll thermostats</label>${seg("byokDefault",byokOn()?"yes":"no",[["yes","Yes"],["no","No"]])}
@@ -6692,7 +6694,11 @@ document.addEventListener("click", async e => {
   else if(act==="wd-save") UI.saveWorkEntry?.();
   else if(act==="wd-del") UI.delWorkEntry?.();
   else if(act==="wd-csv") downloadText(`fieldmind-hours-miles-${UI.month||todayStr().slice(0,7)}.csv`, workdaysCSV(UI.month||todayStr().slice(0,7)), "Hours and miles copied as CSV. Paste into a spreadsheet.");
-  else if(act==="instedit") openInstallerForm();
+  else if(act==="instedit"||act==="techs") openTechs();
+  else if(act==="techedit") openTechForm(b.dataset.v||"");
+  else if(act==="techpick") openTechPick(b.dataset.id);
+  else if(act==="techset") assignTech(b.dataset.id, b.dataset.v||"");
+  else if(act==="techadd"){ UI.techFor=b.dataset.id; openTechForm(""); }
   else if(act==="instsave") UI.saveInstaller?.();
   else if(act==="moneyadd") openMoneyForm(b.dataset.kind);
   else if(act==="moneysave") saveMoneyForm(b.dataset.kind);
@@ -7460,16 +7466,16 @@ function windowCheck(k, arrive){
   return {ok:false, wait, suggest, msg: msg+(suggest?` Book ${suggest.t}.`:" No window fits: ask who can let the tech in earlier.")};
 }
 // How full each window is on a day, so a rep doesn't stack three installs into one.
-function windowLoad(date, skipId){
+function windowLoad(date, skipId, tid){
   const load={}; if(!date) return load;
-  for(const id of Object.keys(S.accounts)){ if(id===skipId) continue; const e=S.notes[id]?.enroll; if(e?.install!==date || !["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)) continue; const w=installWindow(e); if(w) load[w.k]=(load[w.k]||0)+1; }
+  for(const id of Object.keys(S.accounts)){ if(id===skipId || (tid && techOf(id)?.id!==tid)) continue; const e=S.notes[id]?.enroll; if(e?.install!==date || !["agreed","submitted","confirmed","install_scheduled"].includes(e.stage)) continue; const w=installWindow(e); if(w) load[w.k]=(load[w.k]||0)+1; }
   return load;
 }
 // ---- Installs on the phone's calendar ----
 function installEvent(id){
   const a=S.accounts[id], e=S.notes[id]?.enroll; if(!a||!e?.install) return null;
   const dm=S.notes[id]?.dm, d=Number(e.devices)||0;
-  const desc=[`EnergyWise Business install${d?` · ${d} thermostat${d===1?"":"s"}`:""}${e.level?` · ${e.level}%`:""}`, dm?.name?`Contact: ${dm.name}${dm.role?" ("+dm.role+")":""}`:"", a.phone?`Phone: ${a.phone}`:"", S.meta.installer?.name?`Installer: ${S.meta.installer.name}`:""].filter(Boolean).join("\n");
+  const desc=[`EnergyWise Business install${d?` · ${d} thermostat${d===1?"":"s"}`:""}${e.level?` · ${e.level}%`:""}`, dm?.name?`Contact: ${dm.name}${dm.role?" ("+dm.role+")":""}`:"", a.phone?`Phone: ${a.phone}`:"", techOf(id)?.name?`Tech: ${techOf(id).name}`:""].filter(Boolean).join("\n");
   const w=INSTALL_WINDOWS.find(x=>x.k===e.installWindow); // an older record's exact time stays exact
   return {title:`Install: ${a.name}`, date:e.install, time:w?w.start:(e.installTime||""), end:w?w.end:"", desc:desc+(isClockTime(e.arrive)?`\nCustomer there from ${displayClock(e.arrive)}`:""), loc:[a.addr,a.city,a.zip].filter(Boolean).join(", ")};
 }
@@ -7641,11 +7647,19 @@ function retSummary(id){
     <div class="row" style="margin-top:8px"><button class="btn primary" data-act="completeret" data-id="${esc(id)}" aria-label="Mark follow-up done">Done</button><button class="btn" data-act="editplan" data-id="${esc(id)}">Change</button></div>
     <div class="link-row"><button class="linkbtn" data-act="retics" data-id="${esc(id)}">Add to calendar</button><button class="linkbtn" data-act="printlabel" data-kind="followup" data-id="${esc(id)}">Print label</button></div></div>`;
 }
+// Which tech is on this install. Once it's in, the line says who installed it.
+function techLine(id){
+  const e=S.notes[id]?.enroll; if(!e || e.stage==="dropped") return "";
+  const t=techOf(id), done=["installed","credit_verified"].includes(e.stage), c=t&&!done?techClash(id,t.id):null;
+  if(done && !t) return "";
+  return `<div class="tech-row"><span>${fmIcon("base",14)} ${t?`${done?"Installed by":"Tech"} <b>${esc(techName(t))}</b>`:"Not on a tech yet"}</span>${done?"":`<button class="linkbtn" data-act="techpick" data-id="${esc(id)}">${t?"Change":"Assign"}</button>`}</div>${c?`<p class="tech-clash">${esc(techName(t))} also has ${esc(nice(S.accounts[c].name))} in the ${esc(installWhen(e))} window that day.</p>`:""}`;
+}
 function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
   const i=ENROLL_STAGES.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
   const steps=ENROLL_STAGES.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
   return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${installWhen(e)?" · "+esc(installWhen(e)):""}${isClockTime(e.arrive)?" · there from "+esc(displayClock(e.arrive)):""}`:""}</div>${e.door?.name||e.door?.note?`<div class="q small">${fmIcon("person",14)} Lets the tech in: <b>${esc(e.door.name||"")}</b>${e.door.note?" · "+esc(e.door.note):""}</div>`:""}
+    ${techLine(id)}
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
     ${byokLabel(e)?`<p class="small" style="margin:4px 0 0">${esc(byokLabel(e))}</p>`:""}
     ${S.accounts[id]?.otherOf&&S.accounts[S.accounts[id].otherOf]?`<p class="small muted" style="margin:4px 0 0">Same owner as <button class="linkbtn" data-open="${esc(S.accounts[id].otherOf)}">${esc(nice(S.accounts[S.accounts[id].otherOf].name))}</button></p>`:""}
@@ -7755,7 +7769,7 @@ function mapRefresh(){
     if(m._fmKey!==key){ m._fmKey=key; m.setRadius(Math.round(9*ps.rm)); m.setStyle({color:ps.todayVisit?"#DCEF55":ps.border, weight:ps.todayVisit?3:2, fillColor:ps.fill, fillOpacity:ps.op}); }
   }
   const vis=_fmIds.filter(id=>_pinLayers[id] && pinVisible(id));
-  const drawing=!!UI.drawing||!!UI.placingPin, onRoute=new Set([...(UI.mapRoute?.ids||[]), ...(UI.mapInstall ? (installRuns().find(r=>r.date===UI.mapInstall.date)?.ids||[]) : [])]);
+  const drawing=!!UI.drawing||!!UI.placingPin, onRoute=new Set([...(UI.mapRoute?.ids||[]), ...(UI.mapInstall ? (installRuns().find(r=>sameRun(r,UI.mapInstall))?.ids||[]) : [])]);
   _clusterLayer.clearLayers();
   const show=new Set();
   // While outlining an area, pins ignore taps so every tap lands as a corner
@@ -8038,14 +8052,13 @@ function routeFollow(){
 }
 function drawRoute(){
   _routeLayer.clearLayers(); _leg.drawn=null;
-  const inst=S.meta.installer;
-  if(inst?.ll){
-    L.marker(inst.ll,{icon:L.divIcon({className:"", iconSize:[30,30], html:`<div class="fm-base">${fmIcon("base",16)}</div>`}), keyboard:false, zIndexOffset:400})
-      .bindTooltip(`${esc(inst.name||"Installer")} · ${esc(inst.place)}`, {direction:"top", offset:[0,-14], className:"fm-tip"}).addTo(_routeLayer);
-    const run = UI.mapInstall ? installRuns().find(r=>r.date===UI.mapInstall.date) : null;
+  for(const t of techList()) if(t.ll) L.marker(t.ll,{icon:L.divIcon({className:"", iconSize:[30,30], html:`<div class="fm-base">${fmIcon("base",16)}</div>`}), keyboard:false, zIndexOffset:400})
+      .bindTooltip(`${esc(techName(t))}${t.place?" · "+esc(t.place):""}`, {direction:"top", offset:[0,-14], className:"fm-tip"}).addTo(_routeLayer);
+  {
+    const run = UI.mapInstall ? installRuns().find(r=>sameRun(r,UI.mapInstall)) : null, base=techById(run?.tech)?.ll;
     if(run && run.ids.length){
       const lls=run.ids.map(geoOf);
-      roadLine([inst.ll, ...lls, inst.ll], "#FF3D8C");
+      roadLine(base?[base, ...lls, base]:lls, "#FF3D8C");
       run.ids.forEach((id,i)=>{ const mk=L.marker(geoOf(id),{icon:L.divIcon({className:"", iconSize:[22,22], iconAnchor:[11,26], html:`<div class="fm-rnum inst">${i+1}</div>`}), zIndexOffset:500}); mk.on("click",()=>_pinLayers[id]?.openPopup()); _routeLayer.addLayer(mk); });
     }
   }
@@ -8161,7 +8174,7 @@ function buildOverlays(){
   head.querySelectorAll("[data-sf]").forEach(b=>b.addEventListener("click",()=>{ UI.mapStatusFilter = UI.mapStatusFilter===b.dataset.sf ? "all" : b.dataset.sf; haptic(6); mapRefresh(); }));
 
   // Right: three round buttons. Layers (map style, areas, installs) · Route · Me.
-  const routing=!!UI.mapRoute?.ids?.length, nInst=S.meta.installer?pendingInstalls().length:0;
+  const routing=!!UI.mapRoute?.ids?.length, nInst=techList().length?pendingInstalls().length:0;
   const tb=_overlay(`
     <button data-tool="layers" aria-label="Map layers and areas" aria-pressed="${["layers","areas","installs"].includes(UI.mapPanel)}">${ic(FMI.layers)}${nInst?`<b>${nInst}</b>`:""}</button>
     <button data-tool="route" aria-label="${routing?"Edit today's route":"Plan a route to the nearest stops"}" aria-pressed="${routing}">${ic(FMI.route)}</button>
@@ -8172,13 +8185,14 @@ function buildOverlays(){
 
   // Areas panel
   if(UI.mapPanel==="installs"){
-    const inst=S.meta.installer||{}, runs=installRuns();
-    const body = !inst.ll ? `<p class="fm-area-empty">Couldn't place ${esc(inst.place||"the installer's town")} on the map. Update it in You → Installer.</p>`
-      : runs.length ? runs.map((r,i)=>`<div class="fm-run"><b>${r.date?esc(fmtDate(r.date)):"No install date yet"}</b><span>${r.ids.length+r.unplaced.length} stop${r.ids.length+r.unplaced.length===1?"":"s"}${r.miles?` · ~${Math.round(r.miles)} mi loop from ${esc(inst.place)}`:""}${r.unplaced.length?` · ${r.unplaced.length} not on map`:""}</span><div><button data-run-map="${i}" ${r.ids.length?"":"disabled"}>Show</button><button class="pri" data-run-send="${i}">Send</button></div></div>`).join("")
-      : `<p class="fm-area-empty">No enrollments waiting for install.</p>`;
-    const panel=_overlay(`<div class="fm-leg-h"><button class="fm-back" data-goto="layers">‹ Layers</button><span>Installs · ${esc(inst.name||"Installer")}</span></div>${body}`, "fm-areas fm-runs");
+    const runs=installRuns(), many=techList().length>1, lost=techList().filter(t=>t.place&&!t.ll);
+    const body = (lost.length?`<p class="fm-area-empty">Couldn't place ${esc(lost.map(t=>t.place).join(", "))} on the map. Update it in You → Techs.</p>`:"")
+      + (runs.length ? runs.map((r,i)=>{ const t=techById(r.tech), n=r.ids.length+r.unplaced.length;
+        return `${many&&(i===0||runs[i-1].tech!==r.tech)?`<div class="fm-run-h">${t?esc(techName(t)):"Not on a tech yet"}</div>`:""}<div class="fm-run"><b>${r.date?esc(fmtDate(r.date)):"No install date yet"}</b><span>${n} stop${n===1?"":"s"}${r.miles?` · ~${Math.round(r.miles)} mi ${t?.ll?`loop from ${esc(t.place)}`:"between stops"}`:""}${r.unplaced.length?` · ${r.unplaced.length} not on map`:""}</span><div><button data-run-map="${i}" ${r.ids.length?"":"disabled"}>Show</button><button class="pri" data-run-send="${i}">Send</button></div></div>`; }).join("")
+      : `<p class="fm-area-empty">No enrollments waiting for install.</p>`);
+    const panel=_overlay(`<div class="fm-leg-h"><button class="fm-back" data-goto="layers">‹ Layers</button><span>Installs${many?"":" · "+esc(techName(techList()[0]))}</span></div>${body}`, "fm-areas fm-runs");
     panel.querySelector("[data-goto]").addEventListener("click",()=>{ UI.mapPanel="layers"; buildOverlays(); });
-    panel.querySelectorAll("[data-run-map]").forEach(b=>b.addEventListener("click",()=>{ const r=runs[+b.dataset.runMap]; UI.mapInstall={date:r.date}; UI.mapPanel=null; mapRefresh(); const lls=r.ids.map(geoOf).concat([inst.ll]); _fmMap.fitBounds(L.latLngBounds(lls),{paddingTopLeft:[24,130], paddingBottomRight:[76,190]}); }));
+    panel.querySelectorAll("[data-run-map]").forEach(b=>b.addEventListener("click",()=>{ const r=runs[+b.dataset.runMap], base=techById(r.tech)?.ll; UI.mapInstall={date:r.date, tech:r.tech}; UI.mapPanel=null; mapRefresh(); const lls=r.ids.map(geoOf).concat(base?[base]:[]); _fmMap.fitBounds(L.latLngBounds(lls),{paddingTopLeft:[24,130], paddingBottomRight:[76,190]}); }));
     panel.querySelectorAll("[data-run-send]").forEach(b=>b.addEventListener("click",()=>shareRun(runs[+b.dataset.runSend])));
   }
   if(UI.mapPanel==="layers"){
@@ -8189,7 +8203,7 @@ function buildOverlays(){
       <label class="fm-tog"><input type="checkbox" data-util ${S.meta.showUtility?"checked":""}><span>${esc(utilityName())} service area</span></label>
       <label class="fm-tog"><input type="checkbox" data-lmi ${S.meta.showLmi?"checked":""}><span>Low-to-moderate income tracts (HUD)</span></label>
       <label class="fm-tog"><input type="checkbox" data-out ${S.meta.showOutages?"checked":""}><span>Power outages now (Duke)</span></label>
-      <div class="fm-go"><button data-goto="areas"><span>Areas</span><b>${(S.meta.territories||[]).length||""}</b><i>›</i></button>${S.meta.installer?`<button data-goto="installs"><span>Install runs</span><b>${pendingInstalls().length||""}</b><i>›</i></button>`:""}</div>
+      <div class="fm-go"><button data-goto="areas"><span>Areas</span><b>${(S.meta.territories||[]).length||""}</b><i>›</i></button>${techList().length?`<button data-goto="installs"><span>Install runs</span><b>${pendingInstalls().length||""}</b><i>›</i></button>`:""}</div>
       <p class="fm-area-empty">Press and hold anywhere for the address, who's there and the owner.</p>`, "fm-areas fm-layers");
     panel.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>{ UI.mapPanel=b.dataset.goto; buildOverlays(); }));
     panel.querySelectorAll("[data-base]").forEach(b=>b.addEventListener("click",async()=>{ S.meta.mapBase=b.dataset.base; setBaseLayer(S.meta.mapBase); drawBizPins(); try{ await Store.saveMeta(); }catch(e){} buildOverlays(); }));
@@ -8251,14 +8265,14 @@ function buildOverlays(){
     return;
   }
   // Bottom card: drawing > install run > route > stats
-  const instRun = UI.mapInstall ? installRuns().find(r=>r.date===UI.mapInstall.date) : null;
+  const instRun = UI.mapInstall ? installRuns().find(r=>sameRun(r,UI.mapInstall)) : null, runTech=techById(instRun?.tech);
   if(UI.mapInstall && !instRun) UI.mapInstall=null;
   if(UI.placingPin){
     const c=_overlay(`<div class="fm-card-t">Tap where the business is</div><div class="fm-card-s">The Add business form opens with this location.</div><div class="fm-card-b"><button class="pri" data-p="c">Use map center</button><button data-p="x">Cancel</button></div>`, "fm-card");
     c.querySelector('[data-p="c"]').addEventListener("click",()=>{ const w=_fmMap.wrapLatLng(_fmMap.getCenter()), pin={lat:w.lat, lon:w.lng}; UI.placingPin=false; mapRefresh(); if(validPin(pin)) openAccountForm(null,null,pin); });
     c.querySelector('[data-p="x"]').addEventListener("click",()=>{ UI.placingPin=false; mapRefresh(); });
   } else if(instRun && !UI.drawing){
-    const c=_overlay(`<div class="fm-card-k">Install run · ${esc(S.meta.installer?.name||"Installer")}</div><div class="fm-card-t">${instRun.date?esc(fmtDate(instRun.date)):"No install date yet"} · ${instRun.ids.length} stop${instRun.ids.length===1?"":"s"}</div><div class="fm-card-s">~${Math.round(instRun.miles)} mi loop from ${esc(S.meta.installer?.place||"base")}, straight-line</div>
+    const c=_overlay(`<div class="fm-card-k">Install run · ${runTech?esc(techName(runTech)):"Not on a tech yet"}</div><div class="fm-card-t">${instRun.date?esc(fmtDate(instRun.date)):"No install date yet"} · ${instRun.ids.length} stop${instRun.ids.length===1?"":"s"}</div><div class="fm-card-s">~${Math.round(instRun.miles)} mi ${runTech?.ll?`loop from ${esc(runTech.place)}`:"between stops"}, straight-line</div>
       <div class="fm-card-b"><button class="pri" data-i="send">Send</button><button data-i="close">Close</button></div>`, "fm-card");
     c.querySelector('[data-i="send"]').addEventListener("click",()=>shareRun(instRun));
     c.querySelector('[data-i="close"]').addEventListener("click",()=>{ UI.mapInstall=null; mapRefresh(); });
@@ -10025,39 +10039,97 @@ function openLocationHelp(){
   </div>`, `<button class="btn primary" data-act="closesheet">Done</button>`);
 }
 
-// ---- Installer and install runs (who and where come from the rep's own settings, never the code) ----
-function openInstallerForm(){
-  const i=S.meta.installer||{};
-  openSheet("Installer", ()=>`<form id="iform" class="stack" onsubmit="return false">
-    <div class="field"><label for="i_name">Name</label><input id="i_name" name="name" autocomplete="off" value="${esc(i.name||"")}"></div>
-    <div class="field"><label for="i_place">Works from (town or address)</label><input id="i_place" name="place" autocomplete="off" value="${esc(i.place||"")}"></div>
+// ---- Techs and install runs: who installs what. Names and towns come from the rep's own entries, never the code. ----
+// Several techs can work one region, so each stop carries the tech it's on (note.tech, a tech id). With one tech, every install is theirs.
+function techList(){
+  if(!Array.isArray(S.meta.techs)){ const i=S.meta.installer; S.meta.techs = i ? [{id:"t1", name:i.name||"", place:i.place||"", ll:i.ll||null}] : []; } // the older single installer becomes the first tech
+  return S.meta.techs;
+}
+function techById(tid){ return tid ? techList().find(t=>t.id===tid)||null : null; }
+function techOf(id){ const t=techById(S.notes[id]?.tech); if(t) return t; const ts=techList(); return ts.length===1 ? ts[0] : null; }
+function techName(t){ return t?.name || t?.place || "Tech"; }
+async function saveTechs(){ delete S.meta.installer; await Store.saveMeta(); }
+// The same tech in the same window on the same day: the second install runs late.
+function techClash(id, tid){
+  const e=S.notes[id]?.enroll, w=installWindow(e); if(!tid || !e?.install || !w) return null;
+  return Object.keys(S.accounts).find(o=>{ if(o===id) return false; const oe=S.notes[o]?.enroll; return oe?.install===e.install && installWindow(oe)?.k===w.k && techOf(o)?.id===tid && ["agreed","submitted","confirmed","install_scheduled"].includes(oe.stage); })||null;
+}
+function techStops(tid, today=todayStr()){ return pendingInstalls(today).filter(id=>(techOf(id)?.id||"")===(tid||"")); }
+function installSortKey(id){ const v=lastVisit(id)||{}, e=S.notes[id]?.enroll; return (v.install||"9999")+(installWindow(e)?.start||"99"); }
+function techStopRow(id){
+  const a=S.accounts[id], v=lastVisit(id)||{}, e=S.notes[id]?.enroll;
+  return `<button class="grow" data-open="${esc(id)}"><span><b>${esc(nice(a.name||"(no name)"))}</b><small>${v.install?esc(fmtDate(v.install))+(installWhen(e)?" · "+esc(installWhen(e)):""):"No install date yet"} · ${esc(addrText(a.addr,a.city,a.zip))}</small></span><i>›</i></button>`;
+}
+// Who's on what: every tech with their coming installs, and the installs nobody has yet.
+function openTechs(){
+  openSheet("Techs", ()=>{
+    const ts=techList(), un=ts.length>1 ? techStops("").sort((x,y)=>installSortKey(x).localeCompare(installSortKey(y))) : [];
+    const rows=ts.map(t=>{ const ids=techStops(t.id).sort((x,y)=>installSortKey(x).localeCompare(installSortKey(y))), nx=ids[0], nv=nx?lastVisit(nx):null;
+      return `<button class="grow" data-act="techedit" data-v="${esc(t.id)}"><span><b>${esc(techName(t))}</b><small>${[t.place, ids.length?`${ids.length} install${ids.length===1?"":"s"}`:"No installs yet", nv?.install?`next ${fmtDate(nv.install)}${installWhen(S.notes[nx]?.enroll)?" "+installWhen(S.notes[nx].enroll):""}`:""].filter(Boolean).map(esc).join(" · ")}</small></span><i>›</i></button>`; }).join("");
+    return `<div class="stack">${ts.length?`<div class="card glist">${rows}</div>`:`<p class="muted" style="margin:0">Add the techs who install in your area. Then put each enrollment on a tech, and see who's on what here.</p>`}
+      ${un.length?`<div class="section-h"><h2>Not on a tech yet · ${un.length}</h2></div><div class="card glist">${un.map(id=>techStopRow(id).replace('data-open=','data-act="techpick" data-id=')).join("")}</div>`:""}</div>`;
+  }, `<button class="btn primary" data-act="techedit" data-v="">Add a tech</button>`);
+}
+function openTechForm(tid){
+  const t=techById(tid)||{}, isNew=!tid;
+  openSheet(isNew?"Add a tech":techName(t), ()=>{ const ids=isNew?[]:techStops(tid).sort((x,y)=>installSortKey(x).localeCompare(installSortKey(y)));
+    return `<form id="iform" class="stack" onsubmit="return false">
+    <div class="field"><label for="i_name">Name</label><input id="i_name" name="name" autocomplete="off" autocapitalize="words" value="${esc(t.name||"")}"></div>
+    <div class="field"><label for="i_place">Works from (town or address)</label><input id="i_place" name="place" autocomplete="off" value="${esc(t.place||"")}"></div>
     <p class="small muted" style="margin:0">Install runs start and end here. Only the address goes to the map service.</p>
-  </form>`, `${S.meta.installer?`<button class="btn danger" data-act="instdel">Remove</button>`:""}<button class="btn primary" data-act="instsave">Save</button>`);
+    ${ids.length?`<div class="section-h"><h2>On ${esc(techName(t))} · ${ids.length}</h2></div><div class="card glist">${ids.map(techStopRow).join("")}</div>`:""}
+  </form>`; }, `${isNew?"":`<button class="btn danger" data-act="instdel">Remove</button>`}<button class="btn primary" data-act="instsave">Save</button>`);
   UI.saveInstaller = async () => {
     const fd=new FormData($("#iform")), name=String(fd.get("name")||"").trim(), place=String(fd.get("place")||"").trim();
-    if(!place) return needField('#iform [name="place"]',"Add the town they work from.");
-    let ll=null; try{ const r=await geocodeQuery(place,1); if(r[0]) ll=r[0].ll; }catch(e){}
-    S.meta.installer={name, place, ll};
-    try{ await Store.saveMeta(); }catch(e){ return; }
-    toast(ll?"Installer saved.":"Saved. Couldn't find that place on the map yet; try a fuller address.");
+    if(!name && !place) return needField('#iform [name="name"]',"Add the tech's name.");
+    let ll=t.place===place&&t.ll?t.ll:null; if(place && !ll){ try{ const r=await geocodeQuery(place,1); if(r[0]) ll=r[0].ll; }catch(e){} }
+    const ts=techList(), id=tid||("t"+uid()), rec={id, name, place, ll}, i=ts.findIndex(x=>x.id===tid);
+    if(i>=0) ts[i]=rec; else ts.push(rec);
+    try{ await saveTechs(); }catch(e){ return; }
+    toast(place&&!ll?"Saved. Couldn't find that place on the map yet; try a fuller address.":`${techName(rec)} saved.`);
+    if(UI.techFor){ const sid=UI.techFor; UI.techFor=null; await assignTech(sid, id); return; }
     closeSheet();
   };
-  UI.delInstaller = async () => { delete S.meta.installer; UI.mapInstall=null; try{ await Store.saveMeta(); }catch(e){} closeSheet(); };
+  UI.delInstaller = async () => {
+    S.meta.techs=techList().filter(x=>x.id!==tid); UI.mapInstall=null;
+    for(const id of Object.keys(S.notes)) if(S.notes[id]?.tech===tid) delete S.notes[id].tech; // their stops go back to "not on a tech"
+    try{ await saveTechs(); await Store.saveNotes(Object.keys(S.notes)); }catch(e){} closeSheet();
+  };
+}
+// Put a stop on a tech. A clash in the same window that day is said out loud, not blocked: the rep may know better.
+function openTechPick(id){
+  openSheet("Which tech?", ()=>{ const cur=S.notes[id]?.tech||"", ts=techList();
+    return `<div class="stack">
+    ${ts.length?`<div class="card glist">${ts.map(t=>{ const c=techClash(id,t.id), n=techStops(t.id).filter(x=>x!==id).length;
+      return `<button class="grow" data-act="techset" data-id="${esc(id)}" data-v="${esc(t.id)}" aria-pressed="${cur===t.id}"><span><b>${esc(techName(t))}</b><small>${c?`Already has ${esc(nice(S.accounts[c].name))} in that window`:`${n?`${n} other install${n===1?"":"s"}`:"No other installs"}${t.place?" · "+esc(t.place):""}`}</small></span><i>${cur===t.id?fmIcon("check",18):""}</i></button>`; }).join("")}
+      ${cur?`<button class="grow" data-act="techset" data-id="${esc(id)}" data-v=""><span><b>Not on a tech yet</b></span><i></i></button>`:""}</div>`:""}
+    <button class="btn" data-act="techadd" data-id="${esc(id)}">Add a tech</button></div>`; });
+}
+async function assignTech(id, tid){
+  const n=note(id), was=n.tech||"";
+  if(tid) n.tech=tid; else delete n.tech;
+  try{ await Store.saveNotes([id]); }catch(e){ if(was) n.tech=was; else delete n.tech; toast("Couldn't save. Try again."); return; }
+  const t=techById(tid), c=techClash(id,tid);
+  toast(t?(c?`${techName(t)} also has ${nice(S.accounts[c].name)} in that window.`:`On ${techName(t)}.`):"Taken off the tech.", {label:"Undo", fn:()=>assignTech(id, was)});
+  if(UI.sheet && !UI.sheet.account) closeSheet(); else { render(); }
+  if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 function pendingInstalls(today=todayStr()){
   return Object.keys(S.accounts).filter(id=>{ const v=lastVisit(id); return v && v.result==="optin" && (!v.install || v.install>=today) && !S.accounts[id].suppressed; });
 }
+// One run per tech per day, from that tech's base. Installs on no tech yet get their own runs, with no base.
 function installRuns(today=todayStr()){
-  const base=S.meta.installer?.ll, groups={};
-  for(const id of pendingInstalls(today)){ const d=lastVisit(id).install||""; (groups[d]=groups[d]||[]).push(id); }
-  return Object.keys(groups).sort((a,b)=>a===""?1:b===""?-1:a.localeCompare(b)).map(date=>{
-    const ids=groups[date], placed=ids.filter(id=>geoOf(id)), unplaced=ids.filter(id=>!geoOf(id));
-    const order = base ? planRoute(base, placed.map(id=>({id, ll:geoOf(id)}))) : planRoute(null, placed.map(id=>({id, ll:geoOf(id)})));
+  const groups={}, order=techList().map(t=>t.id).concat([""]);
+  for(const id of pendingInstalls(today)){ const d=lastVisit(id).install||"", k=(techOf(id)?.id||"")+"|"+d; (groups[k]=groups[k]||[]).push(id); }
+  return Object.keys(groups).sort((a,b)=>{ const [ta,da]=a.split("|"), [tb,db]=b.split("|"); return order.indexOf(ta)-order.indexOf(tb) || (da===""?1:db===""?-1:da.localeCompare(db)); }).map(k=>{
+    const [tech,date]=k.split("|"), base=techById(tech)?.ll||null, ids=groups[k], placed=ids.filter(id=>geoOf(id)), unplaced=ids.filter(id=>!geoOf(id));
+    const order = planRoute(base, placed.map(id=>({id, ll:geoOf(id)})));
     const lls=order.map(geoOf);
     const miles = lls.length ? (base ? pathMiles(base,lls)+geoDist(lls[lls.length-1],base) : pathMiles(null,lls)) : 0;
-    return {date, ids:order, unplaced, miles};
+    return {tech, date, ids:order, unplaced, miles};
   });
 }
+function sameRun(r, m){ return !!r && !!m && r.date===m.date && (r.tech||"")===(m.tech||""); }
 function stopAddress(id){ const a=S.accounts[id]; return [a.addr, a.city, [a.state, a.zip].filter(Boolean).join(" ")].filter(Boolean).join(", "); }
 // Google Maps links: at most 3 waypoints each (the limit when a link opens in a phone browser)
 function mapsLegLinks(points){
@@ -10072,8 +10144,8 @@ function mapsLegLinks(points){
 }
 // What goes to the installer: business name, address, kW and level. Never account numbers or contacts.
 function installRunText(run){
-  const inst=S.meta.installer||{}, n=run.ids.length+run.unplaced.length;
-  const lines=[`Install run · ${run.date?fmtDate(run.date):"No install date yet"} · ${n} stop${n===1?"":"s"}${run.miles?` · about ${Math.round(run.miles)} mi loop, straight-line`:""}`, ""];
+  const inst=techById(run.tech)||{}, n=run.ids.length+run.unplaced.length;
+  const lines=[`Install run${inst.name?" for "+inst.name:""} · ${run.date?fmtDate(run.date):"No install date yet"} · ${n} stop${n===1?"":"s"}${run.miles?` · about ${Math.round(run.miles)} mi loop, straight-line`:""}`, ""];
   run.ids.forEach((id,i)=>{ const a=S.accounts[id], v=lastVisit(id)||{};
     lines.push(`${i+1}. ${a.name||"(no name)"} — ${stopAddress(id)}${v.kw?` · ${v.kw} kW`:""}${v.level?` · ${v.level}% level`:""}`); });
   if(run.unplaced.length){ lines.push("", "Not on the map yet:"); run.unplaced.forEach(id=>lines.push(`- ${S.accounts[id].name||"(no name)"} — ${stopAddress(id)}`)); }
@@ -10086,7 +10158,7 @@ function installRunText(run){
 async function shareRun(run){
   const text=installRunText(run);
   if(navigator.share){ try{ await navigator.share({title:"Install run", text}); return; }catch(e){ if(e && e.name==="AbortError") return; } }
-  copyText(text, `Install run copied. Paste it into a text to ${S.meta.installer?.name||"your installer"}.`);
+  copyText(text, `Install run copied. Paste it into a text to ${techById(run.tech)?.name||"the tech"}.`);
 }
 
 // ---- Init ----
@@ -10355,7 +10427,8 @@ function kcStepHtml(id){
     <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
     ${more(`    <div class="kc-q">Install day: who lets the tech in?</div><div class="kc-two"><input data-kc-f="doorName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" aria-label="Who lets the tech in" value="${esc(d.doorName||"")}"><input data-kc-f="doorNote" type="text" autocomplete="off" placeholder="Opens 7 AM, stat in hallway" aria-label="Access note" value="${esc(d.doorNote||"")}"></div>
     <div class="kc-q">Install</div><div class="kc-two" style="grid-template-columns:1fr"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"></div>
-    ${d.install?(()=>{ const load=windowLoad(d.install, id), chk=windowCheck(d.iwin, d.arrive);
+    ${techList().length>1?`<div class="kc-q">Tech</div><div class="kc-chips" role="group" aria-label="Tech">${techList().map(t=>chip("tech",t.id,techName(t),d.tech===t.id)).join("")}</div>`:""}
+    ${d.install?(()=>{ const load=windowLoad(d.install, id, d.tech||(techList().length===1?techList()[0].id:"")), chk=windowCheck(d.iwin, d.arrive);
       const fits=INSTALL_WINDOWS.filter(w=>d.allwin||!isClockTime(d.arrive)||windowCheck(w.k,d.arrive).ok||d.iwin===w.k);
       return `<label class="kc-pick">Customer there from <input type="time" data-kc-f="arrive" value="${esc(d.arrive||"")}"></label>
       ${d.arrive?"":`<p class="kc-hint">Their best time picks the window. Skip it to choose any.</p>`}
@@ -10531,7 +10604,7 @@ async function kcSave(){
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
-  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && d.iwin) v.installWindow=d.iwin; if(d.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v);
+  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && d.iwin) v.installWindow=d.iwin; if(d.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v); if(techById(d.tech)) n.tech=d.tech;
     before.participation=n.participation?.slice(); n.participation=[...(n.participation||[]), ...enrollEvents(v, v.discovery)];
     if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()};
     if(n.enroll){ if(d.ready?.length) n.enroll.ready=[...d.ready]; const dn=String(d.doorName||"").trim(), dt=String(d.doorNote||"").trim(); if(dn||dt) n.enroll.door={name:dn, note:dt}; }
@@ -10610,7 +10683,7 @@ function kcClick(e){
   if(k==="sitehours"){ const id=KC.id; closeKnockCard?.(); UI.hoursBack=()=>openKnockCard(id); return openSiteHours(id); }
   if(k==="moresub"){ KC.d.moreSub=true; return kcRender(); }
   if(k==="mic") return listen(null, said=>cardHeard(said));
-  if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg","iwin"].includes(k)){ haptic(5); KC.d[k]= (k==="ask"&&KC.d.ask===v) || (k==="iwin"&&KC.d.iwin===v&&!KC.d.miss) ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
+  if(["sub","when","ask","kind","again","method","level","devices","plan","byok","upg","iwin","tech"].includes(k)){ haptic(5); KC.d[k]= (k==="ask"&&KC.d.ask===v) || (k==="iwin"&&KC.d.iwin===v&&!KC.d.miss) || (k==="tech"&&KC.d.tech===v) ? "" : v; if(KC.d.miss===k || (k==="upg"&&KC.d.miss==="plan")) KC.d.miss="";
     if(k==="sub" && KC.step==="dm_absent" && !KC.d.askSet) KC.d.ask={owner_offsite:"owner",manager:"account holder",employee:"owner",left_info:"owner"}[v]||KC.d.ask; // who to ask for follows who you reached
     if(k==="ask") KC.d.askSet=true;
     return kcRender(); }
