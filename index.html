@@ -8289,7 +8289,7 @@ function openRouteAdd(){
   const body=()=>{ const ids=UI.mapRoute?.ids||[], on=new Set(ids);
     const c=Object.keys(S.accounts).filter(id=>!on.has(id) && routeCandidate(id)).map(id=>({id, ...routeInsertAt(ids, geoOf(id))})).sort((a,b)=>a.mi-b.mi).slice(0,40);
     return `<label class="sr-only" for="re-addq">Find a stop</label><input id="re-addq" type="search" placeholder="Find a stop by name or street" autocomplete="off">
-    ${c.length?`<p class="rs-hint">Open now and not yet knocked, cheapest to fit in first.</p><ul class="re-list re-pick">${c.map(x=>{ const a=S.accounts[x.id];
+    ${c.length?`<ul class="re-list re-pick">${c.map(x=>{ const a=S.accounts[x.id];
       return `<li data-q="${esc((a.name+" "+(a.addr||"")+" "+(a.zip||"")).toLowerCase())}"><button class="re-t" data-act="routepick" data-id="${esc(x.id)}"><b>${esc(nice(a.name||""))}</b><small>${esc(addrText(a.addr,a.city,a.zip))} · ${x.mi<0.1?"on the way":`+${x.mi.toFixed(1)} mi`}</small></button><span class="re-plus" aria-hidden="true">${fmIcon("add",16)}</span></li>`; }).join("")}</ul>`:`<p class="muted">Nothing open and unknocked on your list right now. Tap a business on the map to add it.</p>`}`; };
   openSheet("Add a stop", body, "");
   setTimeout(()=>{ if(window.matchMedia?.("(pointer:fine)").matches) document.getElementById("re-addq")?.focus(); },50);
