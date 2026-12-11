@@ -21,7 +21,7 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 
 ## Color is information
 
-10. **Color carries one meaning per place.** Business pins are ink when locally run and grey when a chain; the icon already says the type, so the pins don't need a rainbow. Category colors that say nothing new are decoration.
+10. **Color that reps read by is intelligence, not decoration.** Business pins keep a color and icon per kind of business (food, retail, beauty, auto…) with the name beside them: reps scan the map by it. A restraint pass removes color that says nothing; it never removes color the field already uses. (Dec 2026: pins were cut to ink/grey and had to be put back.)
 11. **Quiet until it matters, then alive.** A deadline row (payroll) is neutral two days out. In the last hours it gets a citron beat, and once late it turns pink. Motion and color appear when they mean something and leave when they don't.
 12. **Citron means go or live; pink means needs you now.** Don't spend either on decoration. Grey is the resting state.
 13. **Check contrast in both themes.** Run the contrast scan in light and dark. Glass over a light map needs enough opacity to stay readable.
@@ -34,7 +34,7 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 
 ## Field reality
 
-17. **Weak signal is normal.** Lists load in fixed squares, two at a time, and each square retries on its own. A busy server's partial answer is never kept. Loaded squares are reused by searches, pans and lookups. When part of an area fails, say so and offer to load the rest, not the whole search again.
+17. **Weak signal is normal, and free servers have limits.** A business search is one request per area, remembered for the session, with the last good list as a fallback. Splitting an area into many requests looked faster but tripped OpenStreetMap's limits and left reps with "No answer" (Dec 2026, reverted).
 18. **Missing data never hides a stop.** Missing hours don't set a stop aside; the business type fills in a likely pattern, labelled as such.
 19. **Offline first.** Every core flow works with no signal and catches up when signal returns.
 
@@ -42,3 +42,8 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 
 20. **Look at it, don't just test it.** Every visible change is screenshotted in light and dark at 390 and 820 px before it ships. Tests prove behavior; screenshots prove it looks right.
 21. **Test like a new rep.** Walk each flow as someone who has never seen the app, one-handed, in a hurry. Wherever they would get stuck, the design is wrong.
+
+## Not slipping
+
+22. **Improve, never subtract quietly.** A change that removes or replaces something reps already use (a pin color, a label, a filter, a step) says so in the PR and waits for the owner's yes. The must-keep list is `tests/keep-features.test.cjs`; the rules are in `docs/release-guardrails.md`.
+23. **Ask only what applies.** A business already in the program taking a BYOK bump gets no tech, install or thermostat questions. Every input must matter for this stop.

@@ -1832,9 +1832,6 @@ html body .ff-sort{display:flex;margin:0 0 6px}
 html body .ff-pfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px}
 html body .ff-reset{border:0;background:none;color:var(--muted);font:600 14px var(--body);min-height:44px;padding:0 4px;cursor:pointer}
 html body .ff-done{border:0;min-height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:var(--surface);font:600 15px var(--body);cursor:pointer}
-/* Business pins: ink for locally run, grey for chains. In dark the local pin turns light, so its glyph turns dark. */
-html body .fm-bz.ch i{box-shadow:0 1px 3px rgba(0,0,0,.25)}
-@media (prefers-color-scheme: dark){ html body .fm-bz.lc svg{color:#121416;stroke:#121416} html body .fm-bz i{border-color:#17191B} }
 /* ---- Workday, compact once running; Days: a rail of day cards ---- */
 html body .wd-tot.wd-days{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;width:100%;border:0;background:none;padding:12px 0 2px;margin-top:4px;border-top:1px solid var(--line);color:var(--ink);font:500 14px var(--body);text-align:left;cursor:pointer}
 html body .wd-tot.wd-days .wd-more{margin-left:auto;color:var(--muted);font-size:13px}
@@ -9528,13 +9525,12 @@ function drawBizPins(){
     .map(i=>{ i._st=openOnly?hoursStatusAt(i.hours,now):""; if(i._st==="unknown" && typicalStatusAt(kindOf(i),now)==="likely_closed") i._st="closed"; return i; }).filter(i=>i._st!=="closed") // Open now: closed ones go, and so do unposted ones that kind of place keeps closed now; the rest stay faded
     .sort((a,b)=>(isLocallyRun(b)-isLocallyRun(a))||(a.name.length-b.name.length));
   for(const i of list){
-    // Color says one thing here: locally run (the owner is likely inside) in solid ink, chains in quiet grey.
-    // The icon already says what kind of place it is, so the pins don't need a rainbow to say it again.
-    const glyph=bizIconOf(i)[1], local=isLocallyRun(i), dark=matchMedia?.("(prefers-color-scheme: dark)")?.matches, color=local?(dark?"#ECEAE5":"#1C2022"):(dark?"#5E6469":"#A3A8AC"), faded=openOnly && i._st==="unknown"; let m;
+    // Each kind of business keeps its own color and icon: reps read the map by it. Keep it (see docs/release-guardrails.md).
+    const [color,glyph]=bizIconOf(i), faded=openOnly && i._st==="unknown"; let m;
     if(icons){
       const show=names && !faded && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
       m=L.marker(i.ll,{keyboard:false, title:i.name, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12],
-        html:`<div class="fm-bz${faded?" faded":""}${local?" lc":" ch"}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
+        html:`<div class="fm-bz${faded?" faded":""}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
     } else {
       m=L.circleMarker(i.ll,{radius:5, color:"#fff", weight:1.5, fillColor:color, fillOpacity:faded?.35:1, opacity:faded?.5:1});
       m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip"});
