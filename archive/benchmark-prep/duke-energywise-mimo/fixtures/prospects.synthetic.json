@@ -1,5 +1,5 @@
 {
-  "package_schema": "fieldmind.synthetic-mimo-benchmark-prep/v1",
+  "package_schema": "fieldmind.synthetic-mimo-archive/benchmark-prep/v1",
   "synthetic_only": true,
   "real_processing_authorized": false,
   "records": [

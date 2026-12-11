@@ -31,12 +31,17 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 14. **Destructive gestures take two steps.** A partial swipe reveals a red Remove. The rep either keeps sliding past the arm point or taps Remove. Every removal toasts with Undo. A short or accidental swipe snaps back.
 15. **Every press answers.** Things you press scale down slightly on press, with a spring on release. Things that settle (the day rail, a panel opening) ease in. Every animation respects Reduce Motion.
 16. **Required answers are enforced kindly.** Save waits until the one question that matters is answered. The question is marked, and the hint says "Answer the marked question to save." Optional detail folds away and keeps its open state.
+16a. **Haptics mean something, and hush on the road.** A tap per tap is noise. Haptics are named by meaning (select, success, warn), a weaker one never follows a stronger one, a drag gets one tick at the line, and while the rep is driving only warnings come through. iPhone gets real taps too. See `motion.md`.
+16b. **A flick is a gesture.** Reps act one-handed, walking. A quick flick down a sheet or across a card counts as much as a long pull; a slow short pull springs back. Destructive actions never fire on a flick.
 
 ## Field reality
 
 17. **Weak signal is normal, and free servers have limits.** A business search is one request per area, remembered for the session, with the last good list as a fallback. Splitting an area into many requests looked faster but tripped OpenStreetMap's limits and left reps with "No answer" (Dec 2026, reverted).
 18. **Missing data never hides a stop.** Missing hours don't set a stop aside; the business type fills in a likely pattern, labelled as such.
 19. **Offline first.** Every core flow works with no signal and catches up when signal returns.
+19a. **The map moves like a phone map.** Pinch stops where the fingers let go, with no snap and redraw. Pins and photos keep coming in under the finger, not after it lifts. `tests/map-feel.browser.test.cjs` holds this line; a change that breaks it doesn't ship.
+19b. **The sharpest photo goes on top.** A fix for holes in one aerial layer once stacked it over the sharper NC aerial, and the map on every phone turned to blocks. Layer order is now tested, bottom to top.
+19c. **Text sits on solid ground.** Frosted glass behind words cost contrast in sun and on a moving map. Reading surfaces (headers, sheets, toasts) are solid; glass is kept for controls floating over the map, and turns solid when the phone asks for less transparency or more contrast. Dot numerals only at 20 px and up. See `direction-2027.md`.
 
 ## Checking
 

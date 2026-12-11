@@ -6,7 +6,7 @@ Baseline: `25ed230b694a892ff18dd22543a8d87e3e4b78df` (main), application `index.
 
 Implemented: automated Node test harness over the actual inline production script (boot skipped for pure-function tests), synthetic identity/history/research fixtures, Chromium smoke test, isolated rendering/link/CSV protections. No CSS, static markup or navigation redesign. No identity/persistence replacement, data migration, production deployment or main merge.
 
-Review [entity model](entity-model.md), [migration plan](migration-plan.md), and [persistence risks](persistence-risks.md) before authorizing Stage B. The documents propose relationships; they do not implement tables or modify stored records.
+Review [entity model](../entity-model.md), [migration plan](migration-plan.md), and [persistence risks](../persistence-risks.md) before authorizing Stage B. The documents propose relationships; they do not implement tables or modify stored records.
 
 ## Security changes
 

@@ -63,7 +63,7 @@ for n,(stratum,scenario,disposition) in enumerate(scenarios,1):
  if n in [14,16,17]:record['decision_authority']['hvac_facilities' if n==14 else 'business_ownership' if n==16 else 'business_operations']={'state':'inferred','candidate':'Synthetic role hypothesis only','source_refs':[extra_id]}
  records.append(record)
  key.append({'record_id':rid,'synthetic':True,'expected_gate_outcome':disposition,'required_distinctions':['historical_participation','historical_equipment','current_occupant','current_account','current_hvac','current_program_eligibility'],'prohibited_conclusions':['historical_device_still_installed','automatic_account_succession','owner_equals_account_authority','current_eligibility_from_mimo'],'scenario':scenario,'expected_review_note':extra['excerpt'],'current_eligibility':'not_established','account_succession':'not_inferred','identity_auto_accept':False})
-write('fixtures/prospects.synthetic.json',{'package_schema':'fieldmind.synthetic-mimo-benchmark-prep/v1','synthetic_only':True,'real_processing_authorized':False,'records':records})
+write('fixtures/prospects.synthetic.json',{'package_schema':'fieldmind.synthetic-mimo-archive/benchmark-prep/v1','synthetic_only':True,'real_processing_authorized':False,'records':records})
 write('fixtures/source-packets.synthetic.json',{'synthetic_only':True,'not_real_public_research':True,'sources':sources})
 write('fixtures/reviewer-key.synthetic.json',{'synthetic_only':True,'blind_from_researchers':True,'purpose':'Protocol rehearsal expected distinctions, NOT real-world ground truth or current Duke program rules','records':key})
 permissions=['canvassing','ai_processing','public_source_enrichment','storage','access','retention']

@@ -6,6 +6,7 @@
 <title>FieldMind</title>
 <meta name="description" content="Know the brains of the operation before you walk in.">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin><!-- the map's connection is ready before the map asks -->
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png">
@@ -375,6 +376,9 @@ nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.group-h button
 #fm-map{width:100%;height:100%;z-index:1;position:relative;background:#E9E4D8}#fm-map.fm-sat{background:#232826}
 #view.map-active>#fm-map{flex:1 1 0;height:auto;min-height:260px}
 .fm-map-tiles{filter:saturate(.7) brightness(.97)}
+/* Leaflet asks Safari to stretch tiles pixel by pixel (-webkit-optimize-contrast), which turned a zoomed-in aerial into hard
+   blocks on iPhone. Smooth stretching instead: a photo still on its way in looks soft, never like a mosaic. */
+html body #fm-map .leaflet-tile{image-rendering:auto!important;mix-blend-mode:normal!important}
 .fm-tip{border:0;border-radius:var(--r-sm);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .fm-tip::before{display:none}
 #fm-map .leaflet-control-attribution{margin:0 6px 6px 0;padding:2px 8px 2px 22px;border-radius:10px;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -416,7 +420,6 @@ nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.group-h button
 .off-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:22px;border-radius:20px;background:var(--surface,#fff);margin-top:12px}.off-card b{font-size:24px}.off-card span{color:var(--muted)}.off-card .btn{margin-top:8px}
 .igroup{background:var(--surface,#fff);border-radius:16px;margin:12px 0;overflow:hidden}.irow{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left}.irow:last-child{border-bottom:0}.irow:active{background:rgba(0,0,0,.05)}.irow .ii{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--bg);flex:none}.irow b{flex:1;font-weight:600;font-size:16px}.irow em{font-style:normal;color:var(--muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}.irow i{font-style:normal;color:var(--muted);font-size:20px}
 .goal-bar{display:flex;align-items:center;gap:12px;padding:4px 4px 0}.goal-bar span{white-space:nowrap;font-size:15px}.goal-bar .meter{flex:1}
-.you-more{margin-top:8px}
 .mi-t3{margin-top:0}.mi-t3 .t3{min-width:0}html body .mi-t3 .t3 b{font-size:38px!important}.mi-rate{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 2px 4px;font-size:15px}.mi-rate label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.mi-rate input{width:84px}.mi-note{margin:0 2px 14px}
 .mi-day{background:var(--surface,#fff);border-radius:var(--r-lg,18px);box-shadow:var(--lift,none);padding:14px 16px 4px;margin:10px 0}.mi-dh{display:flex;align-items:baseline;gap:10px}.mi-dh b{font-weight:700}.mi-dh span{flex:1;color:var(--muted);font-size:14px}.mi-dh em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .mi-bar{height:6px;border-radius:3px;background:var(--surface-2,rgba(0,0,0,.06));margin:10px 0 4px;overflow:hidden}.mi-bar i{display:block;height:100%;border-radius:3px;background:var(--citron,#DCEF55)}
@@ -424,7 +427,6 @@ nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.group-h button
 .igroup-h{margin:26px 6px 8px;font:600 13px/1.2 var(--body,inherit);letter-spacing:.02em;color:var(--muted)}.igroup-h+.igroup{margin-top:0}.igroup+.igroup{margin-top:10px}
 #busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;pointer-events:none;opacity:0;transition:opacity .2s}#busy.on{opacity:1}#busy::before{content:"";position:absolute;top:0;left:-40%;width:40%;height:100%;background:var(--accent);border-radius:3px;animation:busy 1.1s ease-in-out infinite}@keyframes busy{to{left:100%}}
 .today-pages.slide-l{animation:slideL .22s ease-out}.today-pages.slide-r{animation:slideR .22s ease-out}@keyframes slideL{from{transform:translateX(28px);opacity:.4}}@keyframes slideR{from{transform:translateX(-28px);opacity:.4}}
-.off-link{display:block;margin:14px auto 0;color:var(--muted)}
 button:active,.btn:active,.kc-o:active,.t3:active{transform:scale(.97)}button,.btn{transition:transform .08s ease}
 @media (prefers-reduced-motion:reduce){.today-pages.slide-l,.today-pages.slide-r,#busy::before{animation:none}}
 .choice-list{display:flex;flex-direction:column;gap:10px}.choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface,#fff);color:var(--ink);font:inherit;cursor:pointer}.choice b{font-size:17px}.choice span{font-size:14px;color:var(--muted)}.choice:active{transform:scale(.98)}
@@ -668,7 +670,6 @@ header.top .sync .dot{width:9px;height:9px}
 .wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wd-tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-sm);color:var(--ink)}
 .wd-tot b{font-variant-numeric:tabular-nums}
-.wd-fold{margin-top:12px;border-top:.5px solid var(--line)}.wd-fold>summary{list-style:none;cursor:pointer;padding-top:2px;align-items:center}.wd-fold>summary::-webkit-details-marker{display:none}.wd-fold .wd-more{margin-left:auto;color:var(--muted)}.wd-fold .wd-more::after{content:" ›";display:inline-block;transition:transform .2s}.wd-fold[open] .wd-more::after{transform:rotate(90deg)}.wd-fold .wd-list{margin-top:10px}
 .first-run{margin:24px 16px;padding:22px 20px;background:var(--surface);border-radius:var(--r);box-shadow:0 .5px 0 var(--line),0 1px 3px rgba(28,32,34,.06)}
 .first-run h2{margin:0 0 6px;font-size:var(--fs-xl)}.first-run p{margin:0 0 16px;color:var(--muted);line-height:1.45}
 .first-run-b{display:flex;flex-direction:column;gap:8px}.first-run-b .btn{width:100%}
@@ -1012,8 +1013,6 @@ html body #fm-map.fm-menu .fm-toolbar{top:172px!important}
 .wd-btn .fmi{opacity:.75}
 .wd-btn.on{background:var(--ink)!important;color:var(--bg)!important;box-shadow:0 4px 12px -4px rgba(0,0,0,.35)!important}
 .wd-btn.on .fmi{opacity:1;color:var(--citron,#DCEF55)}
-.wd-bar{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;margin:4px 0 10px;background:var(--bg)}
-.wd-bar span{min-width:4px}
 .wk-field{--wk:var(--act-field)}.wk-drive{--wk:var(--act-drive)}.wk-gas{--wk:var(--act-gas)}.wk-meeting{--wk:var(--act-meeting)}.wk-break{--wk:var(--act-break)}.wk-admin{--wk:var(--act-admin)}.wk-down{--wk:var(--act-down)}
 .wd-bar span,.wk-dot{background:var(--wk)}
 .wk-dot{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:5px;vertical-align:1px}
@@ -1044,7 +1043,6 @@ html body #fm-map.fm-menu .fm-toolbar{top:172px!important}
  .tbadge{background:rgba(255,255,255,.14);color:#C9CDD0}
  .wd-btn.on{background:#F1EBDF!important;color:#1C2022!important}
  .wd-btn.on .fmi{color:#FF3D8C}
- .wd-bar{background:#2A2F32}
 }
 /* Wide screens: the folding iPhone open, iPad, desktop. Two columns, nothing stretched. */
 @media (min-width:740px){
@@ -1101,7 +1099,6 @@ html body .app{background:
 html body main{background:transparent!important;padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 h1,h2,h3{font-family:var(--display);letter-spacing:-.025em}
 html body h2{font-weight:600}
-.dotnum{font-family:var(--dot);font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 
 /* Page heads: big, light, tight */
 html body .today-h{padding:18px 2px 18px}
@@ -1193,7 +1190,6 @@ html body .wd-btn .fmi{width:56px!important;height:56px!important;padding:16px;b
 html body .wd-btn.on{background:transparent!important;box-shadow:none!important;color:var(--ink)!important}
 html body .wd-btn.on .fmi{background:var(--act);color:var(--citron)!important;box-shadow:0 10px 20px -10px rgba(18,20,22,.6)}
 html body .wd-timer{font:700 22px var(--dot)!important}
-html body .wd-bar{height:10px;margin:6px 0 14px}
 
 /* Glance + sync */
 html body .sync-card{background:var(--surface)!important}
@@ -1202,9 +1198,6 @@ html body .sync-card .btn.primary{background:var(--act)!important;color:var(--ac
 /* Record sheet */
 html body .sheet{background:var(--bg)!important}
 html body .hero h1{font:500 34px/1.05 var(--display)!important;letter-spacing:-.04em}
-html body .hero-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px!important}
-html body .hero-actions .btn{flex-direction:column;background:transparent!important;min-height:auto!important;padding:0!important;gap:6px;font:600 12px var(--body)!important;color:var(--ink)!important;border-radius:0!important}
-html body .hero-actions .btn .fmi,html body .hero-actions .btn svg{width:56px!important;height:56px!important;padding:17px;box-sizing:border-box;border-radius:50%;background:var(--surface);box-shadow:var(--lift-sm);color:var(--ink)}
 html body .kc-o{border-radius:22px!important;background:var(--surface)!important;box-shadow:var(--lift-sm)!important;border:0!important}
 html body .sheet header{background:transparent!important;border:0!important}
 html body .sheet .foot{background:var(--glass)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line)!important}
@@ -1257,6 +1250,9 @@ html body .fm-card{bottom:calc(92px + env(safe-area-inset-bottom))!important;bor
 html body .fm-stats{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 html body #fm-map .leaflet-bottom{bottom:calc(80px + env(safe-area-inset-bottom))}
 html body .fm-toolbar{gap:10px!important;top:126px!important;background:none!important;box-shadow:none!important}
+/* The three round buttons each carry their own glass. The column they sit in is invisible: its leftover blur and
+   saturation (from the old stacked toolbar) drew a bright block over the photo behind them. */
+html body .fm-toolbar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;overflow:visible!important}
 html body .fm-toolbar button{width:52px!important;height:52px!important;border-radius:50%!important;background:var(--glass)!important;color:var(--ink)!important;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--lift-sm)!important;border:1px solid var(--line)!important}
 html body .fm-toolbar button[aria-pressed="true"]{background:var(--act)!important;color:var(--citron)!important}
 @media (prefers-color-scheme: dark){ html body .fm-toolbar button[aria-pressed="true"]{color:#0B0C0D!important;background:var(--citron)!important} }
@@ -1400,7 +1396,9 @@ html body .goal-bar b{font:700 17px/1 var(--body)!important;font-variant-numeric
 html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--body)!important;font-weight:600!important;font-size:13px!important;line-height:1!important}
 html body .kc-c[data-kc="devices"],html body .kc-num{font-family:var(--dot)!important;font-weight:600!important;font-size:20px!important}
 html body .kc-num::placeholder{font-family:var(--body);font-weight:600;font-size:15px}
-html body .fm-stats b,html body .wd-foot b,html body .sc-w b{font-family:var(--dot)!important;font-weight:600!important}
+html body .wd-foot b,html body .sc-w b{font-family:var(--dot)!important;font-weight:600!important}
+/* The map's count bar is a line of text over a moving photo: solid Urbanist numbers, like the rule above says. */
+html body .fm-stats b{font-family:var(--body)!important;font-weight:800!important;font-variant-numeric:tabular-nums}
 
 html body .irow em{font-variant-numeric:tabular-nums}
 
@@ -1437,6 +1435,37 @@ html body .re-list li:last-child{border-bottom:0!important}
 html body .re-n{font:600 18px/1 var(--dot)!important;color:var(--ink)!important;opacity:.55}
 html body .re-list li:first-child .re-n{opacity:1}
 html body .re-b{width:36px;border-radius:50%!important}
+/* Route sheet: summary card first, then the stops in order, then the quiet options */
+html body .rs-sum{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--lift-sm);padding:16px 14px 16px 18px}
+html body .rs-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+html body .rs-big{font:700 36px/1 var(--body);color:var(--ink);letter-spacing:-.01em}
+html body .rs-big .dn{font-family:var(--dot);font-weight:700}html body .rs-big small{font-size:17px;font-weight:600;margin:0 2px 0 3px}
+html body .rs-meta{font:600 14px/1.3 var(--body);color:var(--ink)}
+html body .rs-note{font:500 13px/1.35 var(--body);color:var(--muted)}
+html body .rs-go{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:64px;padding:8px 10px!important;border-radius:20px!important;font-size:13px!important;text-decoration:none!important}
+html body .re-list li.re-from{grid-template-columns:30px 1fr!important}html body .re-list li.re-add{grid-template-columns:1fr!important}
+html body .re-from .re-n,html body .re-add .re-n{display:flex;justify-content:center;opacity:1!important}
+html body .re-from .re-t b{font-weight:600}html body .re-from{color:var(--muted)}
+html body .re-list li[data-id]{position:relative}
+html body .re-list li[data-id]::before{content:"";position:absolute;left:14px;top:-1px;height:10px;width:2px;border-radius:1px;background:var(--line-strong)}
+html body .re-list li:first-child::before{display:none}
+html body .re-add button{all:unset;cursor:pointer;display:grid;grid-template-columns:30px 1fr;gap:6px;align-items:center;min-height:44px;width:100%;color:var(--ink)}
+html body .re-add button b{font-weight:600}
+html body .re-add button:active{transform:scale(.98);opacity:.7}
+html body .re-add button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:10px}
+html body .re-grip{all:unset;cursor:grab;touch-action:none;width:40px;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px}
+html body .re-grip i{display:block;width:18px;height:2px;border-radius:1px;background:var(--muted);opacity:.6}
+html body .re-grip:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+html body .re-list li.dragging{background:var(--surface);box-shadow:var(--lift-sm);border-radius:14px;z-index:2;cursor:grabbing}
+html body .re-list li.dragging .re-grip i{opacity:1;background:var(--ink)}
+html body .re-pick li{grid-template-columns:1fr 32px!important}html body .re-pick .re-plus{display:flex;justify-content:center;color:var(--muted)}
+html body #re-addq{width:100%;min-height:48px;margin:0 0 10px;box-sizing:border-box}
+html body .rs-opts{display:flex;flex-direction:column;gap:6px}
+html body .rs-opts .seg.route-mode{margin:0!important;justify-content:flex-start}
+html body .rs-opts .seg.route-mode button{flex:0 0 auto!important;min-height:40px!important;padding:0 14px!important;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;font-size:14px!important;box-shadow:none!important;background:var(--surface-2)!important;color:var(--muted)!important}
+html body .rs-opts .seg.route-mode button[aria-pressed="true"]{background:var(--surface)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px var(--ink)!important}
+html body .rs-hint{margin:0;font:500 13px/1.35 var(--body);color:var(--muted)}
+html body .re-skip{background:transparent!important;padding:0!important}html body .re-skip span{font-size:14px!important;color:var(--muted)}
 
 /* ---- Visit sheet: each outcome carries its icon, the chosen one lights up (ceiling, Dec 2026) ---- */
 html body .opt-i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;margin-right:12px;color:var(--oc);background:color-mix(in srgb,var(--oc) 14%,transparent)}
@@ -1652,7 +1681,6 @@ html body:has(#fm-map.finding) .toast{bottom:auto!important;top:calc(env(safe-ar
 /* Workday line: one thin, frosted line. Each activity has its own color and they fade into each other. */
 :root{--act-field:#FF3D8C;--act-drive:#A9C21A;--act-gas:#F08A24;--act-meeting:#2EA8D8;--act-break:#9AA5A8;--act-admin:#8C7BEF;--act-down:#B94F3D}
 @media (prefers-color-scheme: dark){:root{--act-field:#FF5C9F;--act-drive:#DCEF55;--act-gas:#FFA94D;--act-meeting:#5CC8EE;--act-break:#BAC3C5;--act-admin:#A99BFF;--act-down:#F29482}}
-html body .wd-bar{display:none}
 .wdm{margin:14px 0 16px}
 .wdm-track{position:relative;height:8px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.35));-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(28,32,34,.06),inset 0 1px 1px rgba(255,255,255,.9),0 1px 2px rgba(28,32,34,.05)}
 .wdm-track::before{content:"";position:absolute;left:0;top:-3px;bottom:-3px;width:var(--w);border-radius:999px;background:var(--grad);filter:blur(8px);opacity:.5;pointer-events:none}
@@ -1863,6 +1891,47 @@ html body .kc-power{flex-wrap:wrap}
 html body .kc-pw-t{flex:1 1 calc(100% - 52px)}
 html body .kc-power .kc-pw-go{margin-left:42px}
 /* CASE-STUDY-LAYER-END */
+/* ---- 2027 surfaces (design-system/direction-2027.md): reading surfaces are solid, glass stays only on
+   controls that float over the map. Honors reduce-transparency and more-contrast on purpose, not by load order. ---- */
+html body header.top,html body .sheet header,html body .sheet .foot{background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .toast{background:#15171A!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .sheet header .iconbtn{background:var(--surface-2)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (prefers-reduced-transparency: reduce),(prefers-contrast: more){
+  html body nav.tabs,html body .round-btn,html body .fm-toolbar button,html body .fm-q,html body .fm-chip,
+  html body #fm-map .leaflet-control-attribution{background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html body .wdm-track{background:var(--surface-2)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media (prefers-contrast: more){
+  html body nav.tabs,html body .round-btn,html body .fm-toolbar button,html body .fm-q,html body .fm-chip{border:1.5px solid var(--ink)!important}
+}
+/* Dots only where a number stands alone at 20px or more; below that the dots blur, so these stay solid Urbanist. */
+html body .clock-pop .wd-timer,html body .wd-gas-t .wd-ticks,html body .wdm-scale .dn,html body .re-n{font-family:var(--body)!important;font-variant-numeric:tabular-nums}
+/* ---- Motion (design-system/motion.md): one spring, measured from a real damped spring (stiffness 380, damping 30),
+   so things arrive with weight and settle instead of easing to a stop. Everything here is off with reduced motion. ---- */
+:root{--spring:linear(0,.048,.159,.299,.444,.579,.697,.793,.869,.925,.965,.992,1.009,1.018,1.022,1.023,1.021,1.018,1.015,1.011,1.008,1.006,1.004,1.002,1);
+  --spring-pop:linear(0,.103,.335,.599,.833,1.004,1.105,1.145,1.142,1.113,1.074,1.037,1.008,.989,.98,.978,.981,.987,.993,.997,1.001,1.003,1.003,1.003,1);
+  --dur-quick:.24s; --dur-move:.42s}
+.fm-hap{position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+html body #sheet > header{touch-action:none}
+html body .edge-back{position:absolute;left:0;top:0;bottom:0;width:18px;z-index:5;touch-action:none}
+html body #sheet,html body .kc{transition:transform var(--dur-move) var(--spring)}
+@keyframes fm-tab-fwd{from{opacity:.0;transform:translateX(14px)}}
+@keyframes fm-tab-back{from{opacity:.0;transform:translateX(-14px)}}
+@keyframes fm-sheet-in{from{opacity:.0;transform:translateY(28px)}}
+@keyframes fm-hdr-lift{from{box-shadow:0 0 0 transparent}to{box-shadow:0 1px 0 var(--line),0 8px 20px rgba(0,0,0,.08)}}
+@media (prefers-reduced-motion: no-preference){
+  html body #view.tab-in[data-dir="fwd"] > *{animation:fm-tab-fwd var(--dur-move) var(--spring) backwards}
+  html body #view.tab-in[data-dir="back"] > *{animation:fm-tab-back var(--dur-move) var(--spring) backwards}
+  html body .sheet:not([hidden]){animation:fm-sheet-in var(--dur-move) var(--spring)}
+  html body .round-btn,html body .iconbtn,html body .fm-chip,html body .fm-toolbar button{transition:transform var(--dur-quick) var(--spring-pop)}
+  html body .round-btn:active,html body .iconbtn:active,html body .fm-chip:active,html body .fm-toolbar button:active{transform:scale(.92)}
+  /* A sheet's header lifts off the page only once the page has scrolled under it. */
+  @supports (animation-timeline: scroll()){
+    html body #sheet{timeline-scope:--fmsheet} html body #sheetBody{scroll-timeline:--fmsheet y}
+    html body #sheet > header{animation:fm-hdr-lift linear both;animation-timeline:--fmsheet;animation-range:0 48px}
+  }
+}
+@media (prefers-reduced-motion: reduce){ html body #sheet,html body .kc{transition:none!important} }
 </style>
 <body>
 <!-- Opening screen: the brain drawn in one line, the beacon lighting at its end, a quiet line underneath. Gone as soon as your stops are in. -->
@@ -1891,6 +1960,7 @@ setTimeout(window.fmLaunchDone,3500);})();</script>
 </div>
 
 <section class="sheet" id="sheet" hidden aria-modal="true" role="dialog">
+  <div class="edge-back" aria-hidden="true"></div>
   <header><button class="iconbtn" id="sheetBack" aria-label="Close"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.8 5.4 8.2 12l6.6 6.6"/></svg></button><h2 id="sheetTitle"></h2><span id="sheetHead"></span></header>
   <div class="body" id="sheetBody"></div>
   <div class="foot" id="sheetFoot" hidden></div>
@@ -2120,7 +2190,7 @@ function mergeImport(existing, incoming){
     const heldHere = Object.values(next).some(x=>x.id!==a.id && x.suppressed && addrKey(x)===addrKey(a) && norm(a.addr));
     a.suppressed = !!previous?.suppressed || heldHere || a.sourceRows.some(r=>SUPPRESS_RE.test(pickCol(r,[/status/i, /suppress/i])));
     if(heldHere && !previous?.suppressed) a.holdFrom = "address";
-    a.discovery = discoveryOf(previous || a);
+    a.discovery = previous?.discovery?.fixed ? previous.discovery : discoveryOf(previous || a);
     a.origin = "list";
     seen.add(a.id);
     const alts = [...new Set([...(namesById[a.id]||[]), previous?.name, ...(previous?.altNames||[])])].filter(n=>n && n!==a.name);
@@ -2152,13 +2222,29 @@ function confirmedMapPin(pin){
   return Number.isFinite(pin?.lat) && Math.abs(pin.lat)<=90 && Number.isFinite(pin.lon) && Math.abs(pin.lon)<=180
     ? {lat:pin.lat,lon:pin.lon} : null;
 }
+function cleanSourceCorrection(change){
+  if(!change || typeof change.id!=="string" || !/^[a-z0-9]{8,20}$/.test(change.id) ||
+     typeof change.at!=="string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(change.at) ||
+     !Number.isFinite(Date.parse(change.at))) return null;
+  return {id:change.id,at:change.at};
+}
 function cleanDiscovery(source,accounts,renamed){
   if(!source || !["assigned","assisted","independent","unknown"].includes(source.kind)) return null;
   const result={kind:source.kind};
   if(source.kind==="assisted" && typeof source.anchorId==="string" && Object.hasOwn(accounts,source.anchorId)){
     result.anchorId=renamed[source.anchorId] || source.anchorId;
   }
+  const change=cleanSourceCorrection(source.correction);
+  if(change && ["assigned","independent"].includes(source.kind)){
+    if(["missing","unknown"].includes(source.correction.prior)) change.prior=source.correction.prior;
+    result.correction=change;
+  }
   return result;
+}
+function previousAccountSource(source,accounts,renamed={}){
+  const prior=cleanDiscovery(source,accounts,renamed);
+  if(!prior) return {kind:"missing"};
+  return prior.anchorId?{kind:prior.kind,anchorId:prior.anchorId}:{kind:prior.kind};
 }
 function redactAccount(a,accounts,renamed){
   const out = {};
@@ -2170,7 +2256,13 @@ function redactAccount(a,accounts,renamed){
   delete out.pin; delete out.discovery; // kept only in validated form below
   const pin=confirmedMapPin(a.pin), discovery=cleanDiscovery(a.discovery,accounts||{},renamed||{});
   if(pin) out.pin=pin;
-  if(discovery) out.discovery=discovery;
+  if(discovery){
+    if(a.discovery.fixed===true && ["assigned","independent"].includes(discovery.kind)) discovery.fixed=true;
+    if(discovery.fixed && discovery.correction && a.discovery.correction?.priorAccount){
+      discovery.correction.priorAccount=previousAccountSource(a.discovery.correction.priorAccount,accounts||{},renamed||{});
+    }
+    out.discovery=discovery;
+  }
   return out;
 }
 // Blank any known identifier that was typed or pasted into free text.
@@ -3195,19 +3287,19 @@ if(typeof document!=="undefined" && document.addEventListener){ let g=null, open
   document.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") return;
     const sc=e.target.closest?.(".sc"); if(open && open!==sc && !e.target.closest?.(".sc-tray")){ close(open); UI.swiped=Date.now(); return; }
     const h=e.target.closest?.(".sc-h"); if(!h || h.closest(".sg.stacked") || UI.sheet && !h.closest(".sheet")) return;
-    g={sc:h.closest(".sc"), h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null, base:0, t:null, armed:false};
+    g={sc:h.closest(".sc"), h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null, base:0, t:null, armed:false, f:flingTracker()}; g.f.add(e.clientX,e.clientY);
     if(g.sc.classList.contains("sw-open")){ g.t=tray(g.sc,g.id); g.base=-g.t.w; } },{passive:true});
-  document.addEventListener("pointermove",e=>{ if(!g) return; const mx=e.clientX-g.x, my=e.clientY-g.y;
+  document.addEventListener("pointermove",e=>{ if(!g) return; g.f?.add(e.clientX,e.clientY); const mx=e.clientX-g.x, my=e.clientY-g.y;
     if(!g.lock){ if(Math.abs(mx)<10 && Math.abs(my)<10) return; g.lock=Math.abs(mx)>Math.abs(my)*1.4?"x":"y"; if(g.lock==="x") g.h.style.transition="none"; }
     if(g.lock!=="x") return; const dx=g.base+mx, sc=g.sc, W=sc.offsetWidth||360; g.dx=dx;
     if(dx<0){ g.t||=tray(sc,g.id); const full=W*.55; let x=dx;
       if(!g.t.rm && x<-g.t.w) x=-g.t.w+(x+g.t.w)/3; // Log only: it rubber-bands past its button
       x=Math.max(-W,x); g.h.style.transform=`translateX(${x}px)`; sc.classList.add("sw-l"); sc.classList.remove("sw-r");
-      const arm=g.t.rm && dx<-full; if(arm!==g.armed){ g.armed=arm; sc.classList.toggle("sw-arm",arm); haptic(arm?16:6); } }
+      const arm=g.t.rm && dx<-full; if(arm!==g.armed){ g.armed=arm; sc.classList.toggle("sw-arm",arm); haptic(arm?"arm":"detent"); } }
     else { g.t||=tray(sc,g.id); const x=Math.min(140,dx); g.h.style.transform=`translateX(${x}px)`; sc.classList.add("sw-r"); sc.classList.remove("sw-l","sw-arm"); sc.classList.toggle("sw-go",dx>80); } },{passive:true});
-  const end=()=>{ if(!g) return; const {sc,h,id,dx,lock,t,armed}=g; g=null; if(lock!=="x"){ if(sc.classList.contains("sw-open")){ close(sc); UI.swiped=Date.now(); } return; } // a tap on an open card just closes it
+  const end=()=>{ if(!g) return; const {sc,h,id,dx,lock,t,armed}=g, vx=g.f?.v().x||0; g=null; if(lock!=="x"){ if(sc.classList.contains("sw-open")){ close(sc); UI.swiped=Date.now(); } return; } // a tap on an open card just closes it
     UI.swiped=Date.now(); h.style.transition="";
-    if(dx>0){ close(sc); if(dx>80) cardSwipeAct(id,1); return; }
+    if(dx>0){ close(sc); if(dx>80 || dx>36 && vx>.6) cardSwipeAct(id,1); return; } // a quick flick saves as surely as a long pull
     if(armed){ h.style.transform=`translateX(${-sc.offsetWidth}px)`; sc.classList.add("sw-gone"); setTimeout(()=>swipeRemove(id,sc),160); return; }
     if(t && !t.rm && dx<-(sc.offsetWidth||360)*.55){ close(sc); cardSwipeAct(id,-1); return; }
     if(dx<-50){ if(open && open!==sc) close(open); h.style.transform=`translateX(${-t.w}px)`; sc.classList.add("sw-open"); sc.classList.remove("sw-arm"); open=sc; return; }
@@ -3251,6 +3343,7 @@ function meaningHtml(list){
 
 const DISCOVERY_LABELS = {assigned:"Assigned list", assisted:"MIMO-assisted", independent:"Independent", unknown:"Unrecorded"};
 function discoveryOf(a){
+  if(a?.discovery?.fixed) return {kind:a.discovery.kind}; // A new visit snapshots the current answer.
   if(a?.discovery && Object.hasOwn(DISCOVERY_LABELS,a.discovery.kind)) return a.discovery;
   if(!a?.manual && (a?.list==="approved" || a?.list==="mimo")) return {kind:"assigned"};
   if(a?.origin==="rep" || a?.list==="rep") return {kind:"independent"}; // you added it: you found it
@@ -3271,16 +3364,42 @@ function participationRows(){
   }
   return rows;
 }
+function recordedCapacity(event,key){
+  const value=event.capacity?.[key];
+  return Number.isFinite(value) && value>=0 ? value : null;
+}
+function monthlyParticipation(month){
+  return participationRows().filter(row=>row.event.date.slice(0,7)===month);
+}
 function participationSummary(rows){
   const counts={}, capacity={};
   for(const {event} of rows){
     counts[event.kind]=(counts[event.kind]||0)+1;
     for(const key of Object.keys(CAPACITY_FIELDS)){
-      const value=event.capacity?.[key];
-      if(Number.isFinite(value) && value>=0) capacity[key]=(capacity[key]??0)+value;
+      const value=recordedCapacity(event,key);
+      if(value!==null) capacity[key]=(capacity[key]??0)+value;
     }
   }
   return {counts,capacity};
+}
+// Only editable facts are versioned. The parent event owns identity, attribution and visit linkage.
+function participationFacts(event){
+  return {kind:event.kind,date:event.date,detail:event.detail??"",capacity:event.capacity??{},sources:event.sources??{}};
+}
+function sameParticipationFacts(a,b){
+  if(a.kind!==b.kind || a.date!==b.date || a.detail!==b.detail) return false;
+  return ["capacity","sources"].every(key=>{
+    const left=a[key], right=b[key];
+    return Object.keys(left).length===Object.keys(right).length &&
+      Object.keys(left).every(field=>Object.hasOwn(right,field) && left[field]===right[field]);
+  });
+}
+function participationHistory(event){
+  if(!Array.isArray(event?.corrections) || !event.corrections.length) return "";
+  return `<details class="fold"><summary>Correction history (${event.corrections.length})</summary><div class="inner stack">${event.corrections.map(r=>{
+    const old=r.prior;
+    return `<div><b>${esc(PARTICIPATION_TYPES[old.kind]||old.kind)} · ${esc(old.date)}</b><p>Corrected ${esc(fmtWhen(r.correctedAt))}</p>${Object.entries(CAPACITY_FIELDS).map(([key,label])=>drow(label+" kW",Object.hasOwn(old.capacity,key)?esc(old.capacity[key])+" · "+esc(old.sources[key]||"Source unrecorded"):"Unrecorded")).join("")}${old.detail?`<p>${esc(old.detail)}</p>`:""}</div>`;
+  }).join("")}</div></details>`;
 }
 const participationSaves=new Set();
 function openParticipation(id,visitId,eventId){
@@ -3295,7 +3414,7 @@ function openParticipation(id,visitId,eventId){
     <details class="fold" ${previous?.capacity && Object.keys(previous.capacity).length?"open":""}><summary>Capacity and evidence</summary><div class="inner stack">
     <p class="small muted">Record kW attributable to this outcome. Count shared equipment once per measure. Leave unknown amounts blank.</p>
     ${Object.entries(CAPACITY_FIELDS).map(([k,t])=>`<label>${t} kW<input type="number" name="${k}" step="any" min="0" value="${esc(previous?.capacity?.[k]??"")}"></label>${k==="gross"?"":`<label>${t} kW source<input name="${k}Source" maxlength="160" value="${esc(previous?.sources?.[k]||"")}" placeholder="Record type and date"></label>`}`).join("")}
-    </div></details></form>`;
+    </div></details>${participationHistory(previous)}</form>`;
   openSheet(previous?"Edit participation outcome":"Record participation outcome",body,'<button class="btn primary" data-act="saveparticipation">Save outcome</button>',{back});
   UI.saveParticipation=async()=>{
     if(participationSaves.has(id)) return;
@@ -3313,9 +3432,18 @@ function openParticipation(id,visitId,eventId){
         if(!sources[k]){toast("Add the source for "+CAPACITY_FIELDS[k].toLowerCase()+" kW.");form.elements[k+"Source"].focus();return;}
       }
     }
-    const event={id:key,kind,date:fd.get("date"),detail:String(fd.get("detail")||"").trim(),capacity,sources,
-      discovery:previous?.discovery || (visit ? visit.discovery || {kind:"unknown"} : {...discoveryOf(S.accounts[id])}),
-      visitId:previous?.visitId || visitId || null,recordedAt:previous?.recordedAt||new Date().toISOString()};
+    if(S.notes[id]!==n || (previous && n.participation?.find(e=>e.id===key)!==previous)){
+      toast("This outcome changed. Reopen it before saving.");return;
+    }
+    const facts={kind,date:fd.get("date"),detail:String(fd.get("detail")||"").trim(),capacity,sources};
+    const event=previous?{...previous,...facts}:{id:key,...facts,
+      discovery:visit?visit.discovery||{kind:"unknown"}:{...discoveryOf(S.accounts[id])},
+      visitId:visitId||null,recordedAt:new Date().toISOString()};
+    if(previous){
+      const prior=participationFacts(previous);
+      if(sameParticipationFacts(prior,facts)){back();return;}
+      event.corrections=[...(previous.corrections||[]),{correctedAt:new Date().toISOString(),prior}];
+    }
     const before=n.participation;
     n.participation=previous ? before.map(e=>e.id===key?event:e) : [...(before||[]),event];
     participationSaves.add(id);
@@ -3360,15 +3488,83 @@ function funnelHtml(month){
 // Stops whose visits have no source: one tap each says where it came from.
 // Only a source you set (or a stop you added yourself) fills in an old visit; a list stop's old visits aren't relabeled by guess.
 function sourceFix(a){ return a?.discovery?.fixed ? a.discovery.kind : (a?.origin==="rep"||a?.list==="rep") ? "independent" : null; }
-function unsourcedStops(){ return [...new Set(allVisits().filter(v=>{ const k=v.discovery?.kind; return (!k||k==="unknown") && !sourceFix(S.accounts[v.accountId]); }).map(v=>v.accountId))]; }
+// The historical totals use a fallback. Keep its evidence distinct from a value on the visit.
+function discoveryEvidence(visit, account){
+  const stored=visit.discovery?.kind;
+  if(stored!=="unknown" && Object.hasOwn(DISCOVERY_LABELS,stored)) {
+    const corrected=visit.discovery.correction?.prior && cleanSourceCorrection(visit.discovery.correction);
+    return {kind:stored,basis:corrected?"visit_correction":"visit_record"};
+  }
+  const fallback=sourceFix(account);
+  if(fallback!=="unknown" && Object.hasOwn(DISCOVERY_LABELS,fallback)){
+    return {kind:fallback,basis:account.discovery?.fixed?"account_correction":"rep_origin_inference"};
+  }
+  return {kind:"unknown",basis:"unrecorded"};
+}
+function discoveryEvidenceCSV(month){
+  const rows=[["visit_id","business_id","visit_date","stored_source","stats_source","source_basis","anchor_id","visits","enrollments"]];
+  for(const visit of allVisits()){
+    const date=todayStr(new Date(visit.at));
+    if(monthKey(date)!==month) continue;
+    const evidence=discoveryEvidence(visit,S.accounts[visit.accountId]);
+    rows.push([visit.id,visit.accountId,date,visit.discovery?.kind,evidence.kind,evidence.basis,
+      evidence.kind==="assisted"?visit.discovery?.anchorId:"",Number(isDoor(visit)),Number(visit.result==="optin")]);
+  }
+  return rows.map(row=>row.map(csvCell).join(",")).join("\n");
+}
+const sourceSaves=new Set();
+function needsSource(visit){ return !visit.discovery?.kind || visit.discovery.kind==="unknown"; }
+function pendingSourceVisit(visit,change){
+  return needsSource(visit) && Date.parse(visit.at)<=Date.parse(change.at);
+}
+function unfinishedSource(visits,change){
+  // A note write commits all of its visits together. Later arrivals start with their own history.
+  return change && !visits.some(v=>v.discovery?.correction?.id===change.id)
+    && visits.some(v=>pendingSourceVisit(v,change));
+}
+function unsourcedStops(){
+  return Object.keys(S.notes).filter(id=>{
+    const a=S.accounts[id], n=S.notes[id];
+    if(!a) return false;
+    if(!sourceFix(a)) return allVisitsOf(n).some(needsSource);
+    const change=a.discovery?.correction;
+    return unfinishedSource(n.visits||[],change);
+  });
+}
 function openFixSource(){
   const ids=unsourcedStops(); if(!ids.length){ toast("Every visit has a source."); return closeSheet?.(); }
-  openSheet("Where did these come from?", ()=>`<div class="stack">${unsourcedStops().map(id=>`<div class="fix-row"><b>${esc(nice(S.accounts[id].name))}</b><div class="seg">${[["assigned","My list"],["independent","On my own"]].map(([k,t])=>`<button data-act="setsource" data-id="${esc(id)}" data-v="${k}">${t}</button>`).join("")}</div></div>`).join("")}</div>`);
+  openSheet("Where did these come from?", ()=>`<div class="stack">${unsourcedStops().map(id=>`<div class="fix-row"><b>${esc(nice(S.accounts[id].name))}</b><div class="seg">${[["assigned","My list"],["independent","On my own"]].filter(([k])=>!sourceFix(S.accounts[id]) || k===sourceFix(S.accounts[id])).map(([k,t])=>`<button data-act="setsource" data-id="${esc(id)}" data-v="${k}">${t}</button>`).join("")}</div></div>`).join("")}</div>`);
 }
 async function setSource(id, kind){
-  const a=S.accounts[id]; if(!a) return; a.discovery={kind, fixed:true};
-  for(const v of S.notes[id]?.visits||[]) if(!v.discovery?.kind || v.discovery.kind==="unknown") v.discovery={kind};
-  try{ await Store.saveAccounts(); await Store.saveNote(id); }catch(e){}
+  const a=S.accounts[id], visits=S.notes[id]?.visits||[];
+  if(!a || sourceSaves.has(id) || !["assigned","independent"].includes(kind)) return;
+  const previous=a.discovery, fixed=sourceFix(a);
+  const existing=previous?.fixed && previous.correction;
+  if(fixed && !(fixed===kind && unfinishedSource(visits,existing))) return;
+  const change=cleanSourceCorrection(existing) || {id:uid(),at:new Date().toISOString()};
+  const changed=visits.filter(v=>pendingSourceVisit(v,change));
+  const before=changed.map(v=>v.discovery);
+  const cloud=Store.mode==="cloud";
+  let accountSaved=false;
+  sourceSaves.add(id);
+  try{
+    a.discovery={kind,fixed:true,correction:existing || {...change,priorAccount:previousAccountSource(previous,S.accounts)}};
+    for(const visit of changed){
+      visit.discovery={kind,correction:{...change,prior:visit.discovery?.kind==="unknown"?"unknown":"missing"}};
+    }
+    // Device storage saves both tables in one write. The cloud account records the operation for replay.
+    await requireSaved(Store.saveAccounts());
+    accountSaved=true;
+    if(cloud && changed.length) await requireSaved(Store.saveNote(id));
+  }catch(e){
+    if(!accountSaved){
+      if(previous===undefined) delete a.discovery; else a.discovery=previous;
+    }
+    changed.forEach((v,i)=>{ if(before[i]===undefined) delete v.discovery; else v.discovery=before[i]; });
+    if(cloud && accountSaved) openFixSource();
+    toast(cloud?"Source save was interrupted. Retry to finish syncing.":"Source could not be saved. Try again.");
+    return;
+  }finally{ sourceSaves.delete(id); }
   if(unsourcedStops().length) openFixSource(); else { closeSheet(); toast("All set. Every visit has a source."); } render();
 }
 function stats(month){
@@ -3385,9 +3581,7 @@ function stats(month){
   const access = vs.filter(v=>ACCESS_TIMING.has(v.result)).length;
   const discoveryCounts = {};
   for(const visit of all){
-    let kind = visit.discovery?.kind;
-    if(!Object.hasOwn(DISCOVERY_LABELS,kind) || kind==="unknown") kind=sourceFix(S.accounts[visit.accountId])||"unknown";
-    const key = Object.hasOwn(DISCOVERY_LABELS,kind) ? kind : "unknown";
+    const {kind:key}=discoveryEvidence(visit,S.accounts[visit.accountId]);
     const row = discoveryCounts[key] ||= {visits:0, optins:0};
     if(isDoor(visit)) row.visits++;
     if(visit.result==="optin") row.optins++;
@@ -3563,14 +3757,19 @@ function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false
 /* ============ Rendering ============ */
 const tabPositions={};
 function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null,prepBatch:UI.prepBatch,routeDate:UI.routeDate})); }catch(e){} }
-function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(t!==UI.tab) UI.lastTab=UI.tab; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":(t==="search"||t==="accounts")?"stops":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
+// A tab change slides in from the side it sits on in the dock, on a spring; reduced motion turns it off in CSS.
+const TAB_ORDER=["route","today","stops","more"];
+function tabMotion(from, to){ const v=typeof document!=="undefined" && document.getElementById?.("view"); if(!v?.classList || from===to || to==="route") return;
+  const nav=x=>x==="saves"?"today":(x==="search"||x==="accounts")?"stops":x;
+  v.dataset.dir=TAB_ORDER.indexOf(nav(to))<TAB_ORDER.indexOf(nav(from))?"back":"fwd"; v.classList.remove("tab-in"); void v.offsetWidth; v.classList.add("tab-in"); }
+function setTab(t){ const fromTab=UI.tab; tabPositions[UI.tab]=$("#view").scrollTop; if(t!==UI.tab) UI.lastTab=UI.tab; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":(t==="search"||t==="accounts")?"stops":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); tabMotion(fromTab, t); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 // Four tabs (Map · Today · Stops · You). Tapping the tab you're on scrolls it back to the top, as on iOS.
 document.querySelectorAll("nav.tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
   if(b.dataset.tab===UI.tab && UI.tab!=="route"){ $("#view").scrollTo?.({top:0,behavior:"smooth"}); return; }
   if(b.dataset.tab==="route" && UI.tab==="route" && UI.routeMode==="list"){ UI.routeMode="map"; render(); return; }
   setTab(b.dataset.tab); }));
 
-function render(reuseSearch=false){
+function render(reuseSearch=false){ try{ Motion.mark(); }catch(e){}
   if(reuseSearch!==true) fieldSearchIndex=null;
   { const v=Object.values(S.accounts); S._allMimo = v.length>0 && v.every(a=>a.list==="mimo"); }
   const v = $("#view");
@@ -4045,7 +4244,8 @@ function viewStops(){
   if(!total) return html+`<div class="search-empty"><p>Your stops land here once you add them.</p><button class="btn primary" data-act="import">Import a list</button></div>`;
   const t=f!=="all" ? null : nextUpToday(), nx=f!=="all" ? null : t ? {id:t.id, why:t.why} : nextStop();
   const shownNext = nx && !UI.areaCode ? nx.id : null;
-  if(!ids.length) html+=`<div class="empty">No stops match. <button class="linkbtn" data-af="all">Show all</button></div>`;
+  if(!base.length) html+=`<div class="empty">No stops have a ${esc(UI.areaCode)} number. <button class="linkbtn" data-act="acclear">Clear area code</button></div>`;
+  else if(!ids.length) html+=`<div class="empty">No stops match “${esc(AVAILABILITY_FILTERS[f])}”. <button class="linkbtn" data-af="all">Clear hours filter</button></div>`;
   if(shownNext){ html+=`<div class="stops-next"><div class="sn-k">${esc(/^next\b/i.test(nx.why)?nx.why:"Next · "+nx.why)}</div>${stopCard(nx.id, UI.cardOpen===nx.id)}</div>`; }
   UI.stackOpen=UI.stackOpen||{};
   STOP_GROUPS.forEach(([k,label])=>{
@@ -4206,7 +4406,7 @@ function viewInsightsBase(){
 }
 // The month's outcome, participation and source breakdown, one tap in from You → Stats.
 function breakdownHtml(month=UI.month||todayStr().slice(0,7), quality=""){
-  const st=stats(month), events=participationRows(); let html="";
+  const st=stats(month); let html="";
   html += `<div class="section-h"><h2>${explainBtn("Outcomes","outcomes")}</h2></div><div class="card"><div class="bars">`;
   const order = Object.keys(OUTCOMES).filter(k=>st.by[k]).sort((a,b)=>st.by[b].n-st.by[a].n);
   if(!order.length) html += `<div class="muted small">Log visits to see your outcome breakdown.</div>`;
@@ -4216,17 +4416,42 @@ function breakdownHtml(month=UI.month||todayStr().slice(0,7), quality=""){
     html += `<div class="bar"><div class="lbl"><span>${explainBtn(esc(OUTCOMES[k].label),"outcome."+k)}</span><span class="mono">${b.n} · ${pct.toFixed(0)}%</span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${subs?`<div class="sub">${subs}</div>`:""}</div>`;
   }
   html += `</div></div>`;
-  const monthly=events.filter(r=>r.event.date.startsWith(month));
+  const monthly=monthlyParticipation(month);
   if(monthly.length){
     const {counts,capacity}=participationSummary(monthly);
     html+=`<div class="section-h"><h2>${explainBtn("Participation outcomes","participation")}</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
-      ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>drow(label+" kW",Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):explainBtn("Unrecorded","participation.unrecorded"))).join("")}</div>`;
+      ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>`<button class="drow-fix" data-act="capacityrecords" data-month="${esc(month)}" data-measure="${k}"><span>${label} kW</span><b>${Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):"Unrecorded"} ›</b></button>`).join("")}</div>`;
   }
-  if(st.visits) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>kind==="unknown"?`<button class="drow-fix" data-act="fixsource"><span>${row.visits} visit${row.visits===1?"":"s"} without a source</span><b>Fix ›</b></button>`:drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" enrolled")).join("")}</div>`;
+  if(Object.keys(st.discoveryCounts).length) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>kind==="unknown"?`<button class="drow-fix" data-act="fixsource"><span>${row.visits} visit${row.visits===1?"":"s"} without a source</span><b>Fix ›</b></button>`:drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" enrolled")).join("")}</div>`;
 
 
+  if(Object.keys(st.discoveryCounts).length) html+=`<button class="btn" data-act="exportdiscovery" data-month="${esc(month)}">Export discovery records</button>`;
   html += quality;
   return `<div class="stack">${html}</div>`;
+}
+// Monthly participation capacity v1 uses the current event's outcome date and measure.
+function openCapacityRecords(month,key){
+  if(!/^\d{4}-\d{2}$/.test(month) || !Object.hasOwn(CAPACITY_FIELDS,key)) return;
+  let page=0;
+  function body(){
+    const rows=monthlyParticipation(month).sort((a,b)=>b.event.date.localeCompare(a.event.date) ||
+      a.accountId.localeCompare(b.accountId) || String(a.event.id).localeCompare(String(b.event.id)));
+    const size=25, last=Math.max(0,Math.ceil(rows.length/size)-1);
+    page=Math.min(last,Math.max(0,page));
+    const recorded=rows.filter(({event})=>recordedCapacity(event,key)!==null).length;
+    const total=participationSummary(rows).capacity[key];
+    const records=rows.slice(page*size,(page+1)*size).map(({accountId,event})=>{
+      const value=recordedCapacity(event,key), source=event.sources?.[key];
+      const evidence=typeof source==="string" && source.trim()?esc(source):"Source unrecorded";
+      return `<div class="card"><b>${esc(S.accounts[accountId].name)}</b><p>${esc(event.date)} · ${esc(PARTICIPATION_TYPES[event.kind])}</p>
+        <p>${value===null?"Unrecorded":esc(value)+" kW"}${key!=="gross" && value!==null?" · "+evidence:""}</p>
+        <small>Outcome ${esc(event.id||"ID unrecorded")}${event.visitId?" · Visit "+esc(event.visitId):""}</small></div>`;
+    }).join("");
+    return `<div class="stack"><p>${esc(month)} · ${total===undefined?explainBtn("Unrecorded","participation.unrecorded"):Number(total.toFixed(3))+" kW"} · ${recorded} of ${rows.length} outcomes with a recorded value</p>
+      ${key==="gross"?"":'<p class="small muted">Source descriptions are entered with each outcome.</p>'}${records}
+      ${last?`<div class="row"><button class="btn" data-act="capacityprev" ${page===0?"disabled":""}>Previous</button><span>${page+1} of ${last+1}</span><button class="btn" data-act="capacitynext" ${page===last?"disabled":""}>Next</button></div>`:""}</div>`;
+  }
+  openSheet(CAPACITY_FIELDS[key]+" kW",body,"",{turnPage(delta){page+=delta;UI.sheet.refresh();$("#sheetBody").scrollTop=0;}});
 }
 function openBreakdown(){ openSheet("Stats", ()=>breakdownHtml(UI.month||todayStr().slice(0,7), benchmarkHtml())); }
 // ---- Settings: one place, in sections, each a sentence a new rep understands. ----
@@ -4250,6 +4475,7 @@ function settingsHtml(){
   </section>
   <section id="set-work"><h3><span class="set-ic">${fmIcon("clock",18)}</span>Workday tracker</h3>
     <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles by GPS while Driving. Only the total is kept. Keep FieldMind open.</span></label>
+    <label class="check"><input type="checkbox" id="hapticsOn" ${S.meta.haptics!==false?"checked":""}><span>Haptics: a light tap when something lands, a firmer one for a warning. Quiet while you drive.</span></label>
     <label>Payroll deadline</label>
     <div class="row pay-set" style="flex-wrap:nowrap"><div class="field" style="flex:1.3"><label for="set_payday" class="small muted">Due</label><select id="set_payday"><option value="">Not set</option>${PAY_DAYS.map((d,i)=>`<option value="${i}"${payCfg()?.day===i?" selected":""}>${d.slice(0,3)}</option>`).join("")}</select></div>
       <div class="field" style="flex:1"><label for="set_paytime" class="small muted">By</label><input id="set_paytime" type="time" value="${esc(payCfg()?.time||"12:00")}"${payCfg()?"":" disabled"}></div>
@@ -5087,6 +5313,10 @@ const Back={armed:false, skip:false,
   else if(UI.sheet) closeSheet();
   Back.sync();
 });
+// Pull a sheet's header down, or swipe in from its left edge, and it steps back like the Back button.
+try{ const sh=typeof document!=="undefined" && document.getElementById?.("sheet");
+  if(sh && sh.addEventListener){ pullAway(sh,"y",{threshold:110, can:e=>!!e.target.closest?.("#sheet > header") && !e.target.closest("button,a,input,select,textarea"), onGo:closeSheet});
+    pullAway(sh,"x",{threshold:90, can:e=>!!e.target.closest?.(".edge-back"), onGo:closeSheet}); } }catch(e){}
 function openSheet(title, bodyFn, footHtml, opts={}){
   // Opened from another sheet: back returns there, not all the way out. A record (account) is a root.
   const prev=UI.sheet;
@@ -5897,7 +6127,7 @@ function fmtDur(min){ min=Math.round(min||0); const h=Math.floor(min/60), m=min%
 const fmtClock = iso => new Date(iso).toLocaleTimeString(undefined,{hour:"numeric", minute:"2-digit"});
 // Straight-line miles between the stops visited that day, in visit order, times a road factor. Labeled an estimate.
 function betweenStopsMiles(date=todayStr()){
-  const vs=[]; for(const [id,n] of Object.entries(S.notes||{})) for(const v of allVisitsOf(n)) if(todayStr(new Date(v.at))===date && geoOf(id)) vs.push({at:v.at, ll:geoOf(id)});
+  const vs=[]; for(const [id,n] of Object.entries(S.notes||{})) for(const v of allVisitsOf(n)) if(isDoor(v) && todayStr(new Date(v.at))===date && geoOf(id)) vs.push({at:v.at, ll:geoOf(id)});
   vs.sort((a,b)=>a.at<b.at?-1:1);
   let d=0; for(let i=1;i<vs.length;i++) d+=geoDist(vs[i-1].ll, vs[i].ll);
   return Math.round(d*ROAD_FACTOR*10)/10;
@@ -6311,11 +6541,12 @@ function motionFix(pt, t, speed=null, now=new Date(t)){
   const prev=_motion.prev, still=_motion.still; _motion.prev={pt,t};
   const step=prev?geoDist(prev.pt,pt):0, hrs=prev?(t-prev.t)/3600000:0, gap=hrs>0.05; // a gap: the screen was off for a while
   const mph=gap?step/hrs:typeof speed==="number"&&speed>=0?speed*2.237:hrs>0?step/hrs:0;
+  Motion.note(mph, t);
   const away=still?geoDist(still.pt,pt):0;
   if(still && (away>=0.3 && mph>=10 || gap && away>=0.5) && _motion.ignore!==cur.id){
     const lastVisit=lastVisitToday(now)||0, start=new Date(cur.start).getTime();
     UI.moving={at:new Date(Math.max(still.t, lastVisit, start)).toISOString(), miles:away, parked:gap&&mph<10?new Date(t).toISOString():null};
-    haptic(30); startForgottenDrive(UI.moving.at, true);
+    haptic("alert"); startForgottenDrive(UI.moving.at, true);
     return UI.moving;
   }
   if(!still || mph<5) _motion.still={pt,t};
@@ -6742,7 +6973,6 @@ function expFmt(b){
   if(src==="stops") return exportAs(fmt, "My stops", exportTable(STOP_COLS, ownStopIds().map(stopExportRow)));
   const l=savedLists().find(x=>x.id===b.dataset.l); if(l) exportAs(fmt, l.name, listTable(l));
 }
-function shownStopIds(){ const now=new Date(); return availabilityIds(Object.keys(S.accounts).filter(id=>!UI.areaCode||areaCodeOf(id)===UI.areaCode), UI.availabilityFilter||"all", now); }
 async function downloadText(name, text, fallbackMsg){
   try{ const dl = window.claude && await window.claude.use("downloads"); if(dl){ await dl.save({filename:name, data:text}); return; } }catch(e){}
   try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Downloaded "+name); return; }catch(e){}
@@ -6889,6 +7119,8 @@ document.addEventListener("click", async e => {
   else if(act==="routeinstalls") routeInstallDay(b.dataset.date||"");
   else if(act==="routeunadd") routeUnadd();
   else if(act==="routeoff"){ removeFromRoute(id); if(UI.mapRoute) UI.sheet?.refresh?.(); else closeSheet(); }
+  else if(act==="routeaddstop"){ openRouteAdd(); }
+  else if(act==="routepick"){ routePick(id); }
   else if(act==="routeup"){ const ids=UI.mapRoute?.ids||[], i=ids.indexOf(id); if(i>0){ [ids[i-1],ids[i]]=[ids[i],ids[i-1]]; saveRoute(); mapRefresh(); UI.sheet?.refresh?.(); } }
   else if(act==="enrolltracked") markTracked(id).then(()=>{ if(UI.sheet) openAccount(id); else render(); });
   else if(act==="savecredit") saveCreditCheck(id);
@@ -6978,6 +7210,8 @@ document.addEventListener("click", async e => {
   else if(act==="moneysave") saveMoneyForm(b.dataset.kind);
   else if(act==="moneyopen") openMoneyList();
   else if(act==="breakdown") openBreakdown();
+  else if(act==="capacityrecords") openCapacityRecords(b.dataset.month,b.dataset.measure);
+  else if(act==="capacityprev" || act==="capacitynext") UI.sheet?.turnPage?.(act==="capacitynext"?1:-1);
   else if(act==="milesopen") openMiles();
   else if(act==="payopen") openPayroll();
   else if(act==="paysent") markPaySent(b.dataset.k);
@@ -7041,6 +7275,7 @@ document.addEventListener("click", async e => {
   else if(act==="delvisit"){ if(await ask("Delete this visit?","Your stats will update.")){ const n=note(id); n.visits=n.visits.filter(v=>v.id!==b.dataset.v); await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="participation") openParticipation(id,b.dataset.v,b.dataset.event);
   else if(act==="saveparticipation") await UI.saveParticipation();
+  else if(act==="exportdiscovery") await downloadText(`fieldmind-discovery-v1-${b.dataset.month}.csv`,discoveryEvidenceCSV(b.dataset.month),"Discovery records copied as CSV.");
   else if(act==="exportparticipation") exportCSV(true);
   else if(act==="savevisit") UI.saveVisit();
   else if(act==="saveev") UI.saveEv();
@@ -7103,6 +7338,7 @@ document.addEventListener("change", async e => {
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
   if(e.target.id==="set_milerate"){ const v=Number(e.target.value); if(e.target.value==="") delete S.meta.mileRate; else if(v>0 && v<5) S.meta.mileRate=v; else return; await Store.saveMeta().catch(()=>{}); render(); }
+  if(e.target.id==="hapticsOn"){ S.meta.haptics=e.target.checked; await saveWork(); if(e.target.checked) haptic("confirm"); }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
 });
 document.addEventListener("keydown", e => {
@@ -7332,7 +7568,8 @@ const geoOf = id => { // a confirmed pin wins over a looked-up location; both mu
   const p=savedPin(id);
   return p ? [p.lat,p.lon] : null;
 };
-const visitedToday = id => { const v=lastVisit(id); return !!(v && todayStr(new Date(v.at))===todayStr()); };
+const lastDoorVisit = id => S.notes[id]?.visits?.findLast(isDoor);
+const visitedToday = id => { const v=lastDoorVisit(id); return !!(v && todayStr(new Date(v.at))===todayStr()); };
 // A saved area is one outline, or several ZIP outlines stacked into one area (t.rings). An area kept "for N days" ends after t.until.
 function inTerritory(ll, t){ return !!ll && (t.rings?.length ? t.rings.some(r=>pointInPolygon(ll, r)) : pointInPolygon(ll, t.pts)); }
 function territoryActive(t, date=todayStr()){ return !t.until || t.until>=date; }
@@ -7557,7 +7794,7 @@ function pinStyle(id){
 // How long since a stop was knocked: re-work the old ones, skip the fresh ones. Teammates' knocks join this once teams exist.
 const KNOCK_AGES=[["","Any time"],["today","Today"],["lt30","Last 30 days"],["gt30","30+ days ago"],["gt60","60+ days ago"],["gt90","90+ days ago"],["gt365","A year+ ago"],["never","Never knocked"]];
 function knockAgeOk(id, f=UI.knockAge, now=new Date()){
-  if(!f) return true; const v=lastVisit(id);
+  if(!f) return true; const v=lastDoorVisit(id);
   if(f==="never") return !v; if(!v) return false;
   if(f==="today") return todayStr(new Date(v.at))===todayStr(now);
   const days=(now-new Date(v.at))/864e5;
@@ -7570,7 +7807,7 @@ function setAreaCode(ac){ UI.areaCode=ac||null; mapRefresh(); if(ac){ const n=ar
 // What happened at the last knock, in the map's outcome groups. Older "unqualified" visits split by their reason.
 const OUTCOME_FILTERS=[["","Any outcome"],["dm_absent","DM not in"],["followup","Revisit"],["not_interested","Declined"],["location_issue","Vacant / closed"],["not_eligible","Not eligible"],["optin","Enrolled"]];
 function lastOutcome(id){
-  const v=lastVisit(id); if(!v) return "";
+  const v=lastDoorVisit(id); if(!v) return "";
   if(v.result==="unqualified") return ["perm_closed","vacant","wrong_suite","temp_closed"].includes(v.sub) ? "location_issue" : "not_eligible";
   return OUTCOME_FILTERS.some(([k])=>k && k===v.result) ? v.result : "";
 }
@@ -7651,7 +7888,7 @@ async function markTracked(id){
   const n=note(id), e=n.enroll; if(!e || e.tracked) return;
   e.tracked=new Date().toISOString();
   try{ await requireSaved(Store.saveNote(id), ""); }catch(err){ delete e.tracked; toast("Not saved. Try again."); return; }
-  haptic(12); toast("In your tracker", {label:"Undo", fn:async()=>{ delete e.tracked; try{ await Store.saveNote(id); }catch(x){} if(KC.id===id) kcRender(); else if(UI.sheet) openAccount(id); else render(); }});
+  haptic("success"); toast("In your tracker", {label:"Undo", fn:async()=>{ delete e.tracked; try{ await Store.saveNote(id); }catch(x){} if(KC.id===id) kcRender(); else if(UI.sheet) openAccount(id); else render(); }});
 }
 // What the card recorded, as dated participation events (one enrollment, plus BYOK or an upgrade when there is one).
 function enrollEvents(v, discovery){
@@ -7680,7 +7917,7 @@ async function advanceEnrollmentQuiet(id){
   if(e.stage==="agreed") e.stage="submitted";
   e.history=(e.history||[]).concat({stage:"submitted", at:new Date().toISOString()});
   try{ await requireSaved(Store.saveNote(id), ""); }catch(err){ n.enroll=before; toast("Not saved. Try again."); return; }
-  haptic(12); toast("Submitted to Duke");
+  haptic("success"); toast("Submitted to Duke");
 }
 async function advanceEnrollment(id){
   const n=note(id), e=n.enroll; const nx=enrollNext(e); if(!nx) return;
@@ -8177,19 +8414,96 @@ function routeSkipHtml(r){
   const far=r.skipped?.length||0, pot=skippedPotential(r), closed=why.filter(([,w])=>w.why==="closed").length;
   const head=[far?`${far} for the drive${r.skipMi?` (+${r.skipMi} mi)`:""}`:"", closed?`${closed} closed when you'd get there`:""].filter(Boolean).join(", ");
   const potTxt=far?(pot.high?`Skipped for the drive: up to ${pot.high} thermostat${pot.high===1?"":"s"}${pot.unknown?`, plus ${pot.unknown} stop${pot.unknown===1?"":"s"} not known`:""}. `:`Skipped for the drive: thermostats not known. `):"";
-  return `<div class="re-skip"><span>Left off ${head}</span>${far?`<button class="btn" data-act="routeaddback">Add back</button>`:""}</div>
+  return `<div class="re-skip"><span>Left off ${head}</span>${far?`<button class="linkbtn" data-act="routeaddback">Add back</button>`:""}</div>
     ${why.length?`<details class="re-why"><summary>Why each was left off</summary><ul>${why.map(([id,w])=>`<li><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id].name||""))}</b><small>${esc(skipReason(w))}</small></button></li>`).join("")}</ul><p class="small muted">${potTxt}Stops that may hold ${BIG_STOP} or more thermostats stay on however far. Closed doors don't count.</p></details>`:""}`;
 }
+// The route at a glance, the way a good directions card reads: how long, done when, how far, how many. Time is the
+// drive plus your pace at each door; the clock starts now, or 9 AM when you're planning before the day.
+function routeSummary(ids, now=new Date()){
+  const pace=doorPace(now), stops=ids.map(id=>({id, ll:geoOf(id)})).filter(s=>s.ll);
+  const min=fitDay(_gpsLast||null, stops, new Set(stops.map(s=>s.id)), {door:pace.door}).minutes;
+  const road=roadMilesLeft(ids), mi=road?road.left:routeMiles(_gpsLast||null, ids);
+  const from=routeStartMin(now) ?? (now.getHours()<9 ? 9*60 : null), end=from!=null ? from+min : null;
+  const at=end!=null && end<24*60 ? fmtHm(`${String(Math.floor(end/60)).padStart(2,"0")}:${String(end%60).padStart(2,"0")}`) : "";
+  return {min, mi, at, late:end!=null && end>dayEndMin(), door:pace.door, learned:pace.learned};
+}
+const rsDots=n=>`<span class="dn">${n}</span>`;
+function routeSumHtml(ids){
+  if(!ids.length) return "";
+  const r=routeSummary(ids), h=Math.floor(r.min/60), m=r.min%60, first=geoOf(ids[0]);
+  const big=h ? `${rsDots(h)}<small>h</small>${m?` ${rsDots(m)}<small>m</small>`:""}` : `${rsDots(m)}<small>min</small>`;
+  const mi=r.mi<10 ? r.mi.toFixed(1) : String(Math.round(r.mi));
+  return `<section class="rs-sum" aria-label="Route summary">
+    <div class="rs-main"><div class="rs-big">${big}</div>
+    <div class="rs-meta">${r.at?`Done about ${esc(r.at)}${r.late?" · past your day":""} · `:""}${mi} mi · ${ids.length} stop${ids.length===1?"":"s"}</div>
+    <div class="rs-note">${UI.mapRoute?.installDay?`Installs ${esc(fmtDate(UI.mapRoute.installDay))}, window by window · `:""}${r.door} min a door${r.learned?" (your pace)":""} · ${r.mi<1?"under a mile":`about $${(r.mi*fuelPerMile()).toFixed(2)} in gas`}</div></div>
+    ${first?`<a class="btn rs-go" href="${esc(navUrl(first))}" target="_blank" rel="noopener">${fmIcon("directions",18)}<span>Go ↗</span></a>`:""}
+  </section>`;
+}
 function openRouteEdit(){
-  const body=()=>{ const ids=UI.mapRoute?.ids||[], m=routeMode();
+  const body=()=>{ const ids=UI.mapRoute?.ids||[], m=routeMode(), nm=id=>esc(nice(S.accounts[id]?.name||""));
+    const rows=ids.map((id,i)=>`<li data-id="${esc(id)}"><span class="re-n">${i+1}</span><button class="re-t" data-open="${esc(id)}"><b>${nm(id)}</b><small>${esc([routeTag(id),addrText(S.accounts[id]?.addr,S.accounts[id]?.city,S.accounts[id]?.zip)].filter(Boolean).join(" · "))}</small></button>${ids.length>1?`<button class="re-grip" data-id="${esc(id)}" aria-label="Move ${nm(id)}: drag, or use the arrow keys" aria-describedby="re-grip-help"><i></i><i></i><i></i></button>`:"<span></span>"}<button class="re-b" data-act="routeoff" data-id="${esc(id)}" aria-label="Remove ${nm(id)} from the route">${fmIcon("close",16)}</button></li>`).join("");
     return `<div class="stack">
-    <div class="seg route-mode" role="group" aria-label="How to work it"><button class="${m==="exact"?"on":""}" data-act="routemode" data-v="exact" aria-pressed="${m==="exact"}"><b>Route</b><span>Hit exactly these stops</span></button><button class="${m==="beacon"?"on":""}" data-act="routemode" data-v="beacon" aria-pressed="${m==="beacon"}"><b>Beacons</b><span>Work the strip around each, then the next</span></button></div>
-    ${ids.length?`<p class="small muted" style="margin:0">${UI.mapRoute?.installDay?`Installs ${esc(fmtDate(UI.mapRoute.installDay))}, window by window · `:""}${esc(fuelText(routeMiles(_gpsLast||null, ids)))}</p>`:""}
+    ${routeSumHtml(ids)}
+    <ol class="re-list">${_gpsLast&&ids.length?`<li class="re-from"><span class="re-n" aria-hidden="true">${fmIcon("locate",16)}</span><span class="re-t"><b>Your location</b><small>Start</small></span></li>`:""}${rows}
+      <li class="re-add"><button data-act="routeaddstop"><span class="re-n" aria-hidden="true">${fmIcon("add",16)}</span><b>Add a stop</b></button></li></ol>
+    ${ids.length>1?`<p id="re-grip-help" class="sr-only">Drag a stop by its handle to change the order.</p>`:""}
+    <div class="rs-opts">
+      <div class="seg route-mode" role="group" aria-label="How to work it"><button data-act="routemode" data-v="exact" aria-pressed="${m==="exact"}">${fmIcon("route",16)}Route</button><button data-act="routemode" data-v="beacon" aria-pressed="${m==="beacon"}">${fmIcon("store",16)}Beacons</button></div>
+      <p class="rs-hint">${m==="beacon"?"Work the strip around each stop, then drive to the next.":"Hit exactly these stops, in this order."}</p>
+    </div>
     ${routeSkipHtml(UI.mapRoute)}
-    ${(n=>n?`<button class="btn" data-act="routeunadd">Also take the ${n} business${n===1?"":"es"} this route added off your list</button>`:"")(routeUntouchedAdds().length)}
-    ${ids.length?`<ol class="re-list">${ids.map((id,i)=>`<li><span class="re-n">${i+1}</span><button class="re-t" data-open="${esc(id)}"><b>${esc(nice(S.accounts[id]?.name||""))}</b><small>${esc([routeTag(id),addrText(S.accounts[id]?.addr,S.accounts[id]?.city,S.accounts[id]?.zip)].filter(Boolean).join(" · "))}</small></button>${i?`<button class="re-b" data-act="routeup" data-id="${esc(id)}" aria-label="Move up">↑</button>`:"<span></span>"}<button class="re-b" data-act="routeoff" data-id="${esc(id)}" aria-label="Remove ${esc(nice(S.accounts[id]?.name||""))} from the route">✕</button></li>`).join("")}</ol>`:`<p class="muted">No stops on today's route.</p>`}
+    ${(n=>n?`<button class="linkbtn" data-act="routeunadd">Also take the ${n} business${n===1?"":"es"} this route added off your list</button>`:"")(routeUntouchedAdds().length)}
     </div>`; };
-  openSheet(`Today's route · ${(UI.mapRoute?.ids||[]).length} stops`, body, UI.mapRoute?.ids?.length?`<button class="btn danger" data-act="routeclear">Clear route</button><button class="btn primary" data-act="closesheet">Done</button>`:"", {route:true});
+  openSheet("Today's route", body, UI.mapRoute?.ids?.length?`<button class="btn danger" data-act="routeclear">Clear route</button><button class="btn primary" data-act="closesheet">Done</button>`:"", {route:true});
+}
+// Reorder by dragging a stop's handle (or arrow keys on it). The row follows your finger; the order saves on release.
+function routeMove(id, to){
+  const ids=UI.mapRoute?.ids; if(!ids) return; const i=ids.indexOf(id); if(i<0) return;
+  to=Math.max(0, Math.min(ids.length-1, to)); if(to===i) return;
+  ids.splice(i,1); ids.splice(to,0,id); saveRoute(); mapRefresh(); UI.sheet?.refresh?.();
+  document.querySelector(`#sheetBody .re-grip[data-id="${CSS.escape(id)}"]`)?.focus();
+}
+const _reDrag={li:null, id:null, y0:0};
+if(typeof document!=="undefined" && document.addEventListener){
+  document.addEventListener("pointerdown",e=>{ const g=e.target.closest?.(".re-grip"); if(!g) return;
+    e.preventDefault(); const li=g.closest("li"); _reDrag.li=li; _reDrag.id=g.dataset.id; _reDrag.y0=e.clientY; li.classList.add("dragging"); try{ g.setPointerCapture(e.pointerId); }catch(x){} });
+  document.addEventListener("pointermove",e=>{ const li=_reDrag.li; if(!li) return;
+    const list=li.parentElement, rows=[...list.querySelectorAll("li[data-id]")];
+    for(const o of rows){ if(o===li) continue; const b=o.getBoundingClientRect(), mid=b.top+b.height/2;
+      const before=rows.indexOf(o)<rows.indexOf(li);
+      if(before && e.clientY<mid){ list.insertBefore(li,o); break; }
+      if(!before && e.clientY>mid){ list.insertBefore(li,o.nextSibling); } } });
+  const drop=()=>{ const li=_reDrag.li; if(!li) return; _reDrag.li=null; li.classList.remove("dragging");
+    const order=[...li.parentElement.querySelectorAll("li[data-id]")].map(x=>x.dataset.id); routeMove(_reDrag.id, order.indexOf(_reDrag.id)); };
+  document.addEventListener("pointerup",drop); document.addEventListener("pointercancel",drop);
+  document.addEventListener("keydown",e=>{ const g=e.target.closest?.(".re-grip"); if(!g || !["ArrowUp","ArrowDown"].includes(e.key)) return;
+    e.preventDefault(); const ids=UI.mapRoute?.ids||[]; routeMove(g.dataset.id, ids.indexOf(g.dataset.id)+(e.key==="ArrowUp"?-1:1)); });
+  document.addEventListener("input",e=>{ if(e.target?.id!=="re-addq") return; const q=e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#sheetBody .re-pick li").forEach(li=>{ li.hidden=!!q && !li.dataset.q.includes(q); }); });
+}
+// Where a new stop costs the least extra driving, and how much that is.
+function routeInsertAt(ids, ll){
+  const pts=[_gpsLast||null, ...ids.map(geoOf)]; let best={at:ids.length, add:Infinity};
+  for(let i=0;i<=ids.length;i++){ const a=pts[i], b=pts[i+1]||null;
+    const add=(a?geoDist(a,ll):0)+(b?geoDist(ll,b):0)-(a&&b?geoDist(a,b):0); if(add<best.add) best={at:i, add}; }
+  return {at:best.at, mi:Math.max(0,best.add)*ROAD};
+}
+function openRouteAdd(){
+  const body=()=>{ const ids=UI.mapRoute?.ids||[], on=new Set(ids);
+    const c=Object.keys(S.accounts).filter(id=>!on.has(id) && routeCandidate(id)).map(id=>({id, ...routeInsertAt(ids, geoOf(id))})).sort((a,b)=>a.mi-b.mi).slice(0,40);
+    return `<label class="sr-only" for="re-addq">Find a stop</label><input id="re-addq" type="search" placeholder="Find a stop by name or street" autocomplete="off">
+    ${c.length?`<p class="rs-hint">Open now and not yet knocked, cheapest to fit in first.</p><ul class="re-list re-pick">${c.map(x=>{ const a=S.accounts[x.id];
+      return `<li data-q="${esc((a.name+" "+(a.addr||"")+" "+(a.zip||"")).toLowerCase())}"><button class="re-t" data-act="routepick" data-id="${esc(x.id)}"><b>${esc(nice(a.name||""))}</b><small>${esc(addrText(a.addr,a.city,a.zip))} · ${x.mi<0.1?"on the way":`+${x.mi.toFixed(1)} mi`}</small></button><span class="re-plus" aria-hidden="true">${fmIcon("add",16)}</span></li>`; }).join("")}</ul>`:`<p class="muted">Nothing open and unknocked on your list right now. Tap a business on the map to add it.</p>`}`; };
+  openSheet("Add a stop", body, "");
+  setTimeout(()=>{ if(window.matchMedia?.("(pointer:fine)").matches) document.getElementById("re-addq")?.focus(); },50);
+}
+function routePick(id){
+  const snap=routeSnapshot(), ll=geoOf(id); if(!ll) return;
+  if(!UI.mapRoute) UI.mapRoute={ids:[]};
+  const {at}=routeInsertAt(UI.mapRoute.ids, ll); UI.mapRoute.ids.splice(at,0,id); saveRoute(); mapRefresh();
+  toast(`Added as stop ${at+1} · ${nice(S.accounts[id]?.name||"")}`, {label:"Undo", fn:()=>restoreRoute(snap)});
+  openRouteEdit();
 }
 function loadRoute(){
   const r=S.meta.route, today=todayStr(), planned=(S.meta.planned||{})[today]||[];
@@ -8590,7 +8904,7 @@ function buildOverlays(){
     c.querySelector('[data-r="skip"]').addEventListener("click",()=>{ r.ids.push(r.ids.shift()); saveRoute(); mapRefresh(); });
   } else {
     let rem=0, vt=0, en=0;
-    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; const v=lastVisit(id); if(v && isDoor(v) && todayStr(new Date(v.at))===today) vt++; });
+    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; if(visitedToday(id)) vt++; });
     // One line, three numbers. Tap it for the list.
     if(!ids.length){ const st=_overlay(`<button data-e="import"><span><b>Import your list</b></span><span>or tap + to add a business</span></button>`, "fm-stats"); st.querySelector("button").addEventListener("click",()=>openImport()); return; }
     const pill=_overlay(`<button data-tab="stops" aria-label="${rem} to knock, ${vt} visited today, ${en} enrolled. Show as a list."><span><b>${rem}</b> to knock</span><span><b>${vt}</b> today</span><span><b>${en}</b> enrolled</span>${fmIcon("record",16)}</button>`, "fm-stats");
@@ -8839,7 +9153,15 @@ function vectorStyle(json, labelsOnly){
   return st;
 }
 async function vectorLayer(labelsOnly){
-  if((_vectorBroken && Date.now()-_vectorBroken<60000) || !(await loadMaplibre())) return null; // a failed try waits a minute, not the whole day
+  if(_vectorBroken && Date.now()-_vectorBroken<60000) return null; // a failed try waits a minute, not the whole day
+  // The style download and MapLibre's 1 MB script start together: the map shows as soon as the slower one is done.
+  const [ok]=await Promise.all([loadMaplibre(), loadStyle()]);
+  if(!ok || !_styleJson) return null;
+  return L.maplibreGL({style:vectorStyle(_styleJson, labelsOnly), attribution:VECTOR_ATTR, pane:labelsOnly?"fmLabels":"tilePane", interactive:false, fadeDuration:0, updateInterval:16, padding:.15});
+}
+let _styleLoad=null;
+function loadStyle(){ if(_styleJson) return Promise.resolve(true); return _styleLoad ||= (async()=>{ try{ await fetchStyle(); return !!_styleJson; } finally{ _styleLoad=null; } })(); }
+async function fetchStyle(){
   if(!_styleJson){ const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),6000);
     // The style is kept with the saved map pieces, so the sharp map opens with no signal even when the very first
     // visit fetched it before the offline helper was running. No answer in 6 s: use the kept copy.
@@ -8847,25 +9169,41 @@ async function vectorLayer(labelsOnly){
       try{ caches.open(MAP_KEEP).then(c=>c.put(VECTOR_STYLE, copy)).catch(()=>{}); }catch(e){} }
     catch(e){ try{ const kept=await (await caches.open(MAP_KEEP)).match(VECTOR_STYLE); if(kept) _styleJson=await kept.json(); }catch(e2){}
       if(!_styleJson){ _vectorBroken=Date.now(); return null; } } finally{ clearTimeout(t); } }
-  return L.maplibreGL({style:vectorStyle(_styleJson, labelsOnly), attribution:VECTOR_ATTR, pane:labelsOnly?"fmLabels":"tilePane", interactive:false, fadeDuration:0});
 }
 // Started on a weak signal and fell back to picture tiles: switch to the sharp map once the signal is back.
 if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ if(_vectorBroken && !_styleJson && _fmMap){ _vectorBroken=0; setBaseLayer(S.meta.mapBase||"map"); } });
+// A weak signal can also come back without an "online" event: once the minute is up, the next pan tries again, so
+// street names over satellite (and the sharp street map) don't stay missing for the rest of the day.
+function retryVectorOnMove(){ if(_vectorBroken && !_styleJson && Date.now()-_vectorBroken>=60000 && _fmMap){ setBaseLayer(S.meta.mapBase||"map"); } }
 function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
 function satImageryLayers(){ return [
-  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:L.Browser.retina?15:16, maxZoom:20, detectRetina:true, keepBuffer:4}), // USGS stops at 16. Leaflet adds the sharp-screen zoom step after the cap, so on a phone the cap is 15 or it asks for missing 17s and leaves holes
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:L.Browser.retina?15:16, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120}), // USGS stops at 16. Leaflet adds the sharp-screen zoom step after the cap, so on a phone the cap is 15 or it asks for missing 17s and leaves holes
   // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
   // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
-  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
+  // On a sharp phone screen those finer tiles are four times the download, and until they arrive the 1-meter USGS
+  // photo showed through as big blocks. So a one-zoom-coarser NC layer sits underneath: a quarter of the data, it
+  // lands first, and it is still eight times sharper than USGS. The fine layer then sharpens it.
+  ...(L.Browser.retina ? [L.tileLayer(NC_AERIAL,{minZoom:13, maxNativeZoom:20, maxZoom:20, keepBuffer:2, updateWhenIdle:false, updateInterval:120, className:"fm-sat-tiles fm-sat-fast", bounds:NC_BOUNDS})] : []),
+  L.tileLayer(NC_AERIAL,{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120, className:"fm-sat-tiles", bounds:NC_BOUNDS})
 ]; }
+const NC_AERIAL="https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}", NC_BOUNDS=[[33.75,-84.33],[36.6,-75.4]];
+// Pinch zoom stops between whole zooms, where Leaflet's edge-to-edge photo tiles land on fractions of a pixel and a
+// hairline shows between them. Each tile is drawn one pixel larger so neighbours overlap (opaque photos, so the overlap
+// can't show), and drawn normally rather than with Leaflet's additive edge blend, which would brighten the overlap.
+function seamlessTiles(){ const G=L.GridLayer.prototype; if(G._fmSeamless) return; G._fmSeamless=true; const init=G._initTile;
+  G._initTile=function(tile){ init.call(this,tile); const s=this.getTileSize(); tile.style.width=(s.x+1)+"px"; tile.style.height=(s.y+1)+"px"; }; }
 async function setBaseLayer(kind){
   if(!_fmMap) return;
+  seamlessTiles();
   const map=_fmMap, tok=++_baseTok;
   if(!map.getPane("fmLabels")){ const p=map.createPane("fmLabels"); p.style.zIndex=250; p.style.pointerEvents="none"; }
   const sat=kind==="sat", labels=sat && S.meta.satLabels!==false;
   map.getContainer().classList.toggle("fm-sat", sat); // a dark ground under the photo, so a tile still loading never shows as a beige square
   const layers=sat ? satImageryLayers() : [];
-  const put=ls=>{ if(tok!==_baseTok || map!==_fmMap) return; if(_baseLayer) map.removeLayer(_baseLayer); _baseLayer=L.layerGroup(ls).addTo(map); ls.forEach((l,i)=>{ if(l.options.pane!=="fmLabels") l.setZIndex?.(i-ls.length); }); }; // first layer lowest: the USGS base sits under the sharp NC aerials, never over them
+  const put=ls=>{ if(tok!==_baseTok || map!==_fmMap) return; if(_baseLayer) map.removeLayer(_baseLayer); _baseLayer=L.layerGroup(ls).addTo(map); // Each bringToBack puts that layer under all the others, so go last to first: the list's first layer
+    // (the coarse USGS photo) ends up at the bottom and the sharp NC aerial on top. The other order buried the
+    // NC aerial under USGS, and the map turned to blocks wherever USGS had a tile.
+    ls.slice().reverse().forEach(l=>{ if(l.options.pane!=="fmLabels") l.bringToBack?.(); }); };
   if(sat) put(layers); // the photo shows at once; names arrive when the vector map is ready
   if(!sat || labels){
     const v=await vectorLayer(labels);
@@ -9525,8 +9863,9 @@ function drawBizPins(){
     .map(i=>{ i._st=openOnly?hoursStatusAt(i.hours,now):""; if(i._st==="unknown" && typicalStatusAt(kindOf(i),now)==="likely_closed") i._st="closed"; return i; }).filter(i=>i._st!=="closed") // Open now: closed ones go, and so do unposted ones that kind of place keeps closed now; the rest stay faded
     .sort((a,b)=>(isLocallyRun(b)-isLocallyRun(a))||(a.name.length-b.name.length));
   for(const i of list){
-    // Each kind of business keeps its own color and icon: reps read the map by it. Keep it (see docs/release-guardrails.md).
-    const [color,glyph]=bizIconOf(i), faded=openOnly && i._st==="unknown"; let m;
+    // Each kind of place has its own color and icon (food, retail, salon, office...), like any phone map, so a strip
+    // reads at a glance. Locally run or chain is said on the card and by the Local filter, not by the pin.
+    const [color,glyph]=bizIconOf(i), local=isLocallyRun(i), faded=openOnly && i._st==="unknown"; let m;
     if(icons){
       const show=names && !faded && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
       m=L.marker(i.ll,{keyboard:false, title:i.name, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12],
@@ -10483,6 +10822,12 @@ async function shareRun(run){
 }
 
 // ---- Init ----
+// How the map moves. Pinch stops exactly where the fingers let go (no snap to the next whole zoom, which blurred
+// and redrew the whole map after every pinch); the mouse wheel and the buttons still step one zoom at a time.
+// Pins are drawn a third of a screen past each edge, so dragging never shows pins popping in late, and a tap
+// within 8 px of a pin still lands on it.
+function MAP_OPTIONS(){ return {zoomControl:false, doubleClickZoom:false, zoomSnap:0, zoomDelta:1, wheelPxPerZoomLevel:90,
+  preferCanvas:true, renderer:L.canvas({padding:.3, tolerance:8}), inertiaDeceleration:2400, maxBoundsViscosity:0}; }
 function initMap(ids){
   if(UI.tab!=="route" || UI.routeMode==="list") return;
   const el=document.getElementById("fm-map"); if(!el) return;
@@ -10500,8 +10845,8 @@ function initMap(ids){
     }
     _fmIds=ids.slice();
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
-    if(!_fmView){ try{ const v=JSON.parse(localStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
-    _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true, doubleClickZoom:false}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
+    if(!_fmView){ try{ const v=JSON.parse(localStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isFinite(v.z)) _fmView=v; }catch(e){} }
+    _fmMap=L.map(mapEl,MAP_OPTIONS()).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     // Credits: one small line in the corner ("ⓘ © OpenStreetMap"); tap it for every source.
     _fmMap.attributionControl.setPrefix(false);
     { const ac=_fmMap.attributionControl.getContainer(); ac.title="Map credits: tap to show every source";
@@ -10522,6 +10867,7 @@ function initMap(ids){
     if(S.meta.showOutages) drawOutageLayer();
     _fmMap.on("moveend", outageOnMove);
     _fmMap.on("moveend", bizPinsOnMove); loadBizPins();
+    _fmMap.on("moveend", retryVectorOnMove);
     if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });
@@ -10557,7 +10903,71 @@ const KC_OUT={
 const KC_MORE={location_issue:"Closed or vacant", not_eligible:"Not eligible"};
 const kcSvg=(p,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const KC_ICON={dir:FMI.directions, call:FMI.call, street:FMI.street, open:FMI.record, web:FMI.web, insight:FMI.insight, add:FMI.add, owner:FMI.owner, pin:FMI.pin};
-function haptic(ms=8){ try{ navigator.vibrate?.(ms); }catch(e){} }
+/* ============ Feel: haptics, motion and gestures (design-system/motion.md) ============
+   Haptics speak by meaning, not milliseconds. Each kind has a strength; a weaker tap right after a stronger one is
+   dropped, detents are throttled, a burst never becomes a buzz, nothing plays while the app is hidden, and while
+   the rep is driving only warnings and alerts get through. iPhone has no Vibration API: there a hidden system
+   switch gives one real tap per pulse (Safari 18+; harmless where it does nothing). */
+const HAPTIC={ // kind: [Android vibrate pattern, iPhone taps, strength]
+  detent:[4,1,0], select:[6,1,1], tap:[9,1,2], confirm:[14,1,3], arm:[16,1,4],
+  success:[[10,70,16],2,4], warn:[[16,90,16],2,5], error:[[18,60,18,60,18],3,6], alert:[[30,100,30],2,7] };
+const Haptics={ log:[], last:{t:-1e9, rank:-1}, burst:[], _sw:null,
+  kindOf(k){ if(typeof k==="string") return HAPTIC[k]?k:"tap"; const ms=Number(k)||8; // older number calls
+    return ms<=4?"detent":ms<=6?"select":ms<=10?"tap":ms<=16?"confirm":ms<=24?"success":"alert"; },
+  why(kind, now){ const h=HAPTIC[kind];
+    if(typeof S!=="undefined" && S.meta?.haptics===false) return "off";
+    if(typeof document!=="undefined" && document.hidden) return "hidden";
+    if(Motion.now()==="driving" && h[2]<HAPTIC.warn[2]) return "driving";
+    if(now-this.last.t<90 && h[2]<=this.last.rank) return "coalesced";
+    if(kind==="detent" && now-this.last.t<45) return "throttled";
+    this.burst=this.burst.filter(t=>now-t<2000); if(this.burst.length>=10) return "burst";
+    return ""; },
+  play(k="tap"){ const kind=this.kindOf(k), now=(typeof performance!=="undefined"?performance.now():Date.now()), no=this.why(kind, now);
+    this.log.push({kind, played:!no, why:no}); if(this.log.length>30) this.log.shift();
+    if(no) return false;
+    this.last={t:now, rank:HAPTIC[kind][2]}; this.burst.push(now);
+    const [pat, taps]=HAPTIC[kind];
+    try{ if(typeof navigator!=="undefined" && typeof navigator.vibrate==="function") navigator.vibrate(pat); else this.ios(taps); }catch(e){}
+    return true; },
+  ios(taps){ if(typeof document==="undefined" || !document.body) return;
+    let l=this._sw; if(!l||!l.isConnected){ l=document.createElement("label"); l.setAttribute("aria-hidden","true"); l.className="fm-hap";
+      const i=document.createElement("input"); i.type="checkbox"; i.setAttribute("switch",""); i.tabIndex=-1; l.appendChild(i);
+      l.addEventListener("click",e=>e.stopPropagation()); document.body.appendChild(l); this._sw=l; }
+    for(let n=0;n<taps;n++) setTimeout(()=>{ try{ l.click(); }catch(e){} }, n*80); } };
+function haptic(k){ return Haptics.play(k); }
+/* What the rep's body is doing: still, walking or driving. The Driving activity says so outright; otherwise the
+   latest GPS speed (only watched while Field, Meeting or Break runs) decides, and goes stale after three minutes.
+   Haptics read it today; the root gets data-motion so the layout can too. */
+const Motion={ mph:0, at:0,
+  note(mph, t=Date.now()){ if(!(mph>=0)) return; this.mph=mph; this.at=t; this.mark(); },
+  now(t=Date.now()){ try{ if(typeof runningEntry==="function" && typeof todayStr==="function" && runningEntry(todayStr(new Date(t)))?.kind==="drive") return "driving"; }catch(e){}
+    if(t-this.at>180000) return "still"; return this.mph>=8?"driving":this.mph>=1.2?"walking":"still"; },
+  mark(){ try{ document.documentElement.dataset.motion=this.now(); }catch(e){} } };
+/* Gesture physics: velocity from the last 100 ms of a drag, so a quick flick counts as much as a long pull, and a
+   rubber band past the edge so a drag never hits a wall. */
+function flingTracker(){ const pts=[]; return {
+  add(x,y,t=performance.now()){ pts.push({x,y,t}); while(pts.length>2 && t-pts[0].t>100) pts.shift(); },
+  v(){ if(pts.length<2) return {x:0,y:0}; const a=pts[0], b=pts[pts.length-1], dt=Math.max(1,b.t-a.t); return {x:(b.x-a.x)/dt, y:(b.y-a.y)/dt}; } }; }
+const rubber=(d, lim=120)=>d<=0?0:lim*(1-1/(d/lim+1));
+// Pull a layer away: past the line or flicked, it goes; a detent tap says when letting go will do it.
+function pullAway(el, axis, {from, threshold=96, onGo, can=()=>true}){
+  let s=null;
+  el.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse" && !e.isPrimary) return; if(!can(e)) return; const p=from?.(e); if(p===false) return;
+    s={x:e.clientX, y:e.clientY, d:0, lock:null, armed:false, f:flingTracker()}; s.f.add(e.clientX,e.clientY); },{passive:true});
+  el.addEventListener("pointermove",e=>{ if(!s) return; const dx=e.clientX-s.x, dy=e.clientY-s.y; s.f.add(e.clientX,e.clientY);
+    if(!s.lock){ if(Math.abs(dx)<8 && Math.abs(dy)<8) return; s.lock=(axis==="x"?Math.abs(dx)>Math.abs(dy)*1.3:Math.abs(dy)>Math.abs(dx)*1.3)?"on":"off"; if(s.lock==="on") el.style.transition="none"; }
+    if(s.lock!=="on") return; const raw=axis==="x"?dx:dy; s.d=raw>0?raw:-rubber(-raw,24);
+    el.style.transform=axis==="x"?`translateX(${s.d}px)`:`translateY(${s.d}px)`;
+    const armed=s.d>threshold; if(armed!==s.armed){ s.armed=armed; haptic("detent"); } },{passive:true});
+  const end=()=>{ if(!s) return; const st=s; s=null; if(st.lock!=="on") return; const v=st.f.v()[axis];
+    el.style.transition=""; const go=st.d>threshold || (v>.55 && st.d>24);
+    if(go){ el.style.transform=axis==="x"?"translateX(100%)":"translateY(100%)"; setTimeout(()=>{ onGo(); el.style.transition="none"; el.style.transform=""; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.transition=""; })); }, 170); }
+    else el.style.transform=""; };
+  el.addEventListener("pointerup",end,{passive:true}); el.addEventListener("pointercancel",end,{passive:true});
+}
+// Back, the way the system does it: close the modal, then the knock card, then step back through the sheets.
+function goBack(){ if(typeof $==="function" && !$("#modal").hidden){ $("#modalNo").click(); return true; }
+  if(KC.mode){ closeKnockCard(); return true; } if(UI.sheet){ closeSheet(); return true; } return false; }
 
 // ---- Times that fit this business: its hours, its rush, and what happened last time ----
 function dayWindow(id,date){
@@ -10604,11 +11014,7 @@ function kcHost(){
   if(typeof L!=="undefined"){ L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
   el.addEventListener("click",kcClick);
   // Swipe the card down to put it away.
-  let y0=null, dy=0;
-  el.addEventListener("pointerdown",e=>{ if(e.target.closest("button,a,input,textarea")) return; if(el.scrollTop>0) return; y0=e.clientY; dy=0; el.style.transition="none"; });
-  el.addEventListener("pointermove",e=>{ if(y0==null) return; dy=Math.max(0,e.clientY-y0); el.style.transform=`translateY(${dy}px)`; });
-  const end=()=>{ if(y0==null) return; el.style.transition=""; el.style.transform=""; if(dy>90) closeKnockCard(); y0=null; };
-  el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
+  pullAway(el,"y",{threshold:90, can:e=>!e.target.closest("button,a,input,textarea,select") && el.scrollTop<=0, onGo:closeKnockCard});
   host.appendChild(el); el.classList.toggle("floating",host===document.body); KC.el=el; return el;
 }
 function kcShow(html){
@@ -10856,7 +11262,7 @@ function needField(sel, msg){
   const el=document.querySelector(sel), f=el?.closest(".field")||el?.parentElement;
   if(f){ f.classList.add("need"); el.addEventListener("input",()=>f.classList.remove("need"),{once:true}); }
   try{ el?.scrollIntoView({block:"center",behavior:"smooth"}); el?.focus({preventScroll:true}); }catch(e){}
-  haptic?.(12); toast(msg); return false;
+  haptic("warn"); toast(msg); return false;
 }
 function kcMissing(s,d){
   if(s==="optin") return optinMissing(d);
@@ -10920,7 +11326,7 @@ async function kcSave(){
   const n=note(id);
   if(!a || a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
   // The slide is the expert shortcut: it logs the outcome and says the detail is unknown.
-  { const miss=d.quick?(["location_issue","not_eligible"].includes(s)?kcMissing(s,d):null):kcMissing(s,d); if(miss){ d.miss=miss[0]; kcRender(); haptic?.(12); toast(miss[1]); setTimeout(()=>KC.el?.querySelector(".kc-miss")?.scrollIntoView?.({block:"center",behavior:"smooth"}),40); return; } }
+  { const miss=d.quick?(["location_issue","not_eligible"].includes(s)?kcMissing(s,d):null):kcMissing(s,d); if(miss){ d.miss=miss[0]; kcRender(); haptic("warn"); toast(miss[1]); setTimeout(()=>KC.el?.querySelector(".kc-miss")?.scrollIntoView?.({block:"center",behavior:"smooth"}),40); return; } }
   const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today, enroll:n.enroll?structuredClone(n.enroll):undefined, dm:n.dm?{...n.dm}:undefined};
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
@@ -10947,7 +11353,7 @@ async function kcSave(){
   finally{ commitmentWrites.delete(id); }
   if(s==="optin" && v.plan==="thermo" && d.byok && d.byok!==S.meta.byokDefault){ S.meta.byokDefault=d.byok; try{ await Store.saveMeta(); }catch(e){} } // remember the rep's usual BYOK answer
   if(KC.id!==id || KC.step!==s || KC.d!==d){ routeDrop(id); mapRefresh(); return; }
-  haptic(18); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
+  haptic("success"); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
   let extra="";
   if(s==="optin"){ const dv=Number(v.devices)||0, per=SUMMER_CREDIT[v.level], mo=todayStr().slice(0,7);
     const nMonth=Object.values(S.notes).filter(x=>allVisitsOf(x).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;
@@ -11252,6 +11658,23 @@ function deviceLabel(){
   const home=typeof window!=="undefined"&&(window.matchMedia?.("(display-mode: standalone)")?.matches||navigator.standalone);
   return {name:kind, platform:home?kind+" · Home Screen app":kind+" · "+app};
 }
+// An identified correction supersedes its recorded prior value on another device.
+function keepSourceCorrection(current, other, account=false){
+  const source=other?.discovery, prior=current?.discovery, change=source?.correction;
+  if(!change || prior?.correction || !["assigned","independent"].includes(source.kind) || !cleanSourceCorrection(change)) return current;
+  const expected=account?change.priorAccount?.kind:change.prior;
+  if(!expected || expected!==(prior?.kind||"missing")) return current;
+  if(account && (!source.fixed || prior?.fixed || change.priorAccount.anchorId!==prior?.anchorId)) return current;
+  if(!account && (!["unknown","missing"].includes(expected) || current.at!==other.at)) return current;
+  return {...current,discovery:source};
+}
+function keepVisitCorrections(note, other){
+  if(!Array.isArray(note?.visits) || !Array.isArray(other?.visits)) return note;
+  const corrected=new Map();
+  for(const visit of other.visits) if(visit?.id && visit.discovery?.correction) corrected.set(visit.id,visit);
+  if(!corrected.size) return note;
+  return {...note,visits:note.visits.map(v=>v?.id && corrected.has(v.id)?keepSourceCorrection(v,corrected.get(v.id)):v)};
+}
 function mergeNote(local, remote){
   const out={...remote, ...local};
   for(const k of SYNC_ARRAYS){
@@ -11260,10 +11683,10 @@ function mergeNote(local, remote){
     for(const x of [...(remote?.[k]||[]), ...(local?.[k]||[])]) if(x && typeof x==="object") seen.set(x.id?("id:"+x.id):JSON.stringify(x), x);
     out[k]=[...seen.values()].sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")));
   }
-  return out;
+  return keepVisitCorrections(out,remote);
 }
 const Cloud = {
-  session:null, state:"off", lastSync:null, deviceId:null, busy:false, again:false, timer:null, error:"",
+  pullNeedsSave:false, session:null, state:"off", lastSync:null, deviceId:null, busy:false, again:false, timer:null, error:"",
   load(){
     try{ this.session=JSON.parse(localStorage.getItem("fieldmind.auth")||"null"); }catch(e){ this.session=null; }
     try{ this.deviceId=localStorage.getItem("fieldmind.device"); if(!this.deviceId){ this.deviceId=crypto.randomUUID(); localStorage.setItem("fieldmind.device",this.deviceId); } }catch(e){}
@@ -11381,20 +11804,25 @@ const Cloud = {
           const dirty=curHash!==hashes[key];
           if(!dirty || cur===undefined){ // nothing local to protect: take the server's copy
             if(r.kind==="meta"){ if(!r.deleted){ const wd=mergeWorkdays(S.meta.workdays, r.body.workdays); Object.assign(S.meta, r.body); if(Object.keys(wd).length) S.meta.workdays=wd; } }
-            else { const bag=r.kind==="account"?S.accounts:S.notes; if(r.deleted) delete bag[r.item_id]; else bag[r.item_id]=r.body; }
+            else { const bag=r.kind==="account"?S.accounts:S.notes; if(r.deleted) delete bag[r.item_id]; else bag[r.item_id]=r.kind==="account"
+              ?keepSourceCorrection(r.body,cur,true):keepVisitCorrections(r.body,cur); }
             if(remoteHash) hashes[key]=remoteHash; else delete hashes[key];
-            changed=true;
+            this.pullNeedsSave=true;
           } else if(!r.deleted){ // edited here and elsewhere: keep both sides' history, this device's latest fields
-            if(r.kind==="account"){ S.accounts[r.item_id]={...r.body, ...cur, suppressed:!!(cur.suppressed||r.body.suppressed)}; }
+            if(r.kind==="account"){ S.accounts[r.item_id]=keepSourceCorrection({...r.body, ...cur, suppressed:!!(cur.suppressed||r.body.suppressed)},r.body,true); }
             else if(r.kind==="note") S.notes[r.item_id]=mergeNote(cur, r.body);
             else Object.assign(S.meta, mergeMeta(cur, r.body));
-            changed=true;
+            this.pullNeedsSave=true;
           }
           since=r.updated_at;
         }
         if(rows.length<1000) break;
       }
-      if(changed){ redactWorkspace(S); Store.saveLocal(true); fieldSearchIndex=null; }
+      if(this.pullNeedsSave){
+        redactWorkspace(S); fieldSearchIndex=null;
+        await requireSaved(Store.saveLocal(true),"Could not save pulled records on this device. Retry sync.");
+        this.pullNeedsSave=false; changed=true;
+      }
       // 2. Push what changed here.
       const out=[];
       const want=new Map();

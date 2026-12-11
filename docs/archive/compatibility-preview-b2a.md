@@ -1,6 +1,6 @@
 # Read-only legacy compatibility preview — B2A
 
-Implementation: `domain/legacy-preview.mjs`. Reviewable synthetic output: [`examples/b2a-legacy-preview.json`](../examples/b2a-legacy-preview.json). Regenerate examples with `node benchmarks/examples.mjs` using synthetic data only.
+Implementation: `domain/legacy-preview.mjs`. Reviewable synthetic output: [`examples/b2a-legacy-preview.json`](../../examples/b2a-legacy-preview.json). Regenerate examples with `node benchmarks/examples.mjs` using synthetic data only.
 
 The API accepts exact JSON text, an optional validated reference domain workspace and trusted synthetic validation context. It accepts **no storage handle** and emits `kind: legacy_preview`, `writable: false`. It does not return an append command, accepted domain snapshot, new identity ID, migration routine or writable record. It cannot modify localStorage, the Claude adapter, the live `S` object or a repository workspace.
 

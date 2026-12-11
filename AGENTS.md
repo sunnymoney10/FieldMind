@@ -20,16 +20,39 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 - Do not print secrets, tokens, or customer identifiers to logs or test output.
 - **FieldMind itself never stores utility identifiers** (see `docs/data-boundary.md`). It keeps only business names and addresses, contact holds (do-not-contact, eligible-again date), the rep's visit and follow-up log, public research with sources, and public contact details (listings, websites, cards, records) and anything the rep learns in the field. Account, premise, meter and device numbers, usage, rates, and contacts from a list are dropped at import and stripped from anything arriving from outside, including a WiseGuy handoff.
 - Stops are keyed by business name + address. Never derive any key or code from an account or premise number.
+- Never write a real tech's name or a real town, county or ZIP tied to the rep in code, tests or docs. Use Raleigh / Wake / 27601 / "Sampletown".
+- Never show or store an owner's mailing address. No automated NC Secretary of State searches (a manual link only).
+- No race-based targeting.
+- **Zero run cost.** Free public sources and free tiers only; no API keys in the repo; no paid services.
 
 ## Working rules
 
-- Run `npm test` before pushing any JS change to main.
+- Run `npm test` before pushing any JS change to main. `npm run regress` prints one line per feature reps rely on (`tests/regression/features.json`); add an entry with every new feature.
 - Run `cd research && python3 -m unittest discover -s tests` before pushing any Python change.
 - The app must work fully offline (no CDN dependency for core function).
 - Keep synthetic and real data paths clearly separated in code and in tests.
 - Security and policy tests (`tests/security.test.cjs`, `tests/policy-b2a.test.cjs`) must always pass.
 - **No slipping.** Never remove, replace or hide something reps already use (see `tests/keep-features.test.cjs`) without the owner's explicit yes; say it in the PR under "Removes or changes". Rules in `docs/release-guardrails.md`.
 - **No outdated builds.** Bring a branch up to date with main and bump `sw.js`'s `fieldmind-shell-vN` above main's before it merges; CI's up-to-date check and the deploy's version check enforce this.
+
+## Working alongside other agents
+
+Several agents (Claude and ChatGPT) push to this repository at the same time.
+
+- **Start from the latest `main` and check the open pull requests first.** If another agent's PR already covers the work, build on it or say so; don't open a second PR for the same change.
+- **Review all the work, not just your own.** When asked to check or audit, cover what every agent has pushed: `main`, open PRs and their CI.
+- **Offer a quick archive when a session is done.** Once its work is merged or handed off, offer the user the option to archive the session.
+
+## Keeping what reps use (no slippage)
+
+Most regressions so far were not bugs: a later pass removed or restyled something reps relied on (business pin colors, readable counts) or fixed one thing by quietly breaking a hidden dependency (the satellite layer order).
+
+- **Never remove or restyle a user-visible feature on your own.** Removing a control, a color meaning, a screen element or a behavior needs the owner's yes. Say what goes in the PR under a **Removed** heading.
+- **Protected behaviors have tests; keep them green, never loosen them.** `tests/map-feel.browser.test.cjs` (map layer order, sharpness, smoothness, count bar), `tests/biz-pins.browser.test.cjs` (business pins by kind, with their colors), `tests/surfaces-2027.browser.test.cjs` (solid reading surfaces, glass only on floating controls, readable numerals), `tests/feel.browser.test.cjs` (haptics, motion, gestures), `tests/regression-sequence.browser.test.cjs` (a full rep day), plus the security and policy tests. If a protected test must change, the PR says why.
+- **Don't rely on side effects.** If a layer, style or rule should win, make it win on purpose and test it. Never depend on another piece's gaps, holes or load order.
+- **Don't bump the offline cache version.** The deploy stamps the commit into `sw.js` (`fieldmind-shell-dev`); hand bumps were the line every parallel branch collided on.
+- **Merge `main` into long-lived branches before asking for review,** and run `npm test` after the merge, not just before it.
+- **Living docs, not dated ones.** Update the living doc for the area (`docs/README.md` lists them). Dated audits and handoffs go in `docs/archive/`.
 
 ## Design floor, ceiling and borrowing
 
@@ -51,6 +74,9 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 | `tests/` | App tests (Node) |
 | `design-system/` | Brand book, tokens, logos (brain mark, app icon, favicon) |
 | `design-system/lessons.md` | Design lessons from the field: layout and reach, restraint, color, touch, field reality |
+| `design-system/direction-2027.md` | Where the design is heading: solid reading surfaces, glass only for floating controls, color as information |
+| `docs/README.md` | Index of living docs; `docs/archive/` holds dated and finished material |
+| `archive/` | Finished November benchmark preparation, kept for the record |
 | `skills/fieldmind-research/` | Claude skill for phone-based research flow |
 | `supabase/migrations/` | Accounts and sync schema (row-level security, identifier guard); see `docs/accounts.md` |
 | `privacy.html`, `terms.html` | Privacy Policy and Terms of Use (versioned; placeholders to fill before inviting reps) |
