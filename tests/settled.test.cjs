@@ -57,3 +57,15 @@ test('Who did you reach shows four: the common ones for a new rep, then the ones
   assert.equal(a.run('topSubs("dm_absent")[0]'),'closed_hours');
   assert.ok(!a.run('topSubs("dm_absent")').includes('unknown'));
 });
+
+test('map knock filters distinguish physical visits from remote enrollment',()=>{
+  const a=app();
+  a.run(`const remote={at:new Date().toISOString(),result:"optin",via:"other_location"};
+    S.notes.x={visits:[remote]};`);
+  assert.equal(a.run('knockAgeOk("x","never")'),true);
+  assert.equal(a.run('visitedToday("x")'),false);
+  assert.equal(a.run('lastOutcome("x")'),"");
+  a.run('S.notes.x.visits.unshift({at:"2020-01-07T12:00:00Z",result:"dm_absent"})');
+  assert.equal(a.run('knockAgeOk("x","gt365")'),true);
+  assert.equal(a.run('lastOutcome("x")'),"dm_absent");
+});
