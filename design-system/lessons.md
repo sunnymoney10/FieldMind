@@ -39,6 +39,7 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 19. **Offline first.** Every core flow works with no signal and catches up when signal returns.
 19a. **The map moves like a phone map.** Pinch stops where the fingers let go, with no snap and redraw. Pins and photos keep coming in under the finger, not after it lifts. `tests/map-feel.browser.test.cjs` holds this line; a change that breaks it doesn't ship.
 19b. **The sharpest photo goes on top.** A fix for holes in one aerial layer once stacked it over the sharper NC aerial, and the map on every phone turned to blocks. Layer order is now tested, bottom to top.
+19c. **Text sits on solid ground.** Frosted glass behind words cost contrast in sun and on a moving map. Reading surfaces (headers, sheets, toasts) are solid; glass is kept for controls floating over the map, and turns solid when the phone asks for less transparency or more contrast. Dot numerals only at 20 px and up. See `direction-2027.md`.
 
 ## Checking
 

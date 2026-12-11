@@ -1887,6 +1887,21 @@ html body .dy-detail{animation:ff-in .24s cubic-bezier(.2,.9,.3,1)}
 html body .dy-tot{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0 10px;font:500 14px var(--body)}
 @media (prefers-reduced-motion: reduce){ html body .dy-card,html body .dy-detail{transition:none;animation:none} html body .dy-card.live .dy-m::before{animation:none} }
 /* CASE-STUDY-LAYER-END */
+/* ---- 2027 surfaces (design-system/direction-2027.md): reading surfaces are solid, glass stays only on
+   controls that float over the map. Honors reduce-transparency and more-contrast on purpose, not by load order. ---- */
+html body header.top,html body .sheet header,html body .sheet .foot{background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .toast{background:#15171A!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .sheet header .iconbtn{background:var(--surface-2)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (prefers-reduced-transparency: reduce),(prefers-contrast: more){
+  html body nav.tabs,html body .round-btn,html body .fm-toolbar button,html body .fm-q,html body .fm-chip,
+  html body #fm-map .leaflet-control-attribution{background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html body .wdm-track{background:var(--surface-2)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media (prefers-contrast: more){
+  html body nav.tabs,html body .round-btn,html body .fm-toolbar button,html body .fm-q,html body .fm-chip{border:1.5px solid var(--ink)!important}
+}
+/* Dots only where a number stands alone at 20px or more; below that the dots blur, so these stay solid Urbanist. */
+html body .clock-pop .wd-timer,html body .wd-gas-t .wd-ticks,html body .wdm-scale .dn,html body .re-n{font-family:var(--body)!important;font-variant-numeric:tabular-nums}
 </style>
 <body>
 <!-- Opening screen: the brain drawn in one line, the beacon lighting at its end, a quiet line underneath. Gone as soon as your stops are in. -->

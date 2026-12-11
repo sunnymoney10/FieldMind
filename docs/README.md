@@ -15,4 +15,4 @@ Living docs describe how FieldMind works today. Dated and finished material is i
 | Direction | `north-star.md`, `five-year-simulation.md`, `zero-cost-backlog.md` |
 | Screens | `screens/` (reference screenshots for reviewed screens) |
 
-Design lives in `../design-system/` (start with `README.md` and `lessons.md`). Rules for agents live in `../AGENTS.md`.
+Design lives in `../design-system/` (start with `README.md`, `lessons.md` and `direction-2027.md`). Rules for agents live in `../AGENTS.md`.
