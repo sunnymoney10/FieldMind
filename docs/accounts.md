@@ -27,3 +27,9 @@ Signing in is optional. The phone stays the working copy, so FieldMind works off
 ## Home Screen
 
 `manifest.webmanifest` and `icons/` (180 px Apple touch icon, 192 and 512 px, maskable 512 px, favicon). iPhone has no install prompt, so You shows three steps (Share → Add to Home Screen → Add) until the rep taps Done or opens FieldMind from the Home Screen.
+
+## Device checkpoint after a pull
+
+Sync writes pulled changes to the device before pushing outbound records or advancing the saved cursor and hashes. If browser storage rejects the write, sync reports an error and keeps the previous checkpoint. A same-session retry still owes the device write even when the in-memory rows already match the server. After reload, the device pulls again from the last saved checkpoint.
+
+The changed files are `index.html`, `tests/cloud-sync.browser.test.cjs` and this document. Synthetic browser coverage checks a failed save, retry and restart against a local test server, including a single copy of each enrollment visit after recovery. A 500-account initial pull through the production sync function in the Node 24 app harness took 13.9 ms median and 16.6 ms p95 over 30 samples after five warmups. That benchmark includes sanitization, serialization and checkpointing with in-memory request and storage adapters.

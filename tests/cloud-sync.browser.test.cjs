@@ -131,6 +131,39 @@ test('sign in with an emailed code, sync to a second device, manage devices, del
   }finally{ await browser.close(); }
 });
 
+test('pull checkpoint waits for device storage, including same-session retry and reload',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  const server=fakeServer();
+  try{
+    const A=await device(browser,server);
+    await A.page.evaluate(()=>{startReal();S.accounts.s={id:'s',name:'Synthetic Stop',addr:'1 Example Ave'};Store.saveLocal();render();});
+    await signIn(A.page);
+    const B=await device(browser,server);await signIn(B.page);
+    for(const restart of [false,true]){
+      const id=restart?'after-reload':'same-session';
+      await A.page.evaluate(async id=>{note('s').visits.push({id,at:'2025-12-10T12:00:00Z',result:'optin'});Store.saveLocal();await Cloud.sync();},id);
+      const before=await B.page.evaluate(async()=>{
+        clearTimeout(Cloud.timer);
+        window.originalSave=Store.saveLocal;
+        const checkpoint=localStorage.getItem('fieldmind.sync'),workspace=localStorage.getItem('fieldmind.v1');
+        Store.saveLocal=()=>false;
+        await Cloud.sync();
+        return {checkpoint,workspace};
+      });
+      assert.equal(await B.page.evaluate(()=>Cloud.state),'error');
+      assert.equal(await B.page.evaluate(()=>localStorage.getItem('fieldmind.sync')),before.checkpoint);
+      assert.equal(await B.page.evaluate(()=>localStorage.getItem('fieldmind.v1')),before.workspace);
+      if(restart){
+        await B.page.reload();await B.page.waitForFunction(()=>Store.mode==='local' && Cloud.on);
+      }else await B.page.evaluate(()=>{Store.saveLocal=originalSave;});
+      await B.page.evaluate(()=>Cloud.sync());
+      await B.page.waitForFunction(id=>Cloud.state==='synced' &&
+        JSON.parse(localStorage.getItem('fieldmind.v1')).notes.s.visits.some(v=>v.id===id),id);
+      assert.equal(await B.page.evaluate(id=>note('s').visits.filter(v=>v.id===id).length,id),1);
+    }
+  }finally{await browser.close();}
+});
+
 test('signed out, nothing is sent anywhere',async()=>{
   const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
   const server=fakeServer();
