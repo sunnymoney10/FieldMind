@@ -1,6 +1,6 @@
 # Source-backed precontact intelligence projection — B2A
 
-Implementation: `createIntelligenceProjection` in `domain/intelligence.mjs`. Reviewable synthetic output: [`examples/b2a-intelligence.json`](../examples/b2a-intelligence.json). Neither is connected to the live interface.
+Implementation: `createIntelligenceProjection` in `domain/intelligence.mjs`. Reviewable synthetic output: [`examples/b2a-intelligence.json`](../../examples/b2a-intelligence.json). Neither is connected to the live interface.
 
 ## Evidence -> finding, without inventing authority
 

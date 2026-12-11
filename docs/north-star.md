@@ -1,6 +1,6 @@
 # FieldMind North Star and handoff (December 9, 2026)
 
-The rep's own words, turned into the plan. Read with `docs/audit-2026-12-09.md` (what's done), `docs/teams-and-managers.md` (roles) and `docs/job-profiles.md` (FieldMind for any rep).
+The rep's own words, turned into the plan. Read with `docs/archive/audit-2026-12-09.md` (what's done), `docs/teams-and-managers.md` (roles) and `docs/job-profiles.md` (FieldMind for any rep).
 
 ## Day one in the field worked
 

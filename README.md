@@ -7,12 +7,13 @@ AI-native opportunity intelligence for B2B energy acquisition representatives. F
 | Path | What it is |
 |---|---|
 | `index.html` | The app: one self-contained page. It runs in the browser on its own, or as the hosted artifact with cloud sync and research from the phone. |
-| `research/` | The research engine and local research server: source retrieval, evidence checks, brief generation, tests. See `ENGINE-INTEGRATION.md` and `RESEARCH-INTEGRATION.md`. |
+| `research/` | The research engine and local research server: source retrieval, evidence checks, brief generation, tests. See `docs/research/engine-integration.md` and `docs/research/research-integration.md`. |
 | `worker/` | The merged research worker (retrieval adapters, rules, pilot tools, test list 001). See `worker/MERGE.md` and `worker/REPORT.md`. |
 | `tests/` | App tests (Node). |
 | `design-system/` | The FieldMind design system: `README.md` (brand book), `tokens.json` (Daylight and Night colors, type, spacing), components and logos (brain mark, app icon, Research button, favicon). |
 | `skills/fieldmind-research/` | The Claude skill that runs FieldMind research, including the "Run my FieldMind research" phone flow. |
-| `docs/`, `domain/`, `benchmarks/`, `proof/` | Specs, domain notes and evaluation material. |
+| `docs/` | Living docs, indexed in `docs/README.md`; dated material in `docs/archive/`. |
+| `domain/`, `benchmarks/`, `proof/` | Domain notes and evaluation material. `archive/` holds finished benchmark prep. |
 
 ## Run the tests
 

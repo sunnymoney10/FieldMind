@@ -28,6 +28,7 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 - The app must work fully offline (no CDN dependency for core function).
 - Keep synthetic and real data paths clearly separated in code and in tests.
 - Security and policy tests (`tests/security.test.cjs`, `tests/policy-b2a.test.cjs`) must always pass.
+- **Living docs, not dated ones.** Update the living doc for the area (`docs/README.md` lists them). Dated audits and handoffs go in `docs/archive/`; nothing new goes in the repo root.
 - **No slipping.** Never remove, replace or hide something reps already use (see `tests/keep-features.test.cjs`) without the owner's explicit yes; say it in the PR under "Removes or changes". Rules in `docs/release-guardrails.md`.
 - **No outdated builds.** Bring a branch up to date with main and bump `sw.js`'s `fieldmind-shell-vN` above main's before it merges; CI's up-to-date check and the deploy's version check enforce this.
 
@@ -51,6 +52,8 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 | `tests/` | App tests (Node) |
 | `design-system/` | Brand book, tokens, logos (brain mark, app icon, favicon) |
 | `design-system/lessons.md` | Design lessons from the field: layout and reach, restraint, color, touch, field reality |
+| `docs/README.md` | Index of living docs; `docs/archive/` holds dated audits, handoffs and stage reviews |
+| `archive/` | Finished November benchmark preparation, kept for the record |
 | `skills/fieldmind-research/` | Claude skill for phone-based research flow |
 | `supabase/migrations/` | Accounts and sync schema (row-level security, identifier guard); see `docs/accounts.md` |
 | `privacy.html`, `terms.html` | Privacy Policy and Terms of Use (versioned; placeholders to fill before inviting reps) |

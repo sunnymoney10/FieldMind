@@ -6,10 +6,10 @@ Base: accepted B1 commit `d236985fd1637f138a94068686d20a44b711aa11`. Development
 
 - [Evidence freshness policy](evidence-freshness-b2a.md): claim/source/decision-risk windows, useful older context, qualified hypotheses, explicit unknowns and disputes. The day limits remain proposed, not active product rules.
 - [Authorization/suppression scope](suppression-authorization-b2a.md): seven exact subject kinds, manager-supported target expansion and ambiguous-scope review holds, without inherited suppression through shared names/addresses.
-- [Read-only compatibility preview](compatibility-preview-b2a.md) and [synthetic preview output](../examples/b2a-legacy-preview.json): exact source text, every raw field, unknown metadata and orphan notes retained; zero accepted identities/writable domain records.
+- [Read-only compatibility preview](compatibility-preview-b2a.md) and [synthetic preview output](../../examples/b2a-legacy-preview.json): exact source text, every raw field, unknown metadata and orphan notes retained; zero accepted identities/writable domain records.
 - [Repository boundary/test results](repository-boundary-b2a.md): disposable in-memory relational proof, synthetic verifier/current-role directory, workspace checks, revision conflicts, transactional rollback, command audit and lost-acknowledgement retry. Not real authentication or production storage.
-- [Intelligence projection specification](intelligence-projection-b2a.md) and [synthetic findings](../examples/b2a-intelligence.json): source-backed information remains useful separately from representative verification/authority; dependencies, contradiction alternatives, provenance, dates and verify-first rationale stay inspectable.
-- [Performance results](performance-b2a.md) and [raw measurements](../benchmarks/results-b2a.json).
+- [Intelligence projection specification](intelligence-projection-b2a.md) and [synthetic findings](../../examples/b2a-intelligence.json): source-backed information remains useful separately from representative verification/authority; dependencies, contradiction alternatives, provenance, dates and verify-first rationale stay inspectable.
+- [Performance results](performance-b2a.md) and [raw measurements](../../benchmarks/results-b2a.json).
 - [Stage B2B proposal](stage-b2b-proposal.md), led by the [small authorized real-world intelligence benchmark](real-world-benchmark-proposal.md), not by a test-count milestone.
 
 ## Verification

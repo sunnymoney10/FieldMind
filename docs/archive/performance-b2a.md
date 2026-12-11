@@ -1,6 +1,6 @@
 # B2A performance budgets and measured results
 
-Synthetic-only protocol `b2a-performance-1`; machine-readable evidence: [results-b2a.json](../benchmarks/results-b2a.json). Reproduce with `npm run bench` (prints results and returns nonzero on budget failure); to write a new artifact use `node benchmarks/run.mjs --output /tmp/fieldmind-benchmark.json`.
+Synthetic-only protocol `b2a-performance-1`; machine-readable evidence: [results-b2a.json](../../benchmarks/results-b2a.json). Reproduce with `npm run bench` (prints results and returns nonzero on budget failure); to write a new artifact use `node benchmarks/run.mjs --output /tmp/fieldmind-benchmark.json`.
 
 Environment: v24.22.1, linux x64, AMD EPYC 9V74 80-Core Processor. No network, LLM generation, real authentication or production I/O measured.
 
