@@ -50,14 +50,17 @@ test('phone box is full width, back says where it goes, links look like links',a
     assert.equal((await p.locator('.fof .btn.primary').textContent()).trim(),'Done');
     await p.click('#sheetBack'); await p.waitForFunction(()=>!UI.sheet);
 
-    // Today: every text action has a surface (a quiet pill), ink not grey or pink, no underline; time rows show they open.
+    // Today, day running: the card is compact (no Add time; the entries sit one tap in, and the row shows it opens).
+    // Something happened? lives in the dock clock: a quiet pill with a surface, ink not grey or pink, no underline.
     await p.evaluate(()=>setTab('today'));
+    assert.equal(await p.locator('.wd .wd-link').count(),0,'no Add time on the running card');
+    assert.match(await p.evaluate(()=>getComputedStyle(document.querySelector('.wd-days .wd-more'),'::after').content),/›/);
+    await p.click('#dkClock');
     const c=await p.evaluate(()=>{ const ink=getComputedStyle(document.querySelector('.wd h2')).color;
       const look=el=>{ const cs=getComputedStyle(el); return {color:cs.color, bg:cs.backgroundColor, line:cs.textDecorationLine, h:el.getBoundingClientRect().height}; };
-      const row=document.querySelector('button.wd-row');
-      return {ink, off:look(document.querySelector('.wd-off')), add:look(document.querySelector('.wd-link')), arrow:row?getComputedStyle(row,'::after').content:''}; });
-    for(const k of ['off','add']){ assert.equal(c[k].color,c.ink,k); assert.notEqual(c[k].bg,'rgba(0, 0, 0, 0)',k+' has a surface'); assert.doesNotMatch(c[k].line,/underline/); assert.ok(c[k].h>=36,k); }
-    assert.match(c.arrow,/›/);
+      return {ink, off:look(document.querySelector('#clockPop .wd-off'))}; });
+    for(const k of ['off']){ assert.equal(c[k].color,c.ink,k); assert.notEqual(c[k].bg,'rgba(0, 0, 0, 0)',k+' has a surface'); assert.doesNotMatch(c[k].line,/underline/); assert.ok(c[k].h>=36,k); }
+    await p.click('#dkClock');
     // Status is a dot and a word: no surface.
     await p.evaluate(()=>{ document.body.insertAdjacentHTML('beforeend','<span class="chip dim" id="st">Not checked</span>'); });
     assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('st')).backgroundColor),'rgba(0, 0, 0, 0)');

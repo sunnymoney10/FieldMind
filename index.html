@@ -1833,6 +1833,32 @@ html body .ff-done{border:0;min-height:44px;padding:0 20px;border-radius:22px;ba
 /* Business pins: ink for locally run, grey for chains. In dark the local pin turns light, so its glyph turns dark. */
 html body .fm-bz.ch i{box-shadow:0 1px 3px rgba(0,0,0,.25)}
 @media (prefers-color-scheme: dark){ html body .fm-bz.lc svg{color:#121416;stroke:#121416} html body .fm-bz i{border-color:#17191B} }
+/* ---- Workday, compact once running; Days: a rail of day cards ---- */
+html body .wd-tot.wd-days{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;width:100%;border:0;background:none;padding:12px 0 2px;margin-top:4px;border-top:1px solid var(--line);color:var(--ink);font:500 14px var(--body);text-align:left;cursor:pointer}
+html body .wd-tot.wd-days .wd-more{margin-left:auto;color:var(--muted);font-size:13px}
+html body .wd-tot.wd-days .wd-more::after{content:" ›";font-size:16px}
+html body .cp-foot{display:flex;justify-content:center;padding:8px 0 2px}
+html body .dy-week{display:flex;align-items:baseline;gap:10px;padding:2px 2px 12px;color:var(--muted);font:500 13px var(--body)}
+html body .dy-week b{font:600 22px var(--num,var(--body));color:var(--ink);margin-left:auto;order:2}
+html body .dy-week span:last-child{order:3}
+html body .dy-rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px calc(50% - 74px) 14px;margin:0 -16px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+html body .dy-rail::-webkit-scrollbar{display:none}
+html body .dy-card{flex:0 0 148px;scroll-snap-align:center;display:flex;flex-direction:column;gap:8px;padding:14px 14px 12px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;transition:transform .32s cubic-bezier(.2,.9,.3,1),box-shadow .32s,opacity .32s,border-color .2s;transform:scale(.92);opacity:.62}
+html body .dy-card.on{transform:none;opacity:1;border-color:transparent;box-shadow:0 10px 30px -12px rgba(0,0,0,.35),0 0 0 1.5px var(--ink)}
+html body .dy-card:active{transform:scale(.9)}
+html body .dy-card.on:active{transform:scale(.97)}
+html body .dy-d{display:flex;flex-direction:column;font:600 15px var(--body)}
+html body .dy-d em{font-style:normal;font:500 12px var(--body);color:var(--muted)}
+html body .dy-w{font:600 26px var(--num,var(--body));letter-spacing:-.01em;line-height:1.05}
+html body .dy-line{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;background:var(--line)}
+html body .dy-line i{display:block;height:100%}
+html body .dy-line i[class^="wk-"]{background:var(--wk)}
+html body .dy-m{font:500 12px var(--body);color:var(--muted)}
+html body .dy-card.live .dy-m{color:var(--ink)}
+html body .dy-card.live .dy-m::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pink);margin-right:6px;vertical-align:1px;animation:pr-beat 2.4s ease-out infinite;color:rgba(255,61,140,.45)}
+html body .dy-detail{animation:ff-in .24s cubic-bezier(.2,.9,.3,1)}
+html body .dy-tot{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0 10px;font:500 14px var(--body)}
+@media (prefers-reduced-motion: reduce){ html body .dy-card,html body .dy-detail{transition:none;animation:none} html body .dy-card.live .dy-m::before{animation:none} }
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -6143,14 +6169,30 @@ function workdayMeter(t, cur, goalMin, gasMin=0){
     ${goal?`<div class="wdm-scale"><span><b class="dn">${pct}</b><i class="du">%</i> of ${esc(fmtDur(goal))}</span><span>${esc(label)}</span></div>`:""}</div>`;
 }
 const WD_IC={meeting:"person",drive:"route",field:"tap",break:"clock",down:"info"};
+// One day's time entries and incidents as one timeline, and its totals line. Today's card and the Days sheet share them.
+function dayRowsHtml(date, now=new Date()){
+  const es=dayEntries(date), cur=date===todayStr(now)?runningEntry(date):null, incs=dayIncidents(date);
+    const rows=[...es.filter(e=>!(e.inc && incs.some(i=>i.id===e.inc))).map(e=>({at:e.start, h:`<button class="wd-row" data-act="wd-edit" data-date="${esc(date)}" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.stops?.length?` · ${esc(gasStopText(e,now))}`:""}${e.edited||e.added||e.auto?`<span class="wd-ed">${e.edited?"edited":e.added?"added":"guessed"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`})),
+      ...incs.map(i=>{ const m=incidentMinutes(date,i,now), live=i.entryId && cur?.id===i.entryId;
+        return {at:i.at, h:`<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(i.id)}"><span class="wd-k">Incident</span><span class="wd-t">${esc(fmtClock(i.at))} · ${esc(INCIDENT_KINDS[i.kind]||"Something else")}${i.note?` · ${esc(i.note)}`:""}</span><span class="wd-v">${i.impact==="stopped"?`${live?"stopped ":""}${fmtDur(m)}`:i.impact==="ended"?"ended day":""}</span></button>`}; })]
+      .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  return rows.map(r=>r.h).join("");
+}
+function dayTotHtml(date, now=new Date()){
+  const es=dayEntries(date), cur=date===todayStr(now)?runningEntry(date):null, t=dayTotals(date,now);
+    const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
+    const tot=es.length?`${cur?"":`<span><b>${fmtDur(t.work)}</b> worked</span>`}${(g=>part(t.drive-g,"driving","drive")+part(g,"gas","gas"))(es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0))}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
+  return tot;
+}
 function workdayCard(now=new Date()){
   const date=todayStr(now), es=dayEntries(date), cur=runningEntry(date), t=dayTotals(date,now);
+  const dock=!!document.getElementById?.("dkClock"); // the dock clock carries the running activity, End day and switching
   if(cur?.kind==="drive" && _drive.watch===null && typeof window!=="undefined") setTimeout(()=>startDriveMiles(cur),0);
   const btn=(k,label)=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${label}</span></button>`;
   const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)}` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
-  let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div><button class="wd-link" data-act="wd-add">Add time</button></div>`;
+  let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div>${cur&&dock?"":`<button class="wd-link" data-act="wd-add">Add time</button>`}</div>`;
   if(es.length) h+=workdayMeter(t, cur, plannedDayMin(date), es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0));
-  if(cur) h+=`<div class="wd-now" data-act="clock" role="button" tabindex="0" aria-label="Change what you're doing"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span>${document.getElementById?.("dkClock")?`<span class="wd-sw">Switch</span>`:""}</div>`;
+  if(cur && !dock) h+=`<div class="wd-now" data-act="clock" role="button" tabindex="0" aria-label="Change what you're doing"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span>${document.getElementById?.("dkClock")?`<span class="wd-sw">Switch</span>`:""}</div>`;
   if(cur?.kind==="drive"){ const g=openGasStop(cur);
     h+= g ? `<div class="wd-gas on" role="status"><span class="wd-gas-ic">${fmIcon("fuel",18)}</span><span class="wd-gas-t"><span class="wd-gas-l"><b>At the pump</b><span class="wd-ticks" data-since="${esc(g.start)}">${fmtDur((now-new Date(g.start))/60000)}</span></span><small>Counts as driving</small></span><button class="btn primary" data-act="wd-gas">Back on the road</button></div>`
           : `<div class="wd-gas"><button class="wd-gas-btn" data-act="wd-gas">${fmIcon("fuel",18)}<span>Gas stop</span></button>${cur.stops?.length?`<span class="muted small">${cur.stops.length} stop${cur.stops.length>1?"s":""} · ${esc(fmtDur(Math.round(gasStopMinutes(cur,now))))}</span>`:""}</div>`; }
@@ -6163,20 +6205,56 @@ function workdayCard(now=new Date()){
   // Once the day runs, switching lives in the dock clock, under the thumb. The card only shows the four buttons to start the day.
   if(!cur || cur.kind==="down" || !document.getElementById?.("dkClock")) h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   // one quiet line: End day once the clock runs, "Something happened?" always (the car may not start at all), a day off only before any time is logged
-  h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}<button class="wd-off" data-act="inc-add">Something happened?</button>${isOff()||es.length?"":`<button class="wd-off wd-off2" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
-  const incs=dayIncidents(date);
-  if(es.length || incs.length){
-    // time entries and incidents in one timeline; a Stopped stretch shows on its incident's row, not twice
-    const rows=[...es.filter(e=>!(e.inc && incs.some(i=>i.id===e.inc))).map(e=>({at:e.start, h:`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.stops?.length?` · ${esc(gasStopText(e,now))}`:""}${e.edited||e.added||e.auto?`<span class="wd-ed">${e.edited?"edited":e.added?"added":"guessed"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`})),
-      ...incs.map(i=>{ const m=incidentMinutes(date,i,now), live=i.entryId && cur?.id===i.entryId;
-        return {at:i.at, h:`<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(i.id)}"><span class="wd-k">Incident</span><span class="wd-t">${esc(fmtClock(i.at))} · ${esc(INCIDENT_KINDS[i.kind]||"Something else")}${i.note?` · ${esc(i.note)}`:""}</span><span class="wd-v">${i.impact==="stopped"?`${live?"stopped ":""}${fmtDur(m)}`:i.impact==="ended"?"ended day":""}</span></button>`}; })]
-      .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
-    // Totals stay in view; the entries fold under them so the card stays short at the top of Today.
-    const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
-    const tot=es.length?`${cur?"":`<span><b>${fmtDur(t.work)}</b> worked</span>`}${(g=>part(t.drive-g,"driving","drive")+part(g,"gas","gas"))(es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0))}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
-    h+=`<details class="wd-fold"${UI.wdLog?" open":""} ontoggle="UI.wdLog=this.open"><summary class="wd-tot">${tot}<span class="wd-more">${rows.length} entr${rows.length===1?"y":"ies"}</span></summary><div class="wd-list">${rows.map(r=>r.h).join("")}</div></details>`;
-  }
+  // Running with the dock clock: End day and Something happened? sit in the clock, one tap from any screen.
+  if(!(cur && dock)) h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}<button class="wd-off" data-act="inc-add">Something happened?</button>${isOff()||es.length?"":`<button class="wd-off wd-off2" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
+  // Totals stay in view; the day's entries live one tap in, in the Days sheet, next to the days before it.
+  if(es.length) h+=`<button class="wd-tot wd-days" data-act="daysopen" aria-label="Today's entries and past days">${dayTotHtml(date, now)}<span class="wd-more">${es.length} entr${es.length===1?"y":"ies"}</span></button>`;
   return h+`</section>`;
+}
+// ---- Days: today and the days before it, side by side. Swipe back through them like a stack of cards. ----
+// Each card is one day at a glance (worked, the activity line, miles); the one in the middle shows its entries below.
+// Only days with time on them are cards, plus today, so there's nothing empty to flip through.
+function daysList(now=new Date()){
+  const today=todayStr(now), ds=Object.keys(S.meta.workdays||{}).filter(d=>d<today && dayEntries(d).length).sort().slice(-60);
+  return [...ds, today];
+}
+function dayCardHtml(date, now=new Date()){
+  const t=dayTotals(date, now), es=dayEntries(date), live=date===todayStr(now) && runningEntry(date), sum=Math.max(1,t.drive+t.field+t.meeting+t.break+(t.down||0));
+  const seg=k=>t[k]?`<i class="wk-${k}" style="flex:${(t[k]/sum).toFixed(3)}"></i>`:"";
+  const d=new Date(date+"T12:00:00");
+  return `<button class="dy-card${UI.daySel===date?" on":""}${live?" live":""}" data-day="${esc(date)}" aria-pressed="${UI.daySel===date}" aria-label="${esc(fmtDate(date))}: ${esc(fmtDur(t.work))} worked">
+    <span class="dy-d">${date===todayStr(now)?"Today":PAY_DAYS[d.getDay()].slice(0,3)}<em>${esc(fmtDate(date))}</em></span>
+    <b class="dy-w">${es.length?numify(fmtDur(t.work)):"—"}</b>
+    <span class="dy-line" aria-hidden="true">${es.length?seg("drive")+seg("field")+seg("meeting")+seg("break")+seg("down"):"<i class='dy-none'></i>"}</span>
+    <span class="dy-m">${t.allMiles?numify(String(Math.round(t.allMiles)))+" mi":live?"Live":es.length?"No miles":"Nothing yet"}</span></button>`;
+}
+function daysSheetHtml(now=new Date()){
+  const days=daysList(now), sel=UI.daySel||days.at(-1), es=dayEntries(sel);
+  // The week follows the pay week when payroll is set (it ends on the set day), else Monday to Sunday.
+  const wkEnd=payCfg()?.end ?? 0, wkFrom=addDays(sel, -((new Date(sel+"T12:00:00").getDay()-(wkEnd+1)+14)%7)), wk=days.filter(d=>d>=wkFrom && d<=addDays(wkFrom,6));
+  const wkMin=wk.reduce((m,d)=>m+dayTotals(d,now).work,0);
+  return `<div class="dy-week"><span>Week of ${esc(fmtDate(wkFrom))}</span><b>${numify(fmtDur(wkMin))}</b><span>${(n=>`${n} day${n===1?"":"s"}`)(wk.filter(d=>dayEntries(d).length).length)}</span></div>
+    <div class="dy-rail" role="listbox" aria-label="Days">${days.map(d=>dayCardHtml(d, now)).join("")}</div>
+    <div class="dy-detail">${es.length?`<div class="wd-tot dy-tot">${dayTotHtml(sel, now)}</div><div class="wd-list">${dayRowsHtml(sel, now)}</div>`:`<p class="muted small sec-empty">No time on this day.</p>`}</div>`;
+}
+function openDays(date){
+  UI.daySel=date||todayStr();
+  openSheet("Days", ()=>daysSheetHtml(), `<button class="btn" data-act="milesopen">Miles</button><button class="btn primary" data-act="dy-add">Add time</button>`, {onOpen(){ daysRailInit(true); }, refresh(){ $("#sheetBody").innerHTML=daysSheetHtml(); daysRailInit(true); }});
+}
+// The rail snaps a card to the middle; whichever card settles there is the day shown below. A tap does the same.
+function daysRailInit(jump){
+  const rail=document.querySelector(".dy-rail"); if(!rail) return;
+  const on=rail.querySelector(".dy-card.on"); if(on && jump) rail.scrollLeft=on.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;
+  let t=null;
+  const pick=date=>{ if(!date || date===UI.daySel) return; UI.daySel=date; haptic(4);
+    rail.querySelectorAll(".dy-card").forEach(c=>{ const y=c.dataset.day===date; c.classList.toggle("on",y); c.setAttribute("aria-pressed",String(y)); });
+    const box=document.querySelector(".sheet .dy-detail"), wk=document.querySelector(".sheet .dy-week");
+    const tmp=document.createElement("div"); tmp.innerHTML=daysSheetHtml();
+    if(box) box.replaceWith(tmp.querySelector(".dy-detail")); if(wk) wk.replaceWith(tmp.querySelector(".dy-week")); };
+  let lock=0; // a tap already picked its day: don't let the glide toward it pick the card it is leaving
+  rail.addEventListener("scroll",()=>{ clearTimeout(t); if(Date.now()<lock) return; t=setTimeout(()=>{ const mid=rail.scrollLeft+rail.clientWidth/2; let best=null, bd=1e9;
+    rail.querySelectorAll(".dy-card").forEach(c=>{ const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid); if(d<bd){ bd=d; best=c; } }); pick(best?.dataset.day); },90); },{passive:true});
+  rail.addEventListener("click",e=>{ const c=e.target.closest(".dy-card"); if(!c) return; lock=Date.now()+900; c.scrollIntoView({inline:"center", block:"nearest", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); pick(c.dataset.day); });
 }
 /* ---- The clock in the dock: what you're doing, one tap away on every screen ----
    The dock carries a chip with the running activity; tapping it opens the four buttons right there.
@@ -6196,7 +6274,7 @@ function clockPopHtml(now=new Date()){
   const date=todayStr(now), cur=runningEntry(date), t=dayTotals(date,now), nudge=clockNudge(now);
   const btn=k=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${esc(WORK_KINDS[k].short==="Drive"?"Driving":WORK_KINDS[k].short)}</span></button>`;
   const line = cur ? `<b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b> since ${esc(fmtClock(cur.start))} · <span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>` : t.work ? `Off the clock · ${esc(fmtDur(t.work))} worked today` : "Tap what you're doing. Time runs until you switch.";
-  return `<div class="cp-head"><p>${line}</p>${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}</div>${nudge?`<div class="wd-warn"><span>${esc(nudge.msg)}</span><button class="btn primary" data-act="${nudge.act}" data-at="${esc(nudge.at)}" data-kind="${esc(nudge.kind)}">${esc(nudge.label)}</button></div>`:""}<div class="wd-grid">${["meeting","drive","field","break"].map(btn).join("")}</div>`;
+  return `<div class="cp-head"><p>${line}</p>${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}</div>${nudge?`<div class="wd-warn"><span>${esc(nudge.msg)}</span><button class="btn primary" data-act="${nudge.act}" data-at="${esc(nudge.at)}" data-kind="${esc(nudge.kind)}">${esc(nudge.label)}</button></div>`:""}<div class="wd-grid">${["meeting","drive","field","break"].map(btn).join("")}</div><div class="cp-foot"><button class="wd-off" data-act="inc-add">Something happened?</button></div>`;
 }
 function renderClock(now=new Date()){
   if(typeof document==="undefined" || !document.getElementById) return;
@@ -6874,6 +6952,8 @@ document.addEventListener("click", async e => {
   else if(act==="lochelp"){ openLocationHelp(); }
   else if(act==="wd-end"){ UI.clockOpen=false; switchActivity(null); }
   else if(act==="wd-add") openEntryForm(todayStr(), null);
+  else if(act==="daysopen") openDays();
+  else if(act==="dy-add") openEntryForm(UI.daySel||todayStr(), null);
   else if(act==="inc-add") openIncidentForm(todayStr(), null);
   else if(act==="inc-edit") openIncidentForm(b.dataset.date||todayStr(), b.dataset.id);
   else if(act==="inc-save") UI.saveIncident?.();
