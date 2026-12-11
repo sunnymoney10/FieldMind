@@ -75,3 +75,15 @@ test('offline helper: trims on each start and asks for readable aerial photos',(
   assert.match(sw,/added % 200 === 1/);
   assert.match(sw,/mode: "cors", credentials: "omit"/);
 });
+
+test('a town-sized search is one request for exactly its area, not nine big squares', async()=>{
+  const b=await launch();
+  try{
+    const net={};const {p,errors}=await page(b,{net});
+    const n=await p.evaluate(async()=>{ const items=await fetchBusinesses(L.latLngBounds([35.66,-78.68],[35.78,-78.54])); return items.length; });
+    assert.equal(n,1); assert.equal(net.overpass,1,'one request for the town');
+    assert.equal(await p.evaluate(()=>bizCells(L.latLngBounds([35.66,-78.68],[35.78,-78.54]))),null);
+    assert.equal(await p.evaluate(()=>bizCells(L.latLngBounds([35.76,-78.68],[35.80,-78.64])).length),1,'a street view on grid lines is one square');
+    assert.deepEqual(errors,[]);
+  } finally { await b.close(); }
+});

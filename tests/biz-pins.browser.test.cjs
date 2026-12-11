@@ -34,6 +34,12 @@ test('businesses already show as pins when zoomed in, and one tap adds one to th
     // The area is asked for in a few fixed squares, so a weak signal only retries the square that failed
     // and later pans reuse the squares already loaded.
     assert.ok(bboxes.length>=1 && bboxes.length<=4, `asked ${bboxes.length} times`);
+    // A box whose edges sit on grid lines (pins snap to one) asks for no extra row or column of squares.
+    assert.equal(await page.evaluate(()=>bizCells(L.latLngBounds([35.76,-78.68],[35.80,-78.64])).length),1);
+    // Pins follow the map, not the phone theme: the street map stays light in dark mode, so locally run stays ink.
+    await page.emulateMedia({colorScheme:'dark'}); await page.evaluate(()=>drawBizPins());
+    assert.deepEqual(await page.evaluate(()=>[...new Set([...document.querySelectorAll('.fm-bz.lc i')].map(e=>getComputedStyle(e).backgroundColor))]),['rgb(28, 32, 34)'],'no light pin over the light map');
+    await page.emulateMedia({colorScheme:'light'});
     for(const q of bboxes) assert.doesNotMatch(q,/Synthetic|addr|name"\]\["Synthetic/,'only a bounding box is sent');
     // The empty card stays put when the map zooms in (vanishing on the first location fix looked like a glitch);
     // the rep folds it out of the way with one tap, and it stays folded.

@@ -1626,9 +1626,9 @@ html body .wd-gas.on .btn.primary{flex:none;min-height:40px;padding:0 14px;font-
 /* a link that opens another site (Duke's provider lookup) reads like the other quiet rows on the card */
 html body a.kc-link.kc-linkbtn{color:var(--ink)!important;text-decoration:none!important;display:block;text-align:center}
 /* Who supplies power here: one quiet row, tinted by what the maps suggest; Duke's lookup on the right */
-html body .kc-power{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 10px 10px 12px;border-radius:16px;background:var(--surface-2);color:var(--ink)}
+html body .kc-power{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0;padding:10px 10px 10px 12px;border-radius:16px;background:var(--surface-2);color:var(--ink)}
 html body .kc-power > svg{flex:none;width:32px;height:32px;padding:7px;border-radius:50%;background:var(--surface);color:var(--muted);box-sizing:border-box}
-html body .kc-pw-t{flex:1;min-width:0;line-height:1.25}
+html body .kc-pw-t{flex:1 1 150px;min-width:0;line-height:1.25}html body .kc-power .kc-pw-go{margin-left:auto} /* a narrow card (the spot you held on the map) puts Check with Duke under the words instead of squeezing them to one word a line */
 html body .kc-pw-t b{display:block;font:600 15px var(--body)}
 html body .kc-pw-t small{display:block;margin-top:2px;font:500 12px var(--body);color:var(--muted)}
 html body .kc-pw-go{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)!important;font:600 13px var(--body);text-decoration:none!important;white-space:nowrap}
@@ -1832,9 +1832,9 @@ html body .ff-sort{display:flex;margin:0 0 6px}
 html body .ff-pfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px}
 html body .ff-reset{border:0;background:none;color:var(--muted);font:600 14px var(--body);min-height:44px;padding:0 4px;cursor:pointer}
 html body .ff-done{border:0;min-height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:var(--surface);font:600 15px var(--body);cursor:pointer}
-/* Business pins: ink for locally run, grey for chains. In dark the local pin turns light, so its glyph turns dark. */
+/* Business pins: ink for locally run, grey for chains. Same in dark mode, since the street map stays light. */
 html body .fm-bz.ch i{box-shadow:0 1px 3px rgba(0,0,0,.25)}
-@media (prefers-color-scheme: dark){ html body .fm-bz.lc svg{color:#121416;stroke:#121416} html body .fm-bz i{border-color:#17191B} }
+/* Pins follow the map, not the phone's theme: the street map is light in dark mode too, so a light pin there vanished. */
 /* ---- Workday, compact once running; Days: a rail of day cards ---- */
 html body .wd-tot.wd-days{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;width:100%;border:0;background:none;padding:12px 0 2px;margin-top:4px;border-top:1px solid var(--line);color:var(--ink);font:500 14px var(--body);text-align:left;cursor:pointer}
 html body .wd-tot.wd-days .wd-more{margin-left:auto;color:var(--muted);font-size:13px}
@@ -9324,15 +9324,18 @@ async function bizKeptCovering(bounds){ try{ if(typeof caches==="undefined") ret
     if(!m && !q) continue; const [s,w,n,e]=m?m.slice(1).map(Number):[q[2]*q[1],q[3]*q[1],(+q[2]+1)*q[1],(+q[3]+1)*q[1]]; if(n<bounds.getSouth()||s>bounds.getNorth()||e<bounds.getWest()||w>bounds.getEast()) continue;
     const r=await c.match(k), j=r&&await r.json(); for(const i of j?.items||[]) if(i.ll[0]>=bounds.getSouth()&&i.ll[0]<=bounds.getNorth()&&i.ll[1]>=bounds.getWest()&&i.ll[1]<=bounds.getEast()) out.set(i.osm||i.name+i.ll, i); }
   return out.size?[...out.values()]:null; }catch(e){ return null; } }
-// Searches are cut into fixed squares of the map. Each square is asked for on its own, kept on the phone for a week,
-// and shared by every later search or map view that touches it: panning a little, or searching the same ZIP again,
-// asks for nothing new. On a weak signal a square that fails is retried by itself, and the next search only asks for
-// the squares still missing, instead of starting the whole area over.
-const BIZ_CELLS=[0.04,0.08,0.16,0.32]; // degrees; the smallest size that covers the area in 9 squares or fewer
+// Street-level views are cut into fixed squares of the map. Each square is asked for on its own, kept on the phone for
+// a week, and shared by every later map view that touches it: panning a little asks for nothing new. On a weak signal a
+// square that fails is retried by itself, and the next view only asks for the squares still missing.
+// Only street-level views are cut into squares (map pins, the add-business fill): at most 4 squares of 0.04°. A town or
+// ZIP search is one request for exactly its area, as before squares: cutting a town into nine big squares asked the
+// free servers for three times the area in nine turns, and the search sat on "Searching…" for a minute.
+const BIZ_CELL=0.04, BIZ_CELLS_MAX=4;
 function bizCells(bounds){
-  const S0=bounds.getSouth(), W0=bounds.getWest(), N0=bounds.getNorth(), E0=bounds.getEast();
-  for(const c of BIZ_CELLS){ const ys=Math.floor(S0/c), ye=Math.floor(N0/c), xs=Math.floor(W0/c), xe=Math.floor(E0/c);
-    if((ye-ys+1)*(xe-xs+1)<=9 || c===BIZ_CELLS.at(-1)){ const out=[]; for(let y=ys;y<=ye;y++) for(let x=xs;x<=xe;x++) out.push({key:`${c}:${y}:${x}`, b:[y*c,x*c,(y+1)*c,(x+1)*c]}); return out; } }
+  const c=BIZ_CELL, lo=v=>Math.floor(v/c+1e-6), hi=v=>Math.ceil(v/c-1e-6)-1; // an edge that sits on a grid line (pins snap to one) opens no extra row of squares
+  const ys=lo(bounds.getSouth()), ye=Math.max(ys,hi(bounds.getNorth())), xs=lo(bounds.getWest()), xe=Math.max(xs,hi(bounds.getEast()));
+  if((ye-ys+1)*(xe-xs+1)>BIZ_CELLS_MAX) return null;
+  const out=[]; for(let y=ys;y<=ye;y++) for(let x=xs;x<=xe;x++) out.push({key:`${c}:${y}:${x}`, b:[y*c,x*c,(y+1)*c,(x+1)*c]}); return out;
 }
 const _cellCache=new Map();
 async function bizCell(cell, offline){
@@ -9348,9 +9351,24 @@ async function bizCell(cell, offline){
   }
   return {items:kept?.items||null, kept:!!kept};
 }
+const _areaCache=new Map();
+async function fetchBusinessesArea(bounds, offline){ // a whole town or ZIP: one request, kept on the phone for a week
+  const key=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(v=>v.toFixed(3)).join(",");
+  if(_areaCache.has(key)) return _areaCache.get(key).map(i=>({...i}));
+  const kept=await bizKept(key);
+  if(kept && (offline || Date.now()-kept.at<7*864e5)){ _areaCache.set(key,kept.items); return kept.items.map(i=>({...i})); }
+  let out=null; const t0=Date.now();
+  if(!offline) for(let attempt=0; attempt<2 && !out; attempt++){ // one quick retry when every server refused at once; never after a slow failure
+    try{ out=await fetchBusinessesOnce(bounds); }catch(e){ if(attempt===0 && Date.now()-t0<8000) await new Promise(r=>setTimeout(r,2500)); else break; }
+  }
+  if(!out){ const near=kept?.items||await bizKeptCovering(bounds); if(!near) throw Error(offline?"no signal":"busy"); near._kept=true; return near.map(i=>({...i, kept:true})); }
+  bizKeep(key,out); _areaCache.set(key,out); if(_areaCache.size>20) _areaCache.delete(_areaCache.keys().next().value);
+  return out.map(i=>({...i}));
+}
 async function fetchBusinesses(bounds){
   const offline=typeof navigator!=="undefined" && navigator.onLine===false;
-  const cells=bizCells(bounds), got=new Array(cells.length);
+  const cells=bizCells(bounds); if(!cells) return fetchBusinessesArea(bounds, offline);
+  const got=new Array(cells.length);
   let next=0; const worker=async()=>{ while(next<cells.length){ const k=next++; got[k]=await bizCell(cells[k], offline); } };
   await Promise.all([worker(),worker()]); // two at a time: the free servers allow a couple of requests per phone
   const inBox=ll=>ll[0]>=bounds.getSouth()&&ll[0]<=bounds.getNorth()&&ll[1]>=bounds.getWest()&&ll[1]<=bounds.getEast();
@@ -9362,7 +9380,7 @@ async function fetchBusinesses(bounds){
 }
 async function fetchBusinessesOnce(bounds){
   const b=`${bounds.getSouth().toFixed(5)},${bounds.getWest().toFixed(5)},${bounds.getNorth().toFixed(5)},${bounds.getEast().toFixed(5)}`;
-  const ql=`[out:json][timeout:20];(
+  const ql=`[out:json][timeout:25];(
 nwr["name"]["shop"](${b});
 nwr["name"]["office"](${b});
 nwr["name"]["craft"](${b});
@@ -9537,7 +9555,7 @@ function drawBizPins(){
   for(const i of list){
     // Color says one thing here: locally run (the owner is likely inside) in solid ink, chains in quiet grey.
     // The icon already says what kind of place it is, so the pins don't need a rainbow to say it again.
-    const glyph=bizIconOf(i)[1], local=isLocallyRun(i), dark=matchMedia?.("(prefers-color-scheme: dark)")?.matches, color=local?(dark?"#ECEAE5":"#1C2022"):(dark?"#5E6469":"#A3A8AC"), faded=openOnly && i._st==="unknown"; let m;
+    const glyph=bizIconOf(i)[1], local=isLocallyRun(i), color=local?"#1C2022":"#8E959B", faded=openOnly && i._st==="unknown"; let m;
     if(icons){
       const show=names && !faded && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
       m=L.marker(i.ll,{keyboard:false, title:i.name, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12],

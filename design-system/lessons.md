@@ -34,11 +34,11 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 
 ## Field reality
 
-17. **Weak signal is normal.** Lists load in fixed squares, two at a time, and each square retries on its own. A busy server's partial answer is never kept. Loaded squares are reused by searches, pans and lookups. When part of an area fails, say so and offer to load the rest, not the whole search again.
+17. **Weak signal is normal.** Street-level views load in a few fixed squares (at most four), two at a time, and each square retries on its own. A town or ZIP search is one request for exactly its area: cutting it into nine big squares asked for three times the area in nine turns and left "Searching…" up for a minute (Dec 11 2026). A busy server's partial answer is never kept. Loaded squares are reused by searches, pans and lookups. When part of an area fails, say so and offer to load the rest, not the whole search again.
 18. **Missing data never hides a stop.** Missing hours don't set a stop aside; the business type fills in a likely pattern, labelled as such.
 19. **Offline first.** Every core flow works with no signal and catches up when signal returns.
 
 ## Checking
 
-20. **Look at it, don't just test it.** Every visible change is screenshotted in light and dark at 390 and 820 px before it ships. Tests prove behavior; screenshots prove it looks right.
+20. **Look at it, don't just test it.** Every visible change is screenshotted in light and dark at 390 and 820 px before it ships. Tests prove behavior; screenshots prove it looks right. Pins and lines on the map follow the map, not the phone's theme: the street map stays light in dark mode.
 21. **Test like a new rep.** Walk each flow as someone who has never seen the app, one-handed, in a hurry. Wherever they would get stuck, the design is wrong.
