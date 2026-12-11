@@ -6,6 +6,7 @@
 <title>FieldMind</title>
 <meta name="description" content="Know the brains of the operation before you walk in.">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin><!-- the map's connection is ready before the map asks -->
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png">
@@ -8833,7 +8834,15 @@ function vectorStyle(json, labelsOnly){
   return st;
 }
 async function vectorLayer(labelsOnly){
-  if((_vectorBroken && Date.now()-_vectorBroken<60000) || !(await loadMaplibre())) return null; // a failed try waits a minute, not the whole day
+  if(_vectorBroken && Date.now()-_vectorBroken<60000) return null; // a failed try waits a minute, not the whole day
+  // The style download and MapLibre's 1 MB script start together: the map shows as soon as the slower one is done.
+  const [ok]=await Promise.all([loadMaplibre(), loadStyle()]);
+  if(!ok || !_styleJson) return null;
+  return L.maplibreGL({style:vectorStyle(_styleJson, labelsOnly), attribution:VECTOR_ATTR, pane:labelsOnly?"fmLabels":"tilePane", interactive:false, fadeDuration:0, updateInterval:16, padding:.15});
+}
+let _styleLoad=null;
+function loadStyle(){ if(_styleJson) return Promise.resolve(true); return _styleLoad ||= (async()=>{ try{ await fetchStyle(); return !!_styleJson; } finally{ _styleLoad=null; } })(); }
+async function fetchStyle(){
   if(!_styleJson){ const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),6000);
     // The style is kept with the saved map pieces, so the sharp map opens with no signal even when the very first
     // visit fetched it before the offline helper was running. No answer in 6 s: use the kept copy.
@@ -8841,16 +8850,15 @@ async function vectorLayer(labelsOnly){
       try{ caches.open(MAP_KEEP).then(c=>c.put(VECTOR_STYLE, copy)).catch(()=>{}); }catch(e){} }
     catch(e){ try{ const kept=await (await caches.open(MAP_KEEP)).match(VECTOR_STYLE); if(kept) _styleJson=await kept.json(); }catch(e2){}
       if(!_styleJson){ _vectorBroken=Date.now(); return null; } } finally{ clearTimeout(t); } }
-  return L.maplibreGL({style:vectorStyle(_styleJson, labelsOnly), attribution:VECTOR_ATTR, pane:labelsOnly?"fmLabels":"tilePane", interactive:false, fadeDuration:0});
 }
 // Started on a weak signal and fell back to picture tiles: switch to the sharp map once the signal is back.
 if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ if(_vectorBroken && !_styleJson && _fmMap){ _vectorBroken=0; setBaseLayer(S.meta.mapBase||"map"); } });
 function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
 function satImageryLayers(){ return [
-  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:L.Browser.retina?15:16, maxZoom:20, detectRetina:true, keepBuffer:4}), // USGS stops at 16. Leaflet adds the sharp-screen zoom step after the cap, so on a phone the cap is 15 or it asks for missing 17s and leaves holes
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:L.Browser.retina?15:16, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120}), // USGS stops at 16. Leaflet adds the sharp-screen zoom step after the cap, so on a phone the cap is 15 or it asks for missing 17s and leaves holes
   // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
   // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
-  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
+  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
 ]; }
 async function setBaseLayer(kind){
   if(!_fmMap) return;
@@ -10495,6 +10503,12 @@ async function shareRun(run){
 }
 
 // ---- Init ----
+// How the map moves. Pinch stops exactly where the fingers let go (no snap to the next whole zoom, which blurred
+// and redrew the whole map after every pinch); the mouse wheel and the buttons still step one zoom at a time.
+// Pins are drawn a third of a screen past each edge, so dragging never shows pins popping in late, and a tap
+// within 8 px of a pin still lands on it.
+function MAP_OPTIONS(){ return {zoomControl:false, doubleClickZoom:false, zoomSnap:0, zoomDelta:1, wheelPxPerZoomLevel:90,
+  preferCanvas:true, renderer:L.canvas({padding:.3, tolerance:8}), inertiaDeceleration:2400, maxBoundsViscosity:0}; }
 function initMap(ids){
   if(UI.tab!=="route" || UI.routeMode==="list") return;
   const el=document.getElementById("fm-map"); if(!el) return;
@@ -10512,8 +10526,8 @@ function initMap(ids){
     }
     _fmIds=ids.slice();
     if(UI._routeMeta!==S.meta){ UI._routeMeta=S.meta; loadRoute(); }
-    if(!_fmView){ try{ const v=JSON.parse(localStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isInteger(v.z)) _fmView=v; }catch(e){} }
-    _fmMap=L.map(mapEl,{zoomControl:false, preferCanvas:true, doubleClickZoom:false}).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
+    if(!_fmView){ try{ const v=JSON.parse(localStorage.getItem("fieldmind.mapView")||"null"); if(v && v.scope===(UI.prepBatch||"") && validPin({lat:v.c?.[0],lon:v.c?.[1]}) && Number.isFinite(v.z)) _fmView=v; }catch(e){} }
+    _fmMap=L.map(mapEl,MAP_OPTIONS()).setView(_fmView?.c||[35.78,-78.64], _fmView?.z||11);
     // Credits: one small line in the corner ("ⓘ © OpenStreetMap"); tap it for every source.
     _fmMap.attributionControl.setPrefix(false);
     { const ac=_fmMap.attributionControl.getContainer(); ac.title="Map credits: tap to show every source";

@@ -1,0 +1,89 @@
+// How the map feels in the hand: clear, smooth, responsive and fast. Each check here guards something a rep
+// would notice on a phone, so a later change can't quietly undo it. Synthetic stops and fake map servers only.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+
+const STYLE={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#f2efe9'}}]};
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const launch=()=>chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+
+async function open(browser,{dpr=3,styleDelay=0,log=[]}={}){
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:dpr,hasTouch:true,isMobile:true}), errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async r=>{
+    const u=new URL(r.request().url());
+    if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:html});
+    const v=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/);
+    if(v){ const f=path.join(__dirname,'..',v[1]); if(fs.existsSync(f)){ if(/maplibre-gl\.js$/.test(f)) log.push(['maplibre',Date.now()]); return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream',body:fs.readFileSync(f)}); } }
+    if(u.href==='https://tiles.openfreemap.org/styles/liberty'){ log.push(['style',Date.now()]); if(styleDelay) await new Promise(ok=>setTimeout(ok,styleDelay)); return r.fulfill({contentType:'application/json',body:JSON.stringify(STYLE)}); }
+    if(/nationalmap|nconemap/.test(u.host)){ log.push([u.host==='services.nconemap.gov'?'nc':'usgs', +u.pathname.split('/tile/')[1].split('/')[0]]); return r.fulfill({status:404}); }
+    return r.abort();
+  });
+  await page.goto('https://fieldmind.test/');
+  await page.waitForFunction(()=>Store.mode==='local');
+  return {page,errors};
+}
+
+test('pinch stops where the fingers let go, and a saved in-between zoom comes back',async()=>{
+  const browser=await launch();
+  try{
+    const {page,errors}=await open(browser);
+    await page.evaluate(()=>{ startReal(); UI.routeMode='map'; setTab('route'); });
+    await page.waitForFunction(()=>typeof _fmMap!=='undefined'&&_fmMap);
+    const z=await page.evaluate(()=>{ _fmMap.setZoom(15.37,{animate:false}); return _fmMap.getZoom(); });
+    assert.equal(z,15.37,'no snap to a whole zoom: snapping blurred and redrew the map after every pinch');
+    await page.evaluate(()=>{ _fmMap.fire('moveend'); localStorage.setItem('fieldmind.mapView',JSON.stringify(_fmView)); _fmMap.remove(); _fmMap=null; _fmView=null; _fmIds=['x']; render(); });
+    await page.waitForFunction(()=>_fmMap);
+    assert.equal(await page.evaluate(()=>_fmMap.getZoom()),15.37,'the map reopens where it was left');
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});
+
+test('pins are drawn past the screen edge, so dragging never shows them popping in, and are easy to tap',async()=>{
+  const browser=await launch();
+  try{
+    const {page,errors}=await open(browser);
+    const r=await page.evaluate(()=>{ startReal(); UI.routeMode='map'; setTab('route');
+      const o=MAP_OPTIONS(); return {padding:o.renderer.options.padding, tolerance:o.renderer.options.tolerance, snap:o.zoomSnap}; });
+    assert.ok(r.padding>=.3,`pins drawn ${r.padding} of a screen past each edge`);
+    assert.ok(r.tolerance>=8,'a near miss still lands on the pin');
+    assert.equal(r.snap,0);
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});
+
+test('satellite on a phone: photos load while dragging and never ask USGS for zooms it does not have',async()=>{
+  const browser=await launch();
+  try{
+    const log=[]; const {page,errors}=await open(browser,{dpr:3,log});
+    await page.evaluate(()=>{ startReal(); UI.routeMode='map'; setTab('route'); });
+    await page.waitForFunction(()=>_fmMap);
+    await page.evaluate(()=>{ S.meta.mapBase='sat'; setBaseLayer('sat'); });
+    await page.waitForFunction(()=>_baseLayer.getLayers().filter(l=>l instanceof L.TileLayer).length===2);
+    const opts=await page.evaluate(()=>_baseLayer.getLayers().filter(l=>l instanceof L.TileLayer).map(l=>l.options.updateWhenIdle));
+    assert.ok(opts.length===2 && opts.every(x=>x===false),'tiles keep coming in under the finger, not only after it lifts');
+    for(const z of [15,17.5,19]){ await page.evaluate(z=>_fmMap.setView([35.78,-78.64],z,{animate:false}),z); await page.waitForTimeout(400); }
+    const usgs=log.filter(x=>x[0]==='usgs').map(x=>x[1]), nc=log.filter(x=>x[0]==='nc').map(x=>x[1]);
+    assert.ok(usgs.length && Math.max(...usgs)<=16,`USGS stops at 16 (asked ${Math.max(...usgs)})`);
+    assert.ok(nc.length && Math.max(...nc)<=20,'NC aerials stop at 20');
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});
+
+test('the map style downloads while MapLibre loads, not after it',async()=>{
+  const browser=await launch();
+  try{
+    const log=[]; const {page,errors}=await open(browser,{styleDelay:600,log});
+    await page.evaluate(()=>{ startReal(); UI.routeMode='map'; setTab('route'); });
+    await page.waitForFunction(()=>_fmMap && _baseLayer?.getLayers().some(l=>l.getMaplibreMap));
+    const t=Object.fromEntries(log.filter(x=>x[0]==='style'||x[0]==='maplibre').map(x=>[x[0],x[1]]));
+    assert.ok(t.style && t.maplibre,'both were fetched');
+    assert.ok(t.style<=t.maplibre+50,'the style request did not wait for MapLibre');
+    const v=await page.evaluate(()=>{ const l=_baseLayer.getLayers().find(l=>l.getMaplibreMap); return {interval:l.options.updateInterval}; });
+    assert.ok(v.interval<=16,'the vector map redraws every frame while dragging');
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});

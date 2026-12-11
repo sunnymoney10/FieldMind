@@ -37,6 +37,7 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 17. **Weak signal is normal.** Lists load in fixed squares, two at a time, and each square retries on its own. A busy server's partial answer is never kept. Loaded squares are reused by searches, pans and lookups. When part of an area fails, say so and offer to load the rest, not the whole search again.
 18. **Missing data never hides a stop.** Missing hours don't set a stop aside; the business type fills in a likely pattern, labelled as such.
 19. **Offline first.** Every core flow works with no signal and catches up when signal returns.
+19a. **The map moves like a phone map.** Pinch stops where the fingers let go, with no snap and redraw. Pins and photos keep coming in under the finger, not after it lifts. `tests/map-feel.browser.test.cjs` holds this line; a change that breaks it doesn't ship.
 
 ## Checking
 
