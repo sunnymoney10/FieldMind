@@ -372,7 +372,7 @@ nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.group-h button
 .fm-stats span{white-space:nowrap}
 #view.map-active{overflow:hidden!important;padding:0!important;display:flex;flex-direction:column}
 #view.map-active>*{flex-shrink:0}
-#fm-map{width:100%;height:100%;z-index:1;position:relative;background:#E9E4D8}
+#fm-map{width:100%;height:100%;z-index:1;position:relative;background:#E9E4D8}#fm-map.fm-sat{background:#232826}
 #view.map-active>#fm-map{flex:1 1 0;height:auto;min-height:260px}
 .fm-map-tiles{filter:saturate(.7) brightness(.97)}
 .fm-tip{border:0;border-radius:var(--r-sm);box-shadow:0 2px 6px rgba(0,0,0,.35)}
@@ -474,7 +474,7 @@ button:active,.btn:active,.kc-o:active,.t3:active{transform:scale(.97)}button,.b
 .kc-other{display:flex;gap:8px;align-items:center;margin-top:8px}.kc-other .kc-two{flex:1}
 .kc-x{border:0;background:var(--surface-2);border-radius:10px;width:36px;height:36px;font-size:15px;color:inherit}
 .tracker-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--surface-2);font-size:14px}
-.tracker-row.attn{background:#FFF1C2}.tracker-row.done{color:var(--muted)}
+.tracker-row.attn{background:#FFF1C2;color:#1C2022}.tracker-row>span{flex:1;min-width:0}.tracker-row .btn{flex:none;width:auto}.tracker-row.done{color:var(--muted)}
 .lt{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
 .lt-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--oc);background:var(--surface)}
 .lt-t{display:flex;flex-direction:column;min-width:0}.lt-t b{font-size:16px}.lt-t span{font-size:14px;color:var(--muted)}
@@ -1081,7 +1081,7 @@ html body #fm-map.fm-menu .fm-toolbar{top:172px!important}
 }
 @media (prefers-color-scheme: dark){
   :root, .paper{
-    --bg:#0B0C0D; --surface:#17191B; --surface-2:#202326; --glass:rgba(32,35,38,.72);
+    --bg:#0B0C0D; --surface:#17191B; --surface-2:#202326; --glass:rgba(32,35,38,.88);
     --ink:#F3F1EC; --muted:#8D9297; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.2);
     --tint:#F3F1EC; --tint-soft:rgba(255,255,255,.07); --accent-text:#FF7AB0; --sel:#F3F1EC; --sel-ink:#0B0C0D;
     --act:#F3F1EC; --act-ink:#0B0C0D; --pink-soft:rgba(255,61,140,.18);
@@ -1753,6 +1753,114 @@ html body .next-up{margin-top:12px}
 html body .wx.quiet{background:transparent!important;padding:6px 4px!important;font:500 13px var(--body);box-shadow:none!important}
 /* Phone width with the clock in the dock: the active tab keeps its highlight and drops its word, so the clock fits. */
 @media (max-width:430px){ html body nav.tabs:has(.dk-clock) button[aria-current="page"] .tl{display:none} html body nav.tabs:has(.dk-clock) button[aria-current="page"]{padding:0 16px!important} }
+
+/* Dark mode: the tracker nudge is a citron tint, not a cream block; map glass reads over a light map. */
+@media (prefers-color-scheme: dark){
+  html body .tracker-row.attn{background:rgba(220,239,85,.14)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px rgba(220,239,85,.28)}
+  html body #fm-map .fm-q{color:#B4B9BD!important}
+  html body #fm-map{background:#1E2224}
+}
+html body .irow>i{color:var(--muted)!important;opacity:1!important}
+html body .tracker-row>span{flex:1 1 auto!important;min-width:0}html body .tracker-row .btn{flex:0 0 auto!important;width:auto!important;padding:0 16px!important;min-height:40px!important}
+/* The running activity is a button: it opens the dock clock to switch. */
+html body .wd-now[data-act="clock"]{cursor:pointer;padding:10px 12px;margin:10px 0 8px;border-radius:16px;background:var(--surface-2);align-items:center}
+html body .wd-now .wd-sw{margin-left:auto;padding:6px 12px;border-radius:999px;background:var(--act);color:var(--act-ink);font:700 12px var(--body)}
+@media (prefers-color-scheme: dark){ html body .wd-now .wd-sw{background:var(--citron);color:#0B0C0D} }
+html body .today-h p #wxq{color:var(--muted)}
+html body .wd-now[data-act="clock"]{flex-wrap:nowrap!important}html body .wd-now[data-act="clock"]>.muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Swipe tray: sits under the card's header; the header slides to reveal it. */
+html body .sc{position:relative}
+html body .sc>.sc-h{position:relative;z-index:1;background:var(--surface)}
+html body .sc.sw-r,html body .sc.sw-l{background:var(--surface)!important}
+.sc::before,.sc::after{display:none!important}
+.sc-tray{position:absolute;left:0;right:0;top:0;display:flex;align-items:stretch;justify-content:space-between;z-index:0;border-radius:inherit;overflow:hidden}
+.sc-tray .sv{display:none;align-items:center;padding:0 22px;background:var(--citron);color:#1C2022;font:700 14px var(--body);flex:1}
+.sc-tray .acts{display:none;margin-left:auto;height:100%}
+.sc-tray button{width:88px;height:100%;border:0;font:700 14px var(--body);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.sc-tray button.rm{background:#E5484D;color:#fff;transition:width .18s ease}
+.sc.sw-r .sc-tray .sv{display:flex}
+.sc.sw-l .sc-tray .acts,.sc.sw-open .sc-tray .acts{display:flex}
+.sc.sw-l .sc-tray{background:var(--surface-2)}
+.sc.sw-arm .sc-tray{background:#E5484D}
+.sc.sw-arm .sc-tray button[data-tray="log"]{width:0;padding:0;overflow:hidden}
+.sc.sw-arm .sc-tray button.rm{width:100%;text-align:right;padding-right:24px}
+.sc.sw-gone>.sc-h{transition:transform .16s ease-in!important}
+.sc.sw-open>.sc-h{transition:transform .22s cubic-bezier(.2,.9,.3,1.2)}
+html body .wd-now[data-act="clock"]>b,html body .wd-now[data-act="clock"]>.wd-timer,html body .wd-now .wd-sw{white-space:nowrap;flex:none}
+/* ---- Payroll row: quiet until it matters. Neutral two days out, a citron edge in the last hours, pink once late. ---- */
+html body .pay-row{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px 12px 16px;border:0;border-radius:var(--r-lg,22px);background:var(--surface);box-shadow:var(--lift,0 1px 3px rgba(0,0,0,.06));color:var(--ink);font:600 15px var(--body);text-align:left;position:relative;overflow:hidden;cursor:pointer;transition:transform .18s cubic-bezier(.2,.9,.3,1.2)}
+html body .pay-row:active{transform:scale(.985)}
+html body .pay-row::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted,#8A8F93)}
+html body .pay-row .pr-k{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .pay-row .pr-v{font:600 15px var(--num,var(--body));color:var(--muted)}
+html body .pay-row i{font-style:normal;color:var(--muted);font-size:20px;line-height:1}
+html body .pay-row.soon::before{background:var(--citron);box-shadow:0 0 0 0 rgba(220,239,85,.6);animation:pr-beat 2.4s ease-out infinite}
+html body .pay-row.late{background:var(--pink-soft);box-shadow:none}
+html body .pay-row.late .pr-k{color:var(--accent-text,var(--pink))}
+html body .pay-row.late::before{background:var(--pink);box-shadow:0 0 0 0 rgba(255,61,140,.5);animation:pr-beat 2.4s ease-out infinite}
+@keyframes pr-beat{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+html body .pay-row.soon::before{color:rgba(220,239,85,.55)}
+html body .pay-row.late::before{color:rgba(255,61,140,.45)}
+@media (prefers-reduced-motion: reduce){ html body .pay-row::before{animation:none!important} }
+html body .pay-head{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:4px 2px 14px}
+html body .pay-head b{font:600 34px var(--num,var(--body));letter-spacing:-.01em;grid-column:1;grid-row:1}
+html body .pay-head span{font:500 13px var(--body);color:var(--muted);grid-column:1;grid-row:2}
+html body .pay-head em{font:600 13px var(--body);font-style:normal;color:var(--muted);grid-column:2;grid-row:1}
+html body .pay-head.sent em{color:var(--ink)}
+html body .pay-head.sent em::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--citron);margin-right:6px;vertical-align:1px}
+html body .wd-row.pay-off .wd-k{color:var(--muted)}
+/* ---- Finder filters: one quick row, the rest grouped one tap in ---- */
+html body #fm-map.finding .fm-qf{display:none!important}
+html body .ff-sel select{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;min-height:22px!important;border-radius:0!important}
+html body .ff-fbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 12px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px var(--body);cursor:pointer;white-space:nowrap;transition:background .2s,transform .18s cubic-bezier(.2,.9,.3,1.2)}
+html body .ff-fbtn:active,html body .ff-chip:active{transform:scale(.96)}
+html body .ff-fbtn b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--citron);color:var(--citron-ink);font:700 12px var(--body)}
+html body .ff-fbtn.open{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+html body .ff-quick .ff-fbtn{position:sticky;left:0;z-index:1;box-shadow:8px 0 10px -6px var(--surface)}
+html body .ff-chip.ff-ap{display:inline-flex;align-items:center;gap:8px;padding-right:12px}
+html body .ff-chip.ff-ap svg{opacity:.7}
+html body .ff-panel{margin:0 12px 10px;padding:4px 14px 12px;border-radius:20px;background:var(--surface-2,var(--bg));animation:ff-in .26s cubic-bezier(.2,.9,.3,1)}
+@keyframes ff-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ html body .ff-panel{animation:none} }
+html body .ff-g{padding:10px 0 4px;border-bottom:1px solid var(--line)}
+html body .ff-g:last-of-type{border-bottom:0}
+html body .ff-g h4{margin:0 0 8px;font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+html body .ff-g .ff-chips{padding:0 0 6px;flex-wrap:wrap;overflow:visible}
+html body .ff-g .ff-when{padding:0 0 8px;margin:0}
+html body .ff-chip.ff-act{border-style:dashed}
+html body .ff-sort{display:flex;margin:0 0 6px}
+html body .ff-pfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px}
+html body .ff-reset{border:0;background:none;color:var(--muted);font:600 14px var(--body);min-height:44px;padding:0 4px;cursor:pointer}
+html body .ff-done{border:0;min-height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:var(--surface);font:600 15px var(--body);cursor:pointer}
+/* Business pins: ink for locally run, grey for chains. In dark the local pin turns light, so its glyph turns dark. */
+html body .fm-bz.ch i{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+@media (prefers-color-scheme: dark){ html body .fm-bz.lc svg{color:#121416;stroke:#121416} html body .fm-bz i{border-color:#17191B} }
+/* ---- Workday, compact once running; Days: a rail of day cards ---- */
+html body .wd-tot.wd-days{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;width:100%;border:0;background:none;padding:12px 0 2px;margin-top:4px;border-top:1px solid var(--line);color:var(--ink);font:500 14px var(--body);text-align:left;cursor:pointer}
+html body .wd-tot.wd-days .wd-more{margin-left:auto;color:var(--muted);font-size:13px}
+html body .wd-tot.wd-days .wd-more::after{content:" ›";font-size:16px}
+html body .cp-foot{display:flex;justify-content:center;padding:8px 0 2px}
+html body .dy-week{display:flex;align-items:baseline;gap:10px;padding:2px 2px 12px;color:var(--muted);font:500 13px var(--body)}
+html body .dy-week b{font:600 22px var(--num,var(--body));color:var(--ink);margin-left:auto;order:2}
+html body .dy-week span:last-child{order:3}
+html body .dy-rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px calc(50% - 74px) 14px;margin:0 -16px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+html body .dy-rail::-webkit-scrollbar{display:none}
+html body .dy-card{flex:0 0 148px;scroll-snap-align:center;display:flex;flex-direction:column;gap:8px;padding:14px 14px 12px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;transition:transform .32s cubic-bezier(.2,.9,.3,1),box-shadow .32s,opacity .32s,border-color .2s;transform:scale(.92);opacity:.62}
+html body .dy-card.on{transform:none;opacity:1;border-color:transparent;box-shadow:0 10px 30px -12px rgba(0,0,0,.35),0 0 0 1.5px var(--ink)}
+html body .dy-card:active{transform:scale(.9)}
+html body .dy-card.on:active{transform:scale(.97)}
+html body .dy-d{display:flex;flex-direction:column;font:600 15px var(--body)}
+html body .dy-d em{font-style:normal;font:500 12px var(--body);color:var(--muted)}
+html body .dy-w{font:600 26px var(--num,var(--body));letter-spacing:-.01em;line-height:1.05}
+html body .dy-line{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;background:var(--line)}
+html body .dy-line i{display:block;height:100%}
+html body .dy-line i[class^="wk-"]{background:var(--wk)}
+html body .dy-m{font:500 12px var(--body);color:var(--muted)}
+html body .dy-card.live .dy-m{color:var(--ink)}
+html body .dy-card.live .dy-m::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pink);margin-right:6px;vertical-align:1px;animation:pr-beat 2.4s ease-out infinite;color:rgba(255,61,140,.45)}
+html body .dy-detail{animation:ff-in .24s cubic-bezier(.2,.9,.3,1)}
+html body .dy-tot{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0 10px;font:500 14px var(--body)}
+@media (prefers-reduced-motion: reduce){ html body .dy-card,html body .dy-detail{transition:none;animation:none} html body .dy-card.live .dy-m::before{animation:none} }
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -3047,16 +3155,66 @@ function cardSwipeAct(id, dir){
   if(dir>0){ const n=note(id); n.today=!n.today; haptic(10); toast(n.today?"Saved for today":"Removed from saves",{label:"Undo",fn:()=>{ n.today=!n.today; Store.saveNote(id).catch(()=>{}); render(); }}); Store.saveNote(id).catch(()=>{}); render(); return; }
   haptic(10); if(S.notes[id]?.enroll) openAccount(id); else kcStart(id);
 }
-if(typeof document!=="undefined" && document.addEventListener){ let g=null;
-  const reset=el=>{ if(!el) return; el.style.transform=""; el.closest(".sc")?.classList.remove("sw-r","sw-l","sw-go"); };
-  document.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") return; const h=e.target.closest?.(".sc-h"); if(!h || h.closest(".sg.stacked") || UI.sheet && !h.closest(".sheet")) return; g={h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null}; },{passive:true});
-  document.addEventListener("pointermove",e=>{ if(!g) return; const dx=e.clientX-g.x, dy=e.clientY-g.y;
-    if(!g.lock){ if(Math.abs(dx)<10 && Math.abs(dy)<10) return; g.lock=Math.abs(dx)>Math.abs(dy)*1.4?"x":"y"; if(g.lock==="x") g.h.style.transition="none"; }
-    if(g.lock!=="x") return; g.dx=dx; const sc=g.h.closest(".sc"), lim=Math.max(-140,Math.min(140,dx));
-    g.h.style.transform=`translateX(${lim}px)`; sc.classList.toggle("sw-r",dx>0); sc.classList.toggle("sw-l",dx<0); sc.classList.toggle("sw-go",Math.abs(dx)>80); },{passive:true});
-  const end=()=>{ if(!g) return; const {h,id,dx,lock}=g; g=null; h.style.transition=""; reset(h);
-    if(lock==="x"){ UI.swiped=Date.now(); if(Math.abs(dx)>80) cardSwipeAct(id, dx>0?1:-1); } };
-  document.addEventListener("pointerup",end,{passive:true}); document.addEventListener("pointercancel",()=>{ if(g){ g.h.style.transition=""; reset(g.h); g=null; } },{passive:true});
+// What "remove" means where the card sits: off today's saves, off come back, or a stop you added and never knocked.
+// Anywhere else there's nothing to remove, and the tray offers Log only.
+function swipeRemoveFor(id, el){
+  const a=S.accounts[id], n=S.notes[id]; if(!a) return null;
+  const ctx=el?.closest?.("[data-rmctx]")?.dataset.rmctx;
+  const unsave={label:"Remove", done:"Removed from today's saves", run:()=>{ n.today=false; return ()=>{ n.today=true; }; }};
+  if(ctx==="saved" && n?.today) return unsave;
+  if(n?.ret?.date) return {label:"Remove", done:"Comeback removed", run:()=>{ const ret={...n.ret}, hist=n.commitmentHistory?.slice(); changeCommitment(n,"cancelled"); return ()=>{ n.ret=ret; if(hist) n.commitmentHistory=hist; else delete n.commitmentHistory; }; }};
+  if(["unscheduled","review"].includes(goBackKind(id))){ const v=n?.visits?.at(-1);
+    if(v) return {label:"Remove", done:"Removed from come back", run:()=>{ const hist=n.commitmentHistory?.slice(); (n.commitmentHistory||=[]).push({action:"closed", at:new Date().toISOString(), visitId:v.id, plan:{reason:"Let go"}}); return ()=>{ if(hist) n.commitmentHistory=hist; else delete n.commitmentHistory; }; }}; }
+  if(n?.today && UI.tab==="today") return unsave;
+  if(a.origin==="rep" && !(n?.visits||[]).length && !n?.enroll) return {label:"Delete", del:true, done:"Stop deleted"};
+  return null;
+}
+async function swipeRemove(id, el){
+  const r=swipeRemoveFor(id, el); if(!r) return false; haptic(14);
+  const refresh=()=>{ render(); try{ mapRefresh(); }catch(e){} };
+  if(r.del){ const a=JSON.parse(JSON.stringify(S.accounts[id])), n=S.notes[id]?JSON.parse(JSON.stringify(S.notes[id])):null;
+    await deleteStop(id); refresh();
+    toast(r.done,{label:"Undo",fn:async()=>{ S.accounts[id]=a; if(n) S.notes[id]=n; try{ await Store.saveAccounts(); if(n) await Store.saveNote(id); }catch(e){} try{ placeAllStops(); }catch(e){} refresh(); }});
+    return true; }
+  const undo=r.run(); Store.saveNote(id).catch(()=>{}); refresh();
+  toast(r.done,{label:"Undo",fn:()=>{ undo(); Store.saveNote(id).catch(()=>{}); refresh(); }});
+  return true;
+}
+// Swipe a stop card. Right: save for today (Undo in the toast). Left, a little: the tray opens and stays open with
+// Log and, where it means something, a red Remove. Nothing is removed until you tap Remove or keep sliding past
+// about half the card, the deliberate move; the red widens and the phone ticks when you cross that line.
+if(typeof document!=="undefined" && document.addEventListener){ let g=null, open=null;
+  const hdr=sc=>sc?.querySelector(":scope>.sc-h");
+  const close=sc=>{ if(!sc) return; const h=hdr(sc); if(h){ h.style.transition=""; h.style.transform=""; } sc.classList.remove("sw-open","sw-r","sw-l","sw-go","sw-arm"); if(open===sc) open=null; };
+  const tray=(sc,id)=>{ let t=sc.querySelector(":scope>.sc-tray"); const rm=swipeRemoveFor(id,sc), h=hdr(sc);
+    if(!t){ t=document.createElement("div"); t.className="sc-tray"; sc.prepend(t); }
+    t.style.height=(h?.offsetHeight||56)+"px";
+    t.innerHTML=`<span class="sv">${S.notes[id]?.today?"Unsave":"Save"}</span><span class="acts"><button type="button" data-tray="log">${S.notes[id]?.enroll?"Open":"Log"}</button>${rm?`<button type="button" data-tray="rm" class="rm">${esc(rm.label)}</button>`:""}</span>`;
+    return {w:rm?176:88, rm:!!rm}; };
+  document.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") return;
+    const sc=e.target.closest?.(".sc"); if(open && open!==sc && !e.target.closest?.(".sc-tray")){ close(open); UI.swiped=Date.now(); return; }
+    const h=e.target.closest?.(".sc-h"); if(!h || h.closest(".sg.stacked") || UI.sheet && !h.closest(".sheet")) return;
+    g={sc:h.closest(".sc"), h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null, base:0, t:null, armed:false};
+    if(g.sc.classList.contains("sw-open")){ g.t=tray(g.sc,g.id); g.base=-g.t.w; } },{passive:true});
+  document.addEventListener("pointermove",e=>{ if(!g) return; const mx=e.clientX-g.x, my=e.clientY-g.y;
+    if(!g.lock){ if(Math.abs(mx)<10 && Math.abs(my)<10) return; g.lock=Math.abs(mx)>Math.abs(my)*1.4?"x":"y"; if(g.lock==="x") g.h.style.transition="none"; }
+    if(g.lock!=="x") return; const dx=g.base+mx, sc=g.sc, W=sc.offsetWidth||360; g.dx=dx;
+    if(dx<0){ g.t||=tray(sc,g.id); const full=W*.55; let x=dx;
+      if(!g.t.rm && x<-g.t.w) x=-g.t.w+(x+g.t.w)/3; // Log only: it rubber-bands past its button
+      x=Math.max(-W,x); g.h.style.transform=`translateX(${x}px)`; sc.classList.add("sw-l"); sc.classList.remove("sw-r");
+      const arm=g.t.rm && dx<-full; if(arm!==g.armed){ g.armed=arm; sc.classList.toggle("sw-arm",arm); haptic(arm?16:6); } }
+    else { g.t||=tray(sc,g.id); const x=Math.min(140,dx); g.h.style.transform=`translateX(${x}px)`; sc.classList.add("sw-r"); sc.classList.remove("sw-l","sw-arm"); sc.classList.toggle("sw-go",dx>80); } },{passive:true});
+  const end=()=>{ if(!g) return; const {sc,h,id,dx,lock,t,armed}=g; g=null; if(lock!=="x"){ if(sc.classList.contains("sw-open")){ close(sc); UI.swiped=Date.now(); } return; } // a tap on an open card just closes it
+    UI.swiped=Date.now(); h.style.transition="";
+    if(dx>0){ close(sc); if(dx>80) cardSwipeAct(id,1); return; }
+    if(armed){ h.style.transform=`translateX(${-sc.offsetWidth}px)`; sc.classList.add("sw-gone"); setTimeout(()=>swipeRemove(id,sc),160); return; }
+    if(t && !t.rm && dx<-(sc.offsetWidth||360)*.55){ close(sc); cardSwipeAct(id,-1); return; }
+    if(dx<-50){ if(open && open!==sc) close(open); h.style.transform=`translateX(${-t.w}px)`; sc.classList.add("sw-open"); sc.classList.remove("sw-arm"); open=sc; return; }
+    close(sc); };
+  document.addEventListener("pointerup",end,{passive:true});
+  document.addEventListener("pointercancel",()=>{ if(g){ if(!g.sc.classList.contains("sw-open")) close(g.sc); g=null; } },{passive:true});
+  document.addEventListener("click",e=>{ const b=e.target.closest?.("[data-tray]"); if(!b) return; e.stopPropagation(); e.preventDefault();
+    const sc=b.closest(".sc"), id=sc?.dataset.sc; close(sc); if(!id) return; if(b.dataset.tray==="rm") swipeRemove(id,sc); else cardSwipeAct(id,-1); },true);
   document.addEventListener("dblclick",e=>{ const h=e.target.closest?.(".sc-h"); if(!h) return; e.preventDefault(); UI.cardOpen=null; openAccount(h.dataset.sct); });
 }
 function todaySwipe(dir){ const i=TODAY_PAGES.indexOf(UI.todayPage||"day"), j=Math.max(0,Math.min(TODAY_PAGES.length-1,i+dir)); if(j===i) return; UI.todayPage=TODAY_PAGES[j]; UI.todaySlide=dir; haptic(6); render(); window.scrollTo?.(0,0); }
@@ -3196,7 +3354,7 @@ function funnelHtml(month){
   const step=(n,l,sub,note)=>`<div class="fn-s"><b>${n}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}${note?`<em>${note}</em>`:""}</div>`;
   // "Said yes" and "enrolled" are the same number unless a yes also enrolled the owner's other locations: show it once.
   const extra=f.enrolled-f.yes;
-  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.enrolled,"enrolled",f.close!=null?f.close+"% of talks":"",extra>0?`+${extra} other location${extra===1?"":"s"}`:"")}</div>`;
+  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,f.dm===1?"DM":"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.enrolled,"enrolled",f.close!=null?f.close+"% of talks":"",extra>0?`+${extra} other location${extra===1?"":"s"}`:"")}</div>`;
 }
 // Stops whose visits have no source: one tap each says where it came from.
 // Only a source you set (or a stop you added yourself) fills in an old visit; a list stop's old visits aren't relabeled by guess.
@@ -3718,7 +3876,7 @@ function viewToday(){
   const todayVisits=allVisits().filter(v=>todayStr(new Date(v.at))===todayStr(now));
   const customers=Object.keys(S.accounts).filter(id=>S.notes[id]?.enroll);
   const dateLine=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
-  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}</p></div></div>`;
+  let h=`<div class="today-h"><div><h1>Today</h1><p>${esc(dateLine)}<span id="wxq">${wxQuietText()}</span></p></div></div>`;
   if(!Object.keys(S.accounts).length) return h+firstRun()+workdayCard(now);
   // One page per job, not one long scroll: the day, who to come back to, what you saved, your customers.
   const goQ=k=>clusters(goBackQueue(k)).flatMap(c=>c.ids), unsched=goQ("unscheduled"), review=goQ("review");
@@ -3732,37 +3890,38 @@ function viewToday(){
     // Dated returns first, then go-backs with no date yet and ones that need a decision. Nothing here invents a date.
     const queue=(label,ids,tag)=>ids.length?`<div class="section-h fu-day"><h2>${label}</h2><span class="muted">${ids.length}</span></div><div class="sg fan"><div class="sg-cards">${ids.map(id=>stopCard(id, UI.cardOpen===id, tag(id))).join("")}</div></div>`:""; // the same card as a dated return, so the page reads as one list
     const fu=followUps(), extra=queue("Go back, no date set",unsched,id=>{ const v=lastVisit(id); return v?`${SUBS[v.result]?.opts[v.sub]||OUTCOMES[v.result]?.label||"Visited"} · ${fmtDate(todayStr(new Date(v.at)))}`:"No date yet"; })+queue("Needs review",review,()=>"Decide: go back or let it go");
-    return h+`<div id="sec-back"></div>`+((fu||extra)?fu+extra:`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
+    return h+`<div id="sec-back"></div>`+((fu||extra)?fu+extra:`<p class="muted small sec-empty">Nothing to come back to.</p>`);
   }
   if(pg==="saved"){
     if(!saved.length) return h+`<p class="muted small sec-empty">Tap the bookmark on any stop to save it for today.</p>`;
     const unb=saved.filter(id=>!S.notes[id]?.brief).length;
-    h+=`<div class="sg fan"><div class="sg-cards">${clusters(saved).flatMap(c=>c.ids).map(id=>stopCard(id, UI.cardOpen===id)).join("")}</div></div>`;
+    h+=`<div class="sg fan" data-rmctx="saved"><div class="sg-cards">${clusters(saved).flatMap(c=>c.ids).map(id=>stopCard(id, UI.cardOpen===id)).join("")}</div></div>`;
     if(unb) h+=`<button class="btn ghost block" data-act="reqtoday">Copy research request for ${unb} saved stop${unb===1?"":"s"}</button>`;
     return h;
   }
   if(pg==="customers"){
-    if(!customers.length) return h+`<p class="muted small sec-empty">Businesses you enroll show up here with their next step.</p>`;
+    if(!customers.length) return h+`<p class="muted small sec-empty">No customers yet.</p>`;
     const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
     const stage=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return (x?x.t:STAGE_LABEL[e.stage]||"Enrolled")+(e.install&&e.stage==="install_scheduled"?" · "+fmtDate(e.install):""); };
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="sg fan"><div class="sg-cards">${[...needs,...rest].map(id=>stopCard(id, UI.cardOpen===id, stage(id))).join("")}</div></div>`;
   }
   if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
-  // The clock comes first: it's what the rep touches all day (Driving, Field, Break), so it sits at the top, not under the fold.
+  // Read top-down, act bottom-up: status where the eye lands first, the next move where the thumb rests.
   h+=workdayCard(now);
-  // Three numbers
-  // Next up
-  const nx=nextUpToday(now)||firstStopToday(now);
-  if(nx){ const a=S.accounts[nx.id];
-    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc(addrText(a.addr,a.city,a.zip))}${(hh=>hh.label && !/verify hours/.test(nx.why)?` · ${esc(hh.usual?(hh.rank===0?"Usually open now":"Usually closed now"):hh.label)}`:"")(stopHours(nx.id))}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
-  } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
   // The day in one row: visits, enrollments, and the goal when there is one. Due-back lives on its own page's badge.
   { const tile=(n,l,act,on)=>`<button class="ts" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`, vis=todayVisits.filter(isDoor).length, enr=todayVisits.filter(v=>v.result==="optin").length, g=paceGoal(now);
     h+=`<div class="tstrip" role="group" aria-label="Today so far">${tile(vis,vis===1?"visit":"visits",'data-act="todaylog"',UI.todayLog)}${tile(enr,"enrolled",'data-act="todaypage" data-v="customers"')}${g?tile(`${g.done}<small>/${g.need}</small>`,`thermostat${g.need===1?"":"s"} goal`,'data-act="goalsweek"'):""}</div>`; }
+  h+=payRowHtml(now);
   if(UI.todayLog) h+=visitLogHtml();
+  // Next up sits lowest on the first screen, so Go lands in the thumb's reach. Nothing to suggest: no filler card.
+  const nx=nextUpToday(now)||firstStopToday(now);
+  if(nx){ const a=S.accounts[nx.id];
+    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc(addrText(a.addr,a.city,a.zip))}${(hh=>hh.label && !/verify hours/.test(nx.why)?` · ${esc(hh.usual?(hh.rank===0?"Usually open now":"Usually closed now"):hh.label)}`:"")(stopHours(nx.id))}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
+  }
   h+=goalNudgeHtml(now);
   h+=glanceCard(due, saved, now);
-  h+=`<div id="wx">${wxCardHtml()}</div>`;
+  if(_wx && wxFlags(_wx).length) h+=`<div id="wx">${wxCardHtml()}</div>`; // quiet weather rides on the date line instead
+  // Below the first screen: the one-time ask to keep stops safe on every device.
   if(!S.meta.syncAskOff && !UI.signIn && allVisits().length>=3) h+=syncCardHtml("today");
   else if(UI.signIn && UI.signInWhere==="today") h+=syncCardHtml("today");
   return h;
@@ -4023,15 +4182,15 @@ function viewInsightsBase(){
   // Three groups, each a job: what you did (numbers), what you work (stops), how the app is set up (account and settings).
   const gh=t=>`<h2 class="igroup-h">${t}</h2>`;
   html += gh("Your numbers")+`<div class="igroup">
-    ${irow("breakdown","bolt","Stats",st.visits?`${st.visits} door${st.visits===1?"":"s"} · ${st.optins} enrolled`:"")}
-    ${irow("milesopen","route","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
+    ${irow("breakdown","bolt","Stats")}
+    ${irow("daysopen","route","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
+    ${payCfg()?irow("payopen","clock","Payroll",(D=>D&&paySent(D.prev)&&!paySent(D.next)?"Due "+payDueText(D.next.due):D&&!paySent(D.prev)&&payWeekTotals(D.prev).days?"Not sent":"Due "+payDueText(D.next.due))(payDeadlines())):""}
     ${irow("moneyopen","person","Pay & expenses","Hidden")}
     ${allIncidents().length?irow("inc-list","info","Incidents",mt.incidents?`${mt.incidents} this month`:""):""}
   </div>`;
   html += gh("Stops and research")+`<div class="igroup">
     ${irow("briefme","insight","Research",`${researched}/${nStops}`)}
     ${irow("import","doc","Import a list",nStops?`${nStops} stop${nStops===1?"":"s"}`:"")}
-    ${irow("dirpaste","copy","Paste a directory")}
     ${irow("techs","base","Techs",offTech?`${offTech} not on a tech`:nTech?`${nTech}`:"")}
     ${irow("yourlists","layers","Your lists",(n=>n?`${n}`:"")(savedLists().length))}
     ${nStops?irow("cleanup","close","Clean up",unk?`${unk} unknocked`:""):""}
@@ -4086,10 +4245,15 @@ function settingsHtml(){
     <p class="hint" id="set_dayhint">${esc(goalDayHint())}</p>
     <table class="set-goals"><thead><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>
       ${GOAL_ROWS.map(([key,t])=>`<tr><th>${t}</th>${["day","week","month"].map(per=>`<td>${num("g_"+per+key,"",key)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-    <p class="hint">Type a goal for a day, a week or a month: the other two fill in from your days. Ask “my goals” anytime.</p>
+    <p class="hint">Type a goal for a day, a week or a month: the other two fill in from your days.</p>
   </section>
   <section id="set-work"><h3><span class="set-ic">${fmIcon("clock",18)}</span>Workday tracker</h3>
     <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles by GPS while Driving. Only the total is kept. Keep FieldMind open.</span></label>
+    <label>Payroll deadline</label>
+    <div class="row pay-set" style="flex-wrap:nowrap"><div class="field" style="flex:1.3"><label for="set_payday" class="small muted">Due</label><select id="set_payday"><option value="">Not set</option>${PAY_DAYS.map((d,i)=>`<option value="${i}"${payCfg()?.day===i?" selected":""}>${d.slice(0,3)}</option>`).join("")}</select></div>
+      <div class="field" style="flex:1"><label for="set_paytime" class="small muted">By</label><input id="set_paytime" type="time" value="${esc(payCfg()?.time||"12:00")}"${payCfg()?"":" disabled"}></div>
+      <div class="field" style="flex:1.3"><label for="set_payend" class="small muted">Week ends</label><select id="set_payend"${payCfg()?"":" disabled"}>${PAY_DAYS.map((d,i)=>`<option value="${i}"${(payCfg()?.end??((payCfg()?.day??1)+6)%7)===i?" selected":""}>${d.slice(0,3)}</option>`).join("")}</select></div></div>
+    ${payCfg()?`<div class="field"><label for="set_paylink" class="small muted">Payroll site (optional)</label><input id="set_paylink" type="url" inputmode="url" placeholder="https://" value="${esc(S.meta.payroll?.link||"")}"></div>`:""}
     <div class="row"><button class="btn" data-act="wd-csv">Export this month's hours and miles</button></div>
   </section>
   <section id="set-map"><h3><span class="set-ic">${fmIcon("map",18)}</span>Map and routes</h3>
@@ -5834,7 +5998,7 @@ function moneyCardHtml(month){
     ${any||sm.gasEst?`${line("Paid",money$(sm.pay))}${line("Spent on the job",money$(-sm.spent))}${sm.gasEst?line(`Gas, est. ${Math.round(sm.miles)} mi`,money$(-sm.gasEst),"est"):""}${line("Take-home",money$(sm.take),"tot")}${sm.perHour!=null?line("Per hour worked",money$(sm.perHour),"tot"):""}`
       :""}
     ${moneyRateHtml(month, sm)}
-    ${any||sm.gasEst?"":`<p class="small muted" style="margin:0">Job costs and paychecks, set against your hours and miles: what you really take home per hour.</p>`}
+    
     <div class="row mn-acts"><button class="btn" data-act="moneyadd" data-kind="spend">+ Spent</button><button class="btn" data-act="moneyadd" data-kind="pay">+ Paycheck</button></div></div>`;
 }
 // Paid by the hour: the hours are the pay, and the wins are what make those hours worth it to the company.
@@ -6006,14 +6170,30 @@ function workdayMeter(t, cur, goalMin, gasMin=0){
     ${goal?`<div class="wdm-scale"><span><b class="dn">${pct}</b><i class="du">%</i> of ${esc(fmtDur(goal))}</span><span>${esc(label)}</span></div>`:""}</div>`;
 }
 const WD_IC={meeting:"person",drive:"route",field:"tap",break:"clock",down:"info"};
+// One day's time entries and incidents as one timeline, and its totals line. Today's card and the Days sheet share them.
+function dayRowsHtml(date, now=new Date()){
+  const es=dayEntries(date), cur=date===todayStr(now)?runningEntry(date):null, incs=dayIncidents(date);
+    const rows=[...es.filter(e=>!(e.inc && incs.some(i=>i.id===e.inc))).map(e=>({at:e.start, h:`<button class="wd-row" data-act="wd-edit" data-date="${esc(date)}" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.stops?.length?` · ${esc(gasStopText(e,now))}`:""}${e.edited||e.added||e.auto?`<span class="wd-ed">${e.edited?"edited":e.added?"added":"guessed"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`})),
+      ...incs.map(i=>{ const m=incidentMinutes(date,i,now), live=i.entryId && cur?.id===i.entryId;
+        return {at:i.at, h:`<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(i.id)}"><span class="wd-k">Incident</span><span class="wd-t">${esc(fmtClock(i.at))} · ${esc(INCIDENT_KINDS[i.kind]||"Something else")}${i.note?` · ${esc(i.note)}`:""}</span><span class="wd-v">${i.impact==="stopped"?`${live?"stopped ":""}${fmtDur(m)}`:i.impact==="ended"?"ended day":""}</span></button>`}; })]
+      .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  return rows.map(r=>r.h).join("");
+}
+function dayTotHtml(date, now=new Date()){
+  const es=dayEntries(date), cur=date===todayStr(now)?runningEntry(date):null, t=dayTotals(date,now);
+    const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
+    const tot=es.length?`${cur?"":`<span><b>${fmtDur(t.work)}</b> worked</span>`}${(g=>part(t.drive-g,"driving","drive")+part(g,"gas","gas"))(es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0))}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
+  return tot;
+}
 function workdayCard(now=new Date()){
   const date=todayStr(now), es=dayEntries(date), cur=runningEntry(date), t=dayTotals(date,now);
+  const dock=!!document.getElementById?.("dkClock"); // the dock clock carries the running activity, End day and switching
   if(cur?.kind==="drive" && _drive.watch===null && typeof window!=="undefined") setTimeout(()=>startDriveMiles(cur),0);
   const btn=(k,label)=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${label}</span></button>`;
   const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)}` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
-  let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div><button class="wd-link" data-act="wd-add">Add time</button></div>`;
+  let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div>${cur&&dock?"":`<button class="wd-link" data-act="wd-add">Add time</button>`}</div>`;
   if(es.length) h+=workdayMeter(t, cur, plannedDayMin(date), es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0));
-  if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
+  if(cur && !dock) h+=`<div class="wd-now" data-act="clock" role="button" tabindex="0" aria-label="Change what you're doing"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span>${document.getElementById?.("dkClock")?`<span class="wd-sw">Switch</span>`:""}</div>`;
   if(cur?.kind==="drive"){ const g=openGasStop(cur);
     h+= g ? `<div class="wd-gas on" role="status"><span class="wd-gas-ic">${fmIcon("fuel",18)}</span><span class="wd-gas-t"><span class="wd-gas-l"><b>At the pump</b><span class="wd-ticks" data-since="${esc(g.start)}">${fmtDur((now-new Date(g.start))/60000)}</span></span><small>Counts as driving</small></span><button class="btn primary" data-act="wd-gas">Back on the road</button></div>`
           : `<div class="wd-gas"><button class="wd-gas-btn" data-act="wd-gas">${fmIcon("fuel",18)}<span>Gas stop</span></button>${cur.stops?.length?`<span class="muted small">${cur.stops.length} stop${cur.stops.length>1?"s":""} · ${esc(fmtDur(Math.round(gasStopMinutes(cur,now))))}</span>`:""}</div>`; }
@@ -6023,22 +6203,62 @@ function workdayCard(now=new Date()){
   const stuck=stillDriving(cur, now);
   if(stuck) h+=`<div class="wd-warn"><span>${esc(stuck.msg)}</span><button class="btn primary" data-act="wd-fixdrive" data-at="${esc(stuck.at)}" data-kind="${stuck.kind||"field"}">${stuck.kind==="break"?"Make it a break":"Switch to Field"} from ${esc(fmtClock(stuck.at))}</button></div>`;
   if(cur?.kind==="drive" && driveMilesSupported() && UI.locState==="denied") h+=`<div class="wd-warn"><span>Miles need your location. Time still counts.</span><button class="btn" data-act="lochelp">Turn on location</button></div>`;
-  h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
+  // Once the day runs, switching lives in the dock clock, under the thumb. The card only shows the four buttons to start the day.
+  if(!cur || cur.kind==="down" || !document.getElementById?.("dkClock")) h+=`<div class="wd-grid">${btn("meeting","Meeting")}${btn("drive","Driving")}${btn("field","Field")}${btn("break","Break")}</div>`;
   // one quiet line: End day once the clock runs, "Something happened?" always (the car may not start at all), a day off only before any time is logged
-  h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}<button class="wd-off" data-act="inc-add">Something happened?</button>${isOff()||es.length?"":`<button class="wd-off wd-off2" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
-  const incs=dayIncidents(date);
-  if(es.length || incs.length){
-    // time entries and incidents in one timeline; a Stopped stretch shows on its incident's row, not twice
-    const rows=[...es.filter(e=>!(e.inc && incs.some(i=>i.id===e.inc))).map(e=>({at:e.start, h:`<button class="wd-row" data-act="wd-edit" data-id="${esc(e.id)}"><span class="wd-k">${esc(WORK_KINDS[e.kind]?.short||e.kind)}</span><span class="wd-t">${esc(fmtClock(e.start))}${e.end?"–"+esc(fmtClock(e.end)):" – now"}${e.note?` · ${esc(e.note)}`:""}${e.stops?.length?` · ${esc(gasStopText(e,now))}`:""}${e.edited||e.added||e.auto?`<span class="wd-ed">${e.edited?"edited":e.added?"added":"guessed"}</span>`:""}</span><span class="wd-v">${fmtDur(entryMinutes(e,now))}${e.miles?` · ${esc(e.miles)} mi`:""}</span></button>`})),
-      ...incs.map(i=>{ const m=incidentMinutes(date,i,now), live=i.entryId && cur?.id===i.entryId;
-        return {at:i.at, h:`<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(i.id)}"><span class="wd-k">Incident</span><span class="wd-t">${esc(fmtClock(i.at))} · ${esc(INCIDENT_KINDS[i.kind]||"Something else")}${i.note?` · ${esc(i.note)}`:""}</span><span class="wd-v">${i.impact==="stopped"?`${live?"stopped ":""}${fmtDur(m)}`:i.impact==="ended"?"ended day":""}</span></button>`}; })]
-      .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
-    // Totals stay in view; the entries fold under them so the card stays short at the top of Today.
-    const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
-    const tot=es.length?`${cur?"":`<span><b>${fmtDur(t.work)}</b> worked</span>`}${(g=>part(t.drive-g,"driving","drive")+part(g,"gas","gas"))(es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0))}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
-    h+=`<details class="wd-fold"${UI.wdLog?" open":""} ontoggle="UI.wdLog=this.open"><summary class="wd-tot">${tot}<span class="wd-more">${rows.length} entr${rows.length===1?"y":"ies"}</span></summary><div class="wd-list">${rows.map(r=>r.h).join("")}</div></details>`;
-  }
+  // Running with the dock clock: End day and Something happened? sit in the clock, one tap from any screen.
+  if(!(cur && dock)) h+=`<div class="wd-foot">${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}<button class="wd-off" data-act="inc-add">Something happened?</button>${isOff()||es.length?"":`<button class="wd-off wd-off2" data-act="dayoff" data-v="1">Taking today off?</button>`}</div>`;
+  // Totals stay in view; the day's entries live one tap in, in the Days sheet, next to the days before it.
+  if(es.length) h+=`<button class="wd-tot wd-days" data-act="daysopen" aria-label="Today's entries and past days">${dayTotHtml(date, now)}<span class="wd-more">${es.length} entr${es.length===1?"y":"ies"}</span></button>`;
   return h+`</section>`;
+}
+// ---- Days: today and the days before it, side by side. Swipe back through them like a stack of cards. ----
+// Each card is one day at a glance (worked, the activity line, miles); the one in the middle shows its entries below.
+// Only days with time on them are cards, plus today, so there's nothing empty to flip through.
+function daysList(now=new Date()){
+  const today=todayStr(now), ds=Object.keys(S.meta.workdays||{}).filter(d=>d<today && dayEntries(d).length).sort().slice(-60);
+  return [...ds, today];
+}
+function dayCardHtml(date, now=new Date()){
+  const t=dayTotals(date, now), es=dayEntries(date), live=date===todayStr(now) && runningEntry(date), sum=Math.max(1,t.drive+t.field+t.meeting+t.break+(t.down||0));
+  const seg=k=>t[k]?`<i class="wk-${k}" style="flex:${(t[k]/sum).toFixed(3)}"></i>`:"";
+  const d=new Date(date+"T12:00:00");
+  return `<button class="dy-card${UI.daySel===date?" on":""}${live?" live":""}" data-day="${esc(date)}" aria-pressed="${UI.daySel===date}" aria-label="${esc(fmtDate(date))}: ${esc(fmtDur(t.work))} worked">
+    <span class="dy-d">${date===todayStr(now)?"Today":PAY_DAYS[d.getDay()].slice(0,3)}<em>${esc(fmtDate(date))}</em></span>
+    <b class="dy-w">${es.length?numify(fmtDur(t.work)):"—"}</b>
+    <span class="dy-line" aria-hidden="true">${es.length?seg("drive")+seg("field")+seg("meeting")+seg("break")+seg("down"):"<i class='dy-none'></i>"}</span>
+    <span class="dy-m">${t.allMiles?numify(String(Math.round(t.allMiles)))+" mi":live?"Live":es.length?"No miles":"Nothing yet"}</span></button>`;
+}
+function daysSheetHtml(now=new Date()){
+  const days=daysList(now), sel=UI.daySel||days.at(-1), es=dayEntries(sel);
+  // The week follows the pay week when payroll is set (it ends on the set day), else Monday to Sunday.
+  const wkEnd=payCfg()?.end ?? 0, wkFrom=addDays(sel, -((new Date(sel+"T12:00:00").getDay()-(wkEnd+1)+14)%7)), wk=days.filter(d=>d>=wkFrom && d<=addDays(wkFrom,6));
+  const wkMin=wk.reduce((m,d)=>m+dayTotals(d,now).work,0);
+  const month=todayStr(now).slice(0,7), missing=milesDays(month, now).reduce((n,d)=>n+d.drives.filter(driveNeedsMiles).length,0);
+  return (missing?`<div class="wd-warn"><span>${missing} drive${missing===1?"":"s"} this month ${missing===1?"has":"have"} no miles yet.</span><button class="btn primary" data-act="milesopen">Add miles</button></div>`:"")+`<div class="dy-week"><span>Week of ${esc(fmtDate(wkFrom))}</span><b>${numify(fmtDur(wkMin))}</b><span>${(n=>`${n} day${n===1?"":"s"}`)(wk.filter(d=>dayEntries(d).length).length)}</span></div>
+    <div class="dy-rail" role="listbox" aria-label="Days">${days.map(d=>dayCardHtml(d, now)).join("")}</div>
+    <div class="dy-detail">${es.length?`<div class="wd-tot dy-tot">${dayTotHtml(sel, now)}</div><div class="wd-list">${dayRowsHtml(sel, now)}</div>`:`<p class="muted small sec-empty">No time on this day.</p>`}</div>`;
+}
+function openDays(date){
+  UI.daySel=date||todayStr();
+  openSheet("Days", ()=>daysSheetHtml(), `<button class="btn" data-act="milesopen">Miles</button><button class="btn primary" data-act="dy-add">Add time</button>`, {onOpen(){ daysRailInit(true); }, refresh(){ $("#sheetBody").innerHTML=daysSheetHtml(); daysRailInit(true); }});
+}
+// The rail snaps a card to the middle; whichever card settles there is the day shown below. A tap does the same.
+function daysRailInit(jump){
+  const rail=document.querySelector(".dy-rail"); if(!rail) return;
+  const on=rail.querySelector(".dy-card.on"); if(on && jump) rail.scrollLeft=on.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;
+  let t=null;
+  const pick=date=>{ if(!date || date===UI.daySel) return; UI.daySel=date; haptic(4);
+    rail.querySelectorAll(".dy-card").forEach(c=>{ const y=c.dataset.day===date; c.classList.toggle("on",y); c.setAttribute("aria-pressed",String(y)); });
+    const box=document.querySelector(".sheet .dy-detail"), wk=document.querySelector(".sheet .dy-week");
+    const tmp=document.createElement("div"); tmp.innerHTML=daysSheetHtml();
+    if(box) box.replaceWith(tmp.querySelector(".dy-detail")); if(wk) wk.replaceWith(tmp.querySelector(".dy-week")); };
+  let lock=null; // a tap already picked its day: the glide toward it doesn't re-pick until it arrives, or the rep swipes
+  rail.addEventListener("pointerdown",()=>{ lock=null; },{passive:true});
+  rail.addEventListener("scroll",()=>{ clearTimeout(t); t=setTimeout(()=>{ const mid=rail.scrollLeft+rail.clientWidth/2; let best=null, bd=1e9;
+    rail.querySelectorAll(".dy-card").forEach(c=>{ const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid); if(d<bd){ bd=d; best=c; } });
+    if(lock){ if(best?.dataset.day===lock) lock=null; return; } pick(best?.dataset.day); },90); },{passive:true});
+  rail.addEventListener("click",e=>{ const c=e.target.closest(".dy-card"); if(!c) return; lock=c.dataset.day; c.scrollIntoView({inline:"center", block:"nearest", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); pick(c.dataset.day); });
 }
 /* ---- The clock in the dock: what you're doing, one tap away on every screen ----
    The dock carries a chip with the running activity; tapping it opens the four buttons right there.
@@ -6058,7 +6278,7 @@ function clockPopHtml(now=new Date()){
   const date=todayStr(now), cur=runningEntry(date), t=dayTotals(date,now), nudge=clockNudge(now);
   const btn=k=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${esc(WORK_KINDS[k].short==="Drive"?"Driving":WORK_KINDS[k].short)}</span></button>`;
   const line = cur ? `<b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b> since ${esc(fmtClock(cur.start))} · <span class="wd-timer" data-since="${esc(cur.start)}">${fmtDur(entryMinutes(cur,now))}</span>` : t.work ? `Off the clock · ${esc(fmtDur(t.work))} worked today` : "Tap what you're doing. Time runs until you switch.";
-  return `<div class="cp-head"><p>${line}</p>${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}</div>${nudge?`<div class="wd-warn"><span>${esc(nudge.msg)}</span><button class="btn primary" data-act="${nudge.act}" data-at="${esc(nudge.at)}" data-kind="${esc(nudge.kind)}">${esc(nudge.label)}</button></div>`:""}<div class="wd-grid">${["meeting","drive","field","break"].map(btn).join("")}</div>`;
+  return `<div class="cp-head"><p>${line}</p>${cur?`<button class="wd-end" data-act="wd-end">End day</button>`:""}</div>${nudge?`<div class="wd-warn"><span>${esc(nudge.msg)}</span><button class="btn primary" data-act="${nudge.act}" data-at="${esc(nudge.at)}" data-kind="${esc(nudge.kind)}">${esc(nudge.label)}</button></div>`:""}<div class="wd-grid">${["meeting","drive","field","break"].map(btn).join("")}</div><div class="cp-foot"><button class="wd-off" data-act="inc-add">Something happened?</button></div>`;
 }
 function renderClock(now=new Date()){
   if(typeof document==="undefined" || !document.getElementById) return;
@@ -6293,7 +6513,7 @@ function openIncidentList(){
   openSheet("Incidents", ()=>{ const all=allIncidents();
     return all.length ? `<div class="card wd-list" style="margin:0;border:0">${all.slice(0,200).map(({date,inc})=>{ const m=incidentMinutes(date,inc);
       return `<button class="wd-row wd-inc" data-act="inc-edit" data-date="${esc(date)}" data-id="${esc(inc.id)}"><span class="wd-k">${esc(fmtDate(date))}</span><span class="wd-t">${esc(fmtClock(inc.at))} · ${esc(INCIDENT_KINDS[inc.kind]||"Something else")}${inc.note?` · ${esc(inc.note)}`:""}</span><span class="wd-v">${inc.impact==="stopped"?fmtDur(m)+" stopped":inc.impact==="ended"?"ended day":""}</span></button>`; }).join("")}</div>
-      <p class="small muted">Incidents are in the hours and miles spreadsheet too, under You.</p>` : `<p class="muted small">Nothing logged. When something interrupts your day, tap Something happened? on Today.</p>`; });
+      ` : `<p class="muted small">Nothing logged.</p>`; });
 }
 // ---- Hours and miles: the month's driving, day by day, live from the tracker. Tap a drive to fix it; add one you forgot. ----
 // The rate is the IRS 2026 business standard mileage rate (IR-2025-128), shown as a record for the rep, not tax advice. The rep can change it.
@@ -6314,7 +6534,7 @@ function milesHtml(month=UI.month||todayStr().slice(0,7), now=new Date()){
   h+=`<div class="mi-rate"><span>About <b>${money$(mt.allMiles*rate)}</b> at ${Math.round(rate*1000)/10}¢ a mile</span><label>Rate $/mi <input id="set_milerate" type="number" inputmode="decimal" step="0.005" min="0" max="5" placeholder="${MILE_RATE_DEFAULT}" value="${esc(S.meta.mileRate??"")}"></label></div>`;
   h+=`<p class="small muted mi-note">${S.meta.mileRate?"Your rate.":"The IRS 2026 business rate."} Commuting usually doesn't count; check with your employer or tax preparer.</p>`;
   if(missing) h+=`<div class="wd-warn"><span>${missing} drive${missing===1?"":"s"} this month ${missing===1?"has":"have"} no miles yet. Tap ${missing===1?"it":"one"} below to add them.</span></div>`;
-  if(!days.length) return h+`<p class="muted small sec-empty">Tap Driving on Today when you set off. Miles count by GPS while it's on, and every drive lands here by day.</p>`;
+  if(!days.length) return h+`<p class="muted small sec-empty">No drives this month.</p>`;
   h+=days.map(({date,t,drives})=>{
     const live=date===todayStr(now) && runningEntry(date);
     const rows=drives.map(e=>{ const mi=Number(e.miles)>0?Math.round(Number(e.miles)*10)/10:!e.end&&e.gpsMiles>=0.1?Math.round(e.gpsMiles*10)/10:null, need=driveNeedsMiles(e);
@@ -6327,16 +6547,67 @@ function milesHtml(month=UI.month||todayStr().slice(0,7), now=new Date()){
   return h;
 }
 function openMiles(){ openSheet("Hours and miles", ()=>milesHtml(), `<button class="btn" data-act="wd-csv">Export spreadsheet</button><button class="btn primary" data-act="wd-addday" data-date="${esc(todayStr())}">Add a drive</button>`); }
-function workdaysCSV(month){
+function workdaysCSV(month, from, to){
   const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
   const lines=[["date","activity","start","end","minutes","miles","note","edited"].join(",")];
-  for(const date of Object.keys(S.meta.workdays||{}).sort()) if(!month || date.startsWith(month)){
+  for(const date of Object.keys(S.meta.workdays||{}).sort()) if(from ? (date>=from && date<=to) : (!month || date.startsWith(month))){
     for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", [e.note, e.stops?.length?`${gasStopText(e)} (counted as driving)`:""].filter(Boolean).join("; "), editedNote(e)].map(q).join(","));
     for(const i of dayIncidents(date)){ const e=i.entryId && dayEntries(date).find(x=>x.id===i.entryId);
       lines.push([date, `Incident: ${INCIDENT_KINDS[i.kind]||"Something else"} (${(INCIDENT_IMPACT[i.impact]||"").toLowerCase()})`, fmtClock(i.at), e?.end?fmtClock(e.end):"", "", "", i.note, ""].map(q).join(",")); }
     const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`,""].map(q).join(","));
   }
   return lines.join("\n");
+}
+// ---- Payroll: hours go in once a week, by a set day and time. ----
+// The rep sets the deadline (say Monday 12 PM) and the day the pay week ends (say Sunday). FieldMind keeps quiet until
+// two days out, then shows one row on Today; past the deadline the row turns pink until the rep marks it sent.
+const PAY_DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const payCfg=()=>{ const p=S.meta.payroll; return p && p.day!=null ? p : null; };
+// The deadline at or after `now`, and the one before it. The week covered ends on the set day, on or before the deadline.
+function payDeadlines(now=new Date()){
+  const p=payCfg(); if(!p) return null;
+  const [hh,mm]=String(p.time||"12:00").split(":").map(Number);
+  const at=d=>{ const x=new Date(d); x.setHours(hh,mm,0,0); return x; };
+  let next=at(now); next.setDate(next.getDate()+((p.day-next.getDay()+7)%7)); if(next<=now) next.setDate(next.getDate()+7);
+  const prev=new Date(next); prev.setDate(prev.getDate()-7);
+  const week=dl=>{ const end=new Date(dl); end.setDate(end.getDate()-((dl.getDay()-(p.end??(p.day+6)%7)+7)%7)); const to=todayStr(end); return {from:addDays(to,-6), to, due:dl, key:todayStr(dl)}; };
+  return {next:week(next), prev:week(prev)};
+}
+const paySent=w=>!!(S.meta.payroll?.sent||{})[w.key];
+function payWeekTotals(w){ let work=0, miles=0, days=0; for(let d=w.from; d<=w.to; d=addDays(d,1)){ if(!dayEntries(d).length) continue; const t=dayTotals(d); work+=t.work; miles+=t.allMiles; days++; } return {work, miles:Math.round(miles*10)/10, days}; }
+// What Today should say, if anything: the week that is late, or the one due within two days.
+function payStatus(now=new Date()){
+  const D=payDeadlines(now); if(!D) return null;
+  if(!paySent(D.prev) && now-D.prev.due < 4*864e5 && payWeekTotals(D.prev).days) return {w:D.prev, late:true};
+  const left=D.next.due-now;
+  if(!paySent(D.next) && left < 2*864e5) return {w:D.next, late:false, soon:left<3*36e5};
+  return null;
+}
+const payDueText=(due, now=new Date())=>{ const d=todayStr(due), t=fmtHm(pad(due.getHours())+":"+pad(due.getMinutes()));
+  return (d===todayStr(now)?"today":d===addDays(todayStr(now),1)?"tomorrow":PAY_DAYS[due.getDay()].slice(0,3))+" "+t; };
+function payRowHtml(now=new Date()){
+  const st=payStatus(now); if(!st) return "";
+  const t=payWeekTotals(st.w);
+  return `<button class="pay-row${st.late?" late":st.soon?" soon":""}" data-act="payopen"><span class="pr-k">${st.late?"Payroll was due "+esc(payDueText(st.w.due, now)):"Payroll due "+esc(payDueText(st.w.due, now))}</span>${t.work?`<span class="pr-v">${numify(fmtDur(t.work))}</span>`:""}<i>›</i></button>`;
+}
+function openPayroll(key){
+  const D=payDeadlines(); if(!D) return openSettings("work");
+  const st=payStatus(), w=key===D.prev.key?D.prev:key===D.next.key?D.next:(st?.w||D.prev);
+  const link=safeHttpUrl(S.meta.payroll?.link||"");
+  openSheet("Payroll", ()=>{ const t=payWeekTotals(w), sent=(S.meta.payroll?.sent||{})[w.key];
+    const rows=[]; for(let d=w.from; d<=w.to; d=addDays(d,1)){ const has=dayEntries(d).length, x=has?dayTotals(d):null;
+      rows.push(`<div class="wd-row${has?"":" pay-off"}"><span class="wd-k">${PAY_DAYS[new Date(d+"T12:00:00").getDay()].slice(0,3)} ${+d.slice(8)}</span><span class="wd-t">${has?"":"Off"}</span><span class="wd-v">${has?numify(fmtDur(x.work))+(x.allMiles?` · ${numify(String(Math.round(x.allMiles)))} mi`:""):""}</span></div>`); }
+    return `<div class="pay-head${sent?" sent":""}"><b>${numify(fmtDur(t.work))}</b><span>${esc(fmtDate(w.from))} – ${esc(fmtDate(w.to))} · ${numify(String(Math.round(t.miles)))} mi</span><em>${sent?"Sent "+esc(fmtDate(todayStr(new Date(sent)))):"Due "+esc(payDueText(w.due))}</em></div>
+      <div class="wd-list">${rows.join("")}</div>`; },
+    `<button class="btn" data-act="paycsv" data-k="${esc(w.key)}">Export week</button>${link?`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open payroll</a>`:""}<button class="btn primary" data-act="paysent" data-k="${esc(w.key)}">${(S.meta.payroll?.sent||{})[w.key]?"Not sent yet":"Mark as sent"}</button>`);
+  UI.payWeek=w;
+}
+async function markPaySent(key){
+  const p=S.meta.payroll; if(!p) return; p.sent={...(p.sent||{})};
+  const was=p.sent[key]; if(was) delete p.sent[key]; else p.sent[key]=new Date().toISOString();
+  for(const k of Object.keys(p.sent).sort().slice(0,-26)) delete p.sent[k]; // half a year is plenty
+  await Store.saveMeta().catch(()=>{}); closeSheet(); render();
+  if(!was) toast("Payroll marked sent", {label:"Undo", fn:async()=>{ delete p.sent[key]; await Store.saveMeta().catch(()=>{}); render(); }});
 }
 // The list you filtered (type, ZIPs, local only, more AC units, hours) as a spreadsheet. Public listing data only.
 // ---- Your lists: save them and take them with you (CSV, Excel, PDF) ----
@@ -6685,6 +6956,8 @@ document.addEventListener("click", async e => {
   else if(act==="lochelp"){ openLocationHelp(); }
   else if(act==="wd-end"){ UI.clockOpen=false; switchActivity(null); }
   else if(act==="wd-add") openEntryForm(todayStr(), null);
+  else if(act==="daysopen") openDays();
+  else if(act==="dy-add") openEntryForm(UI.daySel||todayStr(), null);
   else if(act==="inc-add") openIncidentForm(todayStr(), null);
   else if(act==="inc-edit") openIncidentForm(b.dataset.date||todayStr(), b.dataset.id);
   else if(act==="inc-save") UI.saveIncident?.();
@@ -6705,6 +6978,9 @@ document.addEventListener("click", async e => {
   else if(act==="moneyopen") openMoneyList();
   else if(act==="breakdown") openBreakdown();
   else if(act==="milesopen") openMiles();
+  else if(act==="payopen") openPayroll();
+  else if(act==="paysent") markPaySent(b.dataset.k);
+  else if(act==="paycsv"){ const w=UI.payWeek; if(w) downloadText(`fieldmind-payroll-${w.from}-to-${w.to}.csv`, workdaysCSV(null, w.from, w.to), "The week's hours copied as CSV. Paste into a spreadsheet."); }
   else if(act==="wd-addday") openEntryForm(b.dataset.date, null, {kind:"drive"});
   else if(act==="copysiri"){ try{ navigator.clipboard.writeText(siriLink()).then(()=>toast("Link copied. Paste it into Open URLs.")); }catch(e){ toast("Select the link and copy it."); } }
   else if(act==="moneyshow"){ if(UI.moneyShown) hideMoney(); else { UI.moneyShown=true; const el=document.querySelector(".priv"); el?.classList.add("shown"); b.textContent="Hide amounts"; } }
@@ -6796,7 +7072,7 @@ document.addEventListener("click", async e => {
     try{ await Store.saveAccounts(); if(Store.mode==="cloud") for(const k of ids) await Store.deleteNote(k); }catch(err){}
     S.notes={}; Store.saveLocal && Store.mode!=="cloud" && Store.saveLocal();
     try{ if(typeof caches!=="undefined"){ await caches.delete(BIZ_KEEP); for(const k of await caches.keys()) if(k.startsWith("fieldmind-map-")) await caches.delete(k); } }catch(err){} // where you looked goes too
-    _bizCache.clear();
+    _cellCache.clear();
     startEmpty(); render(); toast("All data deleted");
   }
 });
@@ -6818,6 +7094,10 @@ document.addEventListener("change", async e => {
   if(["set_wkhours","set_wkfield","set_wkdrive"].includes(e.target.id)){ const v=Number(e.target.value), k={set_wkhours:"hours",set_wkfield:"field",set_wkdrive:"drive"}[e.target.id], w={...(S.meta.workWeek||{})};
     if(v>0 && v<=80) w[k]=v; else delete w[k]; S.meta.workWeek=w; await Store.saveMeta().catch(()=>{}); refreshGoalCells(); }
   if(e.target.id==="set_rate"){ const v=Number(e.target.value); if(v>0){ S.meta.payRate=v; await Store.saveMeta().catch(()=>{}); render(); } }
+  if(e.target.id==="set_payday"){ const v=e.target.value; if(v===""){ delete S.meta.payroll; } else { const d=Number(v), p=S.meta.payroll||{time:"12:00"}; if(p.end==null || p.day==null) p.end=(d+6)%7; p.day=d; S.meta.payroll=p; } await Store.saveMeta().catch(()=>{}); render(); }
+  if(e.target.id==="set_paytime" && S.meta.payroll && /^\d\d:\d\d$/.test(e.target.value)){ S.meta.payroll.time=e.target.value; await Store.saveMeta().catch(()=>{}); }
+  if(e.target.id==="set_payend" && S.meta.payroll){ S.meta.payroll.end=Number(e.target.value); await Store.saveMeta().catch(()=>{}); }
+  if(e.target.id==="set_paylink" && S.meta.payroll){ const u=safeHttpUrl(/^https?:/i.test(e.target.value.trim())?e.target.value.trim():(e.target.value.trim()?"https://"+e.target.value.trim():"")); if(u) S.meta.payroll.link=u; else delete S.meta.payroll.link; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
@@ -6878,7 +7158,8 @@ function wxCardHtml(){
     <p class="small" style="margin:6px 0 0">Extreme ${season==="summer"?"heat":"cold"} can increase grid demand. These are weather screening signals, not a Duke dispatch forecast. Duke announces actual events.</p>
     <p class="small muted" style="margin:4px 0 0">National Weather Service forecast.</p></div>`;
 }
-function paintWx(){ const el=document.getElementById("wx"); if(el) el.innerHTML=wxCardHtml(); }
+function wxQuietText(){ const w=_wx; if(!w || wxFlags(w).length) return ""; const t=w.periods.find(p=>p.day)||w.periods[0]; return t?` · ${esc(t.t)}°`:""; }
+function paintWx(){ const el=document.getElementById("wx"); if(el) el.innerHTML=wxCardHtml(); const q=document.getElementById("wxq"); if(q) q.innerHTML=wxQuietText(); if(!el && _wx && wxFlags(_wx).length && UI.tab==="today") render(); }
 /* ============ Local public-source research ============ */
 function researchSnapshot(a){ return JSON.stringify([a.name,a.addr,a.city,a.zip,a.list,!!a.suppressed]); }
 function openLiveResearch(id){
@@ -8566,7 +8847,7 @@ async function vectorLayer(labelsOnly){
 if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ if(_vectorBroken && !_styleJson && _fmMap){ _vectorBroken=0; setBaseLayer(S.meta.mapBase||"map"); } });
 function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
 function satImageryLayers(){ return [
-  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:16, maxZoom:20, detectRetina:true, keepBuffer:4}),
+  L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:L.Browser.retina?15:16, maxZoom:20, detectRetina:true, keepBuffer:4}), // USGS stops at 16. Leaflet adds the sharp-screen zoom step after the cap, so on a phone the cap is 15 or it asks for missing 17s and leaves holes
   // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
   // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
   L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
@@ -8576,6 +8857,7 @@ async function setBaseLayer(kind){
   const map=_fmMap, tok=++_baseTok;
   if(!map.getPane("fmLabels")){ const p=map.createPane("fmLabels"); p.style.zIndex=250; p.style.pointerEvents="none"; }
   const sat=kind==="sat", labels=sat && S.meta.satLabels!==false;
+  map.getContainer().classList.toggle("fm-sat", sat); // a dark ground under the photo, so a tile still loading never shows as a beige square
   const layers=sat ? satImageryLayers() : [];
   const put=ls=>{ if(tok!==_baseTok || map!==_fmMap) return; if(_baseLayer) map.removeLayer(_baseLayer); _baseLayer=L.layerGroup(ls).addTo(map); ls.forEach(l=>{ if(l.options.pane!=="fmLabels") l.bringToBack?.(); }); };
   if(sat) put(layers); // the photo shows at once; names arrive when the vector map is ready
@@ -9031,7 +9313,6 @@ async function saveAreaAsTerritory(){
 // The main Overpass server is often overloaded; public mirrors answer the same query.
 const OVERPASS_HOSTS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
 // One answer per area per session: the free Overpass servers are often busy, so don't ask twice.
-const _bizCache=new Map();
 const BIZ_KEEP="fieldmind-biz-v1";
 async function bizKept(key){ try{ if(typeof caches==="undefined") return null; const r=await (await caches.open(BIZ_KEEP)).match("/__biz/"+key); return r?await r.json():null; }catch(e){ return null; } }
 async function bizKeep(key, items){ try{ if(typeof caches==="undefined") return; const c=await caches.open(BIZ_KEEP);
@@ -9039,29 +9320,49 @@ async function bizKeep(key, items){ try{ if(typeof caches==="undefined") return;
   const keys=(await c.keys()).filter(k=>k.url.includes("/__biz/")); for(const k of keys.slice(0,Math.max(0,keys.length-150))) await c.delete(k); }catch(e){} }
 // No signal and nothing saved for exactly this area: gather what earlier searches and map views saved that overlaps it.
 async function bizKeptCovering(bounds){ try{ if(typeof caches==="undefined") return null; const c=await caches.open(BIZ_KEEP), out=new Map();
-  for(const k of await c.keys()){ const m=decodeURIComponent(k.url).match(/\/__biz\/(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$/); if(!m) continue;
-    const [s,w,n,e]=m.slice(1).map(Number); if(n<bounds.getSouth()||s>bounds.getNorth()||e<bounds.getWest()||w>bounds.getEast()) continue;
-    const r=await c.match(k), j=r&&await r.json(); for(const i of j?.items||[]) if(bounds.contains(i.ll)) out.set(i.osm||i.name+i.ll, i); }
+  for(const k of await c.keys()){ const u=decodeURIComponent(k.url), m=u.match(/\/__biz\/(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$/), q=u.match(/\/__biz\/cell:([\d.]+):(-?\d+):(-?\d+)$/);
+    if(!m && !q) continue; const [s,w,n,e]=m?m.slice(1).map(Number):[q[2]*q[1],q[3]*q[1],(+q[2]+1)*q[1],(+q[3]+1)*q[1]]; if(n<bounds.getSouth()||s>bounds.getNorth()||e<bounds.getWest()||w>bounds.getEast()) continue;
+    const r=await c.match(k), j=r&&await r.json(); for(const i of j?.items||[]) if(i.ll[0]>=bounds.getSouth()&&i.ll[0]<=bounds.getNorth()&&i.ll[1]>=bounds.getWest()&&i.ll[1]<=bounds.getEast()) out.set(i.osm||i.name+i.ll, i); }
   return out.size?[...out.values()]:null; }catch(e){ return null; } }
-async function fetchBusinesses(bounds){
-  const key=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(v=>v.toFixed(3)).join(",");
-  if(_bizCache.has(key)) return _bizCache.get(key).map(i=>({...i}));
-  // Kept on the phone for a week, so businesses show again at once, and with no signal.
-  const kept=await bizKept(key);
-  const offline=typeof navigator!=="undefined" && navigator.onLine===false;
-  if(kept && (offline || Date.now()-kept.at<7*864e5)){ _bizCache.set(key,kept.items); return kept.items.map(i=>({...i})); }
-  let out=null; const t0=Date.now();
-  if(!offline) for(let attempt=0; attempt<2 && !out; attempt++){ // one quick retry when every server refused at once; never after a slow failure
-    try{ out=await fetchBusinessesOnce(bounds); }catch(e){ if(attempt===0 && Date.now()-t0<8000) await new Promise(r=>setTimeout(r,2500)); else break; }
+// Searches are cut into fixed squares of the map. Each square is asked for on its own, kept on the phone for a week,
+// and shared by every later search or map view that touches it: panning a little, or searching the same ZIP again,
+// asks for nothing new. On a weak signal a square that fails is retried by itself, and the next search only asks for
+// the squares still missing, instead of starting the whole area over.
+const BIZ_CELLS=[0.04,0.08,0.16,0.32]; // degrees; the smallest size that covers the area in 9 squares or fewer
+function bizCells(bounds){
+  const S0=bounds.getSouth(), W0=bounds.getWest(), N0=bounds.getNorth(), E0=bounds.getEast();
+  for(const c of BIZ_CELLS){ const ys=Math.floor(S0/c), ye=Math.floor(N0/c), xs=Math.floor(W0/c), xe=Math.floor(E0/c);
+    if((ye-ys+1)*(xe-xs+1)<=9 || c===BIZ_CELLS.at(-1)){ const out=[]; for(let y=ys;y<=ye;y++) for(let x=xs;x<=xe;x++) out.push({key:`${c}:${y}:${x}`, b:[y*c,x*c,(y+1)*c,(x+1)*c]}); return out; } }
+}
+const _cellCache=new Map();
+async function bizCell(cell, offline){
+  if(_cellCache.has(cell.key)) return {items:_cellCache.get(cell.key)};
+  const kept=await bizKept("cell:"+cell.key);
+  if(kept && offline) return {items:kept.items, kept:true};
+  if(kept && Date.now()-kept.at<7*864e5){ _cellCache.set(cell.key,kept.items); return {items:kept.items}; }
+  if(offline) return {items:kept?.items||null, kept:!!kept};
+  const [cs,cw,cn,ce]=cell.b, lb={getSouth:()=>cs, getWest:()=>cw, getNorth:()=>cn, getEast:()=>ce}; // plain box: works before the map library loads
+  for(let attempt=0; attempt<3; attempt++){
+    try{ const items=await fetchBusinessesOnce(lb); _cellCache.set(cell.key,items); if(_cellCache.size>120) _cellCache.delete(_cellCache.keys().next().value); bizKeep("cell:"+cell.key, items); return {items}; }
+    catch(e){ if(attempt<2) await new Promise(r=>setTimeout(r,attempt?4000:1500)); }
   }
-  if(!out){ const near=kept?.items||await bizKeptCovering(bounds); if(!near) throw Error("no signal"); near._kept=true; return near.map(i=>({...i, kept:true})); }
-  if(out!==kept?.items) bizKeep(key,out);
-  _bizCache.set(key,out); if(_bizCache.size>20) _bizCache.delete(_bizCache.keys().next().value);
-  return out.map(i=>({...i}));
+  return {items:kept?.items||null, kept:!!kept};
+}
+async function fetchBusinesses(bounds){
+  const offline=typeof navigator!=="undefined" && navigator.onLine===false;
+  const cells=bizCells(bounds), got=new Array(cells.length);
+  let next=0; const worker=async()=>{ while(next<cells.length){ const k=next++; got[k]=await bizCell(cells[k], offline); } };
+  await Promise.all([worker(),worker()]); // two at a time: the free servers allow a couple of requests per phone
+  const inBox=ll=>ll[0]>=bounds.getSouth()&&ll[0]<=bounds.getNorth()&&ll[1]>=bounds.getWest()&&ll[1]<=bounds.getEast();
+  const seen=new Set(), out=[]; let missing=0, kept=0;
+  got.forEach(g=>{ if(!g.items){ missing++; return; } if(g.kept) kept++; for(const i of g.items){ const k=i.key||i.osm||i.name+i.ll; if(seen.has(k) || !inBox(i.ll)) continue; seen.add(k); out.push({...i, ...(g.kept?{kept:true}:{})}); } });
+  if(missing===cells.length){ const near=await bizKeptCovering(bounds); if(!near) throw Error(offline?"no signal":"busy"); near._kept=true; return near.map(i=>({...i, kept:true})); }
+  if(missing) out._partial=missing; if(kept) out._kept=true;
+  return out;
 }
 async function fetchBusinessesOnce(bounds){
   const b=`${bounds.getSouth().toFixed(5)},${bounds.getWest().toFixed(5)},${bounds.getNorth().toFixed(5)},${bounds.getEast().toFixed(5)}`;
-  const ql=`[out:json][timeout:25];(
+  const ql=`[out:json][timeout:20];(
 nwr["name"]["shop"](${b});
 nwr["name"]["office"](${b});
 nwr["name"]["craft"](${b});
@@ -9083,7 +9384,9 @@ nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
     const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:own[i]?.signal});
     if(!r.ok) throw Error("busy "+r.status);
     if(winner<0){ winner=i; own.forEach((c,k)=>{ if(k!==i) c?.abort(); }); clearTimeout(t); t=setTimeout(()=>ctl?.abort(),60000); }
-    const x=await r.json(); if(!Array.isArray(x?.elements)) throw Error("bad answer"); return x;
+    const x=await r.json(); if(!Array.isArray(x?.elements)) throw Error("bad answer");
+    if(/error|timed out|out of memory/i.test(String(x.remark||""))) throw Error("cut short"); // a busy server says OK but sends a partial list: never keep that
+    return x;
   };
   let j=null;
   try{ j=await Promise.any(OVERPASS_HOSTS.map((h,i)=>ask(h,i*1500,i))); }catch(e){}
@@ -9118,7 +9421,7 @@ async function runBizSearch(pq){
   UI.biz={pq, items:null, loading:true, f:{newer:!!pq.newer, local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.named?"":(pq.cat?.k||""), catOut:(S.meta.hideCats||[]).filter(k=>k!==pq.cat?.k), sub:pq.named?null:(pq.sub||null), day:pq.day??(pq.at||pq.closeBy?0:null), at:pq.at||"", closeBy:pq.closeBy||"", unknown:false, sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
   renderFinder();
   try{
-    let items=await fetchBusinesses(bounds);
+    let items=await fetchBusinesses(bounds); const partial=items._partial||0;
     if(ring) items=items.filter(i=>pointInPolygon(i.ll, ring));
     let nearMiss=false;
     if(pq.named || (!pq.cat && !pq.generic && pq.what)){ const words=pq.what.split(" ").filter(w=>w.length>2); if(words.length){
@@ -9129,13 +9432,13 @@ async function runBizSearch(pq){
     try{ await loadLmi(bounds); }catch(e){}
     items.forEach(i=>{ i.lmi=lmiAt(i.ll); });
     if(UI.biz?.pq!==pq) return;
-    UI.biz.items=items; UI.biz.loading=false; UI.biz.nearMiss=nearMiss; UI.biz.kept=items.some(i=>i.kept);
+    UI.biz.items=items; UI.biz.loading=false; UI.biz.nearMiss=nearMiss; UI.biz.kept=items.some(i=>i.kept); UI.biz.partial=partial;
     if(!ring && items.length && pq.where) _fmMap.fitBounds(L.latLngBounds(items.map(i=>i.ll)),{padding:[40,40], maxZoom:16});
   }catch(e){ if(UI.biz) { UI.biz.loading=false; UI.biz.error=true; UI.biz.offline=typeof navigator!=="undefined" && navigator.onLine===false; } }
   renderFinder();
 }
 // Signal back: a search that failed, or that showed only what was saved on the phone, runs again by itself.
-if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ const B=UI.biz; if(B && !B.loading && (B.error || B.kept)){ _bizCache.clear(); runBizSearch(B.pq); } });
+if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ const B=UI.biz; if(B && !B.loading && (B.error || B.kept || B.partial)){ runBizSearch(B.pq); } });
 function nearestNamed(item){
   const moved=priorNameHere(item); if(moved) return moved; // the old tenant's listing: this spot is the rep's updated stop now
   const n=item.name.toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -9232,11 +9535,13 @@ function drawBizPins(){
     .map(i=>{ i._st=openOnly?hoursStatusAt(i.hours,now):""; if(i._st==="unknown" && typicalStatusAt(kindOf(i),now)==="likely_closed") i._st="closed"; return i; }).filter(i=>i._st!=="closed") // Open now: closed ones go, and so do unposted ones that kind of place keeps closed now; the rest stay faded
     .sort((a,b)=>(isLocallyRun(b)-isLocallyRun(a))||(a.name.length-b.name.length));
   for(const i of list){
-    const [color,glyph]=bizIconOf(i), faded=openOnly && i._st==="unknown"; let m;
+    // Color says one thing here: locally run (the owner is likely inside) in solid ink, chains in quiet grey.
+    // The icon already says what kind of place it is, so the pins don't need a rainbow to say it again.
+    const glyph=bizIconOf(i)[1], local=isLocallyRun(i), dark=matchMedia?.("(prefers-color-scheme: dark)")?.matches, color=local?(dark?"#ECEAE5":"#1C2022"):(dark?"#5E6469":"#A3A8AC"), faded=openOnly && i._st==="unknown"; let m;
     if(icons){
       const show=names && !faded && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
       m=L.marker(i.ll,{keyboard:false, title:i.name, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12],
-        html:`<div class="fm-bz${faded?" faded":""}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
+        html:`<div class="fm-bz${faded?" faded":""}${local?" lc":" ch"}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
     } else {
       m=L.circleMarker(i.ll,{radius:5, color:"#fff", weight:1.5, fillColor:color, fillOpacity:faded?.35:1, opacity:faded?.5:1});
       m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip"});
@@ -9555,18 +9860,43 @@ function renderFinder(){
   }
   else body=`<div class="ff-acts ff-bulk"><button class="pri" data-fr="routeall">${ROUTE_ICON} Route ${list.length>ROUTE_MAX?"nearest "+ROUTE_MAX:list.length===1?"it":"these "+list.length}${f.day?" "+esc(dayWord(f.day, addDays(todayStr(),f.day))):""}</button><button data-fr="addall">Add ${list.length>ROUTE_MAX?ROUTE_MAX:"all"} to my list</button><button data-fr="export">${fmIcon("doc",16)} Export ${list.length}</button></div><ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
   if(B.kept && list.length) body=`<p class="ff-msg small" role="status">No signal. Showing businesses saved on this phone from earlier.</p>`+body;
+  else if(B.partial && list.length) body=`<div class="ff-near" role="status"><span>Part of this area didn't load.</span><button data-fr="retry">Load the rest</button></div>`+body;
   if(B.nearMiss && list.length) body=`<div class="ff-near"><span>No “${esc(B.pq.whatRaw||B.pq.what)}” in OpenStreetMap. Showing other ${esc(B.pq.cat.label.toLowerCase())} here.</span><button data-fr="addnamed">Add it</button></div>`+body;
   const unk=bizUnknownCount(), when=bizWhenLabel(f);
   const sel=(k,label,opts,v)=>`<label class="ff-sel${v!==""&&v!=null?" on":""}"><span>${label}</span><select data-fs="${k}" aria-label="${label}">${opts.map(([ov,ot])=>`<option value="${ov}"${String(v??"")===String(ov)?" selected":""}>${ot}</option>`).join("")}</select></label>`;
   const hrs=(from,to)=>{ const o=[]; for(let h=from;h<=to;h++) for(const m of [0,30]) o.push([pad(h)+":"+pad(m), fmtHm(pad(h)+":"+pad(m))]); return o; };
   const days=[["","Any day"],["0","Today"],["1","Tomorrow"],...[2,3,4,5,6].map(k=>[String(k), dayWord(k, addDays(todayStr(),k))])];
-  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>${B.strip?stripBar(B):""}
-    <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
-    ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours that are usually closed then</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including ones usually closed then ✕</button>`:""}
-    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${cats.filter(c=>f.catOut?.includes(c.k)).map(c=>`<button class="ff-chip out" data-ff="cat:${c.k}" aria-pressed="mixed" aria-label="${esc(c.label)} hidden. Tap to show them again.">${esc(c.label)}</button>`).join("")}${chip("open","Open now",f.open)}${chip("newer","New this year",f.newer)}${chip("local","No brand tag",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.filter(c=>!f.catOut?.includes(c.k)).map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>${B.strip?stripBar(B):""}
+    ${finderFilters(f, cats, chip, sel, days, hrs, unk, A)}${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
+}
+// Filters with restraint: one quick row (Filters, what is applied, Open now, business types), and the rest grouped
+// one tap in by the question it answers: when, what kind of business, where. Sort and Save area are there too, not
+// mixed in with the filters. Nothing appears twice: an applied filter shows once, as a chip that removes it.
+const FF_BIZ=[["newer","New this year"],["local","No brand tag"],["heavy","More AC units"],["notList","Not on my list"]];
+const FF_PLACE=()=>[["util","In "+utilityShort()],["lmi","LMI area"]];
+function finderFilters(f, cats, chip, sel, days, hrs, unk, A){
+  const timed=bizTimeFilterOn(f), applied=[...FF_BIZ, ...FF_PLACE(), ["noRush","Skip rush"]].filter(([k])=>f[k]);
+  const n=applied.length+(timed?1:0)+(f.sub?1:0), open=!!UI.biz?.fpanel;
+  const x=`<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  const rm=(k,label)=>`<button class="ff-chip on ff-ap" data-ff="${k}" aria-label="${esc(label)}, applied. Tap to remove.">${esc(label)}${x}</button>`;
+  const quick=`<div class="ff-chips ff-quick"><button class="ff-fbtn${open?" open":""}${n?" has":""}" data-ff="panel" aria-expanded="${open}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 6h9M15 6h2M3 14h3M9 14h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="13.5" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.5" cy="14" r="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Filters${n?`<b>${n}</b>`:""}</button>`
+    +cats.filter(c=>f.catOut?.includes(c.k)).map(c=>`<button class="ff-chip out" data-ff="cat:${c.k}" aria-pressed="mixed" aria-label="${esc(c.label)} hidden. Tap to show them again.">${esc(c.label)}</button>`).join("")
+    +(f.sub?rm("sub",f.sub.label):"")+(timed?rm("when",bizWhenLabel(f).replace(/^./,c=>c.toUpperCase())):"")+applied.map(([k,t])=>rm(k,t)).join("")
+    +(timed?"":chip("open","Open now",f.open))
+    +cats.filter(c=>!f.catOut?.includes(c.k)).map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")+`</div>`;
+  const unkRow=unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours that are usually closed then</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including ones usually closed then ✕</button>`:"";
+  if(!open) return quick+unkRow;
+  const g=(t,inner)=>`<section class="ff-g"><h4>${t}</h4>${inner}</section>`;
+  const panel=`<div class="ff-panel">`
+    +g("When",`<div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div><div class="ff-chips">${chip("noRush","Skip rush",f.noRush)}</div>`)
+    +g("Business",`<div class="ff-chips">${FF_BIZ.map(([k,t])=>chip(k,t,f[k])).join("")}</div>`)
+    +g("Place",`<div class="ff-chips">${FF_PLACE().map(([k,t])=>chip(k,t,f[k])).join("")}${A?.ring?`<button class="ff-chip ff-act" data-ff="savearea">Save this area</button>`:""}</div>`)
+    +g("Order",`<div class="seg ff-sort" role="group" aria-label="Order"><button data-ff="sort:near" aria-pressed="${f.sort!=="az"}">Nearest</button><button data-ff="sort:az" aria-pressed="${f.sort==="az"}">A–Z</button></div>`)
+    +`<div class="ff-pfoot">${n?`<button class="ff-reset" data-ff="reset">Clear filters</button>`:"<span></span>"}<button class="ff-done" data-ff="panel">Show ${bizFiltered().length}</button></div></div>`;
+  return quick+unkRow+panel;
 }
 function focusBiz(idx){
   const host=document.getElementById("fm-map"), row=host?.querySelector(`.fr[data-i="${idx}"]`), i=UI.biz?.items?.[idx]; if(!i) return;
@@ -9603,7 +9933,10 @@ function finderClick(e){
   const ff=e.target.closest("[data-ff]"), fr=e.target.closest("[data-fr]");
   if(ff){ const k=ff.dataset.ff, f=UI.biz.f;
     if(k==="savearea") return saveAreaAsTerritory();
-    if(k==="sort") f.sort=f.sort==="near"?"az":"near"; else if(k==="sub") f.sub=null; else if(k.startsWith("cat:")){ if(_ffHeld){ _ffHeld=false; return; } bizCatCycle(f,k.slice(4)); haptic(6); } else f[k]=!f[k];
+    if(k==="panel"){ UI.biz.fpanel=!UI.biz.fpanel; haptic(6); renderFinder(); return; }
+    if(k==="when"){ f.day=null; f.at=""; f.closeBy=""; f.unknown=false; renderFinder(); return; }
+    if(k==="reset"){ for(const [x] of [...FF_BIZ, ...FF_PLACE(), ["noRush"],["open"],["unknown"]]) f[x]=false; f.day=null; f.at=""; f.closeBy=""; f.sub=null; renderFinder(); return; }
+    if(k.startsWith("sort:")) f.sort=k.slice(5); else if(k==="sort") f.sort=f.sort==="az"?"near":"az"; else if(k==="sub") f.sub=null; else if(k.startsWith("cat:")){ if(_ffHeld){ _ffHeld=false; return; } bizCatCycle(f,k.slice(4)); haptic(6); } else f[k]=!f[k];
     if(k==="util" && f.util && !_utilPolys){ utilityPolys().then(()=>renderFinder()).catch(()=>toast(`Couldn't load the ${utilityName()} service area right now.`)); }
     renderFinder(); return; }
   if(!fr) return;

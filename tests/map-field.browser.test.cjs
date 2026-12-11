@@ -50,12 +50,12 @@ test('no signal: businesses saved from an earlier search come back for an overla
   const b=await launch();
   try{
     const net={};const {ctx,p,errors}=await page(b,{net});
-    await p.evaluate(async()=>{ await fetchBusinesses(L.latLngBounds([35.77,-78.65],[35.79,-78.63])); _bizCache.clear(); });
-    assert.equal(net.overpass,1);
+    await p.evaluate(async()=>{ await fetchBusinesses(L.latLngBounds([35.77,-78.65],[35.79,-78.63])); _cellCache.clear(); });
+    const asked=net.overpass; assert.ok(asked>=1);
     net.offline=true; await ctx.setOffline(true);
     const r=await p.evaluate(async()=>{ const t=performance.now(); const items=await fetchBusinesses(L.latLngBounds([35.775,-78.645],[35.785,-78.635])); return {n:items.length, kept:items[0]?.kept, ms:performance.now()-t}; });
     assert.equal(r.n,1); assert.equal(r.kept,true); assert.ok(r.ms<1500,`took ${r.ms} ms`);
-    assert.equal(net.overpass,1,'no request while offline');
+    assert.equal(net.overpass,asked,'no request while offline');
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 });

@@ -11,6 +11,7 @@ test('log a blown tire from Today and get back to work',async()=>{
       return r.abort();});
     await p.goto('https://fieldmind.test/');await p.waitForFunction(()=>Store.mode==='local');
     await p.evaluate(()=>{ startReal(); S.meta.gpsMiles=false; S.meta.workdays={}; const d=todayStr(), st=new Date(Date.now()-40*60000).toISOString(); S.meta.workdays[d]={entries:[{id:'w1',kind:'field',start:st,end:null,miles:null,note:''}]}; setTab('today'); render(); });
+    await p.click('#dkClock'); // running: it sits in the dock clock with End day
     await p.getByRole('button',{name:'Something happened?'}).click();
     await p.locator('#inc_note').fill('Blew a tire on Rea Rd');
     assert.equal(await p.locator('[name="kind"][value="car"]').isChecked(),true,'the note picks Car trouble');
@@ -18,8 +19,10 @@ test('log a blown tire from Today and get back to work',async()=>{
     await p.getByRole('button',{name:'Log it'}).click();
     await p.waitForSelector('.wd-hint');
     assert.equal(await p.evaluate(()=>runningEntry().kind),'down');
-    assert.match(await p.locator('.wd-inc').first().textContent(),/Car trouble · Blew a tire/);
-    await p.locator('.wd-btn[data-kind="field"]').click();
+    await p.locator('.wd-days').click(); // the day's timeline is one tap in
+    assert.match(await p.locator('#sheetBody .wd-inc').first().textContent(),/Car trouble · Blew a tire/);
+    await p.click('#sheetBack');
+    await p.locator('.wd .wd-btn[data-kind="field"]').click();
     assert.equal(await p.evaluate(()=>runningEntry().kind),'field');
     await p.evaluate(()=>setTab('more'));
     await p.getByRole('button',{name:/Incidents/}).click();
