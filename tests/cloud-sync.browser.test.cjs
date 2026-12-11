@@ -181,3 +181,61 @@ test('tapping the email link signs in on the phone it opens on',async()=>{
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 });
+
+test('two devices retain a source correction through dirty merge and stale server replacement',async()=>{
+  const browser=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
+  const server=fakeServer();
+  try{
+    const A=await device(browser,server);
+    await A.page.evaluate(()=>{
+      startReal();S.accounts.s={id:'s',name:'Synthetic Studio',addr:'1 Example Way',discovery:{kind:'unknown'}};
+      note('s').visits=[{id:'v',at:'2025-04-02T12:00:00Z',result:'optin',discovery:{kind:'unknown'}}];Store.saveLocal();render();
+    });
+    await signIn(A.page);
+    const B=await device(browser,server);await signIn(B.page);
+    await A.page.evaluate(async()=>{await setSource('s','assigned');await Cloud.sync();});
+    await B.page.evaluate(async()=>{
+      S.accounts.s.name='Updated Studio';note('s').visits[0].notes='New field detail';await Cloud.sync();
+    });
+    const corrected=await B.page.evaluate(()=>note('s').visits[0].discovery);
+    assert.equal(corrected.kind,'assigned');
+    assert.equal(corrected.correction.prior,'unknown');
+    assert.equal(server.db.items.get('account:s').body.discovery.correction.id,corrected.correction.id);
+    await A.page.evaluate(()=>Cloud.sync());
+    // Simulate a stale writer replacing a server snapshot while A has no unsynced edits.
+    for(const key of ['account:s','note:s']){
+      const row=server.db.items.get(key);
+      const record=key==='account:s'?row.body:row.body.visits[0];
+      record.discovery={kind:'unknown'};
+      row.updated_at=new Date(Date.UTC(2030,0,1,0,0,++server.db.clock)).toISOString();
+    }
+    await A.page.evaluate(()=>Cloud.sync());
+    await B.page.evaluate(()=>Cloud.sync());
+    for(const d of [A,B]){
+      const state=await d.page.evaluate(()=>({visits:note('s').visits,account:S.accounts.s,exported:discoveryEvidenceCSV('2025-04')}));
+      assert.equal(state.visits.length,1);
+      assert.deepEqual(state.visits[0].discovery,corrected);
+      assert.equal(state.visits[0].notes,'New field detail');
+      assert.equal(state.account.name,'Updated Studio');
+      assert.equal(state.account.discovery.correction.id,corrected.correction.id);
+      assert.match(state.exported,/,assigned,assigned,visit_correction,,1,1$/);
+    }
+    assert.deepEqual([...A.errors,...B.errors],[]);
+  }finally{await browser.close();}
+});
+
+test('stale correction matching requires the same identified visit and recorded prior source',()=>{
+  const app=require('./harness.cjs').app();
+  app.run(`const raw={id:'v',at:'2025-02-01T12:00:00Z',result:'optin'};
+    const fixed={...raw,discovery:{kind:'independent',correction:{id:'offline123',at:'2025-02-02T12:00:00.000Z',prior:'missing'}}};
+    const rows=(v)=>({visits:[v]});`);
+  for(const inputs of ['rows(raw),rows(fixed)','rows(fixed),rows(raw)']){
+    assert.equal(app.run(`mergeNote(${inputs}).visits.length`),1);
+    assert.equal(app.run(`mergeNote(${inputs}).visits[0].discovery.correction.id`),'offline123');
+  }
+  for(const visit of ['{...raw,id:undefined}','{...raw,at:"2025-02-03T12:00:00Z"}',
+    '{...raw,discovery:{kind:"assisted",anchorId:"anchor"}}','{...raw,discovery:{kind:"unknown"}}']){
+    assert.equal(app.run(`keepVisitCorrections(rows(${visit}),rows(fixed)).visits[0].discovery?.correction`),undefined);
+  }
+  assert.equal(app.run('keepVisitCorrections({visits:[]},rows(fixed)).visits.length'),0);
+});

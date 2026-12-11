@@ -11565,6 +11565,23 @@ function deviceLabel(){
   const home=typeof window!=="undefined"&&(window.matchMedia?.("(display-mode: standalone)")?.matches||navigator.standalone);
   return {name:kind, platform:home?kind+" · Home Screen app":kind+" · "+app};
 }
+// An identified correction supersedes its recorded prior value on another device.
+function keepSourceCorrection(current, other, account=false){
+  const source=other?.discovery, prior=current?.discovery, change=source?.correction;
+  if(!change || prior?.correction || !["assigned","independent"].includes(source.kind) || !cleanSourceCorrection(change)) return current;
+  const expected=account?change.priorAccount?.kind:change.prior;
+  if(!expected || expected!==(prior?.kind||"missing")) return current;
+  if(account && (!source.fixed || prior?.fixed || change.priorAccount.anchorId!==prior?.anchorId)) return current;
+  if(!account && (!["unknown","missing"].includes(expected) || current.at!==other.at)) return current;
+  return {...current,discovery:source};
+}
+function keepVisitCorrections(note, other){
+  if(!Array.isArray(note?.visits) || !Array.isArray(other?.visits)) return note;
+  const corrected=new Map();
+  for(const visit of other.visits) if(visit?.id && visit.discovery?.correction) corrected.set(visit.id,visit);
+  if(!corrected.size) return note;
+  return {...note,visits:note.visits.map(v=>v?.id && corrected.has(v.id)?keepSourceCorrection(v,corrected.get(v.id)):v)};
+}
 function mergeNote(local, remote){
   const out={...remote, ...local};
   for(const k of SYNC_ARRAYS){
@@ -11573,7 +11590,7 @@ function mergeNote(local, remote){
     for(const x of [...(remote?.[k]||[]), ...(local?.[k]||[])]) if(x && typeof x==="object") seen.set(x.id?("id:"+x.id):JSON.stringify(x), x);
     out[k]=[...seen.values()].sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")));
   }
-  return out;
+  return keepVisitCorrections(out,remote);
 }
 const Cloud = {
   session:null, state:"off", lastSync:null, deviceId:null, busy:false, again:false, timer:null, error:"",
@@ -11694,11 +11711,12 @@ const Cloud = {
           const dirty=curHash!==hashes[key];
           if(!dirty || cur===undefined){ // nothing local to protect: take the server's copy
             if(r.kind==="meta"){ if(!r.deleted){ const wd=mergeWorkdays(S.meta.workdays, r.body.workdays); Object.assign(S.meta, r.body); if(Object.keys(wd).length) S.meta.workdays=wd; } }
-            else { const bag=r.kind==="account"?S.accounts:S.notes; if(r.deleted) delete bag[r.item_id]; else bag[r.item_id]=r.body; }
+            else { const bag=r.kind==="account"?S.accounts:S.notes; if(r.deleted) delete bag[r.item_id]; else bag[r.item_id]=r.kind==="account"
+              ?keepSourceCorrection(r.body,cur,true):keepVisitCorrections(r.body,cur); }
             if(remoteHash) hashes[key]=remoteHash; else delete hashes[key];
             changed=true;
           } else if(!r.deleted){ // edited here and elsewhere: keep both sides' history, this device's latest fields
-            if(r.kind==="account"){ S.accounts[r.item_id]={...r.body, ...cur, suppressed:!!(cur.suppressed||r.body.suppressed)}; }
+            if(r.kind==="account"){ S.accounts[r.item_id]=keepSourceCorrection({...r.body, ...cur, suppressed:!!(cur.suppressed||r.body.suppressed)},r.body,true); }
             else if(r.kind==="note") S.notes[r.item_id]=mergeNote(cur, r.body);
             else Object.assign(S.meta, mergeMeta(cur, r.body));
             changed=true;
