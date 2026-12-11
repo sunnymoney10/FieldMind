@@ -11593,7 +11593,7 @@ function mergeNote(local, remote){
   return keepVisitCorrections(out,remote);
 }
 const Cloud = {
-  session:null, state:"off", lastSync:null, deviceId:null, busy:false, again:false, timer:null, error:"",
+  pullNeedsSave:false, session:null, state:"off", lastSync:null, deviceId:null, busy:false, again:false, timer:null, error:"",
   load(){
     try{ this.session=JSON.parse(localStorage.getItem("fieldmind.auth")||"null"); }catch(e){ this.session=null; }
     try{ this.deviceId=localStorage.getItem("fieldmind.device"); if(!this.deviceId){ this.deviceId=crypto.randomUUID(); localStorage.setItem("fieldmind.device",this.deviceId); } }catch(e){}
@@ -11714,18 +11714,22 @@ const Cloud = {
             else { const bag=r.kind==="account"?S.accounts:S.notes; if(r.deleted) delete bag[r.item_id]; else bag[r.item_id]=r.kind==="account"
               ?keepSourceCorrection(r.body,cur,true):keepVisitCorrections(r.body,cur); }
             if(remoteHash) hashes[key]=remoteHash; else delete hashes[key];
-            changed=true;
+            this.pullNeedsSave=true;
           } else if(!r.deleted){ // edited here and elsewhere: keep both sides' history, this device's latest fields
             if(r.kind==="account"){ S.accounts[r.item_id]=keepSourceCorrection({...r.body, ...cur, suppressed:!!(cur.suppressed||r.body.suppressed)},r.body,true); }
             else if(r.kind==="note") S.notes[r.item_id]=mergeNote(cur, r.body);
             else Object.assign(S.meta, mergeMeta(cur, r.body));
-            changed=true;
+            this.pullNeedsSave=true;
           }
           since=r.updated_at;
         }
         if(rows.length<1000) break;
       }
-      if(changed){ redactWorkspace(S); Store.saveLocal(true); fieldSearchIndex=null; }
+      if(this.pullNeedsSave){
+        redactWorkspace(S); fieldSearchIndex=null;
+        await requireSaved(Store.saveLocal(true),"Could not save pulled records on this device. Retry sync.");
+        this.pullNeedsSave=false; changed=true;
+      }
       // 2. Push what changed here.
       const out=[];
       const want=new Map();
