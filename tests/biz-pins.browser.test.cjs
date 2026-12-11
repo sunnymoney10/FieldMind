@@ -31,17 +31,20 @@ test('businesses already show as pins when zoomed in, and one tap adds one to th
     await page.getByText(/zoom in to see businesses around you/).waitFor();
     await page.evaluate(()=>_fmMap.setView([35.78,-78.64],17,{animate:false}));
     await page.waitForFunction(()=>_bizPinLayer?.getLayers().length===2);
-    assert.equal(bboxes.length,1);
-    assert.doesNotMatch(bboxes[0],/Synthetic|addr|name"\]\["Synthetic/,'only a bounding box is sent');
+    // The area is asked for in a few fixed squares, so a weak signal only retries the square that failed
+    // and later pans reuse the squares already loaded.
+    assert.ok(bboxes.length>=1 && bboxes.length<=4, `asked ${bboxes.length} times`);
+    for(const q of bboxes) assert.doesNotMatch(q,/Synthetic|addr|name"\]\["Synthetic/,'only a bounding box is sent');
     // The empty card stays put when the map zooms in (vanishing on the first location fix looked like a glitch);
     // the rep folds it out of the way with one tap, and it stays folded.
     assert.equal(await page.getByText('No stops yet').count(),1,'the empty card does not jump away on zoom');
     await page.locator('#fm-map .fm-card [data-min]').click();
     assert.ok(await page.evaluate(()=>document.querySelector('.app').classList.contains('min-welcome')),'one tap folds it');
     // A small pan inside the same grid box reuses the answer.
+    const asked=bboxes.length;
     await page.evaluate(()=>_fmMap.panBy([20,0],{animate:false}));
     await page.waitForTimeout(800);
-    assert.equal(bboxes.length,1);
+    assert.equal(bboxes.length,asked);
     // Tap a business pin and add it.
     await page.evaluate(()=>_bizPinLayer.getLayers().find(m=>m._fmBiz.name==='Synthetic Salon').openPopup());
     await page.getByRole('button',{name:'Add to my list'}).click();

@@ -57,14 +57,16 @@ test('Add business fills in from a pasted Google Maps share and from nearby list
   const b=await chromium.launch({executablePath:process.env.FIELDMIND_CHROMIUM,args:['--no-sandbox']});
   try{
     const {page,errors,sent}=await open(b);
-    await page.evaluate(()=>{ startReal(); render(); _gpsLast=[35,-78.33]; openAccountForm(null); });
+    await page.evaluate(()=>{ startReal(); render(); _gpsLast=[35,-78.33]; _fmMap?.setView([35,-78.33],15,{animate:false}); openAccountForm(null); });
     await page.waitForSelector('#aform');
     // Typing the name: matched against the listings around you, fetched once for the area.
     await page.click('#f_name'); await page.keyboard.type('synth bak');
     await page.waitForSelector('[data-pick="0"]');
     assert.match(await page.textContent('#placeFill'),/Synthetic Bakery Co.*12 Fictional Ave/);
+    const osmAsks=()=>sent.filter(x=>/overpass|interpreter|out:json/.test(x)).length, asked=osmAsks();
+    assert.ok(asked>=1 && asked<=4,'the area is asked for in a few fixed squares');
     await page.keyboard.type('e'); await page.waitForTimeout(400);
-    assert.equal(sent.filter(x=>/overpass|interpreter|out:json/.test(x)).length,1,'each letter is matched on the phone; the area is asked for once');
+    assert.equal(osmAsks(),asked,'each letter is matched on the phone; the area is not asked for again');
     await page.click('[data-pick="0"]');
     assert.equal(await page.inputValue('#f_addr'),'12 Fictional Ave');
     assert.equal(await page.inputValue('#f_zip'),'28328');
