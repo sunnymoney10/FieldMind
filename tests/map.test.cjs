@@ -104,8 +104,11 @@ test('quick disposition refuses suppressed stops and records only explicit or un
   await a.run(`logQuickDisposition('x','dm_absent')`);
   assert.equal(a.run(`(S.notes.x?.visits||[]).length`),0,'opening the card is not a visit');
   await a.run(`kcSave()`);
+  assert.equal(a.run(`(S.notes.x?.visits||[]).length`),0,'Save waits until the rep says who they reached');
+  assert.match(a.run(`toasts.at(-1)`),/Who did you reach/);
+  await a.run(`KC.d.sub='nobody';kcSave()`);
   assert.equal(a.run(`S.notes.x.visits.length`),1);
-  assert.equal(a.run(`S.notes.x.visits[0].result+'/'+S.notes.x.visits[0].sub`),'dm_absent/unknown');
+  assert.equal(a.run(`S.notes.x.visits[0].result+'/'+S.notes.x.visits[0].sub`),'dm_absent/nobody');
   assert.equal(a.run(`S.notes.x.ret`),null);
   assert.equal(a.run(`S.notes.x.visits[0].minutes`),null);
 });
@@ -114,7 +117,7 @@ test('shared quick log Undo restores follow-up and saved state; failed Undo pres
   const a=app();
   a.set('structuredClone',structuredClone);
   a.run(`S.demo=true;S.accounts={x:{id:'x',name:'Synthetic',addr:'1 Main St'}};S.notes={};note('x').ret={date:'2030-01-02',kind:'vague'};note('x').today=true;toast=()=>{};kcRender=()=>{};mapRefresh=()=>{};pulseAt=()=>{};Store.saveNote=async()=>true;`);
-  await a.run(`logQuickDisposition('x','not_interested');kcSave()`);
+  await a.run(`logQuickDisposition('x','not_interested');KC.d.sub='no_reason';kcSave()`);
   assert.equal(a.run(`S.notes.x.visits.length+'/'+S.notes.x.ret+'/'+S.notes.x.today`),'1/null/false');
   await a.run(`Store.saveNote=async()=>false;kcUndo()`);
   assert.equal(a.run(`S.notes.x.visits.length+'/'+S.notes.x.ret+'/'+S.notes.x.today`),'1/null/false');

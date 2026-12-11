@@ -25,7 +25,7 @@ test('customer there at 10: the card books 11–2, and warns if you pick 8–11'
     await p.evaluate(()=>{ S.notes.b={enroll:{stage:'install_scheduled',install:'2099-06-01',installWindow:'am',history:[]}}; openKnockCard('a'); });
     await p.getByRole('button',{name:'Enrolled'}).click();
     await p.getByRole('button',{name:/50%/}).click(); await p.locator('.kc-c[data-kc="devices"][data-v="2"]').click();
-    await p.fill('[data-kc-f="install"]','2099-06-01'); await p.dispatchEvent('[data-kc-f="install"]','change');
+    await p.click('.kc-fold summary'); await p.fill('[data-kc-f="install"]','2099-06-01'); await p.dispatchEvent('[data-kc-f="install"]','change');
     await p.locator('.kc-c[data-kc="iwin"]',{hasText:'8–11 AM · 1 booked'}).waitFor();
     await p.fill('[data-kc-f="arrive"]','10:00'); await p.dispatchEvent('[data-kc-f="arrive"]','change');
     assert.match(await p.locator('.kc-c.on[data-kc="iwin"]').textContent(),/11 AM–2 PM/,'arrival picks the window');
@@ -81,7 +81,7 @@ test('best time already known: the card fills the arrival and offers only the wi
     const {p,errors}=await setup(b);
     await p.evaluate(()=>{ S.notes.a={dm:{name:'Pat Example',role:'Owner',best:'after 2'}}; openKnockCard('a'); });
     await p.getByRole('button',{name:'Enrolled'}).click();
-    await p.fill('[data-kc-f="install"]','2099-06-01'); await p.dispatchEvent('[data-kc-f="install"]','change');
+    await p.click('.kc-fold summary'); await p.fill('[data-kc-f="install"]','2099-06-01'); await p.dispatchEvent('[data-kc-f="install"]','change');
     assert.equal(await p.inputValue('[data-kc-f="arrive"]'),'14:00');
     const chips=await p.locator('.kc-c[data-kc="iwin"]').allTextContents();
     assert.deepEqual(chips.map(t=>t.trim()),['2–5 PM']);

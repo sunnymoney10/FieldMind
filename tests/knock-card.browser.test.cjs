@@ -38,7 +38,7 @@ test('tap a stop: card, one question, a smart return time, then the next stop',a
     await p.getByText('Who did you reach?').waitFor();
     const chosen=await p.locator('.kc-c.on').allTextContents();
     assert.deepEqual(chosen,['No follow-up'],'no reason or appointment invented');
-    assert.equal(await p.locator('.kc-c[data-kc="when"]').count(),1,'unknown hours do not invent slots');
+    assert.deepEqual(await p.locator('.kc-c[data-kc="when"]').evaluateAll(b=>b.map(x=>x.dataset.v.split('|')[1]||'')),['','','',''],'unknown hours offer days, never invented times');
     await p.getByRole('button',{name:'Nobody available'}).click();
     const tomorrow=await p.evaluate(()=>addDays(todayStr(),1));
     await p.locator('[data-kc-date]').fill(tomorrow);
@@ -108,6 +108,9 @@ test('the full record uses the same outcome tiles and one-question flow, then re
     await p.locator('.kc.floating.in').waitFor();
     await p.getByText('Why follow up?').waitFor();
     if(SHOTS) await p.waitForTimeout(400), await p.screenshot({path:SHOTS+'/record-step.png'});
+    await p.getByRole('button',{name:'Save',exact:true}).click();
+    assert.equal(await p.locator('.kc-done').count(),0,'Save waits for the reason');
+    await p.locator('.kc [data-kc="moresub"]').click();
     await p.getByRole('button',{name:'Referred to corporate'}).click();
     await p.getByRole('button',{name:'Save',exact:true}).click();
     await p.locator('.kc-done').waitFor();

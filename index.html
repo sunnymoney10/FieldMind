@@ -1619,6 +1619,24 @@ html body .fm-chip.fm-strip svg{color:var(--citron,#DCEF55)}
 .hq-d input:checked+span{background:#B94F3D;border-color:#B94F3D;color:#fff}
 .hq-d input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-color-scheme: dark){.hq-c{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}.hq-c.on{background:#F1EBDF;color:#1C2022}.hq-d span{border-color:rgba(255,255,255,.14)}}
+
+/* Knock card: Save waits for what's needed; optional detail folds away. */
+.kc-save.wait{opacity:.42;box-shadow:none}
+.kc-need{margin:14px 2px 8px;font:600 13px/1.35 var(--body);color:var(--muted)}
+.kc-need+.kc-row{margin-top:0}
+.kc-q.kc-miss{animation:kc-nudge .32s ease 1}
+.kc-q.kc-miss::after{content:"Needed";margin-left:8px;padding:2px 8px;border-radius:999px;font:700 11px var(--body);letter-spacing:.02em;background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;vertical-align:2px}
+@keyframes kc-nudge{0%,100%{transform:none}30%{transform:translateX(-4px)}60%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.kc-q.kc-miss{animation:none}}
+details.kc-fold{margin-top:12px}
+details.kc-fold>summary{padding:12px 14px;font:700 14px var(--body);color:var(--muted);background:transparent;border:1px dashed var(--line)}
+details.kc-fold>summary small{font-weight:600;opacity:.7;margin-left:4px}
+details.kc-fold>.inner{background:transparent;padding:4px 12px 12px}
+details.kc-fold>.inner>.kc-q:first-child{margin-top:8px}
+.field.need>label{color:var(--danger,#C62828)}
+.field.need>label::after{content:"Needed";margin-left:8px;padding:2px 8px;border-radius:999px;font:700 11px var(--body);background:color-mix(in srgb,currentColor 14%,transparent)}
+.field.need input,.field.need select,.field.need textarea{border-color:var(--danger,#C62828)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--danger,#C62828) 18%,transparent)}
+.field.need input:focus,.field.need input:focus-visible{outline-color:var(--danger,#C62828)!important}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -5311,7 +5329,8 @@ function openAccountForm(id, anchorId=null, droppedPin=null, preset={}){
       if(selectedAnchor && S.accounts[selectedAnchor]?.list!=="mimo"){toast("Choose an existing MIMO anchor.");return;}
       b.discovery=selectedAnchor?{kind:"assisted",anchorId:selectedAnchor}:{kind:choice==="independent"?"independent":"unknown"};
     }
-    if(!b.name){ toast("Add a business name."); return; }
+    if(!b.name) return needField("#f_name","Add the business name.");
+    if(!b.addr && !b.pin) return needField("#f_addr","Add the street address, so the stop lands on your map and route.");
     if(picked && norm(picked.name)===norm(b.name)){ // what its public listing says, beyond the fields on the form
       if(picked.website && !b.website) b.website=safeHttpUrl(picked.website)||undefined;
       if(picked.bizType && !b.bizType) b.bizType=picked.bizType;
@@ -5711,7 +5730,7 @@ function openMoneyForm(kind="spend", draft={}){
 }
 async function saveMoneyForm(kind){
   const f=$("#mform"); if(!f) return; const fd=new FormData(f), amount=Number(fd.get("amount"));
-  if(!(amount>0)){ toast("Add the amount."); return; }
+  if(!(amount>0)) return needField('#mform [name="amount"]',"Add the amount.");
   const it={kind:kind==="pay"?"pay":"spend", amount, date:String(fd.get("date")||todayStr())};
   if(it.kind==="pay"){ const from=fd.get("from"), to=fd.get("to"); if(from && to && from<=to){ it.from=from; it.to=to; } }
   else { it.note=String(fd.get("note")||"").trim(); it.cat=String(fd.get("cat")||"") || guessMoneyCat(it.note); if(fd.get("reimb")) it.reimb=true; }
@@ -5910,7 +5929,7 @@ function openEntryForm(date, entryId, opts={}){
   setTimeout(()=>{ document.querySelectorAll("[data-wdmiles]").forEach(c=>c.addEventListener("click",()=>{ $("#wd_miles").value=c.dataset.wdmiles; if(!$("#wd_note").value) $("#wd_note").value=c.dataset.wdnote; })); if(opts.milesFirst) $("#wd_miles")?.focus(); },0);
   UI.saveWorkEntry = async () => {
     const fd=new FormData($("#wdform")), dPick=String(fd.get("date")||""), d2=!e&&/^\d{4}-\d{2}-\d{2}$/.test(dPick)&&dPick<=todayStr()?dPick:d, w2=d2===d?w:workdayFor(d2), kind=String(fd.get("kind")||"meeting"), st=String(fd.get("start")||""), en=String(fd.get("end")||"");
-    if(!st){ toast("Add a start time."); return; }
+    if(!st) return needField('#wdform [name="start"]',"Add a start time.");
     const at=hhmm=>{ const [y,mo,da]=d2.split("-").map(Number), [hh,mm]=hhmm.split(":").map(Number); return new Date(y,mo-1,da,hh,mm).toISOString(); };
     const start=at(st), end = en ? at(en) : (e && !e.end ? null : null);
     if(end && end<=start){ toast("End must be after start."); return; }
@@ -6029,7 +6048,7 @@ function openIncidentForm(date, id, draft={}){
   UI.saveIncident = async () => {
     const fd=new FormData($("#incform")), kind=String(fd.get("kind")||""), when=String(fd.get("at")||""), note=String(fd.get("note")||"").trim();
     if(!kind){ toast("Pick what happened."); return; }
-    if(!when){ toast("Add the time it happened."); return; }
+    if(!when) return needField('#incform [name="at"]',"Add the time it happened.");
     const t=at(when);
     if(!inc){ if(t>new Date()){ toast("That time hasn't happened yet."); return; }
       closeSheet(); const saved=await logIncident({kind, note, impact:String(fd.get("impact")||"kept"), at:t});
@@ -9709,7 +9728,7 @@ function openInstallerForm(){
   </form>`, `${S.meta.installer?`<button class="btn danger" data-act="instdel">Remove</button>`:""}<button class="btn primary" data-act="instsave">Save</button>`);
   UI.saveInstaller = async () => {
     const fd=new FormData($("#iform")), name=String(fd.get("name")||"").trim(), place=String(fd.get("place")||"").trim();
-    if(!place){ toast("Add the town they work from."); return; }
+    if(!place) return needField('#iform [name="place"]',"Add the town they work from.");
     let ll=null; try{ const r=await geocodeQuery(place,1); if(r[0]) ll=r[0].ll; }catch(e){}
     S.meta.installer={name, place, ll};
     try{ await Store.saveMeta(); }catch(e){ return; }
@@ -10000,15 +10019,20 @@ function kcRenderStop(){
 }
 function kcStepHtml(id){
   const s=KC.step, d=KC.d, chip=(k,v,label,on)=>`<button class="kc-c${on?" on":""}" data-kc="${k}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`;
-  const times=()=>`<div class="kc-chips">${suggestTimes(id).map((t,i)=>chip("when",t.date+"|"+t.time,t.label,d.when===t.date+"|"+t.time)).join("")}${chip("when","none","No follow-up",d.when==="none")}</div>
-    <label class="kc-pick">Or pick a day <input type="date" data-kc-date min="${todayStr()}" value="${esc(d.when&&d.when!=="none"&&!suggestTimes(id).some(t=>t.date+"|"+t.time===d.when)?d.when.split("|")[0]:"")}"></label>${d.when&&d.when!=="none"?`<label class="kc-pick">Time (optional)<input type="time" data-kc-time value="${esc(d.when.split("|")[1]||"")}"></label>`:""}`;
+  const sugg=(()=>{ const t=suggestTimes(id); return t.length?t:[[1,"Tomorrow"],[3,"In 3 days"],[7,"Next week"]].map(([k,l])=>({date:addDays(todayStr(),k), time:"", label:l})); })(); // no hours on file: still one tap to a day
+  const times=(skip="No follow-up")=>`<div class="kc-chips">${sugg.map((t,i)=>chip("when",t.date+"|"+t.time,t.label,d.when===t.date+"|"+t.time)).join("")}${skip?chip("when","none",skip,d.when==="none"):""}</div>
+    <label class="kc-pick">Or pick a day <input type="date" data-kc-date min="${todayStr()}" value="${esc(d.when&&d.when!=="none"&&!sugg.some(t=>t.date+"|"+t.time===d.when)?d.when.split("|")[0]:"")}"></label>${d.when&&d.when!=="none"?`<label class="kc-pick">Time (optional)<input type="time" data-kc-time value="${esc(d.when.split("|")[1]||"")}"></label>`:""}`;
   const observation=()=>`<label class="kc-pick">Field note (optional)<input type="text" data-kc-note maxlength="500" value="${esc(d.notes||"")}" placeholder="Name, best time, equipment…"></label>`;
-  const reason=()=>`<div class="kc-q">Why follow up?</div><div class="kc-chips">${Object.entries(SUBS.followup.opts).filter(([k])=>!["confirmed","window","vague"].includes(k)).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>`;
+  const reason=()=>{ const all=Object.keys(SUBS.followup.opts).filter(k=>!["confirmed","window","vague"].includes(k)), top=topSubs("followup"), shown=d.moreSub?all:all.filter(k=>top.includes(k)||d.sub===k); // the common four, the rest behind More
+    return `${q("Why follow up?","sub")}<div class="kc-chips">${shown.map(k=>chip("sub",k,SUBS.followup.opts[k],d.sub===k)).join("")}${shown.length<all.length?`<button class="kc-link kc-linkbtn" data-kc="moresub">More</button>`:""}</div>`; };
   const back=`<button class="kc-back" data-kc="back">${kcSvg(FMI.back,20)}<span>Back</span></button>`;
-  const save=(label="Save")=>`<button class="kc-save" data-kc="save">${label}</button>`;
+  const need=kcMissing(s,d), miss=need&&d.miss===need[0]?d.miss:""; // the red mark goes the moment it's answered
+  const save=(label="Save")=>`<button class="kc-save${need?" wait":""}" data-kc="save"${need?` aria-describedby="kcNeed"`:""}>${label}</button>`;
+  const q=(t,k,sm="")=>`<div class="kc-q${miss===k?" kc-miss":""}">${t}${sm?` <small>${sm}</small>`:""}</div>`;
+  const row=(label)=>`${need?`<p class="kc-need" id="kcNeed">${miss?"Answer the marked question to save.":"Answer above to save."}</p>`:""}<div class="kc-row">${back}${save(label)}</div>`;
+  const more=(body,open,label="More detail")=>`<details class="fold kc-fold"${open||d.fold?" open":""}><summary>${label} <small>optional</small></summary><div class="inner">${body}</div></details>`;
   if(s==="optin"){
-    const per=SUMMER_CREDIT[d.level], dv=Number(d.devices)||0, plan=d.plan||"thermo", miss=d.miss||"";
-    const q=(t,k,sm="")=>`<div class="kc-q${miss===k?" kc-miss":""}">${t}${sm?` <small>${sm}</small>`:""}</div>`;
+    const per=SUMMER_CREDIT[d.level], dv=Number(d.devices)||0, plan=d.plan||"thermo";
     const levels=()=>`${q("Cycling level","level")}<div class="kc-chips">${chip("level","50","50% · $100 each",d.level==="50")}${chip("level","75","75% · $150 each",d.level==="75")}</div>`;
     const byok=byokOn(d)?"yes":"no";
     const others=(d.others||[]).map((o,i)=>`<div class="kc-other"><div class="kc-two"><input type="text" data-kc-o="addr" data-i="${i}" autocomplete="off" placeholder="Other location address" aria-label="Other location address" value="${esc(o.addr||"")}"><input class="kc-num" type="number" min="0" inputmode="numeric" data-kc-o="devices" data-i="${i}" aria-label="Thermostats there" placeholder="Units" value="${esc(o.devices||"")}"></div><button class="kc-x" data-kc="delother" data-v="${i}" aria-label="Remove this location">✕</button></div>`).join("");
@@ -10022,31 +10046,31 @@ function kcStepHtml(id){
     ${(()=>{ const r=d.ready||[]; const items=[["bill","Duke bill is in this business's name"],["info","They have the bill or account info handy"],["stat","Thermostat on the wall, not locked or central"]];
       return `<div class="kc-q">Before you call Duke <small>${r.length}/3</small></div><div class="kc-ready">${items.map(([k,t])=>`<button class="kc-rd${r.includes(k)?" on":""}" data-kc="ready" data-v="${k}" aria-pressed="${r.includes(k)}">${kcSvg(FMI.check,16)}<span>${t}</span></button>`).join("")}</div>${r.length===3?`<div class="kc-tip good"><span>Ready. Call Duke together; it's a few minutes on speaker.</span></div>`:""}`; })()}
     <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
-    <div class="kc-q">Install day: who lets the tech in? <small>optional</small></div><div class="kc-two"><input data-kc-f="doorName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" aria-label="Who lets the tech in" value="${esc(d.doorName||"")}"><input data-kc-f="doorNote" type="text" autocomplete="off" placeholder="Opens 7 AM, stat in hallway" aria-label="Access note" value="${esc(d.doorNote||"")}"></div>
-    <div class="kc-q">Install <small>if it's set</small></div><div class="kc-two" style="grid-template-columns:1fr"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"></div>
+    ${more(`    <div class="kc-q">Install day: who lets the tech in?</div><div class="kc-two"><input data-kc-f="doorName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" aria-label="Who lets the tech in" value="${esc(d.doorName||"")}"><input data-kc-f="doorNote" type="text" autocomplete="off" placeholder="Opens 7 AM, stat in hallway" aria-label="Access note" value="${esc(d.doorNote||"")}"></div>
+    <div class="kc-q">Install</div><div class="kc-two" style="grid-template-columns:1fr"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"></div>
     ${d.install?(()=>{ const load=windowLoad(d.install, id), chk=windowCheck(d.iwin, d.arrive);
       const fits=INSTALL_WINDOWS.filter(w=>d.allwin||!isClockTime(d.arrive)||windowCheck(w.k,d.arrive).ok||d.iwin===w.k);
       return `<label class="kc-pick">Customer there from <input type="time" data-kc-f="arrive" value="${esc(d.arrive||"")}"></label>
       ${d.arrive?"":`<p class="kc-hint">Their best time picks the window. Skip it to choose any.</p>`}
       <div class="kc-chips" role="group" aria-label="Install window">${fits.map(w=>chip("iwin",w.k,w.t+(load[w.k]?` · ${load[w.k]} booked`:""),d.iwin===w.k)).join("")}${fits.length<INSTALL_WINDOWS.length?`<button class="kc-link kc-linkbtn" data-kc="allwin">Other windows</button>`:""}</div>
-      ${chk.ok?"":`<div class="kc-tip warn"><span>${esc(chk.msg)}</span>${chk.suggest?`<button class="kc-c on" data-kc="iwin" data-v="${chk.suggest.k}">Switch to ${esc(chk.suggest.t)}</button>`:""}</div>`}`; })():""}
+      ${chk.ok?"":`<div class="kc-tip warn"><span>${esc(chk.msg)}</span>${chk.suggest?`<button class="kc-c on" data-kc="iwin" data-v="${chk.suggest.k}">Switch to ${esc(chk.suggest.t)}</button>`:""}</div>`}`; })():""}`, d.doorName||d.doorNote||d.install, "Install date and access")}
     <button class="kc-link kc-linkbtn" data-kc="fullform">Full enrollment form (kW, notes, checks)</button>
-    <div class="kc-row">${back}${save("Save enrollment")}</div>`;
+    ${row("Save enrollment")}`;
   }
   if(s==="dm_absent"){ const tries=dmTries(id)+1;
-    return `${tries>=2?`<div class="kc-tip"><span>${ordinal(tries)} try without the decision-maker.${tries>=3?" Try a different time of day, or ask for their number and call.":" A different time of day often works."}</span></div>`:""}<div class="kc-q">Who did you reach?</div><div class="kc-chips">${(()=>{ const top=topSubs("dm_absent"), all=Object.keys(SUBS.dm_absent.opts), shown=d.moreSub?all:all.filter(k=>top.includes(k)||d.sub===k);
+    return `${tries>=2?`<div class="kc-tip"><span>${ordinal(tries)} try without the decision-maker.${tries>=3?" Try a different time of day, or ask for their number and call.":" A different time of day often works."}</span></div>`:""}${q("Who did you reach?","sub")}<div class="kc-chips">${(()=>{ const top=topSubs("dm_absent"), all=Object.keys(SUBS.dm_absent.opts), shown=d.moreSub?all:all.filter(k=>top.includes(k)||d.sub===k);
       return shown.map(k=>chip("sub",k,SUBS.dm_absent.opts[k],d.sub===k)).join("")+(shown.length<all.length?`<button class="kc-link kc-linkbtn" data-kc="moresub">More</button>`:""); })()}</div>
-    <div class="kc-q">Come back when? <small>Suggested from their hours${(S.notes[id]?.visits||[]).some(v=>v.result==="dm_absent")?" and your last try":""}</small></div>${times()}
-    <div class="kc-q">Ask for</div><div class="kc-chips">${["owner","manager","account holder"].map(r=>chip("ask",r,r[0].toUpperCase()+r.slice(1),d.ask===r)).join("")}</div>
-    ${observation()}<div class="kc-row">${back}${save()}</div>`; }
-  if(s==="followup") return `${reason()}<div class="kc-q">When?</div>${times()}
-    <div class="kc-q">Ask for</div><div class="kc-chips">${["owner","manager","account holder"].map(r=>chip("ask",r,r[0].toUpperCase()+r.slice(1),d.ask===r)).join("")}</div>
+    <div class="kc-q${miss==="when"?" kc-miss":""}">Come back when? <small>${sugg[0]?.time?"Suggested from their hours":"No hours on file, so pick a day"}${sugg[0]?.time&&(S.notes[id]?.visits||[]).some(v=>v.result==="dm_absent")?" and your last try":""}</small></div>${times()}
+    ${more(`<div class="kc-q">Ask for</div><div class="kc-chips">${["owner","manager","account holder"].map(r=>chip("ask",r,r[0].toUpperCase()+r.slice(1),d.ask===r)).join("")}</div>${observation()}`, d.askSet||d.notes)}
+    ${row()}`; }
+  if(s==="followup") return `${reason()}${q("When?","when")}${times("No date yet")}
     <div class="kc-q">How firm?</div><div class="kc-chips">${[["confirmed","Set appointment"],["window","They gave a window"],["vague","Flexible"]].map(([k,t])=>chip("kind",k,t,(d.kind||"vague")===k)).join("")}</div>
-    ${d.when&&d.when!=="none"?`<div class="kc-q">Contact method</div><div class="kc-chips">${[["stop_by","Visit"],["call","Call"],["text","Text"]].map(([k,t])=>chip("method",k,t,d.method===k)).join("")}</div>`:""}${observation()}<div class="kc-row">${back}${save()}</div>`;
-  if(s==="not_interested") return `<div class="kc-q">What was behind it?</div><div class="kc-chips">${Object.entries(SUBS.not_interested.opts).filter(([k])=>k!=="landlord").map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
+    ${d.when&&d.when!=="none"?`<div class="kc-q">Contact method</div><div class="kc-chips">${[["stop_by","Visit"],["call","Call"],["text","Text"]].map(([k,t])=>chip("method",k,t,d.method===k)).join("")}</div>`:""}
+    ${more(`<div class="kc-q">Ask for</div><div class="kc-chips">${["owner","manager","account holder"].map(r=>chip("ask",r,r[0].toUpperCase()+r.slice(1),d.ask===r)).join("")}</div>${observation()}`, d.askSet||d.notes)}${row()}`;
+  if(s==="not_interested") return `${q("What was behind it?","sub")}<div class="kc-chips">${Object.entries(SUBS.not_interested.opts).filter(([k])=>k!=="landlord").map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>
     <div class="kc-q">Try again?</div><div class="kc-chips">${[["90","In 3 months"],["180","In 6 months"],["365","Next year"],["none","Don't come back"]].map(([k,t])=>chip("again",k,t,(d.again||"none")===k)).join("")}</div>
-    <div class="kc-row">${back}${save()}</div>`;
-  if(s==="location_issue"||s==="not_eligible") return `<div class="kc-q">${esc(SUBS[s].q)}</div><div class="kc-chips">${Object.entries(SUBS[s].opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div><div class="kc-row">${back}${save()}</div>`;
+    ${row()}`;
+  if(s==="location_issue"||s==="not_eligible") return `${q(esc(SUBS[s].q),"sub")}<div class="kc-chips">${Object.entries(SUBS[s].opts).map(([k,t])=>chip("sub",k,t,d.sub===k)).join("")}</div>${row()}`;
   if(s==="done") return kcDoneHtml(id);
   if(s==="phone") return kcPhoneStep();
   return "";
@@ -10125,6 +10149,22 @@ async function deleteStop(id){
   return true;
 }
 // The enrollment can't be saved half-filled: what they signed up for decides what's required.
+// What a step can't be saved without. Save stays dimmed until it's there, and a tap on it points at the gap.
+// A form field that can't be skipped: mark it, bring it into view, put the cursor there. Typing clears the mark.
+function needField(sel, msg){
+  const el=document.querySelector(sel), f=el?.closest(".field")||el?.parentElement;
+  if(f){ f.classList.add("need"); el.addEventListener("input",()=>f.classList.remove("need"),{once:true}); }
+  try{ el?.scrollIntoView({block:"center",behavior:"smooth"}); el?.focus({preventScroll:true}); }catch(e){}
+  haptic?.(12); toast(msg); return false;
+}
+function kcMissing(s,d){
+  if(s==="optin") return optinMissing(d);
+  if(s==="dm_absent"){ if(!d.sub) return ["sub","Who did you reach?"]; }
+  if(s==="followup"){ if(!d.sub) return ["sub","Why follow up?"]; if(d.kind==="confirmed" && (!d.when||d.when==="none"||!isClockTime(d.when.split("|")[1]))) return ["when","Add a time for the set appointment."]; }
+  if(s==="not_interested" && !d.sub) return ["sub","What was behind the no? No reason given counts."];
+  if((s==="location_issue"||s==="not_eligible") && !d.sub) return ["sub","Choose the reason first."];
+  return null;
+}
 function optinMissing(d){
   const plan=d.plan||"thermo";
   if(plan==="byok"){ if(!d.upg) return ["upg","Pick what changed for BYOK."]; if(d.upg==="new" && !d.level) return ["level","Pick the cycling level."]; }
@@ -10134,7 +10174,7 @@ function optinMissing(d){
   return null;
 }
 // The answers this rep actually uses, most used first; a new rep gets the common four. The rest sit behind More.
-const SUB_DEFAULTS={dm_absent:["nobody","employee","manager","owner_offsite"]};
+const SUB_DEFAULTS={dm_absent:["nobody","employee","manager","owner_offsite"], followup:["interested_busy","busy","customer_review","family_referral"]};
 function topSubs(result, n=4){
   const counts={}; for(const v of allVisits()) if(v.result===result && v.sub && v.sub!=="unknown") counts[v.sub]=(counts[v.sub]||0)+1;
   const base=SUB_DEFAULTS[result]||Object.keys(SUBS[result]?.opts||{});
@@ -10178,9 +10218,8 @@ async function kcSave(){
   if(!a || commitmentWrites.has(id) || !Object.hasOwn(OUTCOMES,s)) return;
   const n=note(id);
   if(!a || a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
-  if(SUBS[s] && !d.sub && ["location_issue","not_eligible"].includes(s)){ toast("Choose the reason first."); return; }
-  if(s==="optin"){ const miss=optinMissing(d); if(miss){ d.miss=miss[0]; kcRender(); toast(miss[1]); return; } }
-  if(s==="followup" && d.kind==="confirmed" && (!d.when || d.when==="none" || !isClockTime(d.when.split("|")[1]))){ toast("Choose a dated time for the confirmed appointment."); return; }
+  // The slide is the expert shortcut: it logs the outcome and says the detail is unknown.
+  { const miss=d.quick?(["location_issue","not_eligible"].includes(s)?kcMissing(s,d):null):kcMissing(s,d); if(miss){ d.miss=miss[0]; kcRender(); haptic?.(12); toast(miss[1]); setTimeout(()=>KC.el?.querySelector(".kc-miss")?.scrollIntoView?.({block:"center",behavior:"smooth"}),40); return; } }
   const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today, enroll:n.enroll?structuredClone(n.enroll):undefined, dm:n.dm?{...n.dm}:undefined};
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
@@ -10295,6 +10334,7 @@ function kcClick(e){
   if(k==="spotadd"){ const s=KC.d.spot||{}, ll=KC.ll; closeKnockCard(); return openAccountForm(null,null,{lat:+ll[0].toFixed(6),lon:+ll[1].toFixed(6)},{fields:{addr:s.street||"",city:s.city||"",zip:s.zip||""}}); }
   if(k==="owner"){ const ll=KC.ll; closeKnockCard(); return openParcelAt(ll); }
 }
+document.addEventListener?.("toggle",e=>{ if(e.target?.classList?.contains("kc-fold") && KC.d) KC.d.fold=e.target.open; },true); // an opened fold stays open while chips redraw the card
 document.addEventListener?.("input",e=>{ if(e.target?.id==="f_name"){ const h=document.getElementById("ownHint"); if(h) h.textContent=ownHint(e.target.value); }
   if(e.target?.matches?.("[data-kc-f]")){ const f=e.target.dataset.kcF; KC.d[f]=e.target.value; if(f==="devices") kcCreditTip(); }
   if(e.target?.matches?.("[data-kc-o]")){ const o=KC.d.others?.[+e.target.dataset.i]; if(o) o[e.target.dataset.kcO]=e.target.value; }
@@ -10411,7 +10451,7 @@ function openQuickRing(id, pt){
 function closeQuickRing(){ if(_ring){ const ring=_ring; _ring=null; ring.cleanup?.(); ring.el.style.pointerEvents="none"; ring.el.classList.remove("in"); setTimeout(()=>ring.el.remove(),200); } }
 async function quickRingLog(id,k){
   // The slide records an outcome, not an invented reason or return appointment.
-  KC.mode="stop"; KC.id=id; KC.step=k; KC.d={when:"none",again:"none"};
+  KC.mode="stop"; KC.id=id; KC.step=k; KC.d={when:"none",again:"none",quick:true};
   await kcSave();
 }
 
