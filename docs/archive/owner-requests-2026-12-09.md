@@ -1,6 +1,6 @@
 # Ready-to-send requests · December 9, 2026
 
-Two messages the compliance review (`docs/compliance-2026-12-09.md`) needs from the owner. Fill the brackets, then send.
+Two messages the compliance review (`docs/archive/compliance-2026-12-09.md`) needs from the owner. Fill the brackets, then send.
 
 ## 1. To your manager (or Duke Energy program contact): permission to use FieldMind
 

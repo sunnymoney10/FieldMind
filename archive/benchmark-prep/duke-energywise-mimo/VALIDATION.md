@@ -6,7 +6,7 @@ Command: `python tools/validate_package.py` from this package directory. Standar
 
 Validated twenty fictional cases, four strata of five, sixty fictional sources, five independent authority categories, historical/current separation, four gate-only controls, partial/explicit release retention, opposite-arm assignments, site-cluster leakage prevention, preserved blank results and pending permissions. All actual study/timing/accuracy outcomes remain unfilled. This is package integrity validation, not research accuracy, official program verification or an authorization mechanism.
 
-Existing application blob remains `86593fcd00885758c91ef0d7f2fd0f5a594b4454`, unchanged from Stage A/B1/B2A. No domain, app, storage or deployment configuration is modified by the preparation package. Only files under `benchmark-prep/duke-energywise-mimo/` are proposed for the development branch.
+Existing application blob remains `86593fcd00885758c91ef0d7f2fd0f5a594b4454`, unchanged from Stage A/B1/B2A. No domain, app, storage or deployment configuration is modified by the preparation package. Only files under `archive/benchmark-prep/duke-energywise-mimo/` are proposed for the development branch.
 
 The research/reviewer packets are separate by file, not protected by production access controls. The study coordinator must withhold reviewer keys and arm mappings in an approved future environment. Synthetic `.invalid` URLs must never be treated as retrieved sources.
 

@@ -43,6 +43,9 @@ jobs:
           mkdir _site
           cp index.html 404.html sw.js manifest.webmanifest privacy.html terms.html legal.css _site/
           cp -r icons vendor _site/
+          # Stamp the release into the offline helper's cache name, and fail the deploy if the stamp didn't land.
+          sed -i "s/fieldmind-shell-dev/fieldmind-shell-${GITHUB_SHA::12}/" _site/sw.js
+          grep -q "fieldmind-shell-${GITHUB_SHA::12}" _site/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
