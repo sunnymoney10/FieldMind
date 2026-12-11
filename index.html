@@ -3431,6 +3431,27 @@ function funnelHtml(month){
 // Stops whose visits have no source: one tap each says where it came from.
 // Only a source you set (or a stop you added yourself) fills in an old visit; a list stop's old visits aren't relabeled by guess.
 function sourceFix(a){ return a?.discovery?.fixed ? a.discovery.kind : (a?.origin==="rep"||a?.list==="rep") ? "independent" : null; }
+// The historical totals use a fallback. Keep its evidence distinct from a value on the visit.
+function discoveryEvidence(visit, account){
+  const stored=visit.discovery?.kind;
+  if(stored!=="unknown" && Object.hasOwn(DISCOVERY_LABELS,stored)) return {kind:stored,basis:"visit_record"};
+  const fallback=sourceFix(account);
+  if(fallback!=="unknown" && Object.hasOwn(DISCOVERY_LABELS,fallback)){
+    return {kind:fallback,basis:account.discovery?.fixed?"account_correction":"rep_origin_inference"};
+  }
+  return {kind:"unknown",basis:"unrecorded"};
+}
+function discoveryEvidenceCSV(month){
+  const rows=[["visit_id","business_id","visit_date","stored_source","stats_source","source_basis","anchor_id","visits","enrollments"]];
+  for(const visit of allVisits()){
+    const date=todayStr(new Date(visit.at));
+    if(monthKey(date)!==month) continue;
+    const evidence=discoveryEvidence(visit,S.accounts[visit.accountId]);
+    rows.push([visit.id,visit.accountId,date,visit.discovery?.kind,evidence.kind,evidence.basis,
+      evidence.kind==="assisted"?visit.discovery?.anchorId:"",Number(isDoor(visit)),Number(visit.result==="optin")]);
+  }
+  return rows.map(row=>row.map(csvCell).join(",")).join("\n");
+}
 function unsourcedStops(){ return [...new Set(allVisits().filter(v=>{ const k=v.discovery?.kind; return (!k||k==="unknown") && !sourceFix(S.accounts[v.accountId]); }).map(v=>v.accountId))]; }
 function openFixSource(){
   const ids=unsourcedStops(); if(!ids.length){ toast("Every visit has a source."); return closeSheet?.(); }
@@ -3456,9 +3477,7 @@ function stats(month){
   const access = vs.filter(v=>ACCESS_TIMING.has(v.result)).length;
   const discoveryCounts = {};
   for(const visit of all){
-    let kind = visit.discovery?.kind;
-    if(!Object.hasOwn(DISCOVERY_LABELS,kind) || kind==="unknown") kind=sourceFix(S.accounts[visit.accountId])||"unknown";
-    const key = Object.hasOwn(DISCOVERY_LABELS,kind) ? kind : "unknown";
+    const {kind:key}=discoveryEvidence(visit,S.accounts[visit.accountId]);
     const row = discoveryCounts[key] ||= {visits:0, optins:0};
     if(isDoor(visit)) row.visits++;
     if(visit.result==="optin") row.optins++;
@@ -4293,9 +4312,10 @@ function breakdownHtml(month=UI.month||todayStr().slice(0,7), quality=""){
     html+=`<div class="section-h"><h2>${explainBtn("Participation outcomes","participation")}</h2></div><div class="card">${Object.entries(counts).map(([k,count])=>drow(PARTICIPATION_TYPES[k],String(count))).join("")}
       ${Object.entries(CAPACITY_FIELDS).map(([k,label])=>`<button class="drow-fix" data-act="capacityrecords" data-month="${esc(month)}" data-measure="${k}"><span>${label} kW</span><b>${Object.hasOwn(capacity,k)?String(Number(capacity[k].toFixed(3))):"Unrecorded"} ›</b></button>`).join("")}</div>`;
   }
-  if(st.visits) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>kind==="unknown"?`<button class="drow-fix" data-act="fixsource"><span>${row.visits} visit${row.visits===1?"":"s"} without a source</span><b>Fix ›</b></button>`:drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" enrolled")).join("")}</div>`;
+  if(Object.keys(st.discoveryCounts).length) html += `<div class="section-h"><h2>${explainBtn("Discovery source","discovery")}</h2></div><div class="card">${Object.entries(st.discoveryCounts).map(([kind,row])=>kind==="unknown"?`<button class="drow-fix" data-act="fixsource"><span>${row.visits} visit${row.visits===1?"":"s"} without a source</span><b>Fix ›</b></button>`:drow(explainBtn(esc(DISCOVERY_LABELS[kind]),"discovery."+kind,row.visits+"|"+row.optins),row.visits+" visits · "+row.optins+" enrolled")).join("")}</div>`;
 
 
+  if(Object.keys(st.discoveryCounts).length) html+=`<button class="btn" data-act="exportdiscovery" data-month="${esc(month)}">Export discovery records</button>`;
   html += quality;
   return `<div class="stack">${html}</div>`;
 }
@@ -7140,6 +7160,7 @@ document.addEventListener("click", async e => {
   else if(act==="delvisit"){ if(await ask("Delete this visit?","Your stats will update.")){ const n=note(id); n.visits=n.visits.filter(v=>v.id!==b.dataset.v); await Store.saveNote(id).catch(()=>{}); UI.sheet.refresh(); } }
   else if(act==="participation") openParticipation(id,b.dataset.v,b.dataset.event);
   else if(act==="saveparticipation") await UI.saveParticipation();
+  else if(act==="exportdiscovery") await downloadText(`fieldmind-discovery-v1-${b.dataset.month}.csv`,discoveryEvidenceCSV(b.dataset.month),"Discovery records copied as CSV.");
   else if(act==="exportparticipation") exportCSV(true);
   else if(act==="savevisit") UI.saveVisit();
   else if(act==="saveev") UI.saveEv();
