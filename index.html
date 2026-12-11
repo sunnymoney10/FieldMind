@@ -1807,6 +1807,32 @@ html body .pay-head em{font:600 13px var(--body);font-style:normal;color:var(--m
 html body .pay-head.sent em{color:var(--ink)}
 html body .pay-head.sent em::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--citron);margin-right:6px;vertical-align:1px}
 html body .wd-row.pay-off .wd-k{color:var(--muted)}
+/* ---- Finder filters: one quick row, the rest grouped one tap in ---- */
+html body #fm-map.finding .fm-qf{display:none!important}
+html body .ff-sel select{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;min-height:22px!important;border-radius:0!important}
+html body .ff-fbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 12px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px var(--body);cursor:pointer;white-space:nowrap;transition:background .2s,transform .18s cubic-bezier(.2,.9,.3,1.2)}
+html body .ff-fbtn:active,html body .ff-chip:active{transform:scale(.96)}
+html body .ff-fbtn b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--citron);color:var(--citron-ink);font:700 12px var(--body)}
+html body .ff-fbtn.open{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+html body .ff-quick .ff-fbtn{position:sticky;left:0;z-index:1;box-shadow:8px 0 10px -6px var(--surface)}
+html body .ff-chip.ff-ap{display:inline-flex;align-items:center;gap:8px;padding-right:12px}
+html body .ff-chip.ff-ap svg{opacity:.7}
+html body .ff-panel{margin:0 12px 10px;padding:4px 14px 12px;border-radius:20px;background:var(--surface-2,var(--bg));animation:ff-in .26s cubic-bezier(.2,.9,.3,1)}
+@keyframes ff-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ html body .ff-panel{animation:none} }
+html body .ff-g{padding:10px 0 4px;border-bottom:1px solid var(--line)}
+html body .ff-g:last-of-type{border-bottom:0}
+html body .ff-g h4{margin:0 0 8px;font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+html body .ff-g .ff-chips{padding:0 0 6px;flex-wrap:wrap;overflow:visible}
+html body .ff-g .ff-when{padding:0 0 8px;margin:0}
+html body .ff-chip.ff-act{border-style:dashed}
+html body .ff-sort{display:flex;margin:0 0 6px}
+html body .ff-pfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px}
+html body .ff-reset{border:0;background:none;color:var(--muted);font:600 14px var(--body);min-height:44px;padding:0 4px;cursor:pointer}
+html body .ff-done{border:0;min-height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:var(--surface);font:600 15px var(--body);cursor:pointer}
+/* Business pins: ink for locally run, grey for chains. In dark the local pin turns light, so its glyph turns dark. */
+html body .fm-bz.ch i{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+@media (prefers-color-scheme: dark){ html body .fm-bz.lc svg{color:#121416;stroke:#121416} html body .fm-bz i{border-color:#17191B} }
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -9413,11 +9439,13 @@ function drawBizPins(){
     .map(i=>{ i._st=openOnly?hoursStatusAt(i.hours,now):""; if(i._st==="unknown" && typicalStatusAt(kindOf(i),now)==="likely_closed") i._st="closed"; return i; }).filter(i=>i._st!=="closed") // Open now: closed ones go, and so do unposted ones that kind of place keeps closed now; the rest stay faded
     .sort((a,b)=>(isLocallyRun(b)-isLocallyRun(a))||(a.name.length-b.name.length));
   for(const i of list){
-    const [color,glyph]=bizIconOf(i), faded=openOnly && i._st==="unknown"; let m;
+    // Color says one thing here: locally run (the owner is likely inside) in solid ink, chains in quiet grey.
+    // The icon already says what kind of place it is, so the pins don't need a rainbow to say it again.
+    const glyph=bizIconOf(i)[1], local=isLocallyRun(i), dark=matchMedia?.("(prefers-color-scheme: dark)")?.matches, color=local?(dark?"#ECEAE5":"#1C2022"):(dark?"#5E6469":"#A3A8AC"), faded=openOnly && i._st==="unknown"; let m;
     if(icons){
       const show=names && !faded && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
       m=L.marker(i.ll,{keyboard:false, title:i.name, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12],
-        html:`<div class="fm-bz${faded?" faded":""}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
+        html:`<div class="fm-bz${faded?" faded":""}${local?" lc":" ch"}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
     } else {
       m=L.circleMarker(i.ll,{radius:5, color:"#fff", weight:1.5, fillColor:color, fillOpacity:faded?.35:1, opacity:faded?.5:1});
       m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip"});
@@ -9742,13 +9770,37 @@ function renderFinder(){
   const sel=(k,label,opts,v)=>`<label class="ff-sel${v!==""&&v!=null?" on":""}"><span>${label}</span><select data-fs="${k}" aria-label="${label}">${opts.map(([ov,ot])=>`<option value="${ov}"${String(v??"")===String(ov)?" selected":""}>${ot}</option>`).join("")}</select></label>`;
   const hrs=(from,to)=>{ const o=[]; for(let h=from;h<=to;h++) for(const m of [0,30]) o.push([pad(h)+":"+pad(m), fmtHm(pad(h)+":"+pad(m))]); return o; };
   const days=[["","Any day"],["0","Today"],["1","Tomorrow"],...[2,3,4,5,6].map(k=>[String(k), dayWord(k, addDays(todayStr(),k))])];
-  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}${when?" · "+esc(when):""}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>${B.strip?stripBar(B):""}
-    <div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div>
-    ${unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours that are usually closed then</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including ones usually closed then ✕</button>`:""}
-    <div class="ff-chips">${f.sub?chip("sub",esc(f.sub.label)+" ✕",true):""}${cats.filter(c=>f.catOut?.includes(c.k)).map(c=>`<button class="ff-chip out" data-ff="cat:${c.k}" aria-pressed="mixed" aria-label="${esc(c.label)} hidden. Tap to show them again.">${esc(c.label)}</button>`).join("")}${chip("open","Open now",f.open)}${chip("newer","New this year",f.newer)}${chip("local","No brand tag",f.local)}${chip("heavy","More AC units",f.heavy)}${chip("noRush","Skip rush",f.noRush)}${chip("util","In "+utilityShort(),f.util)}${chip("lmi","LMI area",f.lmi)}${chip("notList","Not on my list",f.notList)}${chip("sort",f.sort==="near"?"Nearest":"A–Z",false)}${cats.filter(c=>!f.catOut?.includes(c.k)).map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")}${A?.ring?chip("savearea","Save area",false):""}</div>${body}`;
+  box.innerHTML=`<div class="ff-h"><div><b>${esc(title)}</b><span>${B.items?list.length+" of "+B.items.length+" ":""}${esc(scope)}</span></div>${minBtn("finder")}<button class="ff-x" data-fr="close" aria-label="Close results">✕</button></div>${B.strip?stripBar(B):""}
+    ${finderFilters(f, cats, chip, sel, days, hrs, unk, A)}${body}`;
   list.slice(0,150).forEach(i=>{ const idx=B.items.indexOf(i);
     const m=L.circleMarker(i.ll,{radius:7, color:"#fff", weight:2, fillColor:i.onList?"#6C6C70":"#C8175F", fillOpacity:1}).addTo(_resultLayer);
     m.on("click",()=>focusBiz(idx)); });
+}
+// Filters with restraint: one quick row (Filters, what is applied, Open now, business types), and the rest grouped
+// one tap in by the question it answers: when, what kind of business, where. Sort and Save area are there too, not
+// mixed in with the filters. Nothing appears twice: an applied filter shows once, as a chip that removes it.
+const FF_BIZ=[["newer","New this year"],["local","No brand tag"],["heavy","More AC units"],["notList","Not on my list"]];
+const FF_PLACE=()=>[["util","In "+utilityShort()],["lmi","LMI area"]];
+function finderFilters(f, cats, chip, sel, days, hrs, unk, A){
+  const timed=bizTimeFilterOn(f), applied=[...FF_BIZ, ...FF_PLACE(), ["noRush","Skip rush"]].filter(([k])=>f[k]);
+  const n=applied.length+(timed?1:0)+(f.sub?1:0), open=!!UI.biz?.fpanel;
+  const x=`<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  const rm=(k,label)=>`<button class="ff-chip on ff-ap" data-ff="${k}" aria-label="${esc(label)}, applied. Tap to remove.">${esc(label)}${x}</button>`;
+  const quick=`<div class="ff-chips ff-quick"><button class="ff-fbtn${open?" open":""}${n?" has":""}" data-ff="panel" aria-expanded="${open}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 6h9M15 6h2M3 14h3M9 14h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="13.5" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.5" cy="14" r="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Filters${n?`<b>${n}</b>`:""}</button>`
+    +cats.filter(c=>f.catOut?.includes(c.k)).map(c=>`<button class="ff-chip out" data-ff="cat:${c.k}" aria-pressed="mixed" aria-label="${esc(c.label)} hidden. Tap to show them again.">${esc(c.label)}</button>`).join("")
+    +(f.sub?rm("sub",f.sub.label):"")+(timed?rm("when",bizWhenLabel(f).replace(/^./,c=>c.toUpperCase())):"")+applied.map(([k,t])=>rm(k,t)).join("")
+    +(timed?"":chip("open","Open now",f.open))
+    +cats.filter(c=>!f.catOut?.includes(c.k)).map(c=>chip("cat:"+c.k,c.label,f.cat===c.k)).join("")+`</div>`;
+  const unkRow=unk?`<button class="ff-unk" data-ff="unknown">+ ${unk} with no posted hours that are usually closed then</button>`:f.unknown?`<button class="ff-unk on" data-ff="unknown">Including ones usually closed then ✕</button>`:"";
+  if(!open) return quick+unkRow;
+  const g=(t,inner)=>`<section class="ff-g"><h4>${t}</h4>${inner}</section>`;
+  const panel=`<div class="ff-panel">`
+    +g("When",`<div class="ff-when">${sel("day","Day",days,f.day)}${sel("at","Open at",[["","Any time"],...hrs(6,21)],f.at)}${sel("closeBy","Closes by",[["","Any time"],...hrs(11,23)],f.closeBy)}</div><div class="ff-chips">${chip("noRush","Skip rush",f.noRush)}</div>`)
+    +g("Business",`<div class="ff-chips">${FF_BIZ.map(([k,t])=>chip(k,t,f[k])).join("")}</div>`)
+    +g("Place",`<div class="ff-chips">${FF_PLACE().map(([k,t])=>chip(k,t,f[k])).join("")}${A?.ring?`<button class="ff-chip ff-act" data-ff="savearea">Save this area</button>`:""}</div>`)
+    +g("Order",`<div class="seg ff-sort" role="group" aria-label="Order"><button data-ff="sort:near" aria-pressed="${f.sort!=="az"}">Nearest</button><button data-ff="sort:az" aria-pressed="${f.sort==="az"}">A–Z</button></div>`)
+    +`<div class="ff-pfoot">${n?`<button class="ff-reset" data-ff="reset">Clear filters</button>`:"<span></span>"}<button class="ff-done" data-ff="panel">Show ${bizFiltered().length}</button></div></div>`;
+  return quick+unkRow+panel;
 }
 function focusBiz(idx){
   const host=document.getElementById("fm-map"), row=host?.querySelector(`.fr[data-i="${idx}"]`), i=UI.biz?.items?.[idx]; if(!i) return;
@@ -9785,7 +9837,10 @@ function finderClick(e){
   const ff=e.target.closest("[data-ff]"), fr=e.target.closest("[data-fr]");
   if(ff){ const k=ff.dataset.ff, f=UI.biz.f;
     if(k==="savearea") return saveAreaAsTerritory();
-    if(k==="sort") f.sort=f.sort==="near"?"az":"near"; else if(k==="sub") f.sub=null; else if(k.startsWith("cat:")){ if(_ffHeld){ _ffHeld=false; return; } bizCatCycle(f,k.slice(4)); haptic(6); } else f[k]=!f[k];
+    if(k==="panel"){ UI.biz.fpanel=!UI.biz.fpanel; haptic(6); renderFinder(); return; }
+    if(k==="when"){ f.day=null; f.at=""; f.closeBy=""; f.unknown=false; renderFinder(); return; }
+    if(k==="reset"){ for(const [x] of [...FF_BIZ, ...FF_PLACE(), ["noRush"],["open"],["unknown"]]) f[x]=false; f.day=null; f.at=""; f.closeBy=""; f.sub=null; renderFinder(); return; }
+    if(k.startsWith("sort:")) f.sort=k.slice(5); else if(k==="sort") f.sort=f.sort==="az"?"near":"az"; else if(k==="sub") f.sub=null; else if(k.startsWith("cat:")){ if(_ffHeld){ _ffHeld=false; return; } bizCatCycle(f,k.slice(4)); haptic(6); } else f[k]=!f[k];
     if(k==="util" && f.util && !_utilPolys){ utilityPolys().then(()=>renderFinder()).catch(()=>toast(`Couldn't load the ${utilityName()} service area right now.`)); }
     renderFinder(); return; }
   if(!fr) return;
