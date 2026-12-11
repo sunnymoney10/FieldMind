@@ -54,6 +54,9 @@ test('businesses already show as pins when zoomed in, and one tap adds one to th
     await page.waitForFunction(()=>_bizPinLayer.getLayers().length===1,'the added business now shows as your stop, not twice');
     // Zoomed in, pins carry a type icon and the name, like any map app.
     assert.ok(await page.locator('.fm-bz b',{hasText:'Synthetic Deli'}).isVisible());
+    // Each kind of place keeps its own color and icon, so a strip reads at a glance (a salon is not a deli).
+    const colors=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.fm-bz')].map(d=>[d.querySelector('b')?.textContent, getComputedStyle(d.querySelector('i')).backgroundColor])));
+    assert.equal(colors['Synthetic Deli'],'rgb(232, 113, 10)','deli: food color');
     // Between town and street zoom they are small dots without names.
     await page.evaluate(()=>_fmMap.setZoom(13,{animate:false}));
     await page.waitForFunction(()=>_bizPinLayer.getLayers().every(m=>m instanceof L.CircleMarker));

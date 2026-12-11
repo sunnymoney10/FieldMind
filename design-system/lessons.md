@@ -21,7 +21,7 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 
 ## Color is information
 
-10. **Color carries one meaning per place.** Business pins are ink when locally run and grey when a chain; the icon already says the type, so the pins don't need a rainbow. Category colors that say nothing new are decoration.
+10. **Color carries one meaning per place.** On the map, a business pin's color and icon say what kind of place it is (food, retail, salon, office...), like any phone map, so a strip reads at a glance. Reps asked for this back after it was swapped for local-or-chain ink and grey. Local or chain is said on the card and by the Local filter. Color that only repeats something already shown is decoration.
 11. **Quiet until it matters, then alive.** A deadline row (payroll) is neutral two days out. In the last hours it gets a citron beat, and once late it turns pink. Motion and color appear when they mean something and leave when they don't.
 12. **Citron means go or live; pink means needs you now.** Don't spend either on decoration. Grey is the resting state.
 13. **Check contrast in both themes.** Run the contrast scan in light and dark. Glass over a light map needs enough opacity to stay readable.
