@@ -474,7 +474,7 @@ button:active,.btn:active,.kc-o:active,.t3:active{transform:scale(.97)}button,.b
 .kc-other{display:flex;gap:8px;align-items:center;margin-top:8px}.kc-other .kc-two{flex:1}
 .kc-x{border:0;background:var(--surface-2);border-radius:10px;width:36px;height:36px;font-size:15px;color:inherit}
 .tracker-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--surface-2);font-size:14px}
-.tracker-row.attn{background:#FFF1C2}.tracker-row.done{color:var(--muted)}
+.tracker-row.attn{background:#FFF1C2;color:#1C2022}.tracker-row>span{flex:1;min-width:0}.tracker-row .btn{flex:none;width:auto}.tracker-row.done{color:var(--muted)}
 .lt{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
 .lt-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--oc);background:var(--surface)}
 .lt-t{display:flex;flex-direction:column;min-width:0}.lt-t b{font-size:16px}.lt-t span{font-size:14px;color:var(--muted)}
@@ -1079,7 +1079,7 @@ html body #fm-map.fm-menu .fm-toolbar{top:172px!important}
 }
 @media (prefers-color-scheme: dark){
   :root, .paper{
-    --bg:#0B0C0D; --surface:#17191B; --surface-2:#202326; --glass:rgba(32,35,38,.72);
+    --bg:#0B0C0D; --surface:#17191B; --surface-2:#202326; --glass:rgba(32,35,38,.88);
     --ink:#F3F1EC; --muted:#8D9297; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.2);
     --tint:#F3F1EC; --tint-soft:rgba(255,255,255,.07); --accent-text:#FF7AB0; --sel:#F3F1EC; --sel-ink:#0B0C0D;
     --act:#F3F1EC; --act-ink:#0B0C0D; --pink-soft:rgba(255,61,140,.18);
@@ -1751,6 +1751,15 @@ html body .next-up{margin-top:12px}
 html body .wx.quiet{background:transparent!important;padding:6px 4px!important;font:500 13px var(--body);box-shadow:none!important}
 /* Phone width with the clock in the dock: the active tab keeps its highlight and drops its word, so the clock fits. */
 @media (max-width:430px){ html body nav.tabs:has(.dk-clock) button[aria-current="page"] .tl{display:none} html body nav.tabs:has(.dk-clock) button[aria-current="page"]{padding:0 16px!important} }
+
+/* Dark mode: the tracker nudge is a citron tint, not a cream block; map glass reads over a light map. */
+@media (prefers-color-scheme: dark){
+  html body .tracker-row.attn{background:rgba(220,239,85,.14)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px rgba(220,239,85,.28)}
+  html body #fm-map .fm-q{color:#B4B9BD!important}
+  html body #fm-map{background:#1E2224}
+}
+html body .irow>i{color:var(--muted)!important;opacity:1!important}
+html body .tracker-row>span{flex:1 1 auto!important;min-width:0}html body .tracker-row .btn{flex:0 0 auto!important;width:auto!important;padding:0 16px!important;min-height:40px!important}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -3194,7 +3203,7 @@ function funnelHtml(month){
   const step=(n,l,sub,note)=>`<div class="fn-s"><b>${n}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}${note?`<em>${note}</em>`:""}</div>`;
   // "Said yes" and "enrolled" are the same number unless a yes also enrolled the owner's other locations: show it once.
   const extra=f.enrolled-f.yes;
-  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.enrolled,"enrolled",f.close!=null?f.close+"% of talks":"",extra>0?`+${extra} other location${extra===1?"":"s"}`:"")}</div>`;
+  return `<div class="card fn">${step(f.doors,"doors")}<i>›</i>${step(f.dm,f.dm===1?"DM":"DMs",f.reach?f.reach+"% reached":"")}<i>›</i>${step(f.enrolled,"enrolled",f.close!=null?f.close+"% of talks":"",extra>0?`+${extra} other location${extra===1?"":"s"}`:"")}</div>`;
 }
 // Stops whose visits have no source: one tap each says where it came from.
 // Only a source you set (or a stop you added yourself) fills in an old visit; a list stop's old visits aren't relabeled by guess.
