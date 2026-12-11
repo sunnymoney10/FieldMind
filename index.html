@@ -8859,7 +8859,7 @@ async function setBaseLayer(kind){
   const sat=kind==="sat", labels=sat && S.meta.satLabels!==false;
   map.getContainer().classList.toggle("fm-sat", sat); // a dark ground under the photo, so a tile still loading never shows as a beige square
   const layers=sat ? satImageryLayers() : [];
-  const put=ls=>{ if(tok!==_baseTok || map!==_fmMap) return; if(_baseLayer) map.removeLayer(_baseLayer); _baseLayer=L.layerGroup(ls).addTo(map); ls.forEach(l=>{ if(l.options.pane!=="fmLabels") l.bringToBack?.(); }); };
+  const put=ls=>{ if(tok!==_baseTok || map!==_fmMap) return; if(_baseLayer) map.removeLayer(_baseLayer); _baseLayer=L.layerGroup(ls).addTo(map); ls.forEach((l,i)=>{ if(l.options.pane!=="fmLabels") l.setZIndex?.(i-ls.length); }); }; // first layer lowest: the USGS base sits under the sharp NC aerials, never over them
   if(sat) put(layers); // the photo shows at once; names arrive when the vector map is ready
   if(!sat || labels){
     const v=await vectorLayer(labels);

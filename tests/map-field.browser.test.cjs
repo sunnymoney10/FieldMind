@@ -75,3 +75,16 @@ test('offline helper: trims on each start and asks for readable aerial photos',(
   assert.match(sw,/added % 200 === 1/);
   assert.match(sw,/mode: "cors", credentials: "omit"/);
 });
+test('satellite: the sharp NC aerials sit on top of the coarser USGS base, never under it',async()=>{
+  const b=await launch();
+  try{
+    const {p,errors}=await page(b);
+    await p.evaluate(()=>{ startReal(); S.meta.mapBase='sat'; S.meta.satLabels=false; setTab('route'); });
+    await p.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map'));
+    const z=await p.evaluate(async()=>{ await setBaseLayer('sat'); const ls=_baseLayer.getLayers(); return ls.map(l=>({url:l._url, z:l.options.zIndex})); });
+    const usgs=z.find(l=>/nationalmap/.test(l.url)), nc=z.find(l=>/nconemap/.test(l.url));
+    assert.ok(usgs && nc);
+    assert.ok(nc.z>usgs.z,`NC ${nc.z} must be above USGS ${usgs.z}: a stretched USGS photo on top hides the sharp one`);
+    assert.deepEqual(errors,[]);
+  } finally { await b.close(); }
+});
