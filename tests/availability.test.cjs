@@ -55,6 +55,6 @@ test('empty Stops list offers recovery for the filter that excluded the stops',(
   const a=app();
   a.run('S.accounts.s={id:"s",name:"Synthetic stop"}; UI.areaCode="252"; UI.availabilityFilter="open"');
   assert.match(a.run('viewStops()'),/class="empty"[^>]*>[^<]*252[^<]*<button[^>]*data-act="acclear"/);
-  a.run('UI.areaCode=null');
+  a.run('UI.areaCode=null; note("s").siteSchedule={days:Object.fromEntries(WEEKDAYS.map(day=>[day,{close:null}]))};');
   assert.match(a.run('viewStops()'),/class="empty"[^>]*>[^<]*Open now[^<]*<button[^>]*data-af="all"/);
 });
