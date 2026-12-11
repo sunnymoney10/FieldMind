@@ -7629,7 +7629,10 @@ function programCard(){
 const ENROLL_STAGES=[["agreed","Customer agreed"],["submitted","Submitted to Duke"],["confirmed","Confirmed"],["install_scheduled","Install scheduled"],["installed","Installed"],["credit_verified","First credit verified"]];
 const STAGE_LABEL=Object.fromEntries(ENROLL_STAGES);
 const CREDIT_CHECK_DAYS=60; // about two billing cycles after install (field guidance, not program policy)
-function enrollNext(e){ const i=ENROLL_STAGES.findIndex(s=>s[0]===e?.stage); return i>=0 && i<ENROLL_STAGES.length-1 ? ENROLL_STAGES[i+1] : null; }
+// BYOK only (a cycling bump, or no Duke thermostat): nothing gets installed, so no tech and no install steps.
+function noInstall(e){ return !!e?.upgrade; }
+function enrollStages(e){ return noInstall(e) ? ENROLL_STAGES.filter(s=>!/^install/.test(s[0])) : ENROLL_STAGES; }
+function enrollNext(e){ const st=enrollStages(e), i=st.findIndex(s=>s[0]===e?.stage); return i>=0 && i<st.length-1 ? st[i+1] : null; }
 function startEnrollment(n, v){
   if(n.enroll) { if(v.install && !n.enroll.install){ n.enroll.install=v.install; if(v.installTime) n.enroll.installTime=v.installTime; if(v.installWindow) n.enroll.installWindow=v.installWindow; if(v.arrive) n.enroll.arrive=v.arrive; } return; }
   const at=v.at||new Date().toISOString(), stage=v.install?"install_scheduled":"agreed";
@@ -7666,7 +7669,8 @@ function enrollAction(id, now=new Date()){
   const e=S.notes[id]?.enroll; if(!e) return null;
   const today=todayStr(now);
   if(e.stage==="install_scheduled" && e.install && e.install<today) return {k:"confirm_install", t:"Confirm the install happened", due:true};
-  if(e.stage==="installed"){ const at=(e.history||[]).find(x=>x.stage==="installed")?.at, last=(e.creditChecks||[]).filter(c=>!c.found).pop();
+  const live=noInstall(e)?"confirmed":"installed"; // the credit clock starts at install, or at Duke's confirmation when nothing is installed
+  if(e.stage===live){ const at=(e.history||[]).find(x=>x.stage===live)?.at, last=(e.creditChecks||[]).filter(c=>!c.found).pop();
     if(last){ if((now-new Date(last.at))/86400000>=30) return {k:"credit", t:"Check the next bill for the credit", due:true}; }
     else if(at && (now-new Date(at))/86400000>=CREDIT_CHECK_DAYS) return {k:"credit", t:"Check the first bill credit", due:true}; }
   if(e.stage==="agreed") return {k:"submit", t:"Submit the enrollment", due:true};
@@ -7934,15 +7938,15 @@ function retSummary(id){
 }
 // Which tech is on this install. Once it's in, the line says who installed it.
 function techLine(id){
-  const e=S.notes[id]?.enroll; if(!e || e.stage==="dropped") return "";
+  const e=S.notes[id]?.enroll; if(!e || e.stage==="dropped" || noInstall(e)) return "";
   const t=techOf(id), done=["installed","credit_verified"].includes(e.stage), c=t&&!done?techClash(id,t.id):null;
   if(done && !t) return "";
   return `<div class="tech-row"><span>${fmIcon("base",14)} ${t?`${done?"Installed by":"Tech"} <b>${esc(techName(t))}</b>`:"Not on a tech yet"}</span>${done?"":`<button class="linkbtn" data-act="techpick" data-id="${esc(id)}">${t?"Change":"Assign"}</button>`}</div>${c?`<p class="tech-clash">${esc(techName(t))} also has ${esc(nice(S.accounts[c].name))} in the ${esc(installWhen(e))} window that day.</p>`:""}`;
 }
 function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
-  const i=ENROLL_STAGES.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
-  const steps=ENROLL_STAGES.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
+  const st=enrollStages(e), i=st.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
+  const steps=st.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
   return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${installWhen(e)?" · "+esc(installWhen(e)):""}${isClockTime(e.arrive)?" · there from "+esc(displayClock(e.arrive)):""}`:""}</div>${e.door?.name||e.door?.note?`<div class="q small">${fmIcon("person",14)} Lets the tech in: <b>${esc(e.door.name||"")}</b>${e.door.note?" · "+esc(e.door.note):""}</div>`:""}
     ${techLine(id)}
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
@@ -10436,7 +10440,7 @@ async function assignTech(id, tid){
   if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 function pendingInstalls(today=todayStr()){
-  return Object.keys(S.accounts).filter(id=>{ const v=lastVisit(id); return v && v.result==="optin" && (!v.install || v.install>=today) && !S.accounts[id].suppressed; });
+  return Object.keys(S.accounts).filter(id=>{ const v=lastVisit(id); return v && v.result==="optin" && !v.upgrade && !noInstall(S.notes[id]?.enroll) && (!v.install || v.install>=today) && !S.accounts[id].suppressed; });
 }
 // One run per tech per day, from that tech's base. Installs on no tech yet get their own runs, with no base.
 function installRuns(today=todayStr()){
@@ -10743,10 +10747,10 @@ function kcStepHtml(id){
     ${q("Winter BYOK too","byok")}<div class="kc-chips">${chip("byok","yes","Yes",byok==="yes")}${chip("byok","no","No",byok==="no")}</div>`
     :`${q("What changed","upg","no Duke thermostats")}<div class="kc-chips">${BYOK_UPGRADES.map(([k,t])=>chip("upg",k,t,d.upg===k)).join("")}</div>${d.upg==="new"?levels():""}`}
     ${others}<button class="kc-link kc-linkbtn" data-kc="addother">+ Another location, same owner</button>
-    ${(()=>{ const r=d.ready||[]; const items=[["bill","Duke bill is in this business's name"],["info","They have the bill or account info handy"],["stat","Thermostat on the wall, not locked or central"]];
-      return `<div class="kc-q">Before you call Duke <small>${r.length}/3</small></div><div class="kc-ready">${items.map(([k,t])=>`<button class="kc-rd${r.includes(k)?" on":""}" data-kc="ready" data-v="${k}" aria-pressed="${r.includes(k)}">${kcSvg(FMI.check,16)}<span>${t}</span></button>`).join("")}</div>${r.length===3?`<div class="kc-tip good"><span>Ready. Call Duke together; it's a few minutes on speaker.</span></div>`:""}`; })()}
+    ${(()=>{ const r=d.ready||[]; const items=[["bill","Duke bill is in this business's name"],["info","They have the bill or account info handy"]].concat(plan==="byok"?[]:[["stat","Thermostat on the wall, not locked or central"]]); // BYOK only: no Duke thermostat goes on the wall
+      return `<div class="kc-q">Before you call Duke <small>${r.filter(k=>items.some(x=>x[0]===k)).length}/${items.length}</small></div><div class="kc-ready">${items.map(([k,t])=>`<button class="kc-rd${r.includes(k)?" on":""}" data-kc="ready" data-v="${k}" aria-pressed="${r.includes(k)}">${kcSvg(FMI.check,16)}<span>${t}</span></button>`).join("")}</div>${r.length===3?`<div class="kc-tip good"><span>Ready. Call Duke together; it's a few minutes on speaker.</span></div>`:""}`; })()}
     <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
-    ${more(`    <div class="kc-q">Install day: who lets the tech in?</div><div class="kc-two"><input data-kc-f="doorName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" aria-label="Who lets the tech in" value="${esc(d.doorName||"")}"><input data-kc-f="doorNote" type="text" autocomplete="off" placeholder="Opens 7 AM, stat in hallway" aria-label="Access note" value="${esc(d.doorNote||"")}"></div>
+    ${plan==="byok"?"":more(`    <div class="kc-q">Install day: who lets the tech in?</div><div class="kc-two"><input data-kc-f="doorName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" aria-label="Who lets the tech in" value="${esc(d.doorName||"")}"><input data-kc-f="doorNote" type="text" autocomplete="off" placeholder="Opens 7 AM, stat in hallway" aria-label="Access note" value="${esc(d.doorNote||"")}"></div>
     <div class="kc-q">Install</div><div class="kc-two" style="grid-template-columns:1fr"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"></div>
     ${techList().length>1?`<div class="kc-q">Tech</div><div class="kc-chips" role="group" aria-label="Tech">${techList().map(t=>chip("tech",t.id,techName(t),d.tech===t.id)).join("")}</div>`:""}
     ${d.install?(()=>{ const load=windowLoad(d.install, id, d.tech||(techList().length===1?techList()[0].id:"")), chk=windowCheck(d.iwin, d.arrive);
@@ -10925,7 +10929,7 @@ async function kcSave(){
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
-  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && d.iwin) v.installWindow=d.iwin; if(d.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v); if(techById(d.tech)) n.tech=d.tech;
+  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=(d.plan==="byok"?"":d.install)||""; if(v.install && d.iwin) v.installWindow=d.iwin; if(v.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v); if(techById(d.tech) && d.plan!=="byok") n.tech=d.tech;
     before.participation=n.participation?.slice(); n.participation=[...(n.participation||[]), ...enrollEvents(v, v.discovery)];
     if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()};
     if(n.enroll){ if(d.ready?.length) n.enroll.ready=[...d.ready]; const dn=String(d.doorName||"").trim(), dt=String(d.doorNote||"").trim(); if(dn||dt) n.enroll.door={name:dn, note:dt}; }
