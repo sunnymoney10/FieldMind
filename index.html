@@ -1404,7 +1404,9 @@ html body .goal-bar b{font:700 17px/1 var(--body)!important;font-variant-numeric
 html body .tbadge,html body .badge,html body nav.tabs .badge{font-family:var(--body)!important;font-weight:600!important;font-size:13px!important;line-height:1!important}
 html body .kc-c[data-kc="devices"],html body .kc-num{font-family:var(--dot)!important;font-weight:600!important;font-size:20px!important}
 html body .kc-num::placeholder{font-family:var(--body);font-weight:600;font-size:15px}
-html body .fm-stats b,html body .wd-foot b,html body .sc-w b{font-family:var(--dot)!important;font-weight:600!important}
+html body .wd-foot b,html body .sc-w b{font-family:var(--dot)!important;font-weight:600!important}
+/* The map's count bar is a line of text over a moving photo: solid Urbanist numbers, like the rule above says. */
+html body .fm-stats b{font-family:var(--body)!important;font-weight:800!important;font-variant-numeric:tabular-nums}
 
 html body .irow em{font-variant-numeric:tabular-nums}
 
@@ -8856,6 +8858,9 @@ async function fetchStyle(){
 }
 // Started on a weak signal and fell back to picture tiles: switch to the sharp map once the signal is back.
 if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ if(_vectorBroken && !_styleJson && _fmMap){ _vectorBroken=0; setBaseLayer(S.meta.mapBase||"map"); } });
+// A weak signal can also come back without an "online" event: once the minute is up, the next pan tries again, so
+// street names over satellite (and the sharp street map) don't stay missing for the rest of the day.
+function retryVectorOnMove(){ if(_vectorBroken && !_styleJson && Date.now()-_vectorBroken>=60000 && _fmMap){ setBaseLayer(S.meta.mapBase||"map"); } }
 function rasterStreetLayer(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19, className:"fm-map-tiles"}); }
 function satImageryLayers(){ return [
   L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:L.Browser.retina?15:16, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120}), // USGS stops at 16. Leaflet adds the sharp-screen zoom step after the cap, so on a phone the cap is 15 or it asks for missing 17s and leaves holes
@@ -10559,6 +10564,7 @@ function initMap(ids){
     if(S.meta.showOutages) drawOutageLayer();
     _fmMap.on("moveend", outageOnMove);
     _fmMap.on("moveend", bizPinsOnMove); loadBizPins();
+    _fmMap.on("moveend", retryVectorOnMove);
     if(UI.mapArea||UI.biz){ redrawArea(); renderFinder(); }
     _fmMap.on("dragstart", ()=>{ if(_gpsFollow){ _gpsFollow=false; buildOverlays(); } });
     locPermission().then(s=>{ UI.locState=s; if(s==="granted") _startGPS(); else buildOverlays(); });

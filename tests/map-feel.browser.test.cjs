@@ -94,3 +94,25 @@ test('the map style downloads while MapLibre loads, not after it',async()=>{
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 });
+
+test('the offline map cap trims old tiles, never the style or the letter shapes street names need',()=>{
+  const sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
+  const MAP_RULES=new Function(sw.match(/const MAP_RULES = (\[[\s\S]*?\n\]);/)[0]+'; return MAP_RULES;')();
+  const capFor=u=>{ const r=MAP_RULES.find(r=>r.test(new URL(u))); return r?r.max:null; };
+  assert.equal(capFor('https://tiles.openfreemap.org/planet/20261203_001001_pt/14/4567/6543.pbf'),4000);
+  for(const u of ['https://tiles.openfreemap.org/styles/liberty','https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf','https://tiles.openfreemap.org/sprites/ofm_f384/ofm.png','https://tiles.openfreemap.org/planet'])
+    assert.equal(capFor(u),Infinity,u+' is kept');
+});
+
+test('the map count bar reads at a glance: solid numbers, not dots',async()=>{
+  const browser=await launch();
+  try{
+    const {page,errors}=await open(browser);
+    await page.evaluate(()=>{ startReal(); UI.routeMode='map'; setTab('route'); });
+    await page.waitForFunction(()=>_fmMap);
+    // The bar's own markup, measured with the app's styles (the welcome card can hide the real one on a fresh start).
+    const ff=await page.evaluate(()=>{ const d=document.createElement('div'); d.className='fm-ov fm-stats'; d.innerHTML='<button><span><b>53</b> to knock</span></button>'; document.getElementById('fm-map').appendChild(d); return getComputedStyle(d.querySelector('b')).fontFamily; });
+    assert.ok(!/Dots/.test(ff.split(',')[0]),`count font is ${ff}`);
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});
