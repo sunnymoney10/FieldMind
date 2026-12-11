@@ -1785,6 +1785,28 @@ html body .sc.sw-r,html body .sc.sw-l{background:var(--surface)!important}
 .sc.sw-gone>.sc-h{transition:transform .16s ease-in!important}
 .sc.sw-open>.sc-h{transition:transform .22s cubic-bezier(.2,.9,.3,1.2)}
 html body .wd-now[data-act="clock"]>b,html body .wd-now[data-act="clock"]>.wd-timer,html body .wd-now .wd-sw{white-space:nowrap;flex:none}
+/* ---- Payroll row: quiet until it matters. Neutral two days out, a citron edge in the last hours, pink once late. ---- */
+html body .pay-row{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px 12px 16px;border:0;border-radius:var(--r-lg,22px);background:var(--surface);box-shadow:var(--lift,0 1px 3px rgba(0,0,0,.06));color:var(--ink);font:600 15px var(--body);text-align:left;position:relative;overflow:hidden;cursor:pointer;transition:transform .18s cubic-bezier(.2,.9,.3,1.2)}
+html body .pay-row:active{transform:scale(.985)}
+html body .pay-row::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted,#8A8F93)}
+html body .pay-row .pr-k{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .pay-row .pr-v{font:600 15px var(--num,var(--body));color:var(--muted)}
+html body .pay-row i{font-style:normal;color:var(--muted);font-size:20px;line-height:1}
+html body .pay-row.soon::before{background:var(--citron);box-shadow:0 0 0 0 rgba(220,239,85,.6);animation:pr-beat 2.4s ease-out infinite}
+html body .pay-row.late{background:var(--pink-soft);box-shadow:none}
+html body .pay-row.late .pr-k{color:var(--accent-text,var(--pink))}
+html body .pay-row.late::before{background:var(--pink);box-shadow:0 0 0 0 rgba(255,61,140,.5);animation:pr-beat 2.4s ease-out infinite}
+@keyframes pr-beat{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+html body .pay-row.soon::before{color:rgba(220,239,85,.55)}
+html body .pay-row.late::before{color:rgba(255,61,140,.45)}
+@media (prefers-reduced-motion: reduce){ html body .pay-row::before{animation:none!important} }
+html body .pay-head{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:4px 2px 14px}
+html body .pay-head b{font:600 34px var(--num,var(--body));letter-spacing:-.01em;grid-column:1;grid-row:1}
+html body .pay-head span{font:500 13px var(--body);color:var(--muted);grid-column:1;grid-row:2}
+html body .pay-head em{font:600 13px var(--body);font-style:normal;color:var(--muted);grid-column:2;grid-row:1}
+html body .pay-head.sent em{color:var(--ink)}
+html body .pay-head.sent em::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--citron);margin-right:6px;vertical-align:1px}
+html body .wd-row.pay-off .wd-k{color:var(--muted)}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -3835,6 +3857,7 @@ function viewToday(){
   // The day in one row: visits, enrollments, and the goal when there is one. Due-back lives on its own page's badge.
   { const tile=(n,l,act,on)=>`<button class="ts" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`, vis=todayVisits.filter(isDoor).length, enr=todayVisits.filter(v=>v.result==="optin").length, g=paceGoal(now);
     h+=`<div class="tstrip" role="group" aria-label="Today so far">${tile(vis,vis===1?"visit":"visits",'data-act="todaylog"',UI.todayLog)}${tile(enr,"enrolled",'data-act="todaypage" data-v="customers"')}${g?tile(`${g.done}<small>/${g.need}</small>`,`thermostat${g.need===1?"":"s"} goal`,'data-act="goalsweek"'):""}</div>`; }
+  h+=payRowHtml(now);
   if(UI.todayLog) h+=visitLogHtml();
   // Next up sits lowest on the first screen, so Go lands in the thumb's reach. Nothing to suggest: no filler card.
   const nx=nextUpToday(now)||firstStopToday(now);
@@ -4107,6 +4130,7 @@ function viewInsightsBase(){
   html += gh("Your numbers")+`<div class="igroup">
     ${irow("breakdown","bolt","Stats",st.visits?`${st.visits} door${st.visits===1?"":"s"} · ${st.optins} enrolled`:"")}
     ${irow("milesopen","route","Hours & miles",mt.days?`${fmtDur(mt.work)} · ${Math.round(mt.allMiles)} mi`:"")}
+    ${payCfg()?irow("payopen","clock","Payroll",(D=>D&&paySent(D.prev)&&!paySent(D.next)?"Due "+payDueText(D.next.due):D&&!paySent(D.prev)&&payWeekTotals(D.prev).days?"Not sent":"Due "+payDueText(D.next.due))(payDeadlines())):""}
     ${irow("moneyopen","person","Pay & expenses","Hidden")}
     ${allIncidents().length?irow("inc-list","info","Incidents",mt.incidents?`${mt.incidents} this month`:""):""}
   </div>`;
@@ -4172,6 +4196,11 @@ function settingsHtml(){
   </section>
   <section id="set-work"><h3><span class="set-ic">${fmIcon("clock",18)}</span>Workday tracker</h3>
     <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles by GPS while Driving. Only the total is kept. Keep FieldMind open.</span></label>
+    <label>Payroll deadline</label>
+    <div class="row pay-set" style="flex-wrap:nowrap"><div class="field" style="flex:1.3"><label for="set_payday" class="small muted">Due</label><select id="set_payday"><option value="">Not set</option>${PAY_DAYS.map((d,i)=>`<option value="${i}"${payCfg()?.day===i?" selected":""}>${d.slice(0,3)}</option>`).join("")}</select></div>
+      <div class="field" style="flex:1"><label for="set_paytime" class="small muted">By</label><input id="set_paytime" type="time" value="${esc(payCfg()?.time||"12:00")}"${payCfg()?"":" disabled"}></div>
+      <div class="field" style="flex:1.3"><label for="set_payend" class="small muted">Week ends</label><select id="set_payend"${payCfg()?"":" disabled"}>${PAY_DAYS.map((d,i)=>`<option value="${i}"${(payCfg()?.end??((payCfg()?.day??1)+6)%7)===i?" selected":""}>${d.slice(0,3)}</option>`).join("")}</select></div></div>
+    ${payCfg()?`<div class="field"><label for="set_paylink" class="small muted">Payroll site (optional)</label><input id="set_paylink" type="url" inputmode="url" placeholder="https://" value="${esc(S.meta.payroll?.link||"")}"></div>`:""}
     <div class="row"><button class="btn" data-act="wd-csv">Export this month's hours and miles</button></div>
   </section>
   <section id="set-map"><h3><span class="set-ic">${fmIcon("map",18)}</span>Map and routes</h3>
@@ -6410,16 +6439,67 @@ function milesHtml(month=UI.month||todayStr().slice(0,7), now=new Date()){
   return h;
 }
 function openMiles(){ openSheet("Hours and miles", ()=>milesHtml(), `<button class="btn" data-act="wd-csv">Export spreadsheet</button><button class="btn primary" data-act="wd-addday" data-date="${esc(todayStr())}">Add a drive</button>`); }
-function workdaysCSV(month){
+function workdaysCSV(month, from, to){
   const q=v=>{ const s=String(v??""); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
   const lines=[["date","activity","start","end","minutes","miles","note","edited"].join(",")];
-  for(const date of Object.keys(S.meta.workdays||{}).sort()) if(!month || date.startsWith(month)){
+  for(const date of Object.keys(S.meta.workdays||{}).sort()) if(from ? (date>=from && date<=to) : (!month || date.startsWith(month))){
     for(const e of dayEntries(date)) lines.push([date, WORK_KINDS[e.kind]?.t||e.kind, e.start?fmtClock(e.start):"", e.end?fmtClock(e.end):"", e.end?entryMinutes(e):"", e.miles??"", [e.note, e.stops?.length?`${gasStopText(e)} (counted as driving)`:""].filter(Boolean).join("; "), editedNote(e)].map(q).join(","));
     for(const i of dayIncidents(date)){ const e=i.entryId && dayEntries(date).find(x=>x.id===i.entryId);
       lines.push([date, `Incident: ${INCIDENT_KINDS[i.kind]||"Something else"} (${(INCIDENT_IMPACT[i.impact]||"").toLowerCase()})`, fmtClock(i.at), e?.end?fmtClock(e.end):"", "", "", i.note, ""].map(q).join(",")); }
     const b=betweenStopsMiles(date); if(b) lines.push([date,"Driving between stops (estimate)","","","",b,`straight-line x ${ROAD_FACTOR}`,""].map(q).join(","));
   }
   return lines.join("\n");
+}
+// ---- Payroll: hours go in once a week, by a set day and time. ----
+// The rep sets the deadline (say Monday 12 PM) and the day the pay week ends (say Sunday). FieldMind keeps quiet until
+// two days out, then shows one row on Today; past the deadline the row turns pink until the rep marks it sent.
+const PAY_DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const payCfg=()=>{ const p=S.meta.payroll; return p && p.day!=null ? p : null; };
+// The deadline at or after `now`, and the one before it. The week covered ends on the set day, on or before the deadline.
+function payDeadlines(now=new Date()){
+  const p=payCfg(); if(!p) return null;
+  const [hh,mm]=String(p.time||"12:00").split(":").map(Number);
+  const at=d=>{ const x=new Date(d); x.setHours(hh,mm,0,0); return x; };
+  let next=at(now); next.setDate(next.getDate()+((p.day-next.getDay()+7)%7)); if(next<=now) next.setDate(next.getDate()+7);
+  const prev=new Date(next); prev.setDate(prev.getDate()-7);
+  const week=dl=>{ const end=new Date(dl); end.setDate(end.getDate()-((dl.getDay()-(p.end??(p.day+6)%7)+7)%7)); const to=todayStr(end); return {from:addDays(to,-6), to, due:dl, key:todayStr(dl)}; };
+  return {next:week(next), prev:week(prev)};
+}
+const paySent=w=>!!(S.meta.payroll?.sent||{})[w.key];
+function payWeekTotals(w){ let work=0, miles=0, days=0; for(let d=w.from; d<=w.to; d=addDays(d,1)){ if(!dayEntries(d).length) continue; const t=dayTotals(d); work+=t.work; miles+=t.allMiles; days++; } return {work, miles:Math.round(miles*10)/10, days}; }
+// What Today should say, if anything: the week that is late, or the one due within two days.
+function payStatus(now=new Date()){
+  const D=payDeadlines(now); if(!D) return null;
+  if(!paySent(D.prev) && now-D.prev.due < 4*864e5 && payWeekTotals(D.prev).days) return {w:D.prev, late:true};
+  const left=D.next.due-now;
+  if(!paySent(D.next) && left < 2*864e5) return {w:D.next, late:false, soon:left<3*36e5};
+  return null;
+}
+const payDueText=(due, now=new Date())=>{ const d=todayStr(due), t=fmtHm(pad(due.getHours())+":"+pad(due.getMinutes()));
+  return (d===todayStr(now)?"today":d===addDays(todayStr(now),1)?"tomorrow":PAY_DAYS[due.getDay()].slice(0,3))+" "+t; };
+function payRowHtml(now=new Date()){
+  const st=payStatus(now); if(!st) return "";
+  const t=payWeekTotals(st.w);
+  return `<button class="pay-row${st.late?" late":st.soon?" soon":""}" data-act="payopen"><span class="pr-k">${st.late?"Payroll was due "+esc(payDueText(st.w.due, now)):"Payroll due "+esc(payDueText(st.w.due, now))}</span>${t.work?`<span class="pr-v">${numify(fmtDur(t.work))}</span>`:""}<i>›</i></button>`;
+}
+function openPayroll(key){
+  const D=payDeadlines(); if(!D) return openSettings("work");
+  const st=payStatus(), w=key===D.prev.key?D.prev:key===D.next.key?D.next:(st?.w||D.prev);
+  const link=safeHttpUrl(S.meta.payroll?.link||"");
+  openSheet("Payroll", ()=>{ const t=payWeekTotals(w), sent=(S.meta.payroll?.sent||{})[w.key];
+    const rows=[]; for(let d=w.from; d<=w.to; d=addDays(d,1)){ const has=dayEntries(d).length, x=has?dayTotals(d):null;
+      rows.push(`<div class="wd-row${has?"":" pay-off"}"><span class="wd-k">${PAY_DAYS[new Date(d+"T12:00:00").getDay()].slice(0,3)} ${+d.slice(8)}</span><span class="wd-t">${has?"":"Off"}</span><span class="wd-v">${has?numify(fmtDur(x.work))+(x.allMiles?` · ${numify(String(Math.round(x.allMiles)))} mi`:""):""}</span></div>`); }
+    return `<div class="pay-head${sent?" sent":""}"><b>${numify(fmtDur(t.work))}</b><span>${esc(fmtDate(w.from))} – ${esc(fmtDate(w.to))} · ${numify(String(Math.round(t.miles)))} mi</span><em>${sent?"Sent "+esc(fmtDate(todayStr(new Date(sent)))):"Due "+esc(payDueText(w.due))}</em></div>
+      <div class="wd-list">${rows.join("")}</div>`; },
+    `<button class="btn" data-act="paycsv" data-k="${esc(w.key)}">Export week</button>${link?`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open payroll</a>`:""}<button class="btn primary" data-act="paysent" data-k="${esc(w.key)}">${(S.meta.payroll?.sent||{})[w.key]?"Not sent yet":"Mark as sent"}</button>`);
+  UI.payWeek=w;
+}
+async function markPaySent(key){
+  const p=S.meta.payroll; if(!p) return; p.sent={...(p.sent||{})};
+  const was=p.sent[key]; if(was) delete p.sent[key]; else p.sent[key]=new Date().toISOString();
+  for(const k of Object.keys(p.sent).sort().slice(0,-26)) delete p.sent[k]; // half a year is plenty
+  await Store.saveMeta().catch(()=>{}); closeSheet(); render();
+  if(!was) toast("Payroll marked sent", {label:"Undo", fn:async()=>{ delete p.sent[key]; await Store.saveMeta().catch(()=>{}); render(); }});
 }
 // The list you filtered (type, ZIPs, local only, more AC units, hours) as a spreadsheet. Public listing data only.
 // ---- Your lists: save them and take them with you (CSV, Excel, PDF) ----
@@ -6784,6 +6864,9 @@ document.addEventListener("click", async e => {
   else if(act==="moneyopen") openMoneyList();
   else if(act==="breakdown") openBreakdown();
   else if(act==="milesopen") openMiles();
+  else if(act==="payopen") openPayroll();
+  else if(act==="paysent") markPaySent(b.dataset.k);
+  else if(act==="paycsv"){ const w=UI.payWeek; if(w) downloadText(`fieldmind-payroll-${w.from}-to-${w.to}.csv`, workdaysCSV(null, w.from, w.to), "The week's hours copied as CSV. Paste into a spreadsheet."); }
   else if(act==="wd-addday") openEntryForm(b.dataset.date, null, {kind:"drive"});
   else if(act==="copysiri"){ try{ navigator.clipboard.writeText(siriLink()).then(()=>toast("Link copied. Paste it into Open URLs.")); }catch(e){ toast("Select the link and copy it."); } }
   else if(act==="moneyshow"){ if(UI.moneyShown) hideMoney(); else { UI.moneyShown=true; const el=document.querySelector(".priv"); el?.classList.add("shown"); b.textContent="Hide amounts"; } }
@@ -6897,6 +6980,10 @@ document.addEventListener("change", async e => {
   if(["set_wkhours","set_wkfield","set_wkdrive"].includes(e.target.id)){ const v=Number(e.target.value), k={set_wkhours:"hours",set_wkfield:"field",set_wkdrive:"drive"}[e.target.id], w={...(S.meta.workWeek||{})};
     if(v>0 && v<=80) w[k]=v; else delete w[k]; S.meta.workWeek=w; await Store.saveMeta().catch(()=>{}); refreshGoalCells(); }
   if(e.target.id==="set_rate"){ const v=Number(e.target.value); if(v>0){ S.meta.payRate=v; await Store.saveMeta().catch(()=>{}); render(); } }
+  if(e.target.id==="set_payday"){ const v=e.target.value; if(v===""){ delete S.meta.payroll; } else { const d=Number(v), p=S.meta.payroll||{time:"12:00"}; if(p.end==null || p.day==null) p.end=(d+6)%7; p.day=d; S.meta.payroll=p; } await Store.saveMeta().catch(()=>{}); render(); }
+  if(e.target.id==="set_paytime" && S.meta.payroll && /^\d\d:\d\d$/.test(e.target.value)){ S.meta.payroll.time=e.target.value; await Store.saveMeta().catch(()=>{}); }
+  if(e.target.id==="set_payend" && S.meta.payroll){ S.meta.payroll.end=Number(e.target.value); await Store.saveMeta().catch(()=>{}); }
+  if(e.target.id==="set_paylink" && S.meta.payroll){ const u=safeHttpUrl(/^https?:/i.test(e.target.value.trim())?e.target.value.trim():(e.target.value.trim()?"https://"+e.target.value.trim():"")); if(u) S.meta.payroll.link=u; else delete S.meta.payroll.link; await Store.saveMeta().catch(()=>{}); }
   if(e.target.id==="set_tracker"){ S.meta.trackerName=e.target.value.trim(); await Store.saveMeta().catch(()=>{}); }
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
