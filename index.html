@@ -4135,7 +4135,8 @@ function viewStops(){
   if(!total) return html+`<div class="search-empty"><p>Your stops land here once you add them.</p><button class="btn primary" data-act="import">Import a list</button></div>`;
   const t=f!=="all" ? null : nextUpToday(), nx=f!=="all" ? null : t ? {id:t.id, why:t.why} : nextStop();
   const shownNext = nx && !UI.areaCode ? nx.id : null;
-  if(!ids.length) html+=`<div class="empty">No stops match. <button class="linkbtn" data-af="all">Show all</button></div>`;
+  if(!base.length) html+=`<div class="empty">No stops have a ${esc(UI.areaCode)} number. <button class="linkbtn" data-act="acclear">Clear area code</button></div>`;
+  else if(!ids.length) html+=`<div class="empty">No stops match “${esc(AVAILABILITY_FILTERS[f])}”. <button class="linkbtn" data-af="all">Clear hours filter</button></div>`;
   if(shownNext){ html+=`<div class="stops-next"><div class="sn-k">${esc(/^next\b/i.test(nx.why)?nx.why:"Next · "+nx.why)}</div>${stopCard(nx.id, UI.cardOpen===nx.id)}</div>`; }
   UI.stackOpen=UI.stackOpen||{};
   STOP_GROUPS.forEach(([k,label])=>{
@@ -6012,7 +6013,7 @@ function fmtDur(min){ min=Math.round(min||0); const h=Math.floor(min/60), m=min%
 const fmtClock = iso => new Date(iso).toLocaleTimeString(undefined,{hour:"numeric", minute:"2-digit"});
 // Straight-line miles between the stops visited that day, in visit order, times a road factor. Labeled an estimate.
 function betweenStopsMiles(date=todayStr()){
-  const vs=[]; for(const [id,n] of Object.entries(S.notes||{})) for(const v of allVisitsOf(n)) if(todayStr(new Date(v.at))===date && geoOf(id)) vs.push({at:v.at, ll:geoOf(id)});
+  const vs=[]; for(const [id,n] of Object.entries(S.notes||{})) for(const v of allVisitsOf(n)) if(isDoor(v) && todayStr(new Date(v.at))===date && geoOf(id)) vs.push({at:v.at, ll:geoOf(id)});
   vs.sort((a,b)=>a.at<b.at?-1:1);
   let d=0; for(let i=1;i<vs.length;i++) d+=geoDist(vs[i-1].ll, vs[i].ll);
   return Math.round(d*ROAD_FACTOR*10)/10;
@@ -7452,7 +7453,8 @@ const geoOf = id => { // a confirmed pin wins over a looked-up location; both mu
   const p=savedPin(id);
   return p ? [p.lat,p.lon] : null;
 };
-const visitedToday = id => { const v=lastVisit(id); return !!(v && todayStr(new Date(v.at))===todayStr()); };
+const lastDoorVisit = id => S.notes[id]?.visits?.findLast(isDoor);
+const visitedToday = id => { const v=lastDoorVisit(id); return !!(v && todayStr(new Date(v.at))===todayStr()); };
 // A saved area is one outline, or several ZIP outlines stacked into one area (t.rings). An area kept "for N days" ends after t.until.
 function inTerritory(ll, t){ return !!ll && (t.rings?.length ? t.rings.some(r=>pointInPolygon(ll, r)) : pointInPolygon(ll, t.pts)); }
 function territoryActive(t, date=todayStr()){ return !t.until || t.until>=date; }
@@ -7677,7 +7679,7 @@ function pinStyle(id){
 // How long since a stop was knocked: re-work the old ones, skip the fresh ones. Teammates' knocks join this once teams exist.
 const KNOCK_AGES=[["","Any time"],["today","Today"],["lt30","Last 30 days"],["gt30","30+ days ago"],["gt60","60+ days ago"],["gt90","90+ days ago"],["gt365","A year+ ago"],["never","Never knocked"]];
 function knockAgeOk(id, f=UI.knockAge, now=new Date()){
-  if(!f) return true; const v=lastVisit(id);
+  if(!f) return true; const v=lastDoorVisit(id);
   if(f==="never") return !v; if(!v) return false;
   if(f==="today") return todayStr(new Date(v.at))===todayStr(now);
   const days=(now-new Date(v.at))/864e5;
@@ -7690,7 +7692,7 @@ function setAreaCode(ac){ UI.areaCode=ac||null; mapRefresh(); if(ac){ const n=ar
 // What happened at the last knock, in the map's outcome groups. Older "unqualified" visits split by their reason.
 const OUTCOME_FILTERS=[["","Any outcome"],["dm_absent","DM not in"],["followup","Revisit"],["not_interested","Declined"],["location_issue","Vacant / closed"],["not_eligible","Not eligible"],["optin","Enrolled"]];
 function lastOutcome(id){
-  const v=lastVisit(id); if(!v) return "";
+  const v=lastDoorVisit(id); if(!v) return "";
   if(v.result==="unqualified") return ["perm_closed","vacant","wrong_suite","temp_closed"].includes(v.sub) ? "location_issue" : "not_eligible";
   return OUTCOME_FILTERS.some(([k])=>k && k===v.result) ? v.result : "";
 }
@@ -8783,7 +8785,7 @@ function buildOverlays(){
     c.querySelector('[data-r="skip"]').addEventListener("click",()=>{ r.ids.push(r.ids.shift()); saveRoute(); mapRefresh(); });
   } else {
     let rem=0, vt=0, en=0;
-    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; const v=lastVisit(id); if(v && isDoor(v) && todayStr(new Date(v.at))===today) vt++; });
+    ids.forEach(id=>{ const k=accountStatus(id).k; if(k==="new"||k==="mimo") rem++; if(k==="enrolled") en++; if(visitedToday(id)) vt++; });
     // One line, three numbers. Tap it for the list.
     if(!ids.length){ const st=_overlay(`<button data-e="import"><span><b>Import your list</b></span><span>or tap + to add a business</span></button>`, "fm-stats"); st.querySelector("button").addEventListener("click",()=>openImport()); return; }
     const pill=_overlay(`<button data-tab="stops" aria-label="${rem} to knock, ${vt} visited today, ${en} enrolled. Show as a list."><span><b>${rem}</b> to knock</span><span><b>${vt}</b> today</span><span><b>${en}</b> enrolled</span>${fmIcon("record",16)}</button>`, "fm-stats");

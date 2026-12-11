@@ -29,3 +29,16 @@ test('an activity left running on an earlier day is found so it can be ended',()
   assert.equal(a.run('openPastEntry("2030-01-09")?.e.id'),'m1');
   assert.equal(a.run('openPastEntry("2030-01-04")'),null,'today\'s running entry is not "past"');
 });
+
+test('enrolling another location does not add travel to the day',()=>{
+  const a=app();
+  a.run(`for(const [id,lon,hour] of [["first",-78,10],["last",-78.1,12]]){
+    S.accounts[id]={id,pin:{lat:35,lon}};
+    note(id).visits=[{at:new Date(2030,0,7,hour).toISOString(),result:"optin"}];
+  }`);
+  const miles=a.run('betweenStopsMiles("2030-01-07")');
+  assert.ok(miles>0);
+  a.run(`S.accounts.remote={id:"remote",pin:{lat:36,lon:-79}};
+    note("remote").visits=[{at:new Date(2030,0,7,11).toISOString(),result:"optin",via:"other_location"}]`);
+  assert.equal(a.run('dayTotals("2030-01-07").between'),miles);
+});
