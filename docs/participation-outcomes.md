@@ -16,3 +16,13 @@ More shows counts and three separate kW totals by outcome month. A rep enters gr
 ## Next accepted work
 
 Preserve availability windows, firm appointments, attempts, completion and rescheduling in commitment history. Territory preparation, remaining map interactions, scoped WiseGuy session recovery and physical-device testing remain open.
+
+## Monthly capacity trace, contract v1 (issue #23)
+
+Stats opens a read-only list behind each monthly capacity total. The observation month is the prefix of the recorded outcome date. The cohort contains the current recognized participation events attached to existing businesses. The coverage denominator is the number of outcome records in that cohort. A finite, nonnegative numeric value for the selected measure contributes once, including an explicit zero. Missing, negative and nonnumeric values do not contribute. With no recorded values the total is unrecorded. Presentation rounds the summed value to three decimals. Outcome IDs are scoped to their business.
+
+Each row identifies the business, outcome kind, effective date, event ID, linked visit if present, and the selected measure. Incremental and credited rows display the stored source description when available. A historical value without a description stays in its historical total and is marked “Source unrecorded.” Gross estimates remain separate. Current totals use the effective event even when correction snapshots are present. This is a current-state report and does not establish an official statement match, retention window, or a kW-per-hour denominator.
+
+Files changed are `index.html`, `tests/capacity-records.browser.test.cjs`, and this record. The synthetic mobile regression opens Stats, checks a stated source, a missing source, zero, invalid and missing amounts, month exclusion, event and visit identifiers, pagination and return navigation. It also checks an entirely unrecorded measure. The CSV and stored event format are unchanged.
+
+A 390 × 844 Chromium fixture with 4× CPU throttling rendered the first 25 rows from 1,000 current events at 100 synthetic businesses in 8.4 ms median and 12.6 ms p95. Timing is from opening the evidence sheet through forced layout, over 30 samples after five warmups. Live sync, hardware and authorized reconciliation remain separate dependencies.
