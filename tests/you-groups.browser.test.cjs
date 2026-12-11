@@ -14,8 +14,8 @@ test('You groups, Workday first on Today, miles by day with a missing-miles fix'
       const d=todayStr(), y=addDays(d,-1), at=(day,h)=>new Date(day+'T'+String(h).padStart(2,'0')+':00:00').toISOString();
       S.meta.workdays={[y]:{entries:[{id:'d1',kind:'drive',start:at(y,9),end:at(y,10),miles:12.5,note:'To territory'},{id:'d2',kind:'drive',start:at(y,15),end:at(y,16),miles:null,note:''}]}};
       setTab('today'); render(); });
-    const order=await p.evaluate(()=>[...document.querySelectorAll('#view .wd, #view .t3s, #view .next-up')].map(e=>e.className.split(' ')[0]));
-    assert.equal(order[0],'wd','Workday is the first card on Today');
+    const order=await p.evaluate(()=>[...document.querySelectorAll('#view .wd, #view .tstrip, #view .next-up')].map(e=>e.className.split(' ')[0]));
+    assert.deepEqual(order,['wd','next-up','tstrip'],'the clock, then what to do next, then the day in one row');
     await p.evaluate(()=>setTab('more'));
     assert.deepEqual(await p.locator('.igroup-h').allTextContents(),['Your numbers','Stops and research','Account and settings']);
     await p.getByRole('button',{name:/Hours & miles/}).click();

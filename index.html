@@ -661,7 +661,7 @@ header.top .sync .dot{width:9px;height:9px}
 .wd-row{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:.5px solid var(--line);background:none;text-align:left;font:var(--fs-sm)/1.3 var(--body);color:var(--ink);cursor:pointer}
 .wd-k{font-weight:700;font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .wd-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-ed{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:600}
-.pace-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;width:100%;margin:-4px 0 12px;padding:6px 4px;border:0;background:none;color:var(--muted);font:500 14px var(--body);text-align:left;cursor:pointer}.pace-line b{color:var(--ink);font-weight:700;margin-left:8px}.pace-line span{color:var(--ink);font-weight:600}
+
 .goal-hit{border-left:4px solid var(--citron)}.goal-hit h2{margin:0 0 4px;font-size:17px}.goal-hit .list{margin:8px 0}.goal-hit .row{gap:8px}
 .wd-v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .wd-tot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:var(--fs-sm);color:var(--ink)}
@@ -1053,8 +1053,9 @@ html body #fm-map.fm-menu .fm-toolbar{top:172px!important}
  .today-pages{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:18px;align-items:start;grid-auto-flow:row dense}
  .today-pages > *{grid-column:1}
  .today-pages > .today-h,.today-pages > .today-seg,.today-pages > .t3s,.today-pages > .sg,.today-pages > .sec-empty,.today-pages > .off-card,.today-pages > .btn,.today-pages > .visit-log{grid-column:1 / -1}
- .today-pages > .wd,.today-pages > #wx{grid-column:2}
- .today-pages > .wd{grid-row:4 / span 12}
+ .today-pages > .wd{grid-column:2}
+ .today-pages > .wd{grid-row:3 / span 12}
+ .today-pages > .section-h{grid-column:1 / -1}
  .sheet .body{padding-left:28px;padding-right:28px}
 }
 /* CASE-STUDY-LAYER-START */
@@ -1637,6 +1638,31 @@ details.kc-fold>.inner>.kc-q:first-child{margin-top:8px}
 .field.need>label::after{content:"Needed";margin-left:8px;padding:2px 8px;border-radius:999px;font:700 11px var(--body);background:color-mix(in srgb,currentColor 14%,transparent)}
 .field.need input,.field.need select,.field.need textarea{border-color:var(--danger,#C62828)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--danger,#C62828) 18%,transparent)}
 .field.need input:focus,.field.need input:focus-visible{outline-color:var(--danger,#C62828)!important}
+
+/* Today (Dec 2026 refinement): the clock is a slim instrument, Next up shows on the first screen, the day reads in one row. */
+html body .wd.card{padding:16px 16px 12px!important}
+html body .wd-head h2{font-size:17px}
+html body .wd-now{margin:8px 0 10px}
+html body .wd-grid{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:4px!important;padding:4px!important;border-radius:18px!important;background:var(--surface-2)!important}
+html body .wd-btn{flex-direction:column!important;gap:2px!important;min-height:52px!important;padding:6px 2px!important;border-radius:14px!important;font:600 12px var(--body)!important;color:var(--muted)!important;transition:background .2s,color .2s}
+html body .wd-btn .fmi{width:20px!important;height:20px!important;padding:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;color:inherit!important}
+html body .wd-btn.on{background:var(--act)!important;color:var(--act-ink,#fff)!important;box-shadow:0 8px 18px -10px rgba(18,20,22,.55)!important}
+html body .wd-btn.on .fmi{color:var(--citron)!important;background:transparent!important}
+html body .wd-foot{margin-top:8px}
+@media (prefers-color-scheme: dark){ html body .wd-btn.on{background:var(--citron)!important;color:#0B0C0D!important} html body .wd-btn.on .fmi{color:#0B0C0D!important;background:transparent!important} }
+.tstrip{display:flex;gap:4px;margin:12px 0;padding:4px;border-radius:var(--r-lg,22px);background:var(--surface);box-shadow:var(--lift,0 1px 3px rgba(0,0,0,.06))}
+.ts{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border:0;border-radius:18px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background .2s}
+.ts b{font:700 36px/1 var(--dot);letter-spacing:0;display:flex;align-items:baseline}
+.ts b small{font:600 15px var(--body);color:var(--muted);margin-left:3px}
+.ts[aria-pressed="true"] b small{color:inherit;opacity:.7}
+.ts span{font:600 12px/1.2 var(--body);color:var(--muted)}
+.ts{position:relative}.ts+.ts::before{content:"";position:absolute;left:-2px;top:16px;bottom:16px;width:1px;background:var(--line)}
+.ts:active{transform:scale(.97)}
+.ts[aria-pressed="true"]{background:var(--act);color:var(--act-ink,#fff);box-shadow:none}
+.ts[aria-pressed="true"] span{color:inherit;opacity:.7}
+.ts[aria-pressed="true"]+.ts::before,.ts[aria-pressed="true"]::before{display:none}
+html body .next-up{margin-top:12px}
+html body .wx.quiet{background:transparent!important;padding:6px 4px!important;font:500 13px var(--body);box-shadow:none!important}
 /* CASE-STUDY-LAYER-END */
 </style>
 <body>
@@ -3609,8 +3635,8 @@ function viewToday(){
   h+=`<div class="seg today-seg" role="group" aria-label="Today pages">${seg("day","Day")}${seg("back","Come back",backHot||backN,backHot,`Come back: ${backN}${backHot?`, ${backHot} due today`:""}`)}${seg("saved","Saved",saved.length,false,`Saved: ${saved.length}`)}${seg("customers","Customers",custNeeds||customers.length,custNeeds,`Customers: ${customers.length}${custNeeds?`, ${custNeeds} need a step`:""}`)}</div>`;
   if(pg==="back"){
     // Dated returns first, then go-backs with no date yet and ones that need a decision. Nothing here invents a date.
-    const queue=(label,ids)=>ids.length?`<div class="section-h"><h2>${label}</h2><span class="muted">${ids.length}</span></div><div class="list">${ids.map(id=>accountRow(id)).join("")}</div>`:"";
-    const fu=followUps(), extra=queue("Go back, no date set",unsched)+queue("Needs review",review);
+    const queue=(label,ids,tag)=>ids.length?`<div class="section-h fu-day"><h2>${label}</h2><span class="muted">${ids.length}</span></div><div class="sg fan"><div class="sg-cards">${ids.map(id=>stopCard(id, UI.cardOpen===id, tag(id))).join("")}</div></div>`:""; // the same card as a dated return, so the page reads as one list
+    const fu=followUps(), extra=queue("Go back, no date set",unsched,id=>{ const v=lastVisit(id); return v?`${SUBS[v.result]?.opts[v.sub]||OUTCOMES[v.result]?.label||"Visited"} · ${fmtDate(todayStr(new Date(v.at)))}`:"No date yet"; })+queue("Needs review",review,()=>"Decide: go back or let it go");
     return h+`<div id="sec-back"></div>`+((fu||extra)?fu+extra:`<p class="muted small sec-empty">Comebacks you set at the door land here, soonest first.</p>`);
   }
   if(pg==="saved"){
@@ -3623,22 +3649,22 @@ function viewToday(){
   if(pg==="customers"){
     if(!customers.length) return h+`<p class="muted small sec-empty">Businesses you enroll show up here with their next step.</p>`;
     const needs=customers.filter(id=>enrollAction(id)), rest=customers.filter(id=>!enrollAction(id));
-    const stage=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return (x?x.t:STAGE_LABEL[e.stage])+(e.install&&e.stage==="install_scheduled"?" · "+fmtDate(e.install):""); };
+    const stage=id=>{ const e=S.notes[id].enroll, x=enrollAction(id); return (x?x.t:STAGE_LABEL[e.stage]||"Enrolled")+(e.install&&e.stage==="install_scheduled"?" · "+fmtDate(e.install):""); };
     return h+`<div id="sec-cust"></div>`+installsSection(0)+`<div class="sg fan"><div class="sg-cards">${[...needs,...rest].map(id=>stopCard(id, UI.cardOpen===id, stage(id))).join("")}</div></div>`;
   }
   if(isOff()) return h+`<div class="off-card"><b>Day off</b><span>No nudges, no work prompts. Enjoy it.</span><button class="btn" data-act="dayoff" data-v="0">I'm working after all</button></div>`;
   // The clock comes first: it's what the rep touches all day (Driving, Field, Break), so it sits at the top, not under the fold.
   h+=workdayCard(now);
   // Three numbers
-  const tile=(n,l,act,on)=>`<button class="t3" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`;
-  h+=`<div class="t3s">${(n=>tile(n,n===1?"visit today":"visits today",'data-act="todaylog"',UI.todayLog))(todayVisits.filter(isDoor).length)}${tile(due.length,"due back",'data-act="todaypage" data-v="back"')}${(n=>tile(n,"enrolled today",'data-act="todaypage" data-v="customers"'))(todayVisits.filter(v=>v.result==="optin").length)}</div>`;
-  if(UI.todayLog) h+=visitLogHtml();
-  h+=paceLineHtml(now);
   // Next up
   const nx=nextUpToday(now)||firstStopToday(now);
   if(nx){ const a=S.accounts[nx.id];
-    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${stopHours(nx.id).label && !/verify hours/.test(nx.why)?` · ${esc(stopHours(nx.id).label)}`:""}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
+    h+=`<section class="next-up ${nx.tone||""}"><div class="nu-k">Next up · ${esc(nx.why)}</div><div class="nu-t">${esc(nice(a.name||"(no name)"))}</div><div class="nu-s">${esc([a.addr,a.city].filter(Boolean).join(", "))}${(hh=>hh.label && !/verify hours/.test(nx.why)?` · ${esc(hh.usual?(hh.rank===0?"Usually open now":"Usually closed now"):hh.label)}`:"")(stopHours(nx.id))}</div><div class="nu-b">${nx.action==="call"||nx.action==="text"?`<button class="btn primary cta" data-open="${esc(nx.id)}"><span>${nx.action==="call"?"Call details":"Text details"}</span>${dirMark()}</button>`:`<button class="btn primary cta" data-act="showonmap" data-id="${esc(nx.id)}"><span>Go</span>${dirMark()}</button>`}<button class="btn cta quiet" data-open="${esc(nx.id)}"><span>Open</span>${dirMark()}</button></div></section>`;
   } else h+=`<section class="next-up quiet"><div class="nu-t">Nothing booked yet</div><div class="nu-s">Save stops for today, or knock what's open near you.</div><div class="nu-b"><button class="btn primary cta" data-act="glroute"><span>Open the map</span>${dirMark()}</button></div></section>`;
+  // The day in one row: visits, enrollments, and the goal when there is one. Due-back lives on its own page's badge.
+  { const tile=(n,l,act,on)=>`<button class="ts" ${act} aria-pressed="${!!on}"><b>${n}</b><span>${l}</span></button>`, vis=todayVisits.filter(isDoor).length, enr=todayVisits.filter(v=>v.result==="optin").length, g=paceGoal(now);
+    h+=`<div class="tstrip" role="group" aria-label="Today so far">${tile(vis,vis===1?"visit":"visits",'data-act="todaylog"',UI.todayLog)}${tile(enr,"enrolled",'data-act="todaypage" data-v="customers"')}${g?tile(`${g.done}<small>/${g.need}</small>`,`thermostat${g.need===1?"":"s"} goal`,'data-act="goalsweek"'):""}</div>`; }
+  if(UI.todayLog) h+=visitLogHtml();
   h+=goalNudgeHtml(now);
   h+=glanceCard(due, saved, now);
   h+=`<div id="wx">${wxCardHtml()}</div>`;
@@ -5880,7 +5906,7 @@ function workdayCard(now=new Date()){
   if(cur?.kind==="drive" && _drive.watch===null && typeof window!=="undefined") setTimeout(()=>startDriveMiles(cur),0);
   const WD_IC={meeting:"person",drive:"route",field:"tap",break:"clock"};
   const btn=(k,label)=>`<button class="wd-btn wk-${k}${cur?.kind===k?" on":""}" data-act="wd-start" data-kind="${k}" aria-pressed="${cur?.kind===k}">${fmIcon(WD_IC[k],20)}<span>${label}</span></button>`;
-  const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)} · ${fmtDur(t.work)} worked` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
+  const status = cur ? `Started ${fmtClock(es[0]?.start||cur.start)}` : es.length ? `Off the clock · ${fmtDur(t.work)} worked today` : "Tap what you're doing. Time runs until you switch.";
   let h=`<section class="wd card${cur?" live":""}"><div class="wd-head"><div><h2>Workday</h2><p class="wd-sub">${esc(status)}</p></div><button class="wd-link" data-act="wd-add">Add time</button></div>`;
   if(es.length) h+=workdayMeter(t, cur, plannedDayMin(date), es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0));
   if(cur) h+=`<div class="wd-now"><span class="wd-dot wk-${esc(cur.kind)}"></span><b>${esc(WORK_KINDS[cur.kind]?.t||cur.kind)}</b><span class="wd-timer" data-since="${esc(cur.start)}">${durHtml(entryMinutes(cur,now))}</span>${cur.kind==="drive"&&driveMilesSupported()?`<span class="muted" id="wd-gps">${esc(gpsMilesText(cur))}</span>`:""}<span class="muted">since ${esc(fmtClock(cur.start))}</span></div>`;
@@ -5905,7 +5931,7 @@ function workdayCard(now=new Date()){
       .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
     // Totals stay in view; the entries fold under them so the card stays short at the top of Today.
     const part=(v,l,k)=>v?`<span><i class="wk-dot wk-${k}"></i><b>${fmtDur(v)}</b> ${l}</span>`:"";
-    const tot=es.length?`<span><b>${fmtDur(t.work)}</b> worked</span>${(g=>part(t.drive-g,"driving","drive")+part(g,"gas","gas"))(es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0))}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
+    const tot=es.length?`${cur?"":`<span><b>${fmtDur(t.work)}</b> worked</span>`}${(g=>part(t.drive-g,"driving","drive")+part(g,"gas","gas"))(es.filter(e=>e.kind==="drive").reduce((m,e)=>m+gasStopMinutes(e,now),0))}${part(t.field,"field","field")}${part(t.meeting,"meetings","meeting")}${part(t.break,"break","break")}${part(t.down,"stopped","down")}<span><b>${t.allMiles}</b> mi${t.between?` <span class="muted">(incl. ${t.between} est.)</span>`:""}</span>`:`<span><b>${incs.length}</b> incident${incs.length===1?"":"s"}</span>`;
     h+=`<details class="wd-fold"${UI.wdLog?" open":""} ontoggle="UI.wdLog=this.open"><summary class="wd-tot">${tot}<span class="wd-more">${rows.length} entr${rows.length===1?"y":"ies"}</span></summary><div class="wd-list">${rows.map(r=>r.h).join("")}</div></details>`;
   }
   return h+`</section>`;
@@ -5972,10 +5998,7 @@ function editedNote(e){
 // ---- Goal hit with hours left: "Goal hit, nice. 2h 40m left: here are the 6 nearest stops worth it." ----
 // Next stops, never a scold. Shows only while the day is running, the day's goals are all met, and 30+ min are left.
 // One quiet line on Today: thermostats against today's share of the goal, and paid time against today's share of the week.
-function paceLineHtml(now=new Date()){
-  const date=todayStr(now), u=dayTarget("Units",date); if(u==null) return "";
-  const st=periodStats(date,date), plan=plannedDayMin(date), worked=dayTotals(date,now).work, need=Math.ceil(u-1e-9);
-  return `<button class="pace-line" data-act="goalsweek"><span>Today</span><b>${numify(`${st.units} of ${need}`)}</b> thermostat${need===1?"":"s"}<b>${numify(`${fmtDur(worked)} of ${fmtDur(plan)}`)}</b>paid</button>`; }
+function paceGoal(now=new Date()){ const date=todayStr(now), u=dayTarget("Units",date); if(u==null) return null; return {done:periodStats(date,date).units, need:Math.ceil(u-1e-9)}; }
 // Today's goals are what the week (or month) still needs over the workdays left, so a slow Tuesday raises Wednesday.
 function dailyGoalsHit(date=todayStr()){
   const set=GOAL_ROWS.map(([key,,k])=>[k, dayTarget(key,date), key]).filter(x=>x[1]!=null);
@@ -6640,7 +6663,7 @@ function wxFlags(w){
 function wxCardHtml(){
   const w=_wx; if(!w) return "";
   const fl=wxFlags(w), today=w.periods.find(p=>p.day)||w.periods[0];
-  if(!fl.length) return today?`<div class="wx quiet"><span>${esc(w.place||"Here")}: ${esc(today.name)} ${esc(today.t)}°${esc(today.unit)}. No temperatures meeting the current weather screening thresholds in the forecast.</span></div>`:"";
+  if(!fl.length) return today?`<div class="wx quiet"><span>${esc(w.place||"Here")} · ${esc(today.name)} ${esc(today.t)}°${esc(today.unit)} · No event weather ahead</span></div>`:"";
   const hasHot=fl.some(f=>f.k==="hot"||/heat/i.test(f.t)), season=hasHot?"summer":"winter";
   return `<div class="wx"><div class="wx-h">Event weather ahead${w.place?` near ${esc(w.place)}`:""}</div><div class="wx-l">${fl.map(f=>`<span class="pill ${f.k==="alert"?"bad":"warn"}">${esc(f.t)}</span>`).join("")}</div>
     <p class="small" style="margin:6px 0 0">Extreme ${season==="summer"?"heat":"cold"} can increase grid demand. These are weather screening signals, not a Duke dispatch forecast. Duke announces actual events.</p>
