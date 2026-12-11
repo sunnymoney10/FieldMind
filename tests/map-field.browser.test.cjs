@@ -50,12 +50,12 @@ test('no signal: businesses saved from an earlier search come back for an overla
   const b=await launch();
   try{
     const net={};const {ctx,p,errors}=await page(b,{net});
-    await p.evaluate(async()=>{ await fetchBusinesses(L.latLngBounds([35.77,-78.65],[35.79,-78.63])); _cellCache.clear(); });
-    const asked=net.overpass; assert.ok(asked>=1);
+    await p.evaluate(async()=>{ await fetchBusinesses(L.latLngBounds([35.77,-78.65],[35.79,-78.63])); _bizCache.clear(); });
+    assert.equal(net.overpass,1);
     net.offline=true; await ctx.setOffline(true);
     const r=await p.evaluate(async()=>{ const t=performance.now(); const items=await fetchBusinesses(L.latLngBounds([35.775,-78.645],[35.785,-78.635])); return {n:items.length, kept:items[0]?.kept, ms:performance.now()-t}; });
     assert.equal(r.n,1); assert.equal(r.kept,true); assert.ok(r.ms<1500,`took ${r.ms} ms`);
-    assert.equal(net.overpass,asked,'no request while offline');
+    assert.equal(net.overpass,1,'no request while offline');
     assert.deepEqual(errors,[]);
   } finally { await b.close(); }
 });
@@ -74,4 +74,17 @@ test('the map style is kept where the offline helper looks for it, and used when
 test('offline helper: trims on each start and asks for readable aerial photos',()=>{
   assert.match(sw,/added % 200 === 1/);
   assert.match(sw,/mode: "cors", credentials: "omit"/);
+});
+test('satellite: the sharp NC aerials sit on top of the coarser USGS base, never under it',async()=>{
+  const b=await launch();
+  try{
+    const {p,errors}=await page(b);
+    await p.evaluate(()=>{ startReal(); S.meta.mapBase='sat'; S.meta.satLabels=false; setTab('route'); });
+    await p.waitForFunction(()=>_fmMap?.getContainer()===document.getElementById('fm-map'));
+    const z=await p.evaluate(async()=>{ await setBaseLayer('sat'); const ls=_baseLayer.getLayers(); return ls.map(l=>({url:l._url, z:l.options.zIndex})); });
+    const usgs=z.find(l=>/nationalmap/.test(l.url)), nc=z.find(l=>/nconemap/.test(l.url));
+    assert.ok(usgs && nc);
+    assert.ok(nc.z>usgs.z,`NC ${nc.z} must be above USGS ${usgs.z}: a stretched USGS photo on top hides the sharp one`);
+    assert.deepEqual(errors,[]);
+  } finally { await b.close(); }
 });
