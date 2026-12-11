@@ -21,11 +21,13 @@ test('nothing booked: Today leads with the closest stop not yet knocked, and tod
   assert.doesNotMatch(h, /Nothing booked yet/);
 });
 
-test('nothing to knock at all still says nothing is booked',()=>{
+test('nothing to knock: no filler card takes the space',()=>{
   const a=fresh();
   a.run('mk("x",35.78,-78.64,{suppressed:true}); UI.tab="today"; UI.todayPage="day"');
   assert.equal(a.run('firstStopToday()'), null);
-  assert.match(a.run('viewToday()'), /Nothing booked yet/);
+  const h=a.run('viewToday()');
+  assert.doesNotMatch(h, /Nothing booked yet|next-up/);
+  assert.match(h, /class="tstrip"/,'the day still reads in one row');
 });
 
 test('Come back is grouped by day: overdue, today, tomorrow, the week by name, then later',()=>{

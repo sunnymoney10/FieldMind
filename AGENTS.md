@@ -28,10 +28,13 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 - The app must work fully offline (no CDN dependency for core function).
 - Keep synthetic and real data paths clearly separated in code and in tests.
 - Security and policy tests (`tests/security.test.cjs`, `tests/policy-b2a.test.cjs`) must always pass.
+- **No slipping.** Never remove, replace or hide something reps already use (see `tests/keep-features.test.cjs`) without the owner's explicit yes; say it in the PR under "Removes or changes". Rules in `docs/release-guardrails.md`.
+- **No outdated builds.** Bring a branch up to date with main and bump `sw.js`'s `fieldmind-shell-vN` above main's before it merges; CI's up-to-date check and the deploy's version check enforce this.
 
 ## Design floor, ceiling and borrowing
 
 - **The December 2026 redesign is the floor.** No screen, feature or later project ships below it: layered surfaces, ink/citron/pink signal system, Urbanist and FieldMind Dots, the floating dock, checked in light and dark at 390 and 820 px. Each change should raise the ceiling, not just hold the floor.
+- **Read `design-system/lessons.md` before changing a screen.** It records what reps taught us: read top-down and act bottom-up, one screen with no expected scroll, no filler or showcase copy, color as information, two-step destructive gestures, and weak signal as the normal case. Add to it when a new lesson is learned.
 - **Borrow principles, never expression** (the stricter 3% rule in `design-system/inspiration-rules.md`): no outside assets, layouts, copy, icons or studio names in the repo or the app.
 - **Fonts and assets are self-hosted and licensed for redistribution** (OFL or similar, license file alongside). Never load fonts from Google's or any third-party CDN.
 - **Respect third-party service rules:** Nominatim goes through `nominatimFetch` (1 request a second, cached); attribution stays on the map; links rather than scraping for Google and Apple.
@@ -47,9 +50,11 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 | `worker/` | Merged research worker and pilot tools |
 | `tests/` | App tests (Node) |
 | `design-system/` | Brand book, tokens, logos (brain mark, app icon, favicon) |
+| `design-system/lessons.md` | Design lessons from the field: layout and reach, restraint, color, touch, field reality |
 | `skills/fieldmind-research/` | Claude skill for phone-based research flow |
 | `supabase/migrations/` | Accounts and sync schema (row-level security, identifier guard); see `docs/accounts.md` |
 | `privacy.html`, `terms.html` | Privacy Policy and Terms of Use (versioned; placeholders to fill before inviting reps) |
+| `docs/release-guardrails.md` | Precautions against regressions and outdated builds; the must-keep features test |
 | `docs/legal-precautions.md` | Legal risk register: IP, privacy, third-party terms, field-work law |
 | `docs/five-year-simulation.md` | Five-year operation and design-growth simulation, revisited each December |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon and install manifest |
