@@ -57,6 +57,10 @@ test('mobile outcome entry supports multiple changes on one visit and evidence-b
     await page.getByText('Capacity and evidence',{exact:true}).click();
     await page.getByLabel('Credited kW',{exact:true}).fill('0.6');
     await page.getByLabel('Credited kW source').fill('Synthetic statement');
+    await page.evaluate(()=>{Store.saveNote=async()=>false;});
+    await button('Save outcome').click();
+    assert.equal(await page.evaluate(()=>participationRows().some(r=>r.event.corrections)),false);
+    await page.evaluate(()=>{Store.saveNote=window.originalSave;});
     await button('Save outcome').click();
     await page.waitForSelector('#pform',{state:'detached'});
     await page.reload();
@@ -68,8 +72,28 @@ test('mobile outcome entry supports multiple changes on one visit and evidence-b
       assert.equal(e.visitId,'v1');
       assert.deepEqual(e.discovery,{kind:'assisted',anchorId:'fictional'});
     }
-    assert.equal(result.rows[1].event.capacity.credited,0.6);
+    const edited=result.rows[1].event;
+    assert.equal(edited.capacity.credited,0.6);
+    assert.equal(edited.corrections.length,1);
+    assert.deepEqual(edited.corrections[0].prior.capacity,{});
+    assert.deepEqual(edited.corrections[0].prior.sources,{});
+    assert.equal(edited.corrections[0].prior.kind,'byok');
+    assert.ok(Number.isFinite(Date.parse(edited.corrections[0].correctedAt)));
+    await page.evaluate(()=>openParticipation('s',null,participationRows()[1].event.id));
+    await page.getByText('Correction history (1)',{exact:true}).click();
+    await button('Save outcome').click();
+    assert.equal(await page.evaluate(()=>participationRows()[1].event.corrections.length),1);
     assert.match(result.summary,/Verified incremental kW/);
+    await page.evaluate(()=>openParticipation('s',null,participationRows()[1].event.id));
+    await page.getByLabel('Credited kW',{exact:true}).fill('0');
+    await page.getByLabel('Credited kW source').fill('Synthetic corrected statement');
+    await button('Save outcome').click();
+    const current=await page.evaluate(()=>participationRows()[1].event);
+    assert.equal(current.capacity.credited,0);
+    assert.equal(current.corrections[1].prior.capacity.credited,0.6);
+    assert.equal(current.corrections[1].prior.sources.credited,'Synthetic statement');
+    assert.equal(await page.evaluate(()=>participationSummary(participationRows()).capacity.credited),0);
+    assert.equal(await page.evaluate(()=>participationCSV().split('\n').length),3);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
