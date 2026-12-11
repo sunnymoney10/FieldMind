@@ -34,12 +34,11 @@ jobs:
             echo "::error::This branch is behind ${{ github.base_ref }}. Merge the latest ${{ github.base_ref }} into it, test again, then merge."
             exit 1
           fi
-      - name: App version moves forward
+      - name: No hand-bumped app version
         run: |
-          v(){ grep -o 'fieldmind-shell-v[0-9]*' | head -1 | grep -o '[0-9]*$'; }
-          base=$(git show "origin/${{ github.base_ref }}:sw.js" | v); head=$(v < sw.js)
-          if git diff --quiet "origin/${{ github.base_ref }}" HEAD -- index.html sw.js manifest.webmanifest vendor icons; then exit 0; fi
-          if [ "$head" -le "$base" ]; then
-            echo "::error::The app changed but sw.js is still v$head (main has v$base). Bump the shell version so phones get this build, and make sure this is not an older copy."
+          # The deploy stamps the commit into sw.js, so every release is new to phones without anyone bumping a number.
+          # A hand-bumped or copied version here is how an older build sneaks back; keep the placeholder.
+          if ! grep -q 'const CACHE = "fieldmind-shell-dev"' sw.js; then
+            echo "::error::sw.js must keep CACHE = \"fieldmind-shell-dev\". The deploy stamps the commit; don't bump it by hand."
             exit 1
           fi

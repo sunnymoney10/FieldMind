@@ -13,3 +13,12 @@ test('only the latest main deploys, so an older run never overwrites a newer app
   const wf=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/deploy.yml'),'utf8');
   assert.match(wf,/git rev-parse origin\/main\)" != "\$GITHUB_SHA"/);
 });
+
+test('the deploy never publishes older than the live app, and CI refuses hand-bumped versions',()=>{
+  const wf=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/deploy.yml'),'utf8');
+  const ci=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/ci.yml'),'utf8');
+  assert.match(wf,/merge-base --is-ancestor "\$full" "\$GITHUB_SHA"/,'live commit must be an ancestor of the one deploying');
+  assert.doesNotMatch(wf,/fieldmind-shell-v\[0-9\]/,'no numeric version gate that the stamp would break');
+  assert.match(ci,/const CACHE = "fieldmind-shell-dev"/,'CI keeps the placeholder');
+  assert.match(ci,/Branch includes the latest main/,'old branches must take main first');
+});

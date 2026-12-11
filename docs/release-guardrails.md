@@ -22,8 +22,9 @@ None of these broke a test. Every one was visible on a rep's phone within a day.
 
 - Pull requests run an **up-to-date** check (`.github/workflows/ci.yml`). It fails when:
   - the branch is missing anything already on main. An old branch merged as-is can bring back what main already fixed. Merge the latest main into the branch, run the tests, then merge.
-  - the app files changed but `sw.js`'s `fieldmind-shell-vN` did not go above main's. Phones only pick up a new build when the version moves, and a lower number means an older copy.
-- The deploy workflow refuses to publish if `sw.js`'s version went backwards from the previous main.
+  - `sw.js` no longer carries the `fieldmind-shell-dev` placeholder. The deploy stamps the commit into it, so every release is new to phones and nobody bumps a number by hand (hand bumps collided between agents and let old copies back in).
+- The deploy publishes only the current tip of main, and only if the commit stamped in the live app is an ancestor of it. An older run, a stale branch or a rewritten history can't overwrite a newer app.
+- Owner setting, required for the above to hold: Settings → Pages → Source → **GitHub Actions**. The legacy "Deploy from a branch" build publishes the raw repo with no checks and no stamp.
 - Open branches from other sessions (Claude or Codex) get the same checks. A branch that has sat while main moved must be brought up to date and retested before it can merge.
 - Owner setting, recommended: in GitHub, open Settings → Branches → main. Mark **test** and **up-to-date** as required checks, and turn on "Require branches to be up to date before merging". Then no merge can skip them, by a person or an agent.
 

@@ -8493,7 +8493,7 @@ function openRouteAdd(){
   const body=()=>{ const ids=UI.mapRoute?.ids||[], on=new Set(ids);
     const c=Object.keys(S.accounts).filter(id=>!on.has(id) && routeCandidate(id)).map(id=>({id, ...routeInsertAt(ids, geoOf(id))})).sort((a,b)=>a.mi-b.mi).slice(0,40);
     return `<label class="sr-only" for="re-addq">Find a stop</label><input id="re-addq" type="search" placeholder="Find a stop by name or street" autocomplete="off">
-    ${c.length?`<p class="rs-hint">Open now and not yet knocked, cheapest to fit in first.</p><ul class="re-list re-pick">${c.map(x=>{ const a=S.accounts[x.id];
+    ${c.length?`<ul class="re-list re-pick">${c.map(x=>{ const a=S.accounts[x.id];
       return `<li data-q="${esc((a.name+" "+(a.addr||"")+" "+(a.zip||"")).toLowerCase())}"><button class="re-t" data-act="routepick" data-id="${esc(x.id)}"><b>${esc(nice(a.name||""))}</b><small>${esc(addrText(a.addr,a.city,a.zip))} · ${x.mi<0.1?"on the way":`+${x.mi.toFixed(1)} mi`}</small></button><span class="re-plus" aria-hidden="true">${fmIcon("add",16)}</span></li>`; }).join("")}</ul>`:`<p class="muted">Nothing open and unknocked on your list right now. Tap a business on the map to add it.</p>`}`; };
   openSheet("Add a stop", body, "");
   setTimeout(()=>{ if(window.matchMedia?.("(pointer:fine)").matches) document.getElementById("re-addq")?.focus(); },50);
@@ -11685,6 +11685,14 @@ function mergeNote(local, remote){
   }
   return keepVisitCorrections(out,remote);
 }
+function workspacePullPath(after){
+  const path="/rest/v1/workspace_items?select=kind,item_id,body,deleted,updated_at&order=updated_at.asc,kind.asc,item_id.asc&limit=1000";
+  if(!after) return path;
+  const literal=value=>'"'+value.replace(/["\\]/g,c=>'\\'+c)+'"';
+  const time=literal(after.at), kind=literal(after.kind), id=literal(after.id);
+  const filter=`(updated_at.gt.${time},and(updated_at.eq.${time},kind.gt.${kind}),and(updated_at.eq.${time},kind.eq.${kind},item_id.gt.${id}))`;
+  return path+"&or="+encodeURIComponent(filter);
+}
 const Cloud = {
   pullNeedsSave:false, session:null, state:"off", lastSync:null, deviceId:null, busy:false, again:false, timer:null, error:"",
   load(){
@@ -11794,9 +11802,11 @@ const Cloud = {
       if(!(await this.checkIn())) return;
       const localBody=(kind,id)=>kind==="account"?S.accounts[id]:kind==="note"?S.notes[id]:syncMeta(S.meta);
       // 1. Pull what changed elsewhere since the last pull.
-      let changed=false, since=st.since;
+      // Timestamp-only checkpoints may already have skipped rows. Re-read once with their existing hashes.
+      let changed=false, after=st.pullAfter||null, caughtUp=false;
       for(let page=0; page<50; page++){
-        const rows=await this.req(`/rest/v1/workspace_items?select=kind,item_id,body,deleted,updated_at&order=updated_at.asc&limit=1000${since?"&updated_at=gt."+encodeURIComponent(since):""}`);
+        const rows=await this.req(workspacePullPath(after));
+        if(!rows.length){ caughtUp=true; break; }
         for(const r of rows){
           const key=r.kind+":"+r.item_id, cur=localBody(r.kind,r.item_id), curHash=cur===undefined?undefined:fnv(JSON.stringify(cur));
           const remoteHash=r.deleted?undefined:fnv(JSON.stringify(r.body));
@@ -11814,14 +11824,24 @@ const Cloud = {
             else Object.assign(S.meta, mergeMeta(cur, r.body));
             this.pullNeedsSave=true;
           }
-          since=r.updated_at;
         }
-        if(rows.length<1000) break;
+        // Matched hashes and already-applied deletions consume positions too.
+        const last=rows[rows.length-1];
+        after={at:last.updated_at,kind:last.kind,id:last.item_id};
       }
       if(this.pullNeedsSave){
         redactWorkspace(S); fieldSearchIndex=null;
         await requireSaved(Store.saveLocal(true),"Could not save pulled records on this device. Retry sync.");
         this.pullNeedsSave=false; changed=true;
+      }
+      const checkpoint=()=>localStorage.setItem("fieldmind.sync",JSON.stringify({
+        user:this.session.user.id, since:after?.at||null, pullAfter:after, hashes
+      }));
+      if(!caughtUp){
+        checkpoint();
+        this.again=true; // Continue the bounded pull before pushing local edits.
+        if(changed){ if(UI.sheet?.refresh) UI.sheet.refresh(); render(); placeAllStops(); }
+        return;
       }
       // 2. Push what changed here.
       const out=[];
@@ -11836,8 +11856,7 @@ const Cloud = {
         await this.req("/rest/v1/workspace_items?on_conflict=user_id,kind,item_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:batch.map(({_h,_k,...x})=>x)});
         for(const x of batch){ if(x.deleted) delete hashes[x._k]; else hashes[x._k]=x._h; }
       }
-      st={user:this.session.user.id, since, hashes};
-      localStorage.setItem("fieldmind.sync",JSON.stringify(st));
+      checkpoint();
       this.state="synced"; this.lastSync=Date.now();
       if(changed && typeof render==="function"){ if(UI.sheet?.refresh) UI.sheet.refresh(); render(); placeAllStops(); }
     }catch(e){
