@@ -1886,6 +1886,10 @@ html body .dy-card.live .dy-m::before{content:"";display:inline-block;width:6px;
 html body .dy-detail{animation:ff-in .24s cubic-bezier(.2,.9,.3,1)}
 html body .dy-tot{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0 10px;font:500 14px var(--body)}
 @media (prefers-reduced-motion: reduce){ html body .dy-card,html body .dy-detail{transition:none;animation:none} html body .dy-card.live .dy-m::before{animation:none} }
+/* Power check: on a narrow card the text keeps a readable width and the Duke button drops under it, instead of squeezing the words one to a line. */
+html body .kc-power{flex-wrap:wrap}
+html body .kc-pw-t{flex:1 1 calc(100% - 52px)}
+html body .kc-power .kc-pw-go{margin-left:42px}
 /* CASE-STUDY-LAYER-END */
 /* ---- 2027 surfaces (design-system/direction-2027.md): reading surfaces are solid, glass stays only on
    controls that float over the map. Honors reduce-transparency and more-contrast on purpose, not by load order. ---- */
@@ -7304,7 +7308,7 @@ document.addEventListener("click", async e => {
     try{ await Store.saveAccounts(); if(Store.mode==="cloud") for(const k of ids) await Store.deleteNote(k); }catch(err){}
     S.notes={}; Store.saveLocal && Store.mode!=="cloud" && Store.saveLocal();
     try{ if(typeof caches!=="undefined"){ await caches.delete(BIZ_KEEP); for(const k of await caches.keys()) if(k.startsWith("fieldmind-map-")) await caches.delete(k); } }catch(err){} // where you looked goes too
-    _cellCache.clear();
+    _bizCache.clear();
     startEmpty(); render(); toast("All data deleted");
   }
 });
@@ -7859,7 +7863,10 @@ function programCard(){
 const ENROLL_STAGES=[["agreed","Customer agreed"],["submitted","Submitted to Duke"],["confirmed","Confirmed"],["install_scheduled","Install scheduled"],["installed","Installed"],["credit_verified","First credit verified"]];
 const STAGE_LABEL=Object.fromEntries(ENROLL_STAGES);
 const CREDIT_CHECK_DAYS=60; // about two billing cycles after install (field guidance, not program policy)
-function enrollNext(e){ const i=ENROLL_STAGES.findIndex(s=>s[0]===e?.stage); return i>=0 && i<ENROLL_STAGES.length-1 ? ENROLL_STAGES[i+1] : null; }
+// BYOK only (a cycling bump, or no Duke thermostat): nothing gets installed, so no tech and no install steps.
+function noInstall(e){ return !!e?.upgrade; }
+function enrollStages(e){ return noInstall(e) ? ENROLL_STAGES.filter(s=>!/^install/.test(s[0])) : ENROLL_STAGES; }
+function enrollNext(e){ const st=enrollStages(e), i=st.findIndex(s=>s[0]===e?.stage); return i>=0 && i<st.length-1 ? st[i+1] : null; }
 function startEnrollment(n, v){
   if(n.enroll) { if(v.install && !n.enroll.install){ n.enroll.install=v.install; if(v.installTime) n.enroll.installTime=v.installTime; if(v.installWindow) n.enroll.installWindow=v.installWindow; if(v.arrive) n.enroll.arrive=v.arrive; } return; }
   const at=v.at||new Date().toISOString(), stage=v.install?"install_scheduled":"agreed";
@@ -7896,7 +7903,8 @@ function enrollAction(id, now=new Date()){
   const e=S.notes[id]?.enroll; if(!e) return null;
   const today=todayStr(now);
   if(e.stage==="install_scheduled" && e.install && e.install<today) return {k:"confirm_install", t:"Confirm the install happened", due:true};
-  if(e.stage==="installed"){ const at=(e.history||[]).find(x=>x.stage==="installed")?.at, last=(e.creditChecks||[]).filter(c=>!c.found).pop();
+  const live=noInstall(e)?"confirmed":"installed"; // the credit clock starts at install, or at Duke's confirmation when nothing is installed
+  if(e.stage===live){ const at=(e.history||[]).find(x=>x.stage===live)?.at, last=(e.creditChecks||[]).filter(c=>!c.found).pop();
     if(last){ if((now-new Date(last.at))/86400000>=30) return {k:"credit", t:"Check the next bill for the credit", due:true}; }
     else if(at && (now-new Date(at))/86400000>=CREDIT_CHECK_DAYS) return {k:"credit", t:"Check the first bill credit", due:true}; }
   if(e.stage==="agreed") return {k:"submit", t:"Submit the enrollment", due:true};
@@ -8164,15 +8172,15 @@ function retSummary(id){
 }
 // Which tech is on this install. Once it's in, the line says who installed it.
 function techLine(id){
-  const e=S.notes[id]?.enroll; if(!e || e.stage==="dropped") return "";
+  const e=S.notes[id]?.enroll; if(!e || e.stage==="dropped" || noInstall(e)) return "";
   const t=techOf(id), done=["installed","credit_verified"].includes(e.stage), c=t&&!done?techClash(id,t.id):null;
   if(done && !t) return "";
   return `<div class="tech-row"><span>${fmIcon("base",14)} ${t?`${done?"Installed by":"Tech"} <b>${esc(techName(t))}</b>`:"Not on a tech yet"}</span>${done?"":`<button class="linkbtn" data-act="techpick" data-id="${esc(id)}">${t?"Change":"Assign"}</button>`}</div>${c?`<p class="tech-clash">${esc(techName(t))} also has ${esc(nice(S.accounts[c].name))} in the ${esc(installWhen(e))} window that day.</p>`:""}`;
 }
 function enrollCard(id){
   const e=S.notes[id]?.enroll; if(!e) return "";
-  const i=ENROLL_STAGES.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
-  const steps=ENROLL_STAGES.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
+  const st=enrollStages(e), i=st.findIndex(s=>s[0]===e.stage), nx=enrollNext(e), act=enrollAction(id);
+  const steps=st.map((s,k)=>`<li class="${k<i?"done":k===i?"now":""}"><span>${esc(s[1])}</span>${k<=i?`<em>${esc(fmtDate((e.history||[]).filter(x=>x.stage===s[0]).pop()?.at||""))}</em>`:""}</li>`).join("");
   return `<div class="fof enroll"><div class="k">Enrollment${e.devices?` · ${esc(e.devices)} thermostat${e.devices==1?"":"s"}`:""}${e.level?` · ${esc(e.level)}%`:""}${e.install?` · install ${esc(fmtDate(e.install))}${installWhen(e)?" · "+esc(installWhen(e)):""}${isClockTime(e.arrive)?" · there from "+esc(displayClock(e.arrive)):""}`:""}</div>${e.door?.name||e.door?.note?`<div class="q small">${fmIcon("person",14)} Lets the tech in: <b>${esc(e.door.name||"")}</b>${e.door.note?" · "+esc(e.door.note):""}</div>`:""}
     ${techLine(id)}
     ${act?`<div class="q" style="font-size:16px">${esc(act.t)}</div>`:""}
@@ -9052,6 +9060,7 @@ function buildSearch(host){
     inp.blur(); show(`<div class="msg" role="status">Looking up “${esc(q)}”…</div>`);
     try{
       places=await geocodeQuery(q,5,true);
+      if(!places.length && ordinalSwap(q)!==q) places=await geocodeQuery(ordinalSwap(q),5,true); // "1309 Fifth Ave" mapped as 5th Ave
       if(!/\d/.test(q)){ // "Clinton NC" means the town, not Clinton Road
         const head=q.toLowerCase().replace(/,.*$/,"").replace(/\s+(nc|sc|va|ga|tn|north carolina|south carolina)$/,"").trim();
         places.sort((a,b)=>(b.area&&b.ring?1:0)-(a.area&&a.ring?1:0));
@@ -9237,6 +9246,11 @@ function nearestStop(ll, maxMiles=0.04){ // ~200 ft
   for(const id of Object.keys(S.accounts)){ const g=geoOf(id); if(!g) continue; const d=geoDist(g,ll); if(d<=bd){ bd=d; best=id; } }
   return best;
 }
+// "Fifth Ave" and "5th Ave": the map may know a street by either spelling. Swap one for the other.
+const ORD_WORDS=["first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth"];
+function ordinalSwap(q){ const s=String(q||""); const w=new RegExp("\\b("+ORD_WORDS.join("|")+")\\b","i");
+  if(w.test(s)) return s.replace(w,m=>{ const n=ORD_WORDS.indexOf(m.toLowerCase())+1; return n+(n===1?"st":n===2?"nd":n===3?"rd":"th"); });
+  return s.replace(/\b(\d{1,2})(st|nd|rd|th)\b/i,(m,n)=>ORD_WORDS[+n-1]?ORD_WORDS[+n-1][0].toUpperCase()+ORD_WORDS[+n-1].slice(1):m); }
 function addressNumber(q){ const m=String(q||"").trim().match(/^(\d{1,6})[a-z]?\s+[a-z0-9]/i); return m && !/^\d{5}$/.test(String(q).trim()) ? m[1] : ""; }
 function dropSearchPin(p){
   if(!_fmMap || !p) return;
@@ -9648,6 +9662,7 @@ async function saveAreaAsTerritory(){
 // The main Overpass server is often overloaded; public mirrors answer the same query.
 const OVERPASS_HOSTS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
 // One answer per area per session: the free Overpass servers are often busy, so don't ask twice.
+const _bizCache=new Map();
 const BIZ_KEEP="fieldmind-biz-v1";
 async function bizKept(key){ try{ if(typeof caches==="undefined") return null; const r=await (await caches.open(BIZ_KEEP)).match("/__biz/"+key); return r?await r.json():null; }catch(e){ return null; } }
 async function bizKeep(key, items){ try{ if(typeof caches==="undefined") return; const c=await caches.open(BIZ_KEEP);
@@ -9655,49 +9670,29 @@ async function bizKeep(key, items){ try{ if(typeof caches==="undefined") return;
   const keys=(await c.keys()).filter(k=>k.url.includes("/__biz/")); for(const k of keys.slice(0,Math.max(0,keys.length-150))) await c.delete(k); }catch(e){} }
 // No signal and nothing saved for exactly this area: gather what earlier searches and map views saved that overlaps it.
 async function bizKeptCovering(bounds){ try{ if(typeof caches==="undefined") return null; const c=await caches.open(BIZ_KEEP), out=new Map();
-  for(const k of await c.keys()){ const u=decodeURIComponent(k.url), m=u.match(/\/__biz\/(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$/), q=u.match(/\/__biz\/cell:([\d.]+):(-?\d+):(-?\d+)$/);
-    if(!m && !q) continue; const [s,w,n,e]=m?m.slice(1).map(Number):[q[2]*q[1],q[3]*q[1],(+q[2]+1)*q[1],(+q[3]+1)*q[1]]; if(n<bounds.getSouth()||s>bounds.getNorth()||e<bounds.getWest()||w>bounds.getEast()) continue;
-    const r=await c.match(k), j=r&&await r.json(); for(const i of j?.items||[]) if(i.ll[0]>=bounds.getSouth()&&i.ll[0]<=bounds.getNorth()&&i.ll[1]>=bounds.getWest()&&i.ll[1]<=bounds.getEast()) out.set(i.osm||i.name+i.ll, i); }
+  for(const k of await c.keys()){ const m=decodeURIComponent(k.url).match(/\/__biz\/(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$/); if(!m) continue;
+    const [s,w,n,e]=m.slice(1).map(Number); if(n<bounds.getSouth()||s>bounds.getNorth()||e<bounds.getWest()||w>bounds.getEast()) continue;
+    const r=await c.match(k), j=r&&await r.json(); for(const i of j?.items||[]) if(bounds.contains(i.ll)) out.set(i.osm||i.name+i.ll, i); }
   return out.size?[...out.values()]:null; }catch(e){ return null; } }
-// Searches are cut into fixed squares of the map. Each square is asked for on its own, kept on the phone for a week,
-// and shared by every later search or map view that touches it: panning a little, or searching the same ZIP again,
-// asks for nothing new. On a weak signal a square that fails is retried by itself, and the next search only asks for
-// the squares still missing, instead of starting the whole area over.
-const BIZ_CELLS=[0.04,0.08,0.16,0.32]; // degrees; the smallest size that covers the area in 9 squares or fewer
-function bizCells(bounds){
-  const S0=bounds.getSouth(), W0=bounds.getWest(), N0=bounds.getNorth(), E0=bounds.getEast();
-  for(const c of BIZ_CELLS){ const ys=Math.floor(S0/c), ye=Math.floor(N0/c), xs=Math.floor(W0/c), xe=Math.floor(E0/c);
-    if((ye-ys+1)*(xe-xs+1)<=9 || c===BIZ_CELLS.at(-1)){ const out=[]; for(let y=ys;y<=ye;y++) for(let x=xs;x<=xe;x++) out.push({key:`${c}:${y}:${x}`, b:[y*c,x*c,(y+1)*c,(x+1)*c]}); return out; } }
-}
-const _cellCache=new Map();
-async function bizCell(cell, offline){
-  if(_cellCache.has(cell.key)) return {items:_cellCache.get(cell.key)};
-  const kept=await bizKept("cell:"+cell.key);
-  if(kept && offline) return {items:kept.items, kept:true};
-  if(kept && Date.now()-kept.at<7*864e5){ _cellCache.set(cell.key,kept.items); return {items:kept.items}; }
-  if(offline) return {items:kept?.items||null, kept:!!kept};
-  const [cs,cw,cn,ce]=cell.b, lb={getSouth:()=>cs, getWest:()=>cw, getNorth:()=>cn, getEast:()=>ce}; // plain box: works before the map library loads
-  for(let attempt=0; attempt<3; attempt++){
-    try{ const items=await fetchBusinessesOnce(lb); _cellCache.set(cell.key,items); if(_cellCache.size>120) _cellCache.delete(_cellCache.keys().next().value); bizKeep("cell:"+cell.key, items); return {items}; }
-    catch(e){ if(attempt<2) await new Promise(r=>setTimeout(r,attempt?4000:1500)); }
-  }
-  return {items:kept?.items||null, kept:!!kept};
-}
 async function fetchBusinesses(bounds){
+  const key=[bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(v=>v.toFixed(3)).join(",");
+  if(_bizCache.has(key)) return _bizCache.get(key).map(i=>({...i}));
+  // Kept on the phone for a week, so businesses show again at once, and with no signal.
+  const kept=await bizKept(key);
   const offline=typeof navigator!=="undefined" && navigator.onLine===false;
-  const cells=bizCells(bounds), got=new Array(cells.length);
-  let next=0; const worker=async()=>{ while(next<cells.length){ const k=next++; got[k]=await bizCell(cells[k], offline); } };
-  await Promise.all([worker(),worker()]); // two at a time: the free servers allow a couple of requests per phone
-  const inBox=ll=>ll[0]>=bounds.getSouth()&&ll[0]<=bounds.getNorth()&&ll[1]>=bounds.getWest()&&ll[1]<=bounds.getEast();
-  const seen=new Set(), out=[]; let missing=0, kept=0;
-  got.forEach(g=>{ if(!g.items){ missing++; return; } if(g.kept) kept++; for(const i of g.items){ const k=i.key||i.osm||i.name+i.ll; if(seen.has(k) || !inBox(i.ll)) continue; seen.add(k); out.push({...i, ...(g.kept?{kept:true}:{})}); } });
-  if(missing===cells.length){ const near=await bizKeptCovering(bounds); if(!near) throw Error(offline?"no signal":"busy"); near._kept=true; return near.map(i=>({...i, kept:true})); }
-  if(missing) out._partial=missing; if(kept) out._kept=true;
-  return out;
+  if(kept && (offline || Date.now()-kept.at<7*864e5)){ _bizCache.set(key,kept.items); return kept.items.map(i=>({...i})); }
+  let out=null; const t0=Date.now();
+  if(!offline) for(let attempt=0; attempt<2 && !out; attempt++){ // one quick retry when every server refused at once; never after a slow failure
+    try{ out=await fetchBusinessesOnce(bounds); }catch(e){ if(attempt===0 && Date.now()-t0<8000) await new Promise(r=>setTimeout(r,2500)); else break; }
+  }
+  if(!out){ const near=kept?.items||await bizKeptCovering(bounds); if(!near) throw Error("no signal"); near._kept=true; return near.map(i=>({...i, kept:true})); }
+  if(out!==kept?.items) bizKeep(key,out);
+  _bizCache.set(key,out); if(_bizCache.size>20) _bizCache.delete(_bizCache.keys().next().value);
+  return out.map(i=>({...i}));
 }
 async function fetchBusinessesOnce(bounds){
   const b=`${bounds.getSouth().toFixed(5)},${bounds.getWest().toFixed(5)},${bounds.getNorth().toFixed(5)},${bounds.getEast().toFixed(5)}`;
-  const ql=`[out:json][timeout:20];(
+  const ql=`[out:json][timeout:25];(
 nwr["name"]["shop"](${b});
 nwr["name"]["office"](${b});
 nwr["name"]["craft"](${b});
@@ -9719,9 +9714,7 @@ nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
     const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:own[i]?.signal});
     if(!r.ok) throw Error("busy "+r.status);
     if(winner<0){ winner=i; own.forEach((c,k)=>{ if(k!==i) c?.abort(); }); clearTimeout(t); t=setTimeout(()=>ctl?.abort(),60000); }
-    const x=await r.json(); if(!Array.isArray(x?.elements)) throw Error("bad answer");
-    if(/error|timed out|out of memory/i.test(String(x.remark||""))) throw Error("cut short"); // a busy server says OK but sends a partial list: never keep that
-    return x;
+    const x=await r.json(); if(!Array.isArray(x?.elements)) throw Error("bad answer"); return x;
   };
   let j=null;
   try{ j=await Promise.any(OVERPASS_HOSTS.map((h,i)=>ask(h,i*1500,i))); }catch(e){}
@@ -9756,7 +9749,7 @@ async function runBizSearch(pq){
   UI.biz={pq, items:null, loading:true, f:{newer:!!pq.newer, local:pq.local||pq.generic, open:pq.openNow, notList:false, noRush:false, cat:pq.named?"":(pq.cat?.k||""), catOut:(S.meta.hideCats||[]).filter(k=>k!==pq.cat?.k), sub:pq.named?null:(pq.sub||null), day:pq.day??(pq.at||pq.closeBy?0:null), at:pq.at||"", closeBy:pq.closeBy||"", unknown:false, sort:"near"}, from:near||bounds.getCenter()&&[bounds.getCenter().lat,bounds.getCenter().lng]};
   renderFinder();
   try{
-    let items=await fetchBusinesses(bounds); const partial=items._partial||0;
+    let items=await fetchBusinesses(bounds);
     if(ring) items=items.filter(i=>pointInPolygon(i.ll, ring));
     let nearMiss=false;
     if(pq.named || (!pq.cat && !pq.generic && pq.what)){ const words=pq.what.split(" ").filter(w=>w.length>2); if(words.length){
@@ -9767,13 +9760,13 @@ async function runBizSearch(pq){
     try{ await loadLmi(bounds); }catch(e){}
     items.forEach(i=>{ i.lmi=lmiAt(i.ll); });
     if(UI.biz?.pq!==pq) return;
-    UI.biz.items=items; UI.biz.loading=false; UI.biz.nearMiss=nearMiss; UI.biz.kept=items.some(i=>i.kept); UI.biz.partial=partial;
+    UI.biz.items=items; UI.biz.loading=false; UI.biz.nearMiss=nearMiss; UI.biz.kept=items.some(i=>i.kept);
     if(!ring && items.length && pq.where) _fmMap.fitBounds(L.latLngBounds(items.map(i=>i.ll)),{padding:[40,40], maxZoom:16});
   }catch(e){ if(UI.biz) { UI.biz.loading=false; UI.biz.error=true; UI.biz.offline=typeof navigator!=="undefined" && navigator.onLine===false; } }
   renderFinder();
 }
 // Signal back: a search that failed, or that showed only what was saved on the phone, runs again by itself.
-if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ const B=UI.biz; if(B && !B.loading && (B.error || B.kept || B.partial)){ runBizSearch(B.pq); } });
+if(typeof window!=="undefined" && window.addEventListener) window.addEventListener("online",()=>{ const B=UI.biz; if(B && !B.loading && (B.error || B.kept)){ _bizCache.clear(); runBizSearch(B.pq); } });
 function nearestNamed(item){
   const moved=priorNameHere(item); if(moved) return moved; // the old tenant's listing: this spot is the rep's updated stop now
   const n=item.name.toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -9876,7 +9869,7 @@ function drawBizPins(){
     if(icons){
       const show=names && !faded && fits(_fmMap.latLngToContainerPoint(i.ll), Math.min(i.name.length,28)*7.2);
       m=L.marker(i.ll,{keyboard:false, title:i.name, icon:L.divIcon({className:"", iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12],
-        html:`<div class="fm-bz${faded?" faded":""}${local?" lc":" ch"}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
+        html:`<div class="fm-bz${faded?" faded":""}"><i style="background:${color}"><svg viewBox="0 0 24 24">${glyph}</svg></i><b${show?"":" hidden"}>${esc(clip(i.name,28))}</b></div>`})});
     } else {
       m=L.circleMarker(i.ll,{radius:5, color:"#fff", weight:1.5, fillColor:color, fillOpacity:faded?.35:1, opacity:faded?.5:1});
       m.bindTooltip(esc(i.name),{direction:"top", offset:[0,-5], className:"fm-tip"});
@@ -10195,7 +10188,6 @@ function renderFinder(){
   }
   else body=`<div class="ff-acts ff-bulk"><button class="pri" data-fr="routeall">${ROUTE_ICON} Route ${list.length>ROUTE_MAX?"nearest "+ROUTE_MAX:list.length===1?"it":"these "+list.length}${f.day?" "+esc(dayWord(f.day, addDays(todayStr(),f.day))):""}</button><button data-fr="addall">Add ${list.length>ROUTE_MAX?ROUTE_MAX:"all"} to my list</button><button data-fr="export">${fmIcon("doc",16)} Export ${list.length}</button></div><ol class="ff-list">${list.slice(0,150).map((i,n)=>bizRowHtml(i,B.items.indexOf(i),now)).join("")}</ol><p class="ff-foot">${list.length>150?"Showing nearest 150. ":""}From OpenStreetMap, which can miss businesses. Rush is an estimate from the type of business. LMI = HUD low-to-moderate income census tract (51%+), about the area, not the business. <a href="${esc(googleSearchUrl(B.pq.raw+(scope&&!/area|you/.test(scope)?" "+scope:"")))}" target="_blank" rel="noopener">Compare on Google Maps</a></p>`;
   if(B.kept && list.length) body=`<p class="ff-msg small" role="status">No signal. Showing businesses saved on this phone from earlier.</p>`+body;
-  else if(B.partial && list.length) body=`<div class="ff-near" role="status"><span>Part of this area didn't load.</span><button data-fr="retry">Load the rest</button></div>`+body;
   if(B.nearMiss && list.length) body=`<div class="ff-near"><span>No “${esc(B.pq.whatRaw||B.pq.what)}” in OpenStreetMap. Showing other ${esc(B.pq.cat.label.toLowerCase())} here.</span><button data-fr="addnamed">Add it</button></div>`+body;
   const unk=bizUnknownCount(), when=bizWhenLabel(f);
   const sel=(k,label,opts,v)=>`<label class="ff-sel${v!==""&&v!=null?" on":""}"><span>${label}</span><select data-fs="${k}" aria-label="${label}">${opts.map(([ov,ot])=>`<option value="${ov}"${String(v??"")===String(ov)?" selected":""}>${ot}</option>`).join("")}</select></label>`;
@@ -10783,7 +10775,7 @@ async function assignTech(id, tid){
   if(UI.sheet?.account===id) UI.sheet.refresh?.();
 }
 function pendingInstalls(today=todayStr()){
-  return Object.keys(S.accounts).filter(id=>{ const v=lastVisit(id); return v && v.result==="optin" && (!v.install || v.install>=today) && !S.accounts[id].suppressed; });
+  return Object.keys(S.accounts).filter(id=>{ const v=lastVisit(id); return v && v.result==="optin" && !v.upgrade && !noInstall(S.notes[id]?.enroll) && (!v.install || v.install>=today) && !S.accounts[id].suppressed; });
 }
 // One run per tech per day, from that tech's base. Installs on no tech yet get their own runs, with no base.
 function installRuns(today=todayStr()){
@@ -11157,10 +11149,10 @@ function kcStepHtml(id){
     ${q("Winter BYOK too","byok")}<div class="kc-chips">${chip("byok","yes","Yes",byok==="yes")}${chip("byok","no","No",byok==="no")}</div>`
     :`${q("What changed","upg","no Duke thermostats")}<div class="kc-chips">${BYOK_UPGRADES.map(([k,t])=>chip("upg",k,t,d.upg===k)).join("")}</div>${d.upg==="new"?levels():""}`}
     ${others}<button class="kc-link kc-linkbtn" data-kc="addother">+ Another location, same owner</button>
-    ${(()=>{ const r=d.ready||[]; const items=[["bill","Duke bill is in this business's name"],["info","They have the bill or account info handy"],["stat","Thermostat on the wall, not locked or central"]];
-      return `<div class="kc-q">Before you call Duke <small>${r.length}/3</small></div><div class="kc-ready">${items.map(([k,t])=>`<button class="kc-rd${r.includes(k)?" on":""}" data-kc="ready" data-v="${k}" aria-pressed="${r.includes(k)}">${kcSvg(FMI.check,16)}<span>${t}</span></button>`).join("")}</div>${r.length===3?`<div class="kc-tip good"><span>Ready. Call Duke together; it's a few minutes on speaker.</span></div>`:""}`; })()}
+    ${(()=>{ const r=d.ready||[]; const items=[["bill","Duke bill is in this business's name"],["info","They have the bill or account info handy"]].concat(plan==="byok"?[]:[["stat","Thermostat on the wall, not locked or central"]]); // BYOK only: no Duke thermostat goes on the wall
+      return `<div class="kc-q">Before you call Duke <small>${r.filter(k=>items.some(x=>x[0]===k)).length}/${items.length}</small></div><div class="kc-ready">${items.map(([k,t])=>`<button class="kc-rd${r.includes(k)?" on":""}" data-kc="ready" data-v="${k}" aria-pressed="${r.includes(k)}">${kcSvg(FMI.check,16)}<span>${t}</span></button>`).join("")}</div>${r.length===3?`<div class="kc-tip good"><span>Ready. Call Duke together; it's a few minutes on speaker.</span></div>`:""}`; })()}
     <div class="kc-q">Who enrolled</div><div class="kc-two"><div class="field"><input id="kcDmName" data-kc-f="dmName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" value="${esc(d.dmName||"")}"><div class="name-assist" aria-live="polite"></div></div><input id="kcDmRole" data-kc-f="dmRole" type="text" placeholder="Role" value="${esc(d.dmRole||"")}"></div>
-    ${more(`    <div class="kc-q">Install day: who lets the tech in?</div><div class="kc-two"><input data-kc-f="doorName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" aria-label="Who lets the tech in" value="${esc(d.doorName||"")}"><input data-kc-f="doorNote" type="text" autocomplete="off" placeholder="Opens 7 AM, stat in hallway" aria-label="Access note" value="${esc(d.doorNote||"")}"></div>
+    ${plan==="byok"?"":more(`    <div class="kc-q">Install day: who lets the tech in?</div><div class="kc-two"><input data-kc-f="doorName" type="text" autocomplete="off" autocapitalize="words" placeholder="Name" aria-label="Who lets the tech in" value="${esc(d.doorName||"")}"><input data-kc-f="doorNote" type="text" autocomplete="off" placeholder="Opens 7 AM, stat in hallway" aria-label="Access note" value="${esc(d.doorNote||"")}"></div>
     <div class="kc-q">Install</div><div class="kc-two" style="grid-template-columns:1fr"><input type="date" data-kc-f="install" aria-label="Install date" min="${todayStr()}" value="${esc(d.install||"")}"></div>
     ${techList().length>1?`<div class="kc-q">Tech</div><div class="kc-chips" role="group" aria-label="Tech">${techList().map(t=>chip("tech",t.id,techName(t),d.tech===t.id)).join("")}</div>`:""}
     ${d.install?(()=>{ const load=windowLoad(d.install, id, d.tech||(techList().length===1?techList()[0].id:"")), chk=windowCheck(d.iwin, d.arrive);
@@ -11339,7 +11331,7 @@ async function kcSave(){
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
   if(distFt!=null) v.distFt=distFt, v.atDoor=distFt<=500;
-  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=d.install||""; if(d.install && d.iwin) v.installWindow=d.iwin; if(d.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v); if(techById(d.tech)) n.tech=d.tech;
+  if(s==="optin"){ Object.assign(v, optinFields(d)); v.kw=""; v.install=(d.plan==="byok"?"":d.install)||""; if(v.install && d.iwin) v.installWindow=d.iwin; if(v.install && isClockTime(d.arrive)) v.arrive=d.arrive; startEnrollment(n,v); if(techById(d.tech) && d.plan!=="byok") n.tech=d.tech;
     before.participation=n.participation?.slice(); n.participation=[...(n.participation||[]), ...enrollEvents(v, v.discovery)];
     if(String(d.dmName||"").trim()) n.dm={...(n.dm||{}), name:String(d.dmName).trim(), role:String(d.dmRole||"").trim()};
     if(n.enroll){ if(d.ready?.length) n.enroll.ready=[...d.ready]; const dn=String(d.doorName||"").trim(), dt=String(d.doorNote||"").trim(); if(dn||dt) n.enroll.door={name:dn, note:dt}; }

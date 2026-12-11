@@ -18,3 +18,28 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run unit and policy tests
         run: npm test
+  # Block outdated work: a branch must hold everything already on main, and must move the app's version forward.
+  # An old branch merged as-is can bring back what main already fixed or removed (docs/release-guardrails.md).
+  up-to-date:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Branch includes the latest main
+        run: |
+          git fetch -q origin "${{ github.base_ref }}"
+          if ! git merge-base --is-ancestor "origin/${{ github.base_ref }}" HEAD; then
+            echo "::error::This branch is behind ${{ github.base_ref }}. Merge the latest ${{ github.base_ref }} into it, test again, then merge."
+            exit 1
+          fi
+      - name: App version moves forward
+        run: |
+          v(){ grep -o 'fieldmind-shell-v[0-9]*' | head -1 | grep -o '[0-9]*$'; }
+          base=$(git show "origin/${{ github.base_ref }}:sw.js" | v); head=$(v < sw.js)
+          if git diff --quiet "origin/${{ github.base_ref }}" HEAD -- index.html sw.js manifest.webmanifest vendor icons; then exit 0; fi
+          if [ "$head" -le "$base" ]; then
+            echo "::error::The app changed but sw.js is still v$head (main has v$base). Bump the shell version so phones get this build, and make sure this is not an older copy."
+            exit 1
+          fi

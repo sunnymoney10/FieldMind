@@ -27,6 +27,14 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      # Never publish an older build over a newer one: the app version on main only goes up.
+      - name: App version never goes backwards
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: |
+          git fetch -q --depth=1 origin "${{ github.event.before }}" || exit 0
+          v(){ grep -o 'fieldmind-shell-v[0-9]*' | head -1 | grep -o '[0-9]*$'; }
+          was=$(git show "${{ github.event.before }}:sw.js" | v); now=$(v < sw.js)
+          if [ "$now" -lt "$was" ]; then echo "::error::sw.js went from v$was back to v$now. An older build is being published; stopping."; exit 1; fi
   deploy:
     needs: test
     environment:
