@@ -116,3 +116,43 @@ test('the map count bar reads at a glance: solid numbers, not dots',async()=>{
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 });
+
+// A plain-colour photo tile: any pixel of another colour on the map is a seam.
+function solidPng(r,g,b){ const zlib=require('node:zlib'), w=256, h=256, raw=Buffer.alloc((w*3+1)*h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const o=y*(w*3+1)+1+x*3; raw[o]=r; raw[o+1]=g; raw[o+2]=b; }
+  const T=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xedb88320^(c>>>1):c>>>1; T[n]=c>>>0; }
+  const crc=buf=>{ let c=-1; for(const v of buf) c=T[(c^v)&255]^(c>>>8); return (c^-1)>>>0; };
+  const chunk=(t,d)=>{ const l=Buffer.alloc(4); l.writeUInt32BE(d.length); const td=Buffer.concat([Buffer.from(t),d]); const c=Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l,td,c]); };
+  const ih=Buffer.alloc(13); ih.writeUInt32BE(w,0); ih.writeUInt32BE(h,4); ih[8]=8; ih[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]); }
+
+test('satellite between whole zooms shows no seams between photo tiles, and nothing tints the photo behind the buttons',async()=>{
+  const browser=await launch();
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3}), errors=[], tile=solidPng(70,120,80);
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*',r=>{ const u=new URL(r.request().url());
+      if(u.href==='https://fieldmind.test/') return r.fulfill({contentType:'text/html',body:html});
+      const v=u.href.match(/^https:\/\/fieldmind\.test\/(vendor\/[\w./-]+)$/); if(v){ const f=path.join(__dirname,'..',v[1]); if(fs.existsSync(f)) return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':'text/css',body:fs.readFileSync(f)}); }
+      if(/nationalmap|nconemap/.test(u.host)) return r.fulfill({contentType:'image/png',body:tile});
+      return r.abort(); });
+    await page.goto('https://fieldmind.test/'); await page.waitForFunction(()=>Store.mode==='local');
+    await page.evaluate(()=>{ startReal(); UI.routeMode='map'; setTab('route'); });
+    await page.waitForFunction(()=>_fmMap);
+    const tb=await page.evaluate(()=>{ const t=document.querySelector('#fm-map .fm-toolbar'); const cs=getComputedStyle(t); return (cs.backdropFilter||cs.webkitBackdropFilter||'none'); });
+    assert.equal(tb,'none','the button column is invisible; each button has its own glass');
+    await page.evaluate(()=>{ S.meta.satLabels=false; setBaseLayer('sat'); const st=document.createElement('style'); st.textContent='#fm-map .fm-ov,#fm-map .leaflet-control-container,#fm-map .leaflet-marker-pane,#fm-map .leaflet-overlay-pane{visibility:hidden!important}'; document.head.appendChild(st); });
+    for(const z of [16.3,17.5,18.77]){
+      await page.evaluate(z=>_fmMap.setView([35.78,-78.64],z,{animate:false}),z);
+      await page.waitForFunction(()=>[...document.querySelectorAll('#fm-map img.leaflet-tile')].every(i=>i.complete));
+      await page.waitForTimeout(400);
+      const shot=await page.screenshot({clip:{x:0,y:160,width:390,height:420}});
+      // Decode the screenshot in the page and count pixels that stray from the tile colour.
+      const bad=await page.evaluate(async b64=>{ const img=new Image(); img.src='data:image/png;base64,'+b64; await img.decode();
+        const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const x=c.getContext('2d'); x.drawImage(img,0,0);
+        const d=x.getImageData(0,0,c.width,c.height).data; let n=0; for(let i=0;i<d.length;i+=4) if(Math.abs(d[i]-70)>3||Math.abs(d[i+1]-120)>3||Math.abs(d[i+2]-80)>3) n++; return n; }, shot.toString('base64'));
+      assert.equal(bad,0,`zoom ${z}: ${bad} seam pixels`);
+    }
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});

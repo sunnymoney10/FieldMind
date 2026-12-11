@@ -378,7 +378,7 @@ nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.group-h button
 .fm-map-tiles{filter:saturate(.7) brightness(.97)}
 /* Leaflet asks Safari to stretch tiles pixel by pixel (-webkit-optimize-contrast), which turned a zoomed-in aerial into hard
    blocks on iPhone. Smooth stretching instead: a photo still on its way in looks soft, never like a mosaic. */
-html body #fm-map .leaflet-tile{image-rendering:auto!important}
+html body #fm-map .leaflet-tile{image-rendering:auto!important;mix-blend-mode:normal!important}
 .fm-tip{border:0;border-radius:var(--r-sm);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .fm-tip::before{display:none}
 #fm-map .leaflet-control-attribution{margin:0 6px 6px 0;padding:2px 8px 2px 22px;border-radius:10px;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -1261,6 +1261,9 @@ html body .fm-card{bottom:calc(92px + env(safe-area-inset-bottom))!important;bor
 html body .fm-stats{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 html body #fm-map .leaflet-bottom{bottom:calc(80px + env(safe-area-inset-bottom))}
 html body .fm-toolbar{gap:10px!important;top:126px!important;background:none!important;box-shadow:none!important}
+/* The three round buttons each carry their own glass. The column they sit in is invisible: its leftover blur and
+   saturation (from the old stacked toolbar) drew a bright block over the photo behind them. */
+html body .fm-toolbar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;overflow:visible!important}
 html body .fm-toolbar button{width:52px!important;height:52px!important;border-radius:50%!important;background:var(--glass)!important;color:var(--ink)!important;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--lift-sm)!important;border:1px solid var(--line)!important}
 html body .fm-toolbar button[aria-pressed="true"]{background:var(--act)!important;color:var(--citron)!important}
 @media (prefers-color-scheme: dark){ html body .fm-toolbar button[aria-pressed="true"]{color:#0B0C0D!important;background:var(--citron)!important} }
@@ -8873,8 +8876,14 @@ function satImageryLayers(){ return [
   L.tileLayer(NC_AERIAL,{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120, className:"fm-sat-tiles", bounds:NC_BOUNDS})
 ]; }
 const NC_AERIAL="https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}", NC_BOUNDS=[[33.75,-84.33],[36.6,-75.4]];
+// Pinch zoom stops between whole zooms, where Leaflet's edge-to-edge photo tiles land on fractions of a pixel and a
+// hairline shows between them. Each tile is drawn one pixel larger so neighbours overlap (opaque photos, so the overlap
+// can't show), and drawn normally rather than with Leaflet's additive edge blend, which would brighten the overlap.
+function seamlessTiles(){ const G=L.GridLayer.prototype; if(G._fmSeamless) return; G._fmSeamless=true; const init=G._initTile;
+  G._initTile=function(tile){ init.call(this,tile); const s=this.getTileSize(); tile.style.width=(s.x+1)+"px"; tile.style.height=(s.y+1)+"px"; }; }
 async function setBaseLayer(kind){
   if(!_fmMap) return;
+  seamlessTiles();
   const map=_fmMap, tok=++_baseTok;
   if(!map.getPane("fmLabels")){ const p=map.createPane("fmLabels"); p.style.zIndex=250; p.style.pointerEvents="none"; }
   const sat=kind==="sat", labels=sat && S.meta.satLabels!==false;
