@@ -376,6 +376,9 @@ nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.group-h button
 #fm-map{width:100%;height:100%;z-index:1;position:relative;background:#E9E4D8}#fm-map.fm-sat{background:#232826}
 #view.map-active>#fm-map{flex:1 1 0;height:auto;min-height:260px}
 .fm-map-tiles{filter:saturate(.7) brightness(.97)}
+/* Leaflet asks Safari to stretch tiles pixel by pixel (-webkit-optimize-contrast), which turned a zoomed-in aerial into hard
+   blocks on iPhone. Smooth stretching instead: a photo still on its way in looks soft, never like a mosaic. */
+html body #fm-map .leaflet-tile{image-rendering:auto!important}
 .fm-tip{border:0;border-radius:var(--r-sm);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .fm-tip::before{display:none}
 #fm-map .leaflet-control-attribution{margin:0 6px 6px 0;padding:2px 8px 2px 22px;border-radius:10px;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -8858,8 +8861,13 @@ function satImageryLayers(){ return [
   L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{attribution:'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS</a>, <a href="https://www.nconemap.gov/pages/imagery">NC OneMap</a>', maxNativeZoom:L.Browser.retina?15:16, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120}), // USGS stops at 16. Leaflet adds the sharp-screen zoom step after the cap, so on a phone the cap is 15 or it asks for missing 17s and leaves holes
   // NC OneMap: 6-inch statewide aerials, pre-cut tiles to zoom 20. On a sharp phone screen, ask for the next zoom's
   // tiles so every image pixel lands on a screen pixel (detectRetina), instead of stretching a 1-meter photo.
-  L.tileLayer("https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}",{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120, className:"fm-sat-tiles", bounds:[[33.75,-84.33],[36.6,-75.4]]})
+  // On a sharp phone screen those finer tiles are four times the download, and until they arrive the 1-meter USGS
+  // photo showed through as big blocks. So a one-zoom-coarser NC layer sits underneath: a quarter of the data, it
+  // lands first, and it is still eight times sharper than USGS. The fine layer then sharpens it.
+  ...(L.Browser.retina ? [L.tileLayer(NC_AERIAL,{minZoom:13, maxNativeZoom:20, maxZoom:20, keepBuffer:2, updateWhenIdle:false, updateInterval:120, className:"fm-sat-tiles fm-sat-fast", bounds:NC_BOUNDS})] : []),
+  L.tileLayer(NC_AERIAL,{minZoom:13, maxNativeZoom:20, maxZoom:20, detectRetina:true, keepBuffer:4, updateWhenIdle:false, updateInterval:120, className:"fm-sat-tiles", bounds:NC_BOUNDS})
 ]; }
+const NC_AERIAL="https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_Latest_cached/ImageServer/tile/{z}/{y}/{x}", NC_BOUNDS=[[33.75,-84.33],[36.6,-75.4]];
 async function setBaseLayer(kind){
   if(!_fmMap) return;
   const map=_fmMap, tok=++_baseTok;
@@ -8867,7 +8875,10 @@ async function setBaseLayer(kind){
   const sat=kind==="sat", labels=sat && S.meta.satLabels!==false;
   map.getContainer().classList.toggle("fm-sat", sat); // a dark ground under the photo, so a tile still loading never shows as a beige square
   const layers=sat ? satImageryLayers() : [];
-  const put=ls=>{ if(tok!==_baseTok || map!==_fmMap) return; if(_baseLayer) map.removeLayer(_baseLayer); _baseLayer=L.layerGroup(ls).addTo(map); ls.forEach(l=>{ if(l.options.pane!=="fmLabels") l.bringToBack?.(); }); };
+  const put=ls=>{ if(tok!==_baseTok || map!==_fmMap) return; if(_baseLayer) map.removeLayer(_baseLayer); _baseLayer=L.layerGroup(ls).addTo(map); // Each bringToBack puts that layer under all the others, so go last to first: the list's first layer
+    // (the coarse USGS photo) ends up at the bottom and the sharp NC aerial on top. The other order buried the
+    // NC aerial under USGS, and the map turned to blocks wherever USGS had a tile.
+    ls.slice().reverse().forEach(l=>{ if(l.options.pane!=="fmLabels") l.bringToBack?.(); }); };
   if(sat) put(layers); // the photo shows at once; names arrive when the vector map is ready
   if(!sat || labels){
     const v=await vectorLayer(labels);

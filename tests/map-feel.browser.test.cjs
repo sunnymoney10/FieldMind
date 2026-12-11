@@ -62,13 +62,20 @@ test('satellite on a phone: photos load while dragging and never ask USGS for zo
     await page.evaluate(()=>{ startReal(); UI.routeMode='map'; setTab('route'); });
     await page.waitForFunction(()=>_fmMap);
     await page.evaluate(()=>{ S.meta.mapBase='sat'; setBaseLayer('sat'); });
-    await page.waitForFunction(()=>_baseLayer.getLayers().filter(l=>l instanceof L.TileLayer).length===2);
+    await page.waitForFunction(()=>_baseLayer.getLayers().filter(l=>l instanceof L.TileLayer).length===3);
     const opts=await page.evaluate(()=>_baseLayer.getLayers().filter(l=>l instanceof L.TileLayer).map(l=>l.options.updateWhenIdle));
-    assert.ok(opts.length===2 && opts.every(x=>x===false),'tiles keep coming in under the finger, not only after it lifts');
+    assert.ok(opts.every(x=>x===false),'tiles keep coming in under the finger, not only after it lifts');
+    // The regression reps saw: the sharp NC aerial was stacked UNDER the 1-meter USGS photo, so a zoomed-in map was blocks.
+    const stack=await page.evaluate(()=>_baseLayer.getLayers().filter(l=>l instanceof L.TileLayer)
+      .map(l=>({name:/nconemap/.test(l._url)?(l.options.detectRetina?'nc-sharp':'nc-fast'):'usgs', z:+getComputedStyle(l.getContainer()).zIndex}))
+      .sort((a,b)=>a.z-b.z).map(x=>x.name));
+    assert.deepEqual(stack,['usgs','nc-fast','nc-sharp'],'bottom to top: coarse USGS, quick NC, sharp NC');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#fm-map .leaflet-tile')||document.body).imageRendering),'auto','a stretched photo is smoothed, not drawn as blocks');
     for(const z of [15,17.5,19]){ await page.evaluate(z=>_fmMap.setView([35.78,-78.64],z,{animate:false}),z); await page.waitForTimeout(400); }
     const usgs=log.filter(x=>x[0]==='usgs').map(x=>x[1]), nc=log.filter(x=>x[0]==='nc').map(x=>x[1]);
     assert.ok(usgs.length && Math.max(...usgs)<=16,`USGS stops at 16 (asked ${Math.max(...usgs)})`);
     assert.ok(nc.length && Math.max(...nc)<=20,'NC aerials stop at 20');
+    assert.ok(nc.includes(20) && nc.includes(19),'at zoom 19 the sharp layer asks for 20, the quick one for 19');
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 });

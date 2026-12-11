@@ -97,7 +97,8 @@ test('the map is drawn as a sharp vector map; satellite gets its names once, on 
     assert.deepEqual(sat.ids,['highway-name-minor','label_town'],'over satellite: names only');
     assert.equal(sat.color,'#fff');
     await page.waitForTimeout(500);
-    assert.ok(aerial.length && aerial.every(x=>/Orthoimagery_Latest_cached\/ImageServer\/tile\/16\/\d+\/\d+$/.test(x)),'6-inch NC aerials, one zoom finer on a sharp screen');
+    assert.ok(aerial.some(x=>/Orthoimagery_Latest_cached\/ImageServer\/tile\/16\/\d+\/\d+$/.test(x)),'6-inch NC aerials, one zoom finer on a sharp screen');
+    assert.ok(aerial.every(x=>/Orthoimagery_Latest_cached\/ImageServer\/tile\/1[56]\/\d+\/\d+$/.test(x)),'plus the quick layer one zoom coarser, nothing else');
     assert.ok(!seen.includes('carto.nationalmap.gov'),'no tile-by-tile label pictures');
     // Off switch removes the names.
     await page.evaluate(()=>{S.meta.satLabels=false;setBaseLayer('sat');});
