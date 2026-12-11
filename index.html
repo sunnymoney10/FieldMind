@@ -1902,6 +1902,32 @@ html body .sheet header .iconbtn{background:var(--surface-2)!important;-webkit-b
 }
 /* Dots only where a number stands alone at 20px or more; below that the dots blur, so these stay solid Urbanist. */
 html body .clock-pop .wd-timer,html body .wd-gas-t .wd-ticks,html body .wdm-scale .dn,html body .re-n{font-family:var(--body)!important;font-variant-numeric:tabular-nums}
+/* ---- Motion (design-system/motion.md): one spring, measured from a real damped spring (stiffness 380, damping 30),
+   so things arrive with weight and settle instead of easing to a stop. Everything here is off with reduced motion. ---- */
+:root{--spring:linear(0,.048,.159,.299,.444,.579,.697,.793,.869,.925,.965,.992,1.009,1.018,1.022,1.023,1.021,1.018,1.015,1.011,1.008,1.006,1.004,1.002,1);
+  --spring-pop:linear(0,.103,.335,.599,.833,1.004,1.105,1.145,1.142,1.113,1.074,1.037,1.008,.989,.98,.978,.981,.987,.993,.997,1.001,1.003,1.003,1.003,1);
+  --dur-quick:.24s; --dur-move:.42s}
+.fm-hap{position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+html body #sheet > header{touch-action:none}
+html body .edge-back{position:absolute;left:0;top:0;bottom:0;width:18px;z-index:5;touch-action:none}
+html body #sheet,html body .kc{transition:transform var(--dur-move) var(--spring)}
+@keyframes fm-tab-fwd{from{opacity:.0;transform:translateX(14px)}}
+@keyframes fm-tab-back{from{opacity:.0;transform:translateX(-14px)}}
+@keyframes fm-sheet-in{from{opacity:.0;transform:translateY(28px)}}
+@keyframes fm-hdr-lift{from{box-shadow:0 0 0 transparent}to{box-shadow:0 1px 0 var(--line),0 8px 20px rgba(0,0,0,.08)}}
+@media (prefers-reduced-motion: no-preference){
+  html body #view.tab-in[data-dir="fwd"] > *{animation:fm-tab-fwd var(--dur-move) var(--spring) backwards}
+  html body #view.tab-in[data-dir="back"] > *{animation:fm-tab-back var(--dur-move) var(--spring) backwards}
+  html body .sheet:not([hidden]){animation:fm-sheet-in var(--dur-move) var(--spring)}
+  html body .round-btn,html body .iconbtn,html body .fm-chip,html body .fm-toolbar button{transition:transform var(--dur-quick) var(--spring-pop)}
+  html body .round-btn:active,html body .iconbtn:active,html body .fm-chip:active,html body .fm-toolbar button:active{transform:scale(.92)}
+  /* A sheet's header lifts off the page only once the page has scrolled under it. */
+  @supports (animation-timeline: scroll()){
+    html body #sheet{timeline-scope:--fmsheet} html body #sheetBody{scroll-timeline:--fmsheet y}
+    html body #sheet > header{animation:fm-hdr-lift linear both;animation-timeline:--fmsheet;animation-range:0 48px}
+  }
+}
+@media (prefers-reduced-motion: reduce){ html body #sheet,html body .kc{transition:none!important} }
 </style>
 <body>
 <!-- Opening screen: the brain drawn in one line, the beacon lighting at its end, a quiet line underneath. Gone as soon as your stops are in. -->
@@ -1930,6 +1956,7 @@ setTimeout(window.fmLaunchDone,3500);})();</script>
 </div>
 
 <section class="sheet" id="sheet" hidden aria-modal="true" role="dialog">
+  <div class="edge-back" aria-hidden="true"></div>
   <header><button class="iconbtn" id="sheetBack" aria-label="Close"><svg class="fmi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.8 5.4 8.2 12l6.6 6.6"/></svg></button><h2 id="sheetTitle"></h2><span id="sheetHead"></span></header>
   <div class="body" id="sheetBody"></div>
   <div class="foot" id="sheetFoot" hidden></div>
@@ -3256,19 +3283,19 @@ if(typeof document!=="undefined" && document.addEventListener){ let g=null, open
   document.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse") return;
     const sc=e.target.closest?.(".sc"); if(open && open!==sc && !e.target.closest?.(".sc-tray")){ close(open); UI.swiped=Date.now(); return; }
     const h=e.target.closest?.(".sc-h"); if(!h || h.closest(".sg.stacked") || UI.sheet && !h.closest(".sheet")) return;
-    g={sc:h.closest(".sc"), h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null, base:0, t:null, armed:false};
+    g={sc:h.closest(".sc"), h, id:h.dataset.sct, x:e.clientX, y:e.clientY, dx:0, lock:null, base:0, t:null, armed:false, f:flingTracker()}; g.f.add(e.clientX,e.clientY);
     if(g.sc.classList.contains("sw-open")){ g.t=tray(g.sc,g.id); g.base=-g.t.w; } },{passive:true});
-  document.addEventListener("pointermove",e=>{ if(!g) return; const mx=e.clientX-g.x, my=e.clientY-g.y;
+  document.addEventListener("pointermove",e=>{ if(!g) return; g.f?.add(e.clientX,e.clientY); const mx=e.clientX-g.x, my=e.clientY-g.y;
     if(!g.lock){ if(Math.abs(mx)<10 && Math.abs(my)<10) return; g.lock=Math.abs(mx)>Math.abs(my)*1.4?"x":"y"; if(g.lock==="x") g.h.style.transition="none"; }
     if(g.lock!=="x") return; const dx=g.base+mx, sc=g.sc, W=sc.offsetWidth||360; g.dx=dx;
     if(dx<0){ g.t||=tray(sc,g.id); const full=W*.55; let x=dx;
       if(!g.t.rm && x<-g.t.w) x=-g.t.w+(x+g.t.w)/3; // Log only: it rubber-bands past its button
       x=Math.max(-W,x); g.h.style.transform=`translateX(${x}px)`; sc.classList.add("sw-l"); sc.classList.remove("sw-r");
-      const arm=g.t.rm && dx<-full; if(arm!==g.armed){ g.armed=arm; sc.classList.toggle("sw-arm",arm); haptic(arm?16:6); } }
+      const arm=g.t.rm && dx<-full; if(arm!==g.armed){ g.armed=arm; sc.classList.toggle("sw-arm",arm); haptic(arm?"arm":"detent"); } }
     else { g.t||=tray(sc,g.id); const x=Math.min(140,dx); g.h.style.transform=`translateX(${x}px)`; sc.classList.add("sw-r"); sc.classList.remove("sw-l","sw-arm"); sc.classList.toggle("sw-go",dx>80); } },{passive:true});
-  const end=()=>{ if(!g) return; const {sc,h,id,dx,lock,t,armed}=g; g=null; if(lock!=="x"){ if(sc.classList.contains("sw-open")){ close(sc); UI.swiped=Date.now(); } return; } // a tap on an open card just closes it
+  const end=()=>{ if(!g) return; const {sc,h,id,dx,lock,t,armed}=g, vx=g.f?.v().x||0; g=null; if(lock!=="x"){ if(sc.classList.contains("sw-open")){ close(sc); UI.swiped=Date.now(); } return; } // a tap on an open card just closes it
     UI.swiped=Date.now(); h.style.transition="";
-    if(dx>0){ close(sc); if(dx>80) cardSwipeAct(id,1); return; }
+    if(dx>0){ close(sc); if(dx>80 || dx>36 && vx>.6) cardSwipeAct(id,1); return; } // a quick flick saves as surely as a long pull
     if(armed){ h.style.transform=`translateX(${-sc.offsetWidth}px)`; sc.classList.add("sw-gone"); setTimeout(()=>swipeRemove(id,sc),160); return; }
     if(t && !t.rm && dx<-(sc.offsetWidth||360)*.55){ close(sc); cardSwipeAct(id,-1); return; }
     if(dx<-50){ if(open && open!==sc) close(open); h.style.transform=`translateX(${-t.w}px)`; sc.classList.add("sw-open"); sc.classList.remove("sw-arm"); open=sc; return; }
@@ -3726,14 +3753,19 @@ function startEmpty(){ S = {accounts:{}, notes:{}, meta:{target:200}, demo:false
 /* ============ Rendering ============ */
 const tabPositions={};
 function saveUiState(){ try{ sessionStorage.setItem("fieldmind.ui",JSON.stringify({tab:UI.tab, openId:UI.sheet?.account||null,prepBatch:UI.prepBatch,routeDate:UI.routeDate})); }catch(e){} }
-function setTab(t){ tabPositions[UI.tab]=$("#view").scrollTop; if(t!==UI.tab) UI.lastTab=UI.tab; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":(t==="search"||t==="accounts")?"stops":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
+// A tab change slides in from the side it sits on in the dock, on a spring; reduced motion turns it off in CSS.
+const TAB_ORDER=["route","today","stops","more"];
+function tabMotion(from, to){ const v=typeof document!=="undefined" && document.getElementById?.("view"); if(!v?.classList || from===to || to==="route") return;
+  const nav=x=>x==="saves"?"today":(x==="search"||x==="accounts")?"stops":x;
+  v.dataset.dir=TAB_ORDER.indexOf(nav(to))<TAB_ORDER.indexOf(nav(from))?"back":"fwd"; v.classList.remove("tab-in"); void v.offsetWidth; v.classList.add("tab-in"); }
+function setTab(t){ const fromTab=UI.tab; tabPositions[UI.tab]=$("#view").scrollTop; if(t!==UI.tab) UI.lastTab=UI.tab; if(UI.tab==="route" && t!=="route"){ try{ $("#view")?.classList?.remove("map-active"); }catch(e){} } UI.tab=t; const nav=t==="saves"?"today":(t==="search"||t==="accounts")?"stops":t; document.querySelectorAll("button[data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===nav?"page":"false")); render(); tabMotion(fromTab, t); $("#view").scrollTop=tabPositions[t]||0; if(t==="search") $("#q")?.focus({preventScroll:true}); saveUiState(); }
 // Four tabs (Map · Today · Stops · You). Tapping the tab you're on scrolls it back to the top, as on iOS.
 document.querySelectorAll("nav.tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
   if(b.dataset.tab===UI.tab && UI.tab!=="route"){ $("#view").scrollTo?.({top:0,behavior:"smooth"}); return; }
   if(b.dataset.tab==="route" && UI.tab==="route" && UI.routeMode==="list"){ UI.routeMode="map"; render(); return; }
   setTab(b.dataset.tab); }));
 
-function render(reuseSearch=false){
+function render(reuseSearch=false){ try{ Motion.mark(); }catch(e){}
   if(reuseSearch!==true) fieldSearchIndex=null;
   { const v=Object.values(S.accounts); S._allMimo = v.length>0 && v.every(a=>a.list==="mimo"); }
   const v = $("#view");
@@ -4439,6 +4471,7 @@ function settingsHtml(){
   </section>
   <section id="set-work"><h3><span class="set-ic">${fmIcon("clock",18)}</span>Workday tracker</h3>
     <label class="check"><input type="checkbox" id="gpsMiles" ${S.meta.gpsMiles!==false?"checked":""}><span>Count drive miles by GPS while Driving. Only the total is kept. Keep FieldMind open.</span></label>
+    <label class="check"><input type="checkbox" id="hapticsOn" ${S.meta.haptics!==false?"checked":""}><span>Haptics: a light tap when something lands, a firmer one for a warning. Quiet while you drive.</span></label>
     <label>Payroll deadline</label>
     <div class="row pay-set" style="flex-wrap:nowrap"><div class="field" style="flex:1.3"><label for="set_payday" class="small muted">Due</label><select id="set_payday"><option value="">Not set</option>${PAY_DAYS.map((d,i)=>`<option value="${i}"${payCfg()?.day===i?" selected":""}>${d.slice(0,3)}</option>`).join("")}</select></div>
       <div class="field" style="flex:1"><label for="set_paytime" class="small muted">By</label><input id="set_paytime" type="time" value="${esc(payCfg()?.time||"12:00")}"${payCfg()?"":" disabled"}></div>
@@ -5276,6 +5309,10 @@ const Back={armed:false, skip:false,
   else if(UI.sheet) closeSheet();
   Back.sync();
 });
+// Pull a sheet's header down, or swipe in from its left edge, and it steps back like the Back button.
+try{ const sh=typeof document!=="undefined" && document.getElementById?.("sheet");
+  if(sh && sh.addEventListener){ pullAway(sh,"y",{threshold:110, can:e=>!!e.target.closest?.("#sheet > header") && !e.target.closest("button,a,input,select,textarea"), onGo:closeSheet});
+    pullAway(sh,"x",{threshold:90, can:e=>!!e.target.closest?.(".edge-back"), onGo:closeSheet}); } }catch(e){}
 function openSheet(title, bodyFn, footHtml, opts={}){
   // Opened from another sheet: back returns there, not all the way out. A record (account) is a root.
   const prev=UI.sheet;
@@ -6500,11 +6537,12 @@ function motionFix(pt, t, speed=null, now=new Date(t)){
   const prev=_motion.prev, still=_motion.still; _motion.prev={pt,t};
   const step=prev?geoDist(prev.pt,pt):0, hrs=prev?(t-prev.t)/3600000:0, gap=hrs>0.05; // a gap: the screen was off for a while
   const mph=gap?step/hrs:typeof speed==="number"&&speed>=0?speed*2.237:hrs>0?step/hrs:0;
+  Motion.note(mph, t);
   const away=still?geoDist(still.pt,pt):0;
   if(still && (away>=0.3 && mph>=10 || gap && away>=0.5) && _motion.ignore!==cur.id){
     const lastVisit=lastVisitToday(now)||0, start=new Date(cur.start).getTime();
     UI.moving={at:new Date(Math.max(still.t, lastVisit, start)).toISOString(), miles:away, parked:gap&&mph<10?new Date(t).toISOString():null};
-    haptic(30); startForgottenDrive(UI.moving.at, true);
+    haptic("alert"); startForgottenDrive(UI.moving.at, true);
     return UI.moving;
   }
   if(!still || mph<5) _motion.still={pt,t};
@@ -7296,6 +7334,7 @@ document.addEventListener("change", async e => {
   if(["set_mpg","set_gas","set_detour"].includes(e.target.id)){ const v=Number(e.target.value), k={set_mpg:"mpg",set_gas:"gas",set_detour:"maxDetour"}[e.target.id]; if(v>0){ S.meta[k]=v; await Store.saveMeta().catch(()=>{}); } }
   if(e.target.id==="set_bizpins"){ S.meta.showBizPins=e.target.checked; await Store.saveMeta().catch(()=>{}); try{ drawBizPins(); }catch(x){} }
   if(e.target.id==="set_milerate"){ const v=Number(e.target.value); if(e.target.value==="") delete S.meta.mileRate; else if(v>0 && v<5) S.meta.mileRate=v; else return; await Store.saveMeta().catch(()=>{}); render(); }
+  if(e.target.id==="hapticsOn"){ S.meta.haptics=e.target.checked; await saveWork(); if(e.target.checked) haptic("confirm"); }
   if(e.target.id==="gpsMiles"){ S.meta.gpsMiles=e.target.checked; if(!e.target.checked) stopDriveMiles(); await saveWork(); }
 });
 document.addEventListener("keydown", e => {
@@ -7842,7 +7881,7 @@ async function markTracked(id){
   const n=note(id), e=n.enroll; if(!e || e.tracked) return;
   e.tracked=new Date().toISOString();
   try{ await requireSaved(Store.saveNote(id), ""); }catch(err){ delete e.tracked; toast("Not saved. Try again."); return; }
-  haptic(12); toast("In your tracker", {label:"Undo", fn:async()=>{ delete e.tracked; try{ await Store.saveNote(id); }catch(x){} if(KC.id===id) kcRender(); else if(UI.sheet) openAccount(id); else render(); }});
+  haptic("success"); toast("In your tracker", {label:"Undo", fn:async()=>{ delete e.tracked; try{ await Store.saveNote(id); }catch(x){} if(KC.id===id) kcRender(); else if(UI.sheet) openAccount(id); else render(); }});
 }
 // What the card recorded, as dated participation events (one enrollment, plus BYOK or an upgrade when there is one).
 function enrollEvents(v, discovery){
@@ -7870,7 +7909,7 @@ async function advanceEnrollmentQuiet(id){
   if(e.stage==="agreed") e.stage="submitted";
   e.history=(e.history||[]).concat({stage:"submitted", at:new Date().toISOString()});
   try{ await requireSaved(Store.saveNote(id), ""); }catch(err){ n.enroll=before; toast("Not saved. Try again."); return; }
-  haptic(12); toast("Submitted to Duke");
+  haptic("success"); toast("Submitted to Duke");
 }
 async function advanceEnrollment(id){
   const n=note(id), e=n.enroll; const nx=enrollNext(e); if(!nx) return;
@@ -10872,7 +10911,71 @@ const KC_OUT={
 const KC_MORE={location_issue:"Closed or vacant", not_eligible:"Not eligible"};
 const kcSvg=(p,size=24)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const KC_ICON={dir:FMI.directions, call:FMI.call, street:FMI.street, open:FMI.record, web:FMI.web, insight:FMI.insight, add:FMI.add, owner:FMI.owner, pin:FMI.pin};
-function haptic(ms=8){ try{ navigator.vibrate?.(ms); }catch(e){} }
+/* ============ Feel: haptics, motion and gestures (design-system/motion.md) ============
+   Haptics speak by meaning, not milliseconds. Each kind has a strength; a weaker tap right after a stronger one is
+   dropped, detents are throttled, a burst never becomes a buzz, nothing plays while the app is hidden, and while
+   the rep is driving only warnings and alerts get through. iPhone has no Vibration API: there a hidden system
+   switch gives one real tap per pulse (Safari 18+; harmless where it does nothing). */
+const HAPTIC={ // kind: [Android vibrate pattern, iPhone taps, strength]
+  detent:[4,1,0], select:[6,1,1], tap:[9,1,2], confirm:[14,1,3], arm:[16,1,4],
+  success:[[10,70,16],2,4], warn:[[16,90,16],2,5], error:[[18,60,18,60,18],3,6], alert:[[30,100,30],2,7] };
+const Haptics={ log:[], last:{t:-1e9, rank:-1}, burst:[], _sw:null,
+  kindOf(k){ if(typeof k==="string") return HAPTIC[k]?k:"tap"; const ms=Number(k)||8; // older number calls
+    return ms<=4?"detent":ms<=6?"select":ms<=10?"tap":ms<=16?"confirm":ms<=24?"success":"alert"; },
+  why(kind, now){ const h=HAPTIC[kind];
+    if(typeof S!=="undefined" && S.meta?.haptics===false) return "off";
+    if(typeof document!=="undefined" && document.hidden) return "hidden";
+    if(Motion.now()==="driving" && h[2]<HAPTIC.warn[2]) return "driving";
+    if(now-this.last.t<90 && h[2]<=this.last.rank) return "coalesced";
+    if(kind==="detent" && now-this.last.t<45) return "throttled";
+    this.burst=this.burst.filter(t=>now-t<2000); if(this.burst.length>=10) return "burst";
+    return ""; },
+  play(k="tap"){ const kind=this.kindOf(k), now=(typeof performance!=="undefined"?performance.now():Date.now()), no=this.why(kind, now);
+    this.log.push({kind, played:!no, why:no}); if(this.log.length>30) this.log.shift();
+    if(no) return false;
+    this.last={t:now, rank:HAPTIC[kind][2]}; this.burst.push(now);
+    const [pat, taps]=HAPTIC[kind];
+    try{ if(typeof navigator!=="undefined" && typeof navigator.vibrate==="function") navigator.vibrate(pat); else this.ios(taps); }catch(e){}
+    return true; },
+  ios(taps){ if(typeof document==="undefined" || !document.body) return;
+    let l=this._sw; if(!l||!l.isConnected){ l=document.createElement("label"); l.setAttribute("aria-hidden","true"); l.className="fm-hap";
+      const i=document.createElement("input"); i.type="checkbox"; i.setAttribute("switch",""); i.tabIndex=-1; l.appendChild(i);
+      l.addEventListener("click",e=>e.stopPropagation()); document.body.appendChild(l); this._sw=l; }
+    for(let n=0;n<taps;n++) setTimeout(()=>{ try{ l.click(); }catch(e){} }, n*80); } };
+function haptic(k){ return Haptics.play(k); }
+/* What the rep's body is doing: still, walking or driving. The Driving activity says so outright; otherwise the
+   latest GPS speed (only watched while Field, Meeting or Break runs) decides, and goes stale after three minutes.
+   Haptics read it today; the root gets data-motion so the layout can too. */
+const Motion={ mph:0, at:0,
+  note(mph, t=Date.now()){ if(!(mph>=0)) return; this.mph=mph; this.at=t; this.mark(); },
+  now(t=Date.now()){ try{ if(typeof runningEntry==="function" && typeof todayStr==="function" && runningEntry(todayStr(new Date(t)))?.kind==="drive") return "driving"; }catch(e){}
+    if(t-this.at>180000) return "still"; return this.mph>=8?"driving":this.mph>=1.2?"walking":"still"; },
+  mark(){ try{ document.documentElement.dataset.motion=this.now(); }catch(e){} } };
+/* Gesture physics: velocity from the last 100 ms of a drag, so a quick flick counts as much as a long pull, and a
+   rubber band past the edge so a drag never hits a wall. */
+function flingTracker(){ const pts=[]; return {
+  add(x,y,t=performance.now()){ pts.push({x,y,t}); while(pts.length>2 && t-pts[0].t>100) pts.shift(); },
+  v(){ if(pts.length<2) return {x:0,y:0}; const a=pts[0], b=pts[pts.length-1], dt=Math.max(1,b.t-a.t); return {x:(b.x-a.x)/dt, y:(b.y-a.y)/dt}; } }; }
+const rubber=(d, lim=120)=>d<=0?0:lim*(1-1/(d/lim+1));
+// Pull a layer away: past the line or flicked, it goes; a detent tap says when letting go will do it.
+function pullAway(el, axis, {from, threshold=96, onGo, can=()=>true}){
+  let s=null;
+  el.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse" && !e.isPrimary) return; if(!can(e)) return; const p=from?.(e); if(p===false) return;
+    s={x:e.clientX, y:e.clientY, d:0, lock:null, armed:false, f:flingTracker()}; s.f.add(e.clientX,e.clientY); },{passive:true});
+  el.addEventListener("pointermove",e=>{ if(!s) return; const dx=e.clientX-s.x, dy=e.clientY-s.y; s.f.add(e.clientX,e.clientY);
+    if(!s.lock){ if(Math.abs(dx)<8 && Math.abs(dy)<8) return; s.lock=(axis==="x"?Math.abs(dx)>Math.abs(dy)*1.3:Math.abs(dy)>Math.abs(dx)*1.3)?"on":"off"; if(s.lock==="on") el.style.transition="none"; }
+    if(s.lock!=="on") return; const raw=axis==="x"?dx:dy; s.d=raw>0?raw:-rubber(-raw,24);
+    el.style.transform=axis==="x"?`translateX(${s.d}px)`:`translateY(${s.d}px)`;
+    const armed=s.d>threshold; if(armed!==s.armed){ s.armed=armed; haptic("detent"); } },{passive:true});
+  const end=()=>{ if(!s) return; const st=s; s=null; if(st.lock!=="on") return; const v=st.f.v()[axis];
+    el.style.transition=""; const go=st.d>threshold || (v>.55 && st.d>24);
+    if(go){ el.style.transform=axis==="x"?"translateX(100%)":"translateY(100%)"; setTimeout(()=>{ onGo(); el.style.transition="none"; el.style.transform=""; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.transition=""; })); }, 170); }
+    else el.style.transform=""; };
+  el.addEventListener("pointerup",end,{passive:true}); el.addEventListener("pointercancel",end,{passive:true});
+}
+// Back, the way the system does it: close the modal, then the knock card, then step back through the sheets.
+function goBack(){ if(typeof $==="function" && !$("#modal").hidden){ $("#modalNo").click(); return true; }
+  if(KC.mode){ closeKnockCard(); return true; } if(UI.sheet){ closeSheet(); return true; } return false; }
 
 // ---- Times that fit this business: its hours, its rush, and what happened last time ----
 function dayWindow(id,date){
@@ -10919,11 +11022,7 @@ function kcHost(){
   if(typeof L!=="undefined"){ L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
   el.addEventListener("click",kcClick);
   // Swipe the card down to put it away.
-  let y0=null, dy=0;
-  el.addEventListener("pointerdown",e=>{ if(e.target.closest("button,a,input,textarea")) return; if(el.scrollTop>0) return; y0=e.clientY; dy=0; el.style.transition="none"; });
-  el.addEventListener("pointermove",e=>{ if(y0==null) return; dy=Math.max(0,e.clientY-y0); el.style.transform=`translateY(${dy}px)`; });
-  const end=()=>{ if(y0==null) return; el.style.transition=""; el.style.transform=""; if(dy>90) closeKnockCard(); y0=null; };
-  el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
+  pullAway(el,"y",{threshold:90, can:e=>!e.target.closest("button,a,input,textarea,select") && el.scrollTop<=0, onGo:closeKnockCard});
   host.appendChild(el); el.classList.toggle("floating",host===document.body); KC.el=el; return el;
 }
 function kcShow(html){
@@ -11171,7 +11270,7 @@ function needField(sel, msg){
   const el=document.querySelector(sel), f=el?.closest(".field")||el?.parentElement;
   if(f){ f.classList.add("need"); el.addEventListener("input",()=>f.classList.remove("need"),{once:true}); }
   try{ el?.scrollIntoView({block:"center",behavior:"smooth"}); el?.focus({preventScroll:true}); }catch(e){}
-  haptic?.(12); toast(msg); return false;
+  haptic("warn"); toast(msg); return false;
 }
 function kcMissing(s,d){
   if(s==="optin") return optinMissing(d);
@@ -11235,7 +11334,7 @@ async function kcSave(){
   const n=note(id);
   if(!a || a.suppressed || readiness(id).k==="locked_out"){ toast("Account not eligible for contact."); return; }
   // The slide is the expert shortcut: it logs the outcome and says the detail is unknown.
-  { const miss=d.quick?(["location_issue","not_eligible"].includes(s)?kcMissing(s,d):null):kcMissing(s,d); if(miss){ d.miss=miss[0]; kcRender(); haptic?.(12); toast(miss[1]); setTimeout(()=>KC.el?.querySelector(".kc-miss")?.scrollIntoView?.({block:"center",behavior:"smooth"}),40); return; } }
+  { const miss=d.quick?(["location_issue","not_eligible"].includes(s)?kcMissing(s,d):null):kcMissing(s,d); if(miss){ d.miss=miss[0]; kcRender(); haptic("warn"); toast(miss[1]); setTimeout(()=>KC.el?.querySelector(".kc-miss")?.scrollIntoView?.({block:"center",behavior:"smooth"}),40); return; } }
   const before={visits:n.visits.slice(), ret:n.ret&&{...n.ret}, hist:n.commitmentHistory?.slice(), today:n.today, enroll:n.enroll?structuredClone(n.enroll):undefined, dm:n.dm?{...n.dm}:undefined};
   const ll=geoOf(id), distFt=_gpsLast&&ll?Math.round(geoDist(_gpsLast,ll)*5280):null;
   const v={id:uid(), at:new Date().toISOString(), result:s, sub:d.sub||({dm_absent:"unknown",followup:"unknown",not_interested:"no_reason"}[s]||""), gates:[], minutes:null, notes:String(d.notes||"").trim(), discovery:{...discoveryOf(a)}, via:"card"};
@@ -11262,7 +11361,7 @@ async function kcSave(){
   finally{ commitmentWrites.delete(id); }
   if(s==="optin" && v.plan==="thermo" && d.byok && d.byok!==S.meta.byokDefault){ S.meta.byokDefault=d.byok; try{ await Store.saveMeta(); }catch(e){} } // remember the rep's usual BYOK answer
   if(KC.id!==id || KC.step!==s || KC.d!==d){ routeDrop(id); mapRefresh(); return; }
-  haptic(18); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
+  haptic("success"); routeDrop(id); mapRefresh(); pulseAt(ll, KC_OUT[s]?.c||"#5F6368");
   let extra="";
   if(s==="optin"){ const dv=Number(v.devices)||0, per=SUMMER_CREDIT[v.level], mo=todayStr().slice(0,7);
     const nMonth=Object.values(S.notes).filter(x=>allVisitsOf(x).some(y=>y.result==="optin" && todayStr(new Date(y.at)).slice(0,7)===mo)).length;

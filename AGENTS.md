@@ -27,7 +27,7 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 
 ## Working rules
 
-- Run `npm test` before pushing any JS change to main.
+- Run `npm test` before pushing any JS change to main. `npm run regress` prints one line per feature reps rely on (`tests/regression/features.json`); add an entry with every new feature.
 - Run `cd research && python3 -m unittest discover -s tests` before pushing any Python change.
 - The app must work fully offline (no CDN dependency for core function).
 - Keep synthetic and real data paths clearly separated in code and in tests.
@@ -46,7 +46,7 @@ Several agents (Claude and ChatGPT) push to this repository at the same time.
 Most regressions so far were not bugs: a later pass removed or restyled something reps relied on (business pin colors, readable counts) or fixed one thing by quietly breaking a hidden dependency (the satellite layer order).
 
 - **Never remove or restyle a user-visible feature on your own.** Removing a control, a color meaning, a screen element or a behavior needs the owner's yes. Say what goes in the PR under a **Removed** heading.
-- **Protected behaviors have tests; keep them green, never loosen them.** `tests/map-feel.browser.test.cjs` (map layer order, sharpness, smoothness, count bar), `tests/biz-pins.browser.test.cjs` (business pins by kind, with their colors), `tests/surfaces-2027.browser.test.cjs` (solid reading surfaces, glass only on floating controls, readable numerals), plus the security and policy tests. If a protected test must change, the PR says why.
+- **Protected behaviors have tests; keep them green, never loosen them.** `tests/map-feel.browser.test.cjs` (map layer order, sharpness, smoothness, count bar), `tests/biz-pins.browser.test.cjs` (business pins by kind, with their colors), `tests/surfaces-2027.browser.test.cjs` (solid reading surfaces, glass only on floating controls, readable numerals), `tests/feel.browser.test.cjs` (haptics, motion, gestures), `tests/regression-sequence.browser.test.cjs` (a full rep day), plus the security and policy tests. If a protected test must change, the PR says why.
 - **Don't rely on side effects.** If a layer, style or rule should win, make it win on purpose and test it. Never depend on another piece's gaps, holes or load order.
 - **Don't bump the offline cache version.** The deploy stamps the commit into `sw.js` (`fieldmind-shell-dev`); hand bumps were the line every parallel branch collided on.
 - **Merge `main` into long-lived branches before asking for review,** and run `npm test` after the merge, not just before it.

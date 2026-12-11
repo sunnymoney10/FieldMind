@@ -8,3 +8,8 @@ test('sw.js carries the placeholder the deploy stamps, and the deploy stamps and
   assert.match(deploy,/sed -i "s\/fieldmind-shell-dev\/fieldmind-shell-\$\{GITHUB_SHA::12\}\/" _site\/sw\.js/);
   assert.match(deploy,/grep -q "fieldmind-shell-\$\{GITHUB_SHA::12\}" _site\/sw\.js/,'the deploy fails if the stamp did not land');
 });
+
+test('only the latest main deploys, so an older run never overwrites a newer app',()=>{
+  const wf=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/deploy.yml'),'utf8');
+  assert.match(wf,/git rev-parse origin\/main\)" != "\$GITHUB_SHA"/);
+});

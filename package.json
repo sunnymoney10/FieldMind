@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node --experimental-test-isolation=none --test tests/*.test.cjs",
+    "regress": "node scripts/regress.cjs",
     "test:domain": "node --experimental-test-isolation=none --test tests/domain-b1.test.cjs",
     "test:policy": "node --experimental-test-isolation=none --test tests/policy-b2a.test.cjs tests/repository-b2a.test.cjs",
     "bench": "node benchmarks/run.mjs"

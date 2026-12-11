@@ -28,12 +28,12 @@ the ceiling moves, and why. Principles only: we borrow ideas, never expression (
 | Numbers you can read at a glance | FieldMind Dots only for numbers standing alone at 20 px or more; smaller numbers and counts over the map are solid Urbanist. | `tests/surfaces-2027.browser.test.cjs`, `tests/map-feel.browser.test.cjs` |
 | The map is a photo, not a pattern | Sharpest aerial on top, no seams at in-between zooms, smooth pinch with no snap. | `tests/map-feel.browser.test.cjs` |
 | Calm, then expressive | Motion only on a change the rep caused; `prefers-reduced-motion` turns it off. | existing motion rules in `index.html` |
+| Haptics by meaning, motion awareness, fling gestures, one spring | See `motion.md`. | `tests/feel.browser.test.cjs` |
 
 ## Next steps (not yet built)
 
-- A spring on the dock and sheets when they open (short, interruptible; off with reduced motion).
-- A haptic tap on a visit logged, where the platform allows it from the web.
 - Check every color pair against WCAG AA in both themes in a test, not by eye.
+- Use `data-motion="walking"` to grow tap targets on the map while the rep is on foot.
 
 ## Reading list (December 2026)
 

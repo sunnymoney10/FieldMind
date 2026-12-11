@@ -1,0 +1,47 @@
+{
+  "about": "Every feature reps rely on, the update it came from, and the test that guards it. `npm run regress` runs these in order; tests/feature-registry.test.cjs fails if an entry points at a test that is gone. Add an entry with every feature; never delete one without the owner's yes (AGENTS.md, Keeping what reps use).",
+  "features": [
+    {"id":"rep-day","area":"whole app","what":"A full rep day plays through every tab without an error and survives a reload","from":"regression sequence","file":"tests/regression-sequence.browser.test.cjs","test":"a rep day, in order"},
+
+    {"id":"map-aerial-order","area":"map","what":"Sharpest aerial (NC 6-inch) sits on top of USGS; USGS never asked past z16","from":"PR #103 (fixes 5aae2f9 + e3cd87f)","file":"tests/map-feel.browser.test.cjs","test":"satellite on a phone"},
+    {"id":"map-no-seams","area":"map","what":"No seams between photo tiles at in-between zooms; nothing tints the photo behind the buttons","from":"PR #103","file":"tests/map-feel.browser.test.cjs","test":"satellite between whole zooms shows no seams"},
+    {"id":"map-smooth-pinch","area":"map","what":"Pinch stops where the fingers let go; in-between zoom comes back on reopen","from":"PR #103","file":"tests/map-feel.browser.test.cjs","test":"pinch stops where the fingers let go"},
+    {"id":"map-pin-reach","area":"map","what":"Pins drawn past the screen edge and easy to tap","from":"PR #103","file":"tests/map-feel.browser.test.cjs","test":"pins are drawn past the screen edge"},
+    {"id":"map-street-names","area":"map","what":"Street style downloads alongside MapLibre; offline cap never evicts style or fonts","from":"PR #103","file":"tests/map-feel.browser.test.cjs","test":"the offline map cap trims old tiles"},
+    {"id":"map-style-parallel","area":"map","what":"Map style loads while MapLibre loads","from":"PR #103","file":"tests/map-feel.browser.test.cjs","test":"the map style downloads while MapLibre loads"},
+    {"id":"map-count-bar","area":"map","what":"Count bar numbers are solid and readable over the map","from":"PR #103","file":"tests/map-feel.browser.test.cjs","test":"the map count bar reads at a glance"},
+    {"id":"biz-pin-kinds","area":"map","what":"Business pins show on zoom, colored and iconed by kind; one tap adds one","from":"PR #103 (reverts 8911d35)","file":"tests/biz-pins.browser.test.cjs","test":"businesses already show as pins when zoomed in"},
+    {"id":"vector-map","area":"map","what":"Sharp vector street map; satellite gets street names once, on top","from":"earlier","file":"tests/biz-pins.browser.test.cjs","test":"the map is drawn as a sharp vector map"},
+    {"id":"open-now","area":"map","what":"Open now always on the map bar and filters businesses","from":"earlier","file":"tests/biz-pins.browser.test.cjs","test":"Open now is always on the map bar"},
+
+    {"id":"route-summary","area":"route","what":"Route sheet leads with time, miles and stops, starting from you","from":"PR #95","file":"tests/route-sheet.browser.test.cjs","test":"summary card shows time, miles and stops"},
+    {"id":"route-reorder","area":"route","what":"Drag a handle or use arrow keys to reorder","from":"PR #95","file":"tests/route-sheet.browser.test.cjs","test":"drag a handle or use arrow keys to reorder"},
+    {"id":"route-add-stop","area":"route","what":"Add a stop fits it where it costs least driving, with undo","from":"PR #95","file":"tests/route-sheet.browser.test.cjs","test":"Add a stop fits it in where it costs the least driving"},
+
+    {"id":"stops-empty-recovery","area":"stops","what":"An empty Stops list offers the filter that hid the stops","from":"PR #98","file":"tests/availability.test.cjs","test":"empty Stops list offers recovery"},
+    {"id":"knock-physical","area":"stops","what":"Knock filters tell physical visits from remote enrollment","from":"PR #98","file":"tests/settled.test.cjs","test":"map knock filters distinguish physical visits from remote enrollment"},
+    {"id":"remote-no-travel","area":"workday","what":"Enrolling another location adds no travel to the day","from":"PR #98","file":"tests/workday-sanity.test.cjs","test":"enrolling another location does not add travel to the day"},
+
+    {"id":"participation-ledger","area":"stats","what":"Participation keeps visits, source, capacity and missing values apart","from":"PR #86","file":"tests/participation.test.cjs","test":"participation ledger keeps visits, source, capacity measures"},
+    {"id":"participation-correct","area":"stats","what":"Corrections keep measurement and evidence history","from":"PR #86","file":"tests/participation.test.cjs","test":"mobile outcome entry supports multiple changes on one visit"},
+    {"id":"capacity-drilldown","area":"stats","what":"Monthly kW opens its outcome records and keeps missing evidence","from":"PR #94","file":"tests/capacity-records.browser.test.cjs","test":"monthly capacity opens its outcome records"},
+    {"id":"discovery-export","area":"stats","what":"Monthly discovery export traces every source and reconciles","from":"PR #97","file":"tests/discovery-evidence.test.cjs","test":"monthly discovery export identifies stored and inferred sources"},
+    {"id":"discovery-retry","area":"sync","what":"A source correction that fails retries and survives reload","from":"PR #99","file":"tests/discovery-save.browser.test.cjs","test":"device source correction fails cleanly"},
+    {"id":"discovery-stale-device","area":"sync","what":"Two devices keep a source correction through a stale sync","from":"PR #100","file":"tests/cloud-sync.browser.test.cjs","test":"two devices retain a source correction"},
+    {"id":"sync-checkpoint","area":"sync","what":"Pull checkpoint advances only after records are saved locally","from":"PR #101","file":"tests/cloud-sync.browser.test.cjs","test":"pull checkpoint waits for device storage"},
+
+    {"id":"surfaces-solid","area":"design","what":"Reading surfaces solid; glass only on floating map controls","from":"PR #103 (2027 pass)","file":"tests/surfaces-2027.browser.test.cjs","test":"reading surfaces are solid"},
+    {"id":"surfaces-a11y","area":"design","what":"Reduce Transparency and Increase Contrast turn controls solid","from":"PR #103 (2027 pass)","file":"tests/surfaces-2027.browser.test.cjs","test":"the stylesheet answers reduce-transparency"},
+    {"id":"numerals-legible","area":"design","what":"Small numbers in Urbanist; big stand-alone numbers keep the dots","from":"PR #103 (2027 pass)","file":"tests/surfaces-2027.browser.test.cjs","test":"small numbers stay in Urbanist"},
+
+    {"id":"haptics-meaning","area":"feel","what":"Haptics by meaning: coalesced, throttled, burst-capped","from":"feel pass","file":"tests/feel.browser.test.cjs","test":"haptics speak by meaning"},
+    {"id":"haptics-context","area":"feel","what":"Quiet while driving except warnings; a setting turns them off","from":"feel pass","file":"tests/feel.browser.test.cjs","test":"haptics know the context"},
+    {"id":"haptics-iphone","area":"feel","what":"Real taps on iPhone without leaking a click into the app","from":"feel pass","file":"tests/feel.browser.test.cjs","test":"iPhone: with no Vibration API"},
+    {"id":"gesture-sheets","area":"feel","what":"Sheets: flick or long pull steps back, slow short pull springs back, left edge swipes back","from":"feel pass","file":"tests/feel.browser.test.cjs","test":"sheets: a slow short pull springs back"},
+    {"id":"motion-tabs","area":"feel","what":"Tabs slide in from their side on a spring; reduced motion keeps them still","from":"feel pass","file":"tests/feel.browser.test.cjs","test":"tabs slide in from their side of the dock"},
+
+    {"id":"release-stamp","area":"deploy","what":"The deploy stamps the offline cache version; nobody hand-bumps it","from":"PR #103","file":"tests/release-stamp.test.cjs","test":"sw.js carries the placeholder the deploy stamps"},
+    {"id":"security","area":"policy","what":"Security rules","from":"always","file":"tests/security.test.cjs","test":""},
+    {"id":"policy","area":"policy","what":"Data policy rules","from":"always","file":"tests/policy-b2a.test.cjs","test":""}
+  ]
+}

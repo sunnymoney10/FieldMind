@@ -31,6 +31,8 @@ FieldMind is the working app reps use every day. It is not a demo. Nothing on a 
 14. **Destructive gestures take two steps.** A partial swipe reveals a red Remove. The rep either keeps sliding past the arm point or taps Remove. Every removal toasts with Undo. A short or accidental swipe snaps back.
 15. **Every press answers.** Things you press scale down slightly on press, with a spring on release. Things that settle (the day rail, a panel opening) ease in. Every animation respects Reduce Motion.
 16. **Required answers are enforced kindly.** Save waits until the one question that matters is answered. The question is marked, and the hint says "Answer the marked question to save." Optional detail folds away and keeps its open state.
+16a. **Haptics mean something, and hush on the road.** A tap per tap is noise. Haptics are named by meaning (select, success, warn), a weaker one never follows a stronger one, a drag gets one tick at the line, and while the rep is driving only warnings come through. iPhone gets real taps too. See `motion.md`.
+16b. **A flick is a gesture.** Reps act one-handed, walking. A quick flick down a sheet or across a card counts as much as a long pull; a slow short pull springs back. Destructive actions never fire on a flick.
 
 ## Field reality
 
