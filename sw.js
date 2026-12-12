@@ -4,11 +4,16 @@
    fonts, icons) and the public-domain USGS and NC OneMap aerial photos are kept in a separate, capped cache.
    Everything else cross-origin (geocoding, research, account sync, and tile.openstreetmap.org, whose policy
    doesn't allow offline use) passes straight through and is never stored. */
-const CACHE = "fieldmind-shell-v59";
+// The deploy writes the commit here (.github/workflows/deploy.yml), so every release gets a fresh shell cache and no
+// change ever needs to bump a number by hand: hand bumps were the line every parallel branch collided on.
+const CACHE = "fieldmind-shell-dev";
 const MAP_CACHE = "fieldmind-map-v2"; // v2: v1 could grow slow; start it fresh
 // Which cross-origin map requests may be kept, and how many of each (oldest go first).
 const MAP_RULES = [
-  {test: u => u.host === "tiles.openfreemap.org", max: 4000},
+  // Only the map tiles count toward the cap. The style, letter shapes and icons are few and needed for every tile:
+  // trimming them first (they are the oldest entries) left a phone with no signal unable to draw any street names.
+  {test: u => u.host === "tiles.openfreemap.org" && /\/\d+\/\d+\/\d+\.pbf$/.test(u.pathname), max: 4000},
+  {test: u => u.host === "tiles.openfreemap.org", max: Infinity},
   {test: u => u.host === "basemap.nationalmap.gov" && /\/USGSImageryOnly\/MapServer\/tile\//.test(u.pathname), max: 800},
   {test: u => u.host === "services.nconemap.gov" && /\/Orthoimagery_Latest_cached\/ImageServer\/tile\//.test(u.pathname), max: 800},
 ];

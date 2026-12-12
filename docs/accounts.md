@@ -27,3 +27,17 @@ Signing in is optional. The phone stays the working copy, so FieldMind works off
 ## Home Screen
 
 `manifest.webmanifest` and `icons/` (180 px Apple touch icon, 192 and 512 px, maskable 512 px, favicon). iPhone has no install prompt, so You shows three steps (Share → Add to Home Screen → Add) until the rep taps Done or opens FieldMind from the Home Screen.
+
+## Device checkpoint after a pull
+
+Sync writes pulled changes to the device before pushing outbound records or advancing the saved cursor and hashes. If browser storage rejects the write, sync reports an error and keeps the previous checkpoint. A same-session retry still owes the device write even when the in-memory rows already match the server. After reload, the device pulls again from the last saved checkpoint.
+
+The changed files are `index.html`, `tests/cloud-sync.browser.test.cjs` and this document. Synthetic browser coverage checks a failed save, retry and restart against a local test server, including a single copy of each enrollment visit after recovery. A 500-account initial pull through the production sync function in the Node 24 app harness took 13.9 ms median and 16.6 ms p95 over 30 samples after five warmups. That benchmark includes sanitization, serialization and checkpointing with in-memory request and storage adapters.
+
+## Paging through synced records
+
+Each pull continues after the last consumed (server update time, record kind, item ID), including matching records and deletions. The three values use the server's sort order and retain timestamp precision. A timestamp-only checkpoint triggers a one-time replay with its existing hashes so earlier omitted rows can be recovered. After 50 nonempty pages the device saves its progress and schedules the next pull. Outbound edits wait until an empty page confirms the pull has caught up.
+
+Changes are in `index.html`, `tests/cloud-sync.browser.test.cjs` and this document. Synthetic regressions cover recovery beyond 1,000 matching rows, shared timestamps, a shorter server page limit, deletion, interrupted continuation, and a later record arriving between pulls. In a disposable PostgreSQL 19 and PostgREST 13.0.7 fixture, the production query retrieved 1,002 distinct tied records across three requests. The page-boundary ID contained punctuation, a quote, a backslash and Unicode. Reading and decoding the pages on loopback took 9.0 ms median and 17.9 ms p95 over 30 runs after one warmup. This benchmark excludes device persistence and rendering.
+
+A write whose transaction commits late with a timestamp behind an already-consumed cursor still needs server-side change tracking for guaranteed delivery. This client change uses the existing schema.

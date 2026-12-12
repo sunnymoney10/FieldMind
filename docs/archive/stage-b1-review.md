@@ -4,8 +4,8 @@ Accepted Stage A base: `d10969d30c8477319a6c0aa39ebfb204baab7322`. Branch: `code
 
 ## Delivered
 
-- [Amended entity model](entity-model.md): five independent authority concepts; distinct buildings/suites/premises/utility service locations; separate manager controls, memberships and research; historical MIMO; immutable raw source preservation.
-- [Domain API](../domain/README.md): complete runtime contracts, strict structural and cross-record validation, candidate-only identity review, independent authority evaluation, explicit manager control decisions, historical MIMO projection and atomic in-memory append/replay.
+- [Amended entity model](../entity-model.md): five independent authority concepts; distinct buildings/suites/premises/utility service locations; separate manager controls, memberships and research; historical MIMO; immutable raw source preservation.
+- [Domain API](../../domain/README.md): complete runtime contracts, strict structural and cross-record validation, candidate-only identity review, independent authority evaluation, explicit manager control decisions, historical MIMO projection and atomic in-memory append/replay.
 - [Compatibility assessment](stage-b1-compatibility.md): new modules are not loaded by the legacy app; existing input/storage formats remain unchanged.
 - [Storage comparison](storage-options-b2.md): local-first versus authenticated cloud, with multi-representative implications.
 - [Proposed B2 plan](stage-b2-plan.md): policy/compatibility preview first, approved storage direction next, then isolated proof before integration. Migration remains separately gated.
