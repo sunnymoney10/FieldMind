@@ -33,7 +33,7 @@ The app is one self-contained HTML page (`index.html`). It runs in any browser, 
 - Keep synthetic and real data paths clearly separated in code and in tests.
 - Security and policy tests (`tests/security.test.cjs`, `tests/policy-b2a.test.cjs`) must always pass.
 - **No slipping.** Never remove, replace or hide something reps already use (see `tests/keep-features.test.cjs`) without the owner's explicit yes; say it in the PR under "Removes or changes". Rules in `docs/release-guardrails.md`.
-- **No outdated builds.** Bring a branch up to date with main and bump `sw.js`'s `fieldmind-shell-vN` above main's before it merges; CI's up-to-date check and the deploy's version check enforce this.
+- **No outdated builds.** Bring a branch up to date with main before it merges (CI's up-to-date check). Keep `sw.js`'s `fieldmind-shell-dev` placeholder: the deploy stamps the commit, publishes only the tip of main, and refuses anything older than the live app. Never hand-bump a version. Details in `docs/release-guardrails.md`.
 
 ## Working alongside other agents
 

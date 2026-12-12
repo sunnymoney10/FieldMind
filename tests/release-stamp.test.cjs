@@ -22,3 +22,9 @@ test('the deploy never publishes older than the live app, and CI refuses hand-bu
   assert.match(ci,/const CACHE = "fieldmind-shell-dev"/,'CI keeps the placeholder');
   assert.match(ci,/Branch includes the latest main/,'old branches must take main first');
 });
+
+test('AGENTS.md tells agents the same release rule the workflows enforce',()=>{
+  const a=require('node:fs').readFileSync(require('node:path').join(__dirname,'../AGENTS.md'),'utf8');
+  assert.doesNotMatch(a,/bump `sw\.js`|fieldmind-shell-vN/,'no instruction to hand-bump the shell version');
+  assert.match(a,/fieldmind-shell-dev/);
+});
