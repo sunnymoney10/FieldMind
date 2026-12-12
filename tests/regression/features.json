@@ -288,6 +288,30 @@
    "from": "always",
    "file": "tests/policy-b2a.test.cjs",
    "test": ""
+  },
+  {
+   "id": "route-sheet-summary",
+   "area": "map",
+   "what": "Route sheet leads with time, done-by, miles and stops, and Go navigates to the first stop",
+   "from": "PR #95",
+   "file": "tests/route-sheet.browser.test.cjs",
+   "test": "summary card shows time, miles and stops; the order starts from you"
+  },
+  {
+   "id": "route-sheet-reorder",
+   "area": "map",
+   "what": "Drag a stop's handle, or use arrow keys on it, to reorder the route; the order saves",
+   "from": "PR #95",
+   "file": "tests/route-sheet.browser.test.cjs",
+   "test": "drag a handle or use arrow keys to reorder"
+  },
+  {
+   "id": "route-sheet-add-stop",
+   "area": "map",
+   "what": "Add a stop slots it in where it adds the least driving, with Undo",
+   "from": "PR #95",
+   "file": "tests/route-sheet.browser.test.cjs",
+   "test": "Add a stop fits it in where it costs the least driving, with undo"
   }
  ]
 }
