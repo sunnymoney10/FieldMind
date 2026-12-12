@@ -569,3 +569,35 @@ test('a pin on the street finds the business\'s parcel by address, and the neare
   assert.equal(await a.run('parcelAt([35,-78],"9 Nowhere Rd")'),null,'no match and no nearest guess for quiet owner lookups');
   const n=await a.run('parcelAt([35,-78],"",true)'); assert.equal(n.parno,'b'); assert.equal(n.near,'nearest');
 });
+
+test('a timeout in an HTTP 200 response leaves the next business search mirror available', async()=>{
+  const a=app();
+  a.set('AbortController',AbortController);
+  let requests=0;
+  a.set('fetch',async()=>{
+    const body=++requests===1 ? {elements:[],remark:'runtime error: timed out'} : {elements:[]};
+    return {ok:true,json:async()=>body};
+  });
+  const items=await a.run('fetchBusinessesOnce({getSouth:()=>35,getWest:()=>-79,getNorth:()=>35.1,getEast:()=>-78.9})');
+  assert.equal(items.length,0);
+  assert.equal(requests,2);
+});
+
+test('a failed earlier search cannot replace a successful retry of the same query',async()=>{
+  const a=app();
+  await a.run(`
+    document.querySelector=()=>null;
+    _finderLayers=()=>true;
+    _fmMap={getBounds:()=>({getNorth:()=>35.1,getSouth:()=>35,getWest:()=>-79,getEast:()=>-78.9,getCenter:()=>({lat:35,lng:-79})})};
+    renderFinder=()=>{};
+    loadLmi=async()=>{};
+    const query={generic:true};
+    let rejectFirst;
+    fetchBusinesses=()=>new Promise((resolve,reject)=>{rejectFirst=reject;});
+    const first=runBizSearch(query);
+    fetchBusinesses=async()=>[];
+    runBizSearch(query).then(async()=>{rejectFirst(Error('busy')); await first;});
+  `);
+  assert.equal(a.run('UI.biz.items.length'),0);
+  assert.equal(a.run('!!UI.biz.error'),false);
+});

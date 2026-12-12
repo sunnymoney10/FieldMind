@@ -9701,24 +9701,25 @@ nwr["name"]["amenity"~"^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|
 nwr["name"]["tourism"~"^(hotel|motel|guest_house)$"](${b});
 nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
 );out center meta 600;`;
-  // Ask the main server first and bring in a mirror every 1.5 s until one answers; the first answer wins and the
-  // rest are cancelled. The whole search gives up after 20 s instead of waiting on each busy server in turn.
-  // On a weak signal the answer itself is slow to arrive: once a server starts answering, the others are cancelled so
-  // they stop splitting the signal, and that answer gets up to a minute to come down instead of being cut off at 20 s.
-  const ctl=typeof AbortController!=="undefined"?new AbortController():null, own=OVERPASS_HOSTS.map(()=>typeof AbortController!=="undefined"?new AbortController():null);
-  let t=setTimeout(()=>ctl?.abort(),20000), winner=-1;
-  ctl?.signal.addEventListener("abort",()=>own.forEach(c=>c?.abort()));
-  const ask=async(host,wait,i)=>{
-    if(wait) await new Promise((ok,no)=>{ const w=setTimeout(ok,wait); ctl?.signal.addEventListener("abort",()=>{ clearTimeout(w); no(Error("cancelled")); }); });
-    if(winner>=0) throw Error("answered elsewhere");
-    const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:own[i]?.signal});
-    if(!r.ok) throw Error("busy "+r.status);
-    if(winner<0){ winner=i; own.forEach((c,k)=>{ if(k!==i) c?.abort(); }); clearTimeout(t); t=setTimeout(()=>ctl?.abort(),60000); }
-    const x=await r.json(); if(!Array.isArray(x?.elements)) throw Error("bad answer"); return x;
+  // Race validated responses. A busy mirror can return HTTP 200 with a timeout remark.
+  const ctl=new AbortController();
+  const ask=async(host,wait)=>{
+    if(wait) await new Promise((ok,no)=>{ const w=setTimeout(ok,wait); ctl.signal.addEventListener("abort",()=>{ clearTimeout(w); no(Error("cancelled")); },{once:true}); });
+    const own=new AbortController();
+    ctl.signal.addEventListener("abort",()=>own.abort(),{once:true});
+    let timer=setTimeout(()=>own.abort(),20000);
+    try{
+      const r=await fetch(host,{method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data="+encodeURIComponent(ql), signal:own.signal});
+      if(!r.ok) throw Error("busy "+r.status);
+      clearTimeout(timer); timer=setTimeout(()=>own.abort(),60000);
+      const x=await r.json();
+      if(!Array.isArray(x?.elements) || /error|timed out|out of memory/i.test(String(x.remark||""))) throw Error("incomplete answer");
+      return x;
+    }finally{ clearTimeout(timer); }
   };
   let j=null;
-  try{ j=await Promise.any(OVERPASS_HOSTS.map((h,i)=>ask(h,i*1500,i))); }catch(e){}
-  finally{ clearTimeout(t); ctl?.abort(); }
+  try{ j=await Promise.any(OVERPASS_HOSTS.map((h,i)=>ask(h,i*1500))); }catch(e){}
+  finally{ ctl.abort(); }
   if(!j) throw Error("overpass unavailable");
   return (j.elements||[]).map(e=>{
     const t=e.tags||{}, lat=e.lat??e.center?.lat, lng=e.lon??e.center?.lon; if(!isFinite(lat)||!isFinite(lng)) return null;
@@ -9730,7 +9731,9 @@ nwr["name"]["leisure"~"^(fitness_centre|sports_centre)$"](${b});
       osm:`https://www.openstreetmap.org/${e.type}/${e.id}`};
   }).filter(Boolean);
 }
+let bizSearchVersion=0;
 async function runBizSearch(pq){
+  const version=++bizSearchVersion;
   document.querySelector(".app")?.classList.remove("min-finder"); // new results open the panel
 
   if(!_finderLayers()) return;
@@ -9740,6 +9743,7 @@ async function runBizSearch(pq){
   else if(pq.where){
     toast(`Finding ${pq.where}…`);
     const area = /^\d{5}$/.test(pq.where) ? await lookupZipArea(pq.where) : await (async()=>{ const p=(await geocodeQuery(pq.where,1,true))[0]; return p ? (p.ring?{name:p.name||p.city||pq.where, ring:p.ring}:{name:p.name||pq.where, center:p.ll}) : null; })();
+    if(version!==bizSearchVersion) return;
     if(!area){ toast(`Couldn't find ${pq.where}.`); return; }
     showArea(area); ring=area.ring||null; bounds=ring?L.latLngBounds(ring):L.latLng(area.center).toBounds(6000);
   } else if(UI.mapArea?.ring){ ring=UI.mapArea.ring; bounds=L.latLngBounds(ring); }
@@ -9759,10 +9763,12 @@ async function runBizSearch(pq){
     items.forEach(i=>{ i.onList=nearestNamed(i); });
     try{ await loadLmi(bounds); }catch(e){}
     items.forEach(i=>{ i.lmi=lmiAt(i.ll); });
-    if(UI.biz?.pq!==pq) return;
+    if(version!==bizSearchVersion || UI.biz?.pq!==pq) return;
     UI.biz.items=items; UI.biz.loading=false; UI.biz.nearMiss=nearMiss; UI.biz.kept=items.some(i=>i.kept);
     if(!ring && items.length && pq.where) _fmMap.fitBounds(L.latLngBounds(items.map(i=>i.ll)),{padding:[40,40], maxZoom:16});
-  }catch(e){ if(UI.biz) { UI.biz.loading=false; UI.biz.error=true; UI.biz.offline=typeof navigator!=="undefined" && navigator.onLine===false; } }
+  }catch(e){ if(version!==bizSearchVersion || UI.biz?.pq!==pq) return;
+    UI.biz.loading=false; UI.biz.error=true; UI.biz.offline=typeof navigator!=="undefined" && navigator.onLine===false;
+  }
   renderFinder();
 }
 // Signal back: a search that failed, or that showed only what was saved on the phone, runs again by itself.
